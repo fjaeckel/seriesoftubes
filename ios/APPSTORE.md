@@ -8,7 +8,7 @@ submission if Multimode, the privacy page or the app shell changed. Character li
 **Name** (30): `Series of Tubes`
 (if taken: `Series of Tubes: Build the Net`)
 
-**Subtitle** (30): `Build the internet, cartoon-style`
+**Subtitle** (30): `From one router to Tier 1` (25; or `Build your own internet`, 23)
 
 **Category**: Games, primary Simulation, secondary Strategy.
 
