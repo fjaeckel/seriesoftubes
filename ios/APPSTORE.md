@@ -76,18 +76,23 @@ Nothing violent, sexual, medical, gambling or drug-related. Two questions need a
 
 ## Notes for App Review
 
-> Series of Tubes is a complete strategy game that runs entirely offline from the app bundle; no account or login is
-> needed and nothing is loaded from a website to play. The same game is also free on the web at seriesoftub.es.
+No attachments, sign-in off. Paste as is:
+
+> Series of Tubes is a complete strategy game that runs from the app bundle and plays offline; no account or login is
+> needed. When online it fetches the weekly puzzle and scenario and the Multimode server list from seriesoftub.es as
+> plain data files. The same game is also free on the web at seriesoftub.es.
+>
+> To try it: tap "Start building", pick "Global backbone", then follow the tutorial: build a few POPs and links, and
+> open the NOC dashboard from the NOC tab.
 >
 > Multimode (optional, off by default) connects to community-run servers. Players can see other networks' names and
-> trade with them in-game; there is no chat. Moderation: every network can be reported (reasons include offensive
-> name, cheating, spam and abuse), muted, or have its name hidden from the player's own boards; server operators can
-> hide and exclude networks; and seriesoftub.es publishes a signed ban list that every game and server applies.
-> Names, server descriptions and labels containing slurs or obscenities are hidden automatically in the game.
-> Contact: the support URL above.
+> trade with them in-game; there is no chat. Moderation: every network can be reported (offensive name, cheating,
+> spam, abuse), muted, or hidden from the player's own boards; server operators can hide and exclude networks; and
+> seriesoftub.es publishes a signed ban list that every game and server applies. Names and server descriptions
+> containing slurs or obscenities are hidden automatically. To try it: Menu → Multimode → Join a server →
+> "SeriesOfTubes Server 1".
 >
-> To try it: start a game (Normal), place a few POPs and links, and open the NOC dashboard. Multimode: Menu →
-> Multimode → join "SeriesOfTubes Server 1".
+> All company names in the game are parodies; no real company names or logos are used.
 
 ## App privacy ("nutrition label")
 
