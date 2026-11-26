@@ -1,0 +1,75 @@
+name: App Store
+
+# Ships the newest release tag to the App Store (iPhone and iPad), at most every two days. ios/auto-release.js does
+# the work and decides whether there is anything to do: it skips while a version is in review or the last one is less
+# than two days old, stops for a rejection, builds the tag, tests, signs, uploads, writes "What's new" from
+# CHANGELOG.md and submits the version, set to go live on approval.
+#
+# It runs after every deploy of the site and once a day, so a release that had to wait for the two days or for a
+# review still goes out. A run that only skips takes about a minute on a macOS runner.
+#
+# Secrets (Settings → Secrets and variables → Actions), from an App Store Connect API key (Users and Access →
+# Integrations): ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the .p8 file's contents). Signing on the runner uses
+# cloud-managed certificates, so the key needs the Admin role, or App Manager with access to cloud-managed
+# distribution certificates. Fork pull requests never see these secrets; this workflow never runs for them.
+on:
+  workflow_run:
+    workflows: [Release to GitHub Pages]
+    types: [completed]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Skip the two-day wait
+        type: boolean
+        default: false
+      dry_run:
+        description: Build and sign only, no upload and no change in App Store Connect
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  ship:
+    if: >-
+      github.repository == 'fjaeckel/seriesoftubes' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Newest Xcode and XcodeGen
+        run: |
+          set -euo pipefail
+          xc=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xc"
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Ship to the App Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ "${{ inputs.force }}" = "true" ] && args+=(--force)
+          [ "${{ inputs.dry_run }}" = "true" ] && args+=(--dry-run)
+          node ios/auto-release.js ${args[@]+"${args[@]}"}

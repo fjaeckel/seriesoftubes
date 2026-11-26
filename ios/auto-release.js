@@ -60,6 +60,13 @@ const newer = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i 
 
 // ---------- App Store Connect API ----------
 function loadKey() {
+  // In GitHub Actions (.github/workflows/app-store.yml): the key comes from repository secrets, never from a file in
+  // the repo. ASC_KEY_P8 is the .p8 file's contents; it is written to the runner's temp folder only.
+  if (process.env.ASC_KEY_ID && process.env.ASC_ISSUER_ID && process.env.ASC_KEY_P8) {
+    const p8 = path.join(process.env.RUNNER_TEMP || os.tmpdir(), `AuthKey_${process.env.ASC_KEY_ID}.p8`);
+    fs.writeFileSync(p8, process.env.ASC_KEY_P8.trim() + '\n', { mode: 0o600 });
+    return { id: process.env.ASC_KEY_ID, iss: process.env.ASC_ISSUER_ID, p8, pem: fs.readFileSync(p8, 'utf8') };
+  }
   const f = path.join(os.homedir(), '.appstoreconnect', 'seriesoftubes.env');
   if (!fs.existsSync(f)) return null;
   const env = Object.fromEntries(fs.readFileSync(f, 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
@@ -140,16 +147,23 @@ function whatsNew(changelog, from, to) {
   if (live && !newer(version, live)) done(`${version} is already on the App Store; nothing new`);
   log(`shipping ${tag}${live ? ` (App Store has ${live})` : ''}`);
 
-  const commits = run('git', ['rev-list', '--reverse', 'origin/main..main']).split('\n').filter(Boolean);
-  if (!commits.length) fail('no app commits on local main (origin/main..main is empty)');
-  for (const c of commits) {
-    const subj = run('git', ['log', '-1', '--format=%s', c]);
-    if (!ALLOWED.some(r => r.test(subj))) fail(`local main has a commit that isn't app work: ${c.slice(0, 8)} "${subj}"`);
+  // Once the app is public, ios/ is part of every release tag: build the tag as it is. Until then the app lives in
+  // local commits that are cherry-picked onto it.
+  let inTag = true;
+  try { run('git', ['cat-file', '-e', `${tag}:ios/project.yml`], REPO, true); } catch { inTag = false; }
+  let commits = [];
+  if (!inTag) {
+    commits = run('git', ['rev-list', '--reverse', 'origin/main..main']).split('\n').filter(Boolean);
+    if (!commits.length) fail('no app commits on local main (origin/main..main is empty)');
+    for (const c of commits) {
+      const subj = run('git', ['log', '-1', '--format=%s', c]);
+      if (!ALLOWED.some(r => r.test(subj))) fail(`local main has a commit that isn't app work: ${c.slice(0, 8)} "${subj}"`);
+    }
   }
 
   if (fs.existsSync(WT)) { try { run('git', ['worktree', 'remove', '--force', WT], REPO, true); } catch { fs.rmSync(WT, { recursive: true, force: true }); run('git', ['worktree', 'prune']); } }
   run('git', ['worktree', 'add', '--quiet', '--detach', WT, tag]);
-  try {
+  if (commits.length) try {
     run('git', ['cherry-pick', '--allow-empty', ...commits], WT, true);
   } catch (e) {
     try { run('git', ['cherry-pick', '--abort'], WT, true); } catch {}

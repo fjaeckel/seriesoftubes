@@ -57,6 +57,24 @@ commit ("Game support for the iPhone/iPad app…") and the `ios/` commits ("iOS 
 - Backup of an earlier history: branch `ios-before-rebase`.
 - Ask before any push in this repo.
 
+## Going public (when the app is on the App Store)
+
+Frederic's plan: once the app is released, `ios/` goes into the public repo and GitHub Actions takes over shipping
+(`.github/workflows/app-store.yml`, ready in the app commits). Only when he says so:
+
+1. Scan the app commits once more (the command under the next heading, over `git log -p origin/main..main`).
+2. Rebase local main onto origin/main and push it (the app commits go up as they are; their subjects are fine to publish).
+3. Repository secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the `.p8` contents). The key needs the Admin role
+   (or App Manager with cloud-managed distribution certificates), since the runner has no Xcode login.
+4. Run "App Store" by hand with `dry_run` once, to check signing on the runner.
+5. Stop the Mac's job: `launchctl bootout gui/$(id -u)/es.seriesoftub.app-release`, then remove the plist from
+   `~/Library/LaunchAgents/`.
+6. Drop the "keep the app off GitHub" rules from this skill, `CLAUDE.md` and the project memory. From then on, app work
+   goes through PRs like game work.
+
+`auto-release.js` handles both setups. If the release tag contains `ios/`, it builds the tag as it is. If not, it
+cherry-picks the local app commits. The workflow runs after each deploy of the site and daily at 09:23 UTC.
+
 ## The repo is public: no credentials, no personal details
 
 Nothing in a commit may name or identify a person beyond what is already public, or unlock anything:
