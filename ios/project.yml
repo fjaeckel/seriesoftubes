@@ -1,0 +1,55 @@
+# The iOS and iPadOS app: a native shell around the web build. Edit this file, then run `xcodegen` in ios/.
+name: SeriesOfTubes
+options:
+  bundleIdPrefix: es.seriesoftub
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 2RDQVM5KSC
+    MARKETING_VERSION: 5.7.0
+    CURRENT_PROJECT_VERSION: 4
+    SWIFT_VERSION: "5.0"
+targets:
+  SeriesOfTubes:
+    type: application
+    platform: iOS
+    sources:
+      - SeriesOfTubes
+    postCompileScripts:
+      - name: Build the web game into www/
+        script: "\"$SRCROOT/build-web.sh\"\n"
+        basedOnDependencyAnalysis: false
+    info:
+      path: SeriesOfTubes/Info.plist
+      properties:
+        CFBundleDisplayName: Series of Tubes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.simulation-games
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.seriesoftub.game
+        PRODUCT_NAME: SeriesOfTubes
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SUPPORTS_MACCATALYST: NO
