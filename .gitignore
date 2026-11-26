@@ -19,3 +19,8 @@ operator.key
 authority.key
 *.authority.key
 /authority.json
+
+# iOS app build output
+/build/
+/ios/build/
+xcuserdata/

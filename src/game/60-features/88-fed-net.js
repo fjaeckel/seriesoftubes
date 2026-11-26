@@ -9,7 +9,7 @@ const FED={
   now:()=>Math.floor(Date.now()/1000),WS:url=>new WebSocket(url,FED_PROTO),set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t),
   rand:()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch(e){return 0.5;}},
   visible:()=>{try{return document.visibilityState!=='hidden';}catch(e){return true;}},
-  fetch:(u,o)=>fetch(u,o),idb:()=>indexedDB,registry:'federation/servers.json',authUrl:'federation/authority.json',
+  fetch:(u,o)=>liveFetch(u,o),idb:()=>indexedDB,registry:'federation/servers.json',authUrl:'federation/authority.json',
   // ms: opening a socket, a request's answer, ping when idle, give up when silent, the idle check, stats, back-off;
   // live states (§5.11): the check, the keepalive when nothing changed, the least time between two (s: statsMax, stateMin).
   T:{open:15000,req:20000,idle:60000,dead:120000,tick:30000,stats:300000,statsMax:3600,first:5000,base:2000,cap:1800000,fetch:10000,state:10000,stateKeep:180000,stateMin:5,
