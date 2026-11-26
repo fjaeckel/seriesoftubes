@@ -57,22 +57,45 @@ commit ("Game support for the iPhone/iPad app…") and the `ios/` commits ("iOS 
 - Backup of an earlier history: branch `ios-before-rebase`.
 - Ask before any push in this repo.
 
-## After each web release (only when Frederic asks for an app build)
+## The repo is public: no credentials, no personal details
 
-```bash
-git fetch origin
-git rebase origin/main          # replay the app commits on the new release
-npm test                        # green before building
-ios/testflight.sh --dry-run     # optional: signed .ipa in build/ios/, no upload
-ios/testflight.sh               # MARKETING_VERSION = package.json, build number + 1, archive, upload
-git add ios/project.yml ios/SeriesOfTubes.xcodeproj && git commit -m "iOS app: <version> build <n>"
-```
+Nothing in a commit may name or identify a person beyond what is already public, or unlock anything:
 
-Then Frederic tests the build in TestFlight (it shows up 10–30 minutes after upload) and, in App Store Connect, adds a
-new version, picks the build and submits it. Listing text, review notes, privacy answers and the submission steps are in
-`ios/APPSTORE.md`. Screenshots are in `ios/screenshots/`. Redo them only if the UI changed visibly.
+- **Never commit** API keys (`.p8`), certificates, provisioning profiles, `.env` files with real values, a server's own
+  settings (`relay/.env.*`, `relay/docker-compose.*.yml`), or App Store Connect IDs for the key (key ID, issuer ID).
+  `.gitignore` covers these. Keys live under `~/.appstoreconnect/`, outside the repo.
+- **No personal details** in files or commit messages: no email addresses, phone numbers, home paths (`/Users/<name>`),
+  machine names or the App Review contact. Templates use placeholders (`__REPO__`, `<KEY ID>`) and fill them at install time.
+- Scripts take the git identity from `git config`, never hard-coded. The App Review contact goes into App Store Connect
+  only, never into `ios/APPSTORE.md`.
+- The team ID (`2RDQVM5KSC`) and the bundle ID are fine: every signed app shows them.
+- Before committing app work, scan the diff:
+  `git diff --cached | grep -nE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|/Users/|PRIVATE KEY|AuthKey_[A-Z0-9]{10}'`.
+
+## Shipping: automatic every two days
+
+Frederic chose automatic App Store releases. `ios/auto-release.js` runs daily from launchd
+(`ios/es.seriesoftub.app-release.plist`) and ships the newest release tag at most every two days (setup and details in
+`ios/README.md`). So a web release reaches the App Store by itself within about two to four days, after review. It
+builds the **tag**, not `origin/main`, so unreleased game work on main never ships to the app first.
+
+- **Versions:** app version = the release tag. Build number = the time (`YYYY.MMDD.HHMM`), so nothing to bump or
+  commit. `ios/project.yml`'s `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` are overridden at build time.
+- **An app-only fix** (Swift, icon, launch screen) can't go out under a version that is already live. Commit it as an
+  `iOS app: …` commit on local main, and it ships with the next web release. If it is urgent, Frederic cuts a web
+  patch release (the `release` skill), so web and app keep the same number. Never let the app version run ahead of
+  the web.
+- **The app commits must apply on the tag.** If a cherry-pick conflicts, the run stops and notifies. Then rebase local
+  main onto origin/main by hand (`git rebase origin/main`), fix the conflict, and `npm test`.
+- **Only app commits on local main:** subjects starting `iOS app:`, `iPhone and iPad app (ios/)` or `Game support for
+  the iPhone/iPad app`. Anything else stops the run. Name new app commits `iOS app: …`.
+- **A rejection** stops all runs until Frederic deals with it in App Store Connect.
+- **Logs:** `build/app-release.log`. Try a run with `node ios/auto-release.js --dry-run` (build only) or `--force` (skip
+  the wait).
+
+`ios/testflight.sh` still uploads a TestFlight build by hand without submitting (for testing on a phone). Listing
+text, review notes, privacy answers and the first submission's steps are in `ios/APPSTORE.md`. Screenshots are in
+`ios/screenshots/`. Redo them only if the UI changed visibly.
 
 Check before submitting: `ios/APPSTORE.md` still matches what the app does (Multimode, what it fetches, privacy), and a
 real iPhone 11 / SE (2nd gen) handles a big late-game save (`node scripts/perf-bench.js --webkit --huge`).
-
-Commits here are by Frederic Jung, with no trailers.

@@ -133,9 +133,9 @@ within Apple's operating system" exemption. Frederic confirms this is right befo
 
 ## Release checklist
 
-**Every build:** after a web release, `ios/testflight.sh` sets the app's version to `package.json`'s, raises the build
-number, archives, signs and uploads; commit `ios/project.yml` and the project after. `--dry-run` signs without
-uploading. Each build appears in TestFlight once Apple has processed it (10–30 minutes).
+**Every release after the first:** `ios/auto-release.js` (daily from launchd, see `README.md`) builds the newest
+release tag, uploads it and submits it, at most every two days, set to go live on approval. `ios/testflight.sh` uploads a
+TestFlight-only build by hand; `--dry-run` signs without uploading. Each build appears in TestFlight once Apple has processed it (10–30 minutes).
 
 **The first App Store submission, in App Store Connect (Frederic):**
 

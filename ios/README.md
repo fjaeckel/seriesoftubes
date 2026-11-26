@@ -48,10 +48,33 @@ To send a build to TestFlight (Xcode signed in to the team under Settings → Ac
 ios/testflight.sh
 ```
 
-It sets `MARKETING_VERSION` to `package.json`'s version, raises `CURRENT_PROJECT_VERSION`, archives, signs and
-uploads; commit `ios/project.yml` and the project after. `ios/testflight.sh --dry-run` stops at a signed
+It builds `package.json`'s version with the time as the build number (`YYYY.MMDD.HHMM`, always higher than the last
+one), archives, signs and uploads; nothing to bump or commit. `ios/testflight.sh --dry-run` stops at a signed
 `build/ios/SeriesOfTubes.ipa`. The App Store listing, screenshots (`ios/screenshots/`) and the first submission's
 steps are in `APPSTORE.md`.
+
+### Automatic App Store releases
+
+`ios/auto-release.js` ships the newest release tag to the App Store at most every two days: it waits while a version
+is in review, stops for a rejection, builds the tag plus the local app commits in a throwaway worktree
+(`build/app-release`), runs the tests, uploads, sets the version to release on approval, writes "What's new" from
+CHANGELOG.md and submits it. Its header explains every step; `--dry-run` builds without uploading or changing
+anything, `--force` skips the two-day wait. Each run ends with a macOS notification; the log is `build/app-release.log`.
+
+Setup, once (the first version is submitted by hand first):
+
+1. App Store Connect → Users and Access → Integrations → App Store Connect API: a team key with the App Manager role.
+   Save the `.p8` as `~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, and write
+   `~/.appstoreconnect/seriesoftubes.env` with `ASC_KEY_ID=<KEY ID>` and `ASC_ISSUER_ID=<issuer ID>`.
+2. Run it daily at 10:17 (the Mac has to be on and logged in; a missed run happens on wake):
+
+The plist is a template (no paths of anyone's machine in the repo). From the repo's root:
+
+```bash
+sed -e "s#__REPO__#$PWD#g" -e "s#__NODEDIR__#$(dirname "$(command -v node)")#" -e "s#__NODE__#$(command -v node)#" ios/es.seriesoftub.app-release.plist > ~/Library/LaunchAgents/es.seriesoftub.app-release.plist && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/es.seriesoftub.app-release.plist
+```
+
+To stop it: `launchctl bootout gui/$(id -u)/es.seriesoftub.app-release`.
 
 Bundle id `es.seriesoftub.game`, team 2RDQVM5KSC, iOS and iPadOS 18+, iPhone and iPad, all orientations.
 iPhone 11 and later is what we test and tune for. iOS 18 also runs on the iPhone XR/XS (A12), and the App Store
