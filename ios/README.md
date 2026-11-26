@@ -42,24 +42,21 @@ The service worker and the "new version" notice switch themselves off outside se
 Needs Xcode and Node 20+. `ios/SeriesOfTubes.xcodeproj` is generated from `ios/project.yml` by
 [XcodeGen](https://github.com/yonaskolb/XcodeGen): edit the yml, then run `xcodegen` in `ios/`.
 
-```bash
-open ios/SeriesOfTubes.xcodeproj
-```
-
-1. Set the version: `MARKETING_VERSION` in `project.yml` follows `package.json` (the build warns when they
-   differ); raise `CURRENT_PROJECT_VERSION` for every upload.
-2. Product → Archive (destination "Any iOS Device"), then Distribute App → App Store Connect.
-
-Or from the command line:
+To send a build to TestFlight (Xcode signed in to the team under Settings → Accounts):
 
 ```bash
-xcodebuild -project ios/SeriesOfTubes.xcodeproj -scheme SeriesOfTubes -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath build/SeriesOfTubes.xcarchive -allowProvisioningUpdates archive
+ios/testflight.sh
 ```
+
+It sets `MARKETING_VERSION` to `package.json`'s version, raises `CURRENT_PROJECT_VERSION`, archives, signs and
+uploads; commit `ios/project.yml` and the project after. `ios/testflight.sh --dry-run` stops at a signed
+`build/ios/SeriesOfTubes.ipa`. The App Store listing, screenshots (`ios/screenshots/`) and the first submission's
+steps are in `APPSTORE.md`.
 
 Bundle id `es.seriesoftub.game`, team 2RDQVM5KSC, iOS and iPadOS 18+, iPhone and iPad, all orientations.
 iPhone 11 and later is what we test and tune for. iOS 18 also runs on the iPhone XR/XS (A12), and the App Store
 cannot keep them out without leaving people on iOS 18 behind, so they can install it but are not a target.
 Say so in the App Store description. For speed, check the oldest target: an iPhone SE (2nd generation) or
 iPhone 11 (A13, the SE with only 3 GB of memory), on a big late-game save.
-The app icon is rendered from `app-icon.svg` (the maskable web icon, at 1024 px).
+The app icons are rendered from `app-icon.svg` (the maskable web icon, at 1024 px), `app-icon-dark.svg` and
+`app-icon-tinted.svg`.

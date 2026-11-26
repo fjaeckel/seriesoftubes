@@ -60,9 +60,11 @@ submission if Multimode, the privacy page or the app shell changed. Character li
 **Privacy policy URL**: `https://seriesoftub.es/privacy.html`
 **Copyright**: `2026 Frederic Jung`
 
-**Screenshots** (required): 6.9" iPhone (1320 × 2868 portrait) and 13" iPad (2064 × 2752). Suggested five: a young
-network on the map, a busy late-game backbone, the NOC dashboard, a peering or transit decision, a weekly puzzle.
-No real company names or logos may be visible (the game uses puns only, so ordinary play is fine).
+**Screenshots** (required): ready in `ios/screenshots/`, at the exact sizes App Store Connect asks for, with a clean
+status bar (9:41, full battery): `iphone-6.9/` (1320 × 2868: start screen, a late-game European backbone, the NOC
+dashboard, a link's panel, the networks list) and `ipad-13/` (2064 × 2752: start screen, the backbone with the goals
+panel, the networks list, the NOC dashboard). Drag each folder onto its device size in App Store Connect, in order.
+They show only the game's own pun names.
 
 ## Age rating answers
 
@@ -126,9 +128,22 @@ within Apple's operating system" exemption. Frederic confirms this is right befo
 
 ## Release checklist
 
-1. `MARKETING_VERSION` in `ios/project.yml` matches `package.json`; raise `CURRENT_PROJECT_VERSION`; run `xcodegen`.
-2. Run the app on a simulator (iPhone and iPad) and through TestFlight on a real iPhone 11 or SE (2nd generation):
-   a new game, a big late-game save, rotate, export a save (share sheet), import one (file picker), a link out, the
-   weekly puzzle, joining Multimode.
-3. Xcode: Product → Archive (Any iOS Device) → Distribute App → App Store Connect.
-4. In App Store Connect: the listing above, screenshots, age rating, privacy answers, review notes; submit.
+**Every build:** after a web release, `ios/testflight.sh` sets the app's version to `package.json`'s, raises the build
+number, archives, signs and uploads; commit `ios/project.yml` and the project after. `--dry-run` signs without
+uploading. Each build appears in TestFlight once Apple has processed it (10–30 minutes).
+
+**The first App Store submission, in App Store Connect (Frederic):**
+
+1. *My Apps → Series of Tubes → App Information:* subtitle, category (Games → Simulation, Strategy), content rights
+   (no third-party content), age rating (the answers above).
+2. *App Privacy:* privacy policy URL, then *Get Started* and the answers in the table above (Identifiers, Coarse
+   location, Gameplay content, Other user content, Product interaction; none used for tracking).
+3. *Pricing and Availability:* free, all countries.
+4. *iOS App → 1.0 Prepare for Submission* (the version shows as 5.7.0): screenshots from `ios/screenshots/`,
+   promotional text, description, keywords, support and marketing URLs, copyright; under *Build*, pick the newest
+   TestFlight build; *App Review Information*: the notes above, a contact, no sign-in needed.
+5. *Export compliance* is answered by the build (`ITSAppUsesNonExemptEncryption` = NO); confirm the reasoning above.
+6. *Add for Review → Submit.* Review usually takes a day or two.
+
+Before submitting, test the newest TestFlight build on a real iPhone 11 or SE (2nd generation) and an iPad: a new
+game, a big late-game save, rotate, export and import a save, a link out, the weekly puzzle, joining Multimode.
