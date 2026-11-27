@@ -110,6 +110,11 @@ final class GameViewController: UIViewController {
             """)
     }
 
+    /// ⌘, opens the game's settings, as the Settings button on the title screen and in the menu does.
+    @objc private func openSettings() {
+        webView.evaluateJavaScript("typeof ACT!=='undefined'&&ACT.settings&&ACT.settings()")
+    }
+
     private func hideSplash() {
         guard splash.superview != nil else { return }
         UIView.animate(withDuration: 0.25, animations: { self.splash.alpha = 0 }) { _ in self.splash.removeFromSuperview() }
@@ -121,6 +126,7 @@ final class GameViewController: UIViewController {
         nc.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         nc.addObserver(self, selector: #selector(keyboardWillHide(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
         nc.addObserver(self, selector: #selector(keyboardDidShow), name: UIResponder.keyboardDidShowNotification, object: nil)
+        nc.addObserver(self, selector: #selector(openSettings), name: .openGameSettings, object: nil)
         webView.load(URLRequest(url: Self.home))
     }
 

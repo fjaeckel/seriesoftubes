@@ -14,7 +14,20 @@ struct SeriesOfTubesApp: App {
                 .ignoresSafeArea()
                 .background(Color("LaunchBackground").ignoresSafeArea())
         }
+        .commands {
+            // iPadOS gives every app a Settings… item (⌘,) that opens the system Settings app. The game's own settings
+            // are what a player means, so the item opens those instead.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { NotificationCenter.default.post(name: .openGameSettings, object: nil) }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
+}
+
+extension Notification.Name {
+    /// ⌘, or Settings… in the menu bar: GameViewController opens the game's settings.
+    static let openGameSettings = Notification.Name("es.seriesoftub.openGameSettings")
 }
 
 struct GameView: UIViewControllerRepresentable {
