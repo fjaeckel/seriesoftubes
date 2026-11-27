@@ -53,3 +53,17 @@ test('the visit counter on the website is unchanged, and silent anywhere else', 
   assert.deepEqual(counter(other.ev), { host: '', site: 'seriesoftub.es', src: null });
   assert.deepEqual([...web.errors, ...other.errors], []);
 });
+
+// The NOC dashboard in a window of its own: the app has no second window to give it, and opening the link would show
+// the website, which doesn't have this network. So the menu leaves the tile out and the action does nothing.
+for (const [url, inApp] of [['seriesoftubes://game/', true], [undefined, false]]) {
+  test(`the NOC pop-out ${inApp ? 'is not offered in the app' : 'is still offered on the website'}`, () => {
+    const { ev, errors } = load(url ? { url } : {});
+    ev("UI.pitched=true;ACT.pickStart({city:'fra'});ACT.start({});closeModal();UI.speed=0;");
+    ev('ACT.menu()');
+    assert.equal(ev(`!!document.querySelector('#modalCard [data-act="nocWindow"]')`), !inApp);
+    ev("closeModal();window.__open=[];window.open=(...a)=>{__open.push(a);return null;};NOC.peer=false;ACT.nocWindow()");
+    assert.equal(ev('__open.length'), inApp ? 0 : 1);
+    assert.deepEqual(errors, []);
+  });
+}
