@@ -146,7 +146,6 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .chip .val{font-size:16px}
   .chip .lbl{font-size:9px}
   .brand .val{font-size:16px}
-  .hide-sm{display:none !important}
   #hud{gap:6px}
   .chip{min-height:34px;padding:2px 7px;border-width:2.5px;box-shadow:2px 2px 0 var(--edge);border-radius:11px}
   .chip .val{font-size:14px}
@@ -167,6 +166,23 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .toast{padding:6px 10px;border-width:2.5px;box-shadow:2px 2px 0 var(--edge)}
   .toast .tx{font-size:12px}
   .toast .tx b{font-size:13px}
+}
+/* Chips only phones lose. A tablet upright in the phone layout (a small tablet, a narrow window) keeps them: see below. */
+@media (max-width:599px),(max-width:760px) and (orientation:landscape){.hide-sm{display:none !important}}
+/* Tablets upright, 600 to 760 px wide (a small tablet, or a tablet's narrow window): the phone layout's tab bar and sheets stay,
+   but the HUD has room for traffic, customers and the NOC again, at their full size. The chips keep their width, so
+   fitHud() sees an overflow and drops traffic, then customers, then the NOC, for a long language or a late game. The
+   rank stays off: the Goals tab shows it. Keep the query in step with HUD_UPRIGHT in 40-hud-and-panels.js. */
+@media (min-width:600px) and (max-width:760px) and (orientation:portrait){
+  #hud #hNoc{display:flex !important}
+  #hud .chip{flex:none}
+  #hud .hide-md,#hud.fit1 .hide-md2,#hud.fit5 #hCust,#hud.fit6 #hNoc{display:none !important}
+  #hud{gap:7px}
+  .chip{min-height:40px;padding:2px 9px}
+  .chip .val{font-size:16px}
+  .chip .lbl{font-size:9.5px}
+  #tabbar button{font-size:12px}
+  #tabbar button .ic{font-size:21px}
 }
 @media (prefers-reduced-motion:reduce){:root:not(.anim-force) *{animation:none !important;transition:none !important}}
 :root.no-anim *{animation:none !important;transition:none !important}

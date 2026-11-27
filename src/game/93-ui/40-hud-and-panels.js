@@ -1,4 +1,9 @@
-function fitHud(){const h=$('hud');if(!h)return;h.classList.remove('fit1','fit2','fit3','fit4','fit5');if(innerWidth<=760)return;
+// A tablet upright in the phone layout: the same query as in 60-phone.css.
+const HUD_UPRIGHT='(min-width:600px) and (max-width:760px) and (orientation:portrait)';
+function fitHud(){const h=$('hud');if(!h)return;h.classList.remove('fit1','fit2','fit3','fit4','fit5','fit6');
+  // Upright tablets keep the HUD on one row that does not wrap: drop chips while it is wider than the screen.
+  if(window.matchMedia&&matchMedia(HUD_UPRIGHT).matches){for(const c of ['fit1','fit5','fit6']){if(h.scrollWidth<=h.clientWidth)break;h.classList.add(c);}return;}
+  if(innerWidth<=760)return;
   const row=()=>{let m=0;for(const c of h.children)if(c.offsetParent)m=Math.max(m,c.offsetHeight);return m;};
   for(const c of ['fit1','fit2','fit3','fit4','fit5']){if(h.offsetHeight<=row()*1.5)break;h.classList.add(c);}}
 function renderHUD(){
