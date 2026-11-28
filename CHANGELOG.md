@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The project follows
 
 - Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists.
 
+- Perseverance challenge mode: no rush repairs, for you or the NOC intern, and no bananas to send the chaos monkey home early.
+
 - The answer to your own tap shows at once again: "no free router ports" when adding optics, and other replies to what you just did, now go ahead of the notices waiting in line instead of hiding behind them. (#505)
 
 - Behind the scenes: code scanning findings fixed, so the test pages, the build and the federation test runs never paste text into code without escaping it, and the federation test runs verify every TLS connection again.

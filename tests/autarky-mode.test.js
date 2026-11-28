@@ -83,3 +83,16 @@ test('Autarky lets a land route switch to an own subsea cable and back', () => {
   assert.equal(ev("S.links.some(l=>l.kind==='df'&&l.own&&l.sub&&l.a==='mia')"), true, 'the cable is laid');
   assert.deepEqual(errors, []);
 });
+
+test('Autarky: the optical team has no leased-wave order to show or run', () => {
+  const { ev, dom, errors } = load();
+  start(ev);
+  ev("S.cash=1e12;S.lvl=LEVELS.length;ACT.optxHire({size:'m'});closeModal()");
+  assert.equal(ev('optxOn()'), true);
+  assert.equal(ev("opsUse('waveup')"), false);
+  ev("ACT.optxOpen({})");
+  const panel = dom.window.document.querySelector('#modal');
+  assert.ok(panel.querySelector('[data-act="opsToggle"][data-args*="decom"]'), 'its other orders are listed');
+  assert.equal(panel.querySelector('[data-act="opsToggle"][data-args*="waveup"]'), null, 'the team panel lists no wave order');
+  assert.deepEqual(errors, []);
+});

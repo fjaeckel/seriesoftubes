@@ -48,9 +48,10 @@ const OPS=[
 const OPSK=Object.fromEntries(OPS.map(o=>[o.k,o])),OPS_POP=OPS.filter(o=>o.pop).map(o=>o.k);
 // Optical orders move to the optical team once there is one (96-optical-team.js); some only the team runs.
 const opsTeam=k=>!!OPSK[k].team&&optxOn(),opsMine=k=>!OPSK[k].only&&!opsTeam(k);
-// Orders that belong to another charter or a part of the game not reached yet neither show nor run (d.show).
-const opsUse=k=>{const d=OPSK[k];return !d.show||d.show();};
-const opsCtl=k=>own(OPSK,k)&&!((k==='waveup'||k==='hswave')&&modeOn('autarky'))&&(opsTeam(k)?true:opsMine(k)&&opsHired());
+// Orders that belong to another charter, a disabled feature due to challenge modes, or a part of the game not reached yet neither show nor run (d.show).
+const opsModeOff=k=>(k==='waveup'||k==='hswave')&&modeOn('autarky')||k==='repair'&&modeOn('perseverance');
+const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
+const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
 const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze')};
