@@ -4158,6 +4158,7 @@
 "hyper_traffic.backlog":"バックログ",
 "hyper_traffic.backlog_risk":"バックログは危険にさらされたデータです。このリージョンが落ちれば失われます。",
 "hyper_traffic.between_regions":"リージョン間",
+"hyper_traffic.boost_fading":"<b>あなたのモデルは古くなってきました。</b><br>ユーザーの請求額への上乗せは今日から減り始め、{date}になくなります。維持するには新しいモデルを訓練しましょう。",
 "hyper_traffic.by_te":"Auto-TEで配置",
 "hyper_traffic.card_boost":"自社モデルがユーザーを後押し：{date}まで+{p}",
 "hyper_traffic.card_flop":"{date}まで、まだハルシネーションの汚名返上中",

@@ -4155,6 +4155,7 @@
 "hyper_traffic.backlog":"Arretrato",
 "hyper_traffic.backlog_risk":"L'arretrato è dato a rischio: se questa regione cade, è perso.",
 "hyper_traffic.between_regions":"Tra regioni",
+"hyper_traffic.boost_fading":"<b>Il tuo modello sta invecchiando.</b><br>Quello che aggiunge al conto dei tuoi utenti cala da oggi e sparisce il {date}. Addestrane uno nuovo per mantenerlo.",
 "hyper_traffic.by_te":"piazzato da Auto-TE",
 "hyper_traffic.card_boost":"Il tuo modello spinge gli utenti: +{p} fino al {date}",
 "hyper_traffic.card_flop":"Stai ancora smaltendo l'allucinazione fino al {date}",
