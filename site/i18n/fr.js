@@ -4155,6 +4155,7 @@
 "hyper_traffic.backlog":"Retard",
 "hyper_traffic.backlog_risk":"Le retard, ce sont des données en danger : si cette région tombe, elles sont perdues.",
 "hyper_traffic.between_regions":"Entre régions",
+"hyper_traffic.boost_fading":"<b>Ton modèle prend de l'âge.</b><br>Ce qu'il ajoute à la facture de tes utilisateurs s'estompe dès aujourd'hui et disparaît le {date}. Entraîne-en un nouveau pour le garder.",
 "hyper_traffic.by_te":"placé par l'Auto-TE",
 "hyper_traffic.card_boost":"Ton modèle dope les utilisateurs : +{p} jusqu'au {date}",
 "hyper_traffic.card_flop":"Tu te remets de l'hallucination jusqu'au {date}",

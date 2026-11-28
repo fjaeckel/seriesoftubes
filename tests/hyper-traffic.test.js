@@ -199,9 +199,9 @@ test('your own model: slots, power and backbone for weeks; shipped it boosts use
   const B = J(ev, 'S.hs.boost');
   assert.ok(near(B.f, 0.15) && B.until === s + 180, JSON.stringify(B));
   ev('compute()');
-  assert.ok(ev("cxMul('rev','DE')") > 1 && ev("cxMul('grow','DE')") > grow0, 'users pay more and grow faster');
-  assert.ok(ev('R.hs.ai') > 0, 'inference sells');
-  assert.ok(ev('R.rev.eyeballs') > rev0 * 1.15, 'and the revenue shows it');
+  assert.ok(ev("cxMul('grow','DE')") > grow0, 'users grow faster');
+  assert.ok(near(ev('R.hs.ai'), ev('R.hs.urev') * B.f, 1e-6 * ev('R.hs.urev')), 'inference sells: +f of what users pay (#500)');
+  assert.ok(near(ev('R.rev.eyeballs'), rev0 * (1 + B.f), 1e-6 * rev0), 'and the revenue shows it');
   assert.equal(ev('hsAiOn()'), true);
   ev("S.offers=[];for(let i=0;i<60;i++)S.offers.push(hsOffer('startup',S.home,5))");
   assert.ok(ev("S.offers.some(o=>o.p.includes('ai'))"), 'tenants now buy Azzure ClosedAI Service');
