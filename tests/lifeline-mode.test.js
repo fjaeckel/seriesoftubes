@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Lifeline','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;ACT.buildPop({city:'ams'});S.links.push({id:'w1',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false});compute()`);
+
+test('Lifeline keeps the home POP: no action, sheet row or button can decommission it', () => {
+  const { ev, dom, errors } = load();
+  start(ev, ['lifeline']);
+  ev("UI.decom=new Set(['fra']);ACT.decomGo()");
+  assert.equal(ev("!!S.pops.fra"), true, 'the home POP survives a direct decommission');
+  ev("ACT.decomOpen({city:'fra'})");
+  assert.equal(ev('UI.decom.size'), 0, 'opening the sheet for home selects nothing');
+  ev("ACT.decomToggle({city:'fra'})");
+  assert.equal(ev('UI.decom.size'), 0, 'the home row cannot be ticked');
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector('#modal [data-act="decomToggle"][data-args*="fra"]').disabled, true, 'the home checkbox is disabled');
+  ev("UI.decom=new Set(['fra','ams']);ACT.decomGo()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(Object.keys(S.pops).sort())')), ['fra'], 'the other POPs in the same pick still go');
+  ev("closeModal();UI.sel='fra';UI.tab='links';renderPanel()");
+  assert.equal(doc.querySelector('[data-act="decomOpen"][data-args*="fra"]'), null, 'the city panel has no decommission button for home');
+  assert.deepEqual(errors, []);
+});
+
+test('Lifeline: a POP with no live path to home serves 0%, and service returns with the path', () => {
+  const { ev, errors } = load();
+  start(ev, ['lifeline']);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {}, 'a linked POP is not cut off');
+  ev("S.links=[];compute()");
+  assert.equal(ev("R.untethered.ams"), 1);
+  assert.equal(ev("sfOf(R,'ams')"), 0);
+  assert.equal(ev("R.untethered.fra"), undefined, 'home itself is never cut off');
+  ev("S.links.push({id:'w2',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false});compute()");
+  assert.equal(ev("R.untethered.ams"), undefined);
+  ev("S.links.find(l=>l.id==='w2').cut=S.day+3;compute()");
+  assert.equal(ev("sfOf(R,'ams')"), 0, 'a cut link isolates it too');
+  ev("S.links.find(l=>l.id==='w2').cut=0;S.pops.fra.down=S.day+2;compute()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {}, 'a home that is itself down cuts no one off');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Lifeline, home can be decommissioned and a disconnected POP is not zeroed', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("S.links=[];compute()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {});
+  ev("UI.decom=new Set(['fra']);ACT.decomGo()");
+  assert.equal(ev("!!S.pops.fra"), false);
+  assert.deepEqual(errors, []);
+});

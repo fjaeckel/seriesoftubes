@@ -256,6 +256,8 @@ function compute(){RW.gen++;fedNetsSync();
     te:()=>l2TE||(TE?l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}):null)});for(const i of NORD)R2.nodeLoad[CITIES[i].id]=NLOAD[i];}
   for(const c of Object.keys(S.pops)){const i=CIDX[c];R2.citySrv[c]=SRV[i];
     if(LATP[i]>0&&SRV[i]>0)R2.latF[c]=clamp(1-LATP[i]/SRV[i],0,1);}
+  // Lifeline mode: a POP on no live path to the home POP (its island, orbit backhaul included) serves nothing. A home that is itself down cuts no one off.
+  if(modeOn('lifeline')&&popUp(S.home)){const h=COMP[CIDX[S.home]];for(const c of pops)if(COMP[CIDX[c]]!==h)R2.untethered[c]=1;}
   // Each city's slowest big exit: (path, source, exit) triples, one per path that went far, in the order they first did.
   {const G=new Map();for(let k=0;k<FARL.length;k+=3){const P=FARL[k],src=FARL[k+1],to=FARL[k+2],key=src*NC+to,o=G.get(key);if(o){o.g+=P.fg;o.ms=Math.max(o.ms,2*P.ms);}else G.set(key,{src,to,g:P.fg,ms:2*P.ms});}
    for(const o of G.values()){const c=CITIES[o.src].id,cur=R2.latFar[c];if(!cur||o.g>cur.g)R2.latFar[c]={to:CITIES[o.to].id,g:o.g,ms:o.ms,share:SRV[o.src]>0?o.g/SRV[o.src]:0};}}
