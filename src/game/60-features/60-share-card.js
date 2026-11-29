@@ -13,8 +13,10 @@ function shareCanvas(){const Wc=1200,Hc=630,cv=document.createElement('canvas');
   g.restore();g.strokeStyle='#1E2640';g.lineWidth=5;g.strokeRect(mx,my,mw,mh);
   // header
   g.fillStyle='#1E2640';g.font='900 54px "Baloo 2", sans-serif';g.textBaseline='top';g.fillText(S.name,40,28);
-  g.font='800 26px Nunito, sans-serif';const lines=[];
-  for(const w of `AS${S.asn} · ${tierLabel()} · ${dateStr(S.day)}${ruleTag()?' · '+ruleTag():''}`.split(' ')){const i=lines.length-1;if(i>=0&&g.measureText(lines[i]+' '+w).width<=Wc-84)lines[i]+=' '+w;else lines.push(w);}
+  // The header wraps between whole pieces (a mode's icon stays with its name) and keeps to two lines: a third would run into the map.
+  g.font='800 26px Nunito, sans-serif';const parts=[`AS${S.asn}`,tierLabel(),dateStr(S.day),...ruleTags()],lines=[],fits=t=>g.measureText(t).width<=Wc-84;
+  for(let k=0;k<parts.length;k++){const w=parts[k],i=lines.length-1,t=i<0?w:lines[i]+(k<=3?' · ':' ')+w;
+    if(i>=0&&fits(t))lines[i]=t;else if(lines.length<2)lines.push(w);else{while(lines[1]&&!fits(lines[1]+' …'))lines[1]=lines[1].replace(/\s*\S+$/,'');lines[1]+=' …';break;}}
   lines.forEach((t,i)=>g.fillText(t,42,88+28*i));
   // stats
   const got=BADGES.filter(b=>S.ach&&S.ach[b.id]!==undefined),rk={l:0,e:1,r:2,c:3},lv=b=>bvar(S.achP&&S.achP[b.id]).lv,top=got.slice().sort((a,b)=>rk[a.r]-rk[b.r]||lv(b)-lv(a)).slice(0,8);

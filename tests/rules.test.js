@@ -227,6 +227,19 @@ test('no clock: dayTick advances no days, sends no bills, and the speed buttons 
   assert.deepEqual(errors, []);
 });
 
+test('the share card keeps its header to two lines and never splits a mode from its icon', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', rules: { mods: ['autarky', 'lifeline', 'outcast', 'perseverance'] } });
+  // Very wide letters: the header cannot fit in two lines.
+  ev("HTMLCanvasElement.prototype.getContext=function(){return this.__r||(this.__r=new Proxy({texts:[]},{get(o,k){if(k==='measureText')return s=>({width:String(s).length*45});if(k==='fillText')return (s,x,y)=>{o.texts.push([s,x,y]);};if(k in o)return o[k];return ()=>{};}}));};shareCanvas()");
+  const lines = JSON.parse(ev("JSON.stringify(shareCanvas().getContext('2d').texts)")).filter(([, x, y]) => x === 42 && y >= 88 && y < 150).map(([s]) => s);
+  assert.equal(lines.length, 2, 'two lines, the map stays clear');
+  for (const s of lines) assert.ok(s.length * 45 <= 1116, `"${s}" fits the card`);
+  assert.match(lines[1], /…$/, 'what does not fit is cut with an ellipsis');
+  for (const s of lines) assert.doesNotMatch(s, /[🪨🛟🚫💪]$/u, 'no icon is left without its name');
+  assert.deepEqual(errors, []);
+});
+
 test('the share card wraps a long header line instead of running off the edge', () => {
   const { ev, errors } = load();
   start(ev, { mode: 'normal', rules: { mods: ['autarky', 'lifeline', 'outcast', 'perseverance'] } });
