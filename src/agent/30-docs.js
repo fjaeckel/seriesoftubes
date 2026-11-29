@@ -152,7 +152,7 @@ const API_RESULTS_DOC={
  cityEye:{type:'map',doc:'Eyeballs online per city.'},
  latF:{type:'map',doc:'Fraction of each city\'s traffic that goes far (over a threshold latency).'},
  latFar:{type:'map',doc:'The far exit each slow city sends traffic through.'},
- untethered:{type:'map',doc:'Lifeline mode: the POPs with no live path to the home POP (1 each). They serve 0%.'},
+ untethered:{type:'map',doc:'Lifeline mode only (absent otherwise): the POPs with no live path to the home POP (1 each). They serve 0%.'},
  demTo:{type:'map',doc:'Your traffic destined to each network, in Gbps. The number CDN caches ask about.'},
  served:{type:'number',doc:'Total traffic served, in Gbps.'},
  demand:{type:'number',doc:'Total traffic demanded, in Gbps.'},

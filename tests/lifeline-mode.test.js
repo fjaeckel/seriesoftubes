@@ -39,11 +39,27 @@ test('Lifeline: a POP with no live path to home serves 0%, and service returns w
   assert.deepEqual(errors, []);
 });
 
+test('Lifeline: a cut-off POP with its own transit puts nothing on it and counts as unserved everywhere', () => {
+  const { ev, errors } = load();
+  start(ev, ['lifeline']);
+  ev("ACT.launchBB({city:'ams'});const n=Object.keys(NET).find(k=>sellsAt(NET[k],'ams'));ACT.buyTransit({city:'ams',net:n,tier:0});compute()");
+  assert.ok(ev('R.egT.t||0') > 0, 'linked to home, Amsterdam uses its transit');
+  ev("S.links=[];compute()");
+  assert.equal(ev('R.untethered.ams'), 1);
+  assert.ok(ev('R.cityDem.ams') > 0, 'people there still want traffic');
+  assert.equal(ev('R.citySrv.ams'), 0, 'none of it is served');
+  assert.equal(ev("R.useT[S.transit.find(t=>t.city==='ams').id]||0"), 0, 'the transit port carries nothing');
+  assert.ok(ev('R.served') < ev('R.demand') - ev('R.cityDem.ams') + 1e-6, 'the traffic bar does not count it');
+  assert.equal(ev('R.rev.eyeballs'), 0, 'and no one pays for it');
+  assert.deepEqual(errors, []);
+});
+
 test('Without Lifeline, home can be decommissioned and a disconnected POP is not zeroed', () => {
   const { ev, errors } = load();
   start(ev, []);
   ev("S.links=[];compute()");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {});
+  assert.equal(ev('R.untethered'), undefined, 'other games carry no Lifeline results at all');
+  assert.equal(ev("sfOf(R,'ams')"), 1, 'a disconnected POP is not zeroed');
   ev("UI.decom=new Set(['fra']);ACT.decomGo()");
   assert.equal(ev("!!S.pops.fra"), false);
   assert.deepEqual(errors, []);
