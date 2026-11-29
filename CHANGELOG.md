@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.9.0] — 2026-11-29
+
 - The NOC has a peering manager: every network you peer with or could, the most traffic over transit first, with what you have with each, where it would say yes today and why not. It suggests exchanges worth joining in your POP cities, with what they would save and what the port costs, and joins them in one tap; the route-server, peer-everyone and PNI-everyone buttons live there now too. With Multimode on, other players are listed as well, with their deals one tap away.
 
 - The NOC dashboard's "No POP yet" tab is now "Room to grow", and it lists your POPs that sell no broadband yet, the most eyeballs first, with a Launch button on each. The cities where you have no POP follow below.
