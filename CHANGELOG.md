@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. (#510)
+
 - Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.
 
 - As the Hyperscaler, your own AI model now adds exactly the boost it promises to what your users pay, instead of a flat bonus on top that could nearly double your income and vanish overnight. In its last 30 days the boost fades out, with a notice when it starts, so your income no longer jumps up and down by millions between models. (#500)

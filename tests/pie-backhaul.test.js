@@ -276,3 +276,15 @@ test('saves without pies route as before, pay nothing for orbit and show no sky;
   assert.deepEqual([b[0], b[1], b[2], b[3], b[6]], [a0[0], a0[1], a0[2], a0[3], a0[6]]);
   assert.deepEqual(errors, []);
 });
+
+test('Lifeline: a POP that backhauls through orbit is tethered to home; without its dish it is not', () => {
+  const { ev, errors } = load();
+  world(ev, { dishes: ['lon', 'nyc', 'akl'] });
+  ev("S.home='lon';S.mode='normal';S.rules.mods=['lifeline'];compute()");
+  assert.equal(ev('R.untethered.pcn'), 1, 'no dish: nothing joins Pitcairn to home');
+  ev("ACT.pieDish({city:'pcn'});S.pie.lic.PN={state:'ok',until:1e6};for(const x of S.pie.dishes)x.ant=PIE_ANT_MAX;compute()");
+  assert.deepEqual(J(ev, 'R.pie.isl'), ['pcn'], 'still off the backbone on the ground');
+  assert.equal(ev('R.untethered.pcn'), undefined, 'the orbit backhaul tethers it');
+  assert.ok(ev("sfOf(R,'pcn')") > 0.3);
+  assert.deepEqual(errors, []);
+});
