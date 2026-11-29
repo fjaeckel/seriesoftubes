@@ -13,11 +13,11 @@ test('the NOC tab: Pie Control in the top row once unlocked, no Connections or T
   const doc = dom.window.document;
   ev("window.innerWidth=360;ACT.start({});if(UI.pendGame)ACT.pitchSkip();ACT.launchBB({city:'fra'});" + noc);
   const top = () => acts(doc.querySelector('#leftBody .btns'));
-  assert.deepEqual(top(), ['dash', 'routingOpen'], 'no rocket company yet: no Pie Control');
+  assert.deepEqual(top(), ['dash', 'routingOpen', 'utilities'], 'no rocket company yet: no Pie Control');
   assert.ok(!acts(doc.getElementById('leftBody')).includes('connOpen'), 'Connections lives in the NOC dashboard');
   assert.ok(!acts(doc.getElementById('leftBody')).includes('trace'), 'the traceroute moved into Routing & DDoS');
   ev(sandbox + ';ACT.pieFound();' + noc);
-  assert.deepEqual(top(), ['dash', 'pieOpen', 'routingOpen'], 'Pie Control sits next to the NOC dashboard');
+  assert.deepEqual(top(), ['dash', 'pieOpen', 'routingOpen', 'utilities'], 'Pie Control sits next to the NOC dashboard');
   assert.equal(doc.querySelectorAll('#leftBody [data-act=pieOpen]').length, 1, 'and the old card is gone');
   assert.equal(doc.querySelector('#leftBody .pie-card'), null);
   doc.querySelector('#leftBody .btns [data-act=pieOpen]').click();

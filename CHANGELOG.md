@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The NOC dashboard's "No POP yet" tab is now "Room to grow", and it lists your POPs that sell no broadband yet, the most eyeballs first, with a Launch button on each. The cities where you have no POP follow below.
+
+- Utilities has moved out of the intern's standing orders: it now has its own button in the NOC tab, a tile in the menu and an entry in Find. "Peer all networks on all POPs" moved into Utilities with it.
+
 - Told to pick the most Gbps per dollar, the intern's "Light more fiber" order now really does, on fiber that is already lit too: a hot fiber with 400G optics gets an 800G when that is cheaper per Gbps, and a spare on the shelf comes first (#509). Told to go big, it still adds more of what is lit.
 
 - In the iPhone and iPad app, a notice now tells you when a newer version is in the App Store, with the first line of what is new, and takes you there. The app asks Apple which version is current at most every six hours; the privacy page says so.

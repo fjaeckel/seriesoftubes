@@ -16,7 +16,7 @@ const custStats=()=>{const bz=S.biz.filter(b=>!BIZ_T[b.type].event),mo=bz.reduce
 // Links and Routers open on their top 10, so the first look fits the window, then grow 50 at a time.
 const LIST_PAGE=100,LIST_PG={links:[10,50],routers:[10,50],nets:[25,50]},listPg=k=>LIST_PG[k]?LIST_PG[k][1]:LIST_PAGE,listN=k=>(UI.listN&&UI.listN[k])||(LIST_PG[k]?LIST_PG[k][0]:LIST_PAGE),listReset=k=>{if(UI.listN)delete UI.listN[k];};
 // The dashboard's other lists open on a page a phone gets through in a few swipes ([first page, step]); the rest is a tap away.
-Object.assign(LIST_PG,{cust:[20,40],conn:[20,40],pops:[20,40],traffic:[25,50],lease:[15,30]});
+Object.assign(LIST_PG,{cust:[20,40],conn:[20,40],pops:[20,40],bb:[20,40],traffic:[25,50],lease:[15,30]});
 // The paragraph that explains a list shows only while the list is short: above a long one it is a screen of text in the way.
 const LIST_INTRO=8,listIntro=(n,txt)=>n>LIST_INTRO?'':`<p class="note" style="margin-top:0">${txt}</p>`;
 // One row of a dashboard list at a time unfolds for its less used buttons and details (ACT.dashRow).
