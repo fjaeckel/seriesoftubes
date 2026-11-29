@@ -125,6 +125,7 @@ function sanitize(s){
   specSanitize(s);lcSanitize(s);
   cmFix(s);
   optxFix(s);
+  caiFix1(s);
   pieSanitize(s);pieIncFix(s);volFix(s);
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)

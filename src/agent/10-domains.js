@@ -71,6 +71,8 @@ const API_DOMAINS={
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},
   listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos']},
   pmFilter:{kind:'enum',values:['all','up','ready','no','fed']},
+  caiKind:{kind:'enum',values:['l','t','ix','p','r']},
+  caiModel:{kind:'enum',values:['nano','pro','max']},
   infraList:{kind:'enum',values:['links','routers']},
   infraKind:{kind:'enum',values:['','wave','iru','own','sea','vxc']},
   infraLoad:{kind:'enum',values:['','warm','hot','down']},

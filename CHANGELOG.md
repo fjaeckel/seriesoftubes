@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- From level 10 (Backbone of backbones) on, you can hire CapAIcity in the NOC: an AI capacity planner that says when each link, port and router fills up at your traffic's growth and ships the fix in one tap. It also ranks your customers by margin and your services by profit. Three models, from a cheap one that only forecasts to one that sees a year ahead, each billed per POP. It is very confident, and now and then it makes a forecast up, so check how full the row says it is right now.
+
 ## [5.9.0] — 2026-11-29
 
 - The NOC has a peering manager: every network you peer with or could, the most traffic over transit first, with what you have with each, where it would say yes today and why not. It suggests exchanges worth joining in your POP cities, with what they would save and what the port costs, and joins them in one tap; the route-server, peer-everyone and PNI-everyone buttons live there now too. With Multimode on, other players are listed as well, with their deals one tap away.

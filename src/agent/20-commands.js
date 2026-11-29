@@ -405,6 +405,13 @@ const API_CMD={
  opsNewPop:{args:[['city','cityId']],watch:['pops.#city'],
    quote:a=>{const q=S&&S.ops?opsTplQuote(a.city):null;return q?{setup:q.cost}:{};},
    doc:'Open a city from the template in one go: the POP, then broadband, transit, an IX port and the redundancy kit as the template says — all or nothing on the price.'},
+/* ---------- CapAIcity, the capacity planner ---------- */
+ caiHire:{args:[['m','caiModel']],quote:a=>(S&&CAI_M[a.m]?{setup:caiPrice(a.m),monthly:caiPrice(a.m)}:{}),watch:['cai'],
+   doc:'Hire a CapAIcity model (from customer level 10, Backbone of backbones): nano (forecasts two months ahead, no customers, no shipping, makes something up every other week), pro (six months, customers and services, ships fixes, one week in three) or max (a year, one week in eight). Each a base fee plus a fee per POP every month, the first month up front. A made-up forecast says 99% and its row still shows the real usage.'},
+ caiModel:{args:[['m','caiModel']],watch:['cai'],doc:'Switch CapAIcity to another model (nano, pro or max); the monthly fee changes with it.'},
+ caiFire:{args:[],confirm:'double',watch:['cai'],doc:'Unplug CapAIcity; the monthly fee stops.'},
+ caiShip:{args:[['k','caiKind'],['id','string']],watch:['links','transit','ixn','pni','pops'],
+   doc:'Ship the fix of one CapAIcity forecast row, named by its kind (l link, t transit, ix exchange port, p PNI, r routers) and id: the next wave size, one more LAG member or one more router, as its button does.'},
 /* ---------- the optical engineering team ---------- */
  optxHire:{args:[['size','optxSize']],quote:a=>(OPTX[a.size]?{setup:OPTX[a.size].mo}:{}),watch:['optx'],
    doc:'Hire an optical engineering team: s (one route at a time, about one mistake in 90 days), m (two at a time, one in 180) or l (four at a time, one in 360), each a salary a month. It takes the optical orders (optics, optup, decom) over from the intern, adds waveup (bigger leased waves) and plans routes from Lambda Bazaar demand every Wednesday. Level 4+, and only in a game with a clock.'},
@@ -768,6 +775,8 @@ const API_VIEW={
  keys:{args:[],doc:'Open the list of keyboard shortcuts (the ? key).'},
  routingOpen:{args:[],doc:'Open the Routing & DDoS window: the traceroute, backbone, Auto-TE and DDoS settings (the button at the top of the NOC tab).'},
  opsOpen:{args:[],doc:'Open the Ops sheet: the NOC intern\'s mood, weekly shift report and standing orders.'},
+ caiOpen:{args:[],doc:'Open CapAIcity: the hire offer, or its forecast, customers by margin and services by profit.'},
+ caiGo:{args:[['k','caiKind'],['id','string']],doc:'Close CapAIcity and show one forecast row: the link, or the city where the port or routers are.'},
  optxOpen:{args:[],doc:'Open the optical engineering sheet: the team, how it builds, the routes it proposes, its log and the optical orders it runs.'},
  salesOpen:{args:[],doc:'Open the sales desk sheet: the three kinds of salesperson, who is at the desk and what they cost.'},
  opsCity:{args:[['v','cityId',false]],doc:'Show one POP\'s standing-order exceptions in the Ops sheet.'},

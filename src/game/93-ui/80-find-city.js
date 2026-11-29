@@ -45,6 +45,7 @@ const FIND_GO=[
  {id:'ops',i:'🧑‍💻',l:()=>tr('ops.standing_orders'),act:'opsOpen'},
  {id:'utilities',i:'🧰',l:()=>tr('utilities.title'),act:'utilities'},
  {id:'peering',i:'🤝',l:()=>tr('pm.title'),act:'pmOpen'},
+ {id:'cai',i:'🤖',l:()=>tr('cai.title'),act:'caiOpen'},
  {id:'boards',i:'🏆',l:()=>tr('fedui.leaderboards'),act:'fuBoards',ok:()=>fuRankOn()},
  {id:'settings',i:'⚙️',l:()=>tr('common.settings'),act:'settings',pz:1},
  {id:'help',i:'❓',l:()=>tr('common.how_to_play'),act:'help',pz:1},
