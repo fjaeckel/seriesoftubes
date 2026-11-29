@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-- Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. (#510)
+- Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. Circuits and fiber leases touching such a POP pay nothing either, so every customer rewards growing your backbone toward home. (#510)
 
 - Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.
 

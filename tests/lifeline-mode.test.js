@@ -54,6 +54,27 @@ test('Lifeline: a cut-off POP with its own transit puts nothing on it and counts
   assert.deepEqual(errors, []);
 });
 
+test('Lifeline: circuits and fiber leases between POPs cut off from home pay nothing until the island joins home', () => {
+  const { ev, errors } = load();
+  start(ev, ['lifeline']);
+  // Amsterdam and Paris linked to each other only: an island without Frankfurt.
+  ev(`ACT.buildPop({city:'par'});S.links=[{id:'ap',a:'ams',b:'par',kind:'wave',tier:0,km:430,mo:1,mult:1,cable:null,sub:false,ready:0}];
+    S.biz.push({id:'c1',type:'l2vpn',name:'Circuit',city:'ams',city2:'par',bw:1,rate:500,reqs:[],route:'normal',mood:100,since:0});
+    S.biz.push({id:'f1',type:'dfpair',name:'Pair',city:'ams',city2:'par',link:'ap',bw:1,rate:500,reqs:[],mood:100,since:0});compute()`);
+  assert.equal(ev('R.untethered.ams'), 1);
+  assert.equal(ev("R.l2.c1||0"), 0, 'the circuit is not carried');
+  assert.equal(ev("bizSf(S.biz.find(b=>b.id==='c1'))"), 0);
+  assert.equal(ev("bizSf(S.biz.find(b=>b.id==='f1'))"), 0, 'the fiber lease counts as down');
+  assert.equal(ev('R.rev.business'), 0, 'neither pays');
+  assert.match(ev("bizWhy(S.biz.find(b=>b.id==='c1')).join(' ')"), new RegExp(ev("tr('city_panel.lifeline_cut_off')")), 'the customer list says why');
+  ev("S.links.push({id:'fa',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false,ready:0});compute()");
+  assert.equal(ev('R.untethered.ams'), undefined);
+  assert.equal(ev("R.l2.c1"), 1, 'joined to home, the circuit is carried in full');
+  assert.equal(ev("bizSf(S.biz.find(b=>b.id==='f1'))"), 1);
+  assert.ok(ev('R.rev.business') > 0);
+  assert.deepEqual(errors, []);
+});
+
 test('Without Lifeline, home can be decommissioned and a disconnected POP is not zeroed', () => {
   const { ev, errors } = load();
   start(ev, []);
