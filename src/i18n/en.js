@@ -6434,6 +6434,7 @@
 "release_notes.and_n_more_change":{"one":"…and {n} more change","other":"…and {n} more changes"},
 "release_notes.read_the_full_notes_on_github":"Read the full notes on GitHub",
 "release_notes.series_of_tubes_v_is_out":"Series of Tubes {v} is out!",
+"release_notes.update_in_the_app_store":"Update in the App Store",
 "release_notes.your_game_is_saved_automatically":"Your game is saved automatically.",
 "req_fix.bought":"Bought {list} for {cost}.",
 "req_fix.buy_and_sign":"Buy it and sign <small>{cost}</small>",

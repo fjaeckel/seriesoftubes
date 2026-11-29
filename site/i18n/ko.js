@@ -6435,6 +6435,7 @@
 "release_notes.and_n_more_change":{"one":"…그 밖에 변경 사항 {n}개","other":"…그 밖에 변경 사항 {n}개"},
 "release_notes.read_the_full_notes_on_github":"GitHub에서 전체 노트 읽기",
 "release_notes.series_of_tubes_v_is_out":"Series of Tubes {v} 출시!",
+"release_notes.update_in_the_app_store":"App Store에서 업데이트",
 "release_notes.your_game_is_saved_automatically":"게임은 자동으로 저장돼요.",
 "req_fix.bought":"{cost}에 {list}을(를) 구매했어요.",
 "req_fix.buy_and_sign":"구매하고 계약하기 <small>{cost}</small>",

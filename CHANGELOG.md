@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In the iPhone and iPad app, a notice now tells you when a newer version is in the App Store, with the first line of what is new, and takes you there. The app asks Apple which version is current at most every six hours; the privacy page says so.
+
+- The app's loading logo now comes alive: packets run up the tube into the router, which pings as each one lands. With Reduce Motion on it stays still.
+
+- On a tablet, the goals, deals, NOC and networks panel on the left now has a handle on its edge that tucks it away, so the map gets the room; Goals & NOC brings it back. Before, it closed only while a city was open.
+
+- On a short, wide screen (an iPhone Duo opened, a small laptop window) the start screen shows the four difficulty choices two by two, instead of squeezing them into one row where their names broke over three lines.
+
+- On the iPhone Duo folded, the start screen, the tutorial and the notices keep clear of the camera and clock in the top-right corner.
+
 - Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. Circuits and fiber leases touching such a POP pay nothing either, so every customer rewards growing your backbone toward home. (#510)
 
 - Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.

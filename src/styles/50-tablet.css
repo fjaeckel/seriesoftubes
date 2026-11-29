@@ -8,6 +8,9 @@
   #left.closed{display:none}
   #leftToggle{display:flex;position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:4}
   #leftToggle[hidden]{display:none}
+  /* The handle on the left panel's edge tucks it away (it comes back with the Goals & NOC button). */
+  #leftTuck{display:flex;align-items:center;justify-content:center;position:absolute;top:50%;right:-25px;width:22px;height:58px;margin-top:-29px;padding:0;border:3px solid var(--edge);border-left:0;border-radius:0 12px 12px 0;background:var(--paper);box-shadow:3px 3px 0 var(--edge);color:var(--ink);font:900 22px/1 var(--display);cursor:pointer;touch-action:manipulation}
+  #left.closed #leftTuck{display:none}
 }
 @media (min-width:761px) and (max-width:1366px) and (pointer:coarse){
   .b.sm{min-height:32px;padding:5px 11px}

@@ -13,6 +13,7 @@
 .tabs .cnt.dot{top:-5px;right:-4px;width:11px;height:11px}
 .tabs .cnt.red{background:var(--bad)}
 #leftToggle{display:none}
+#leftTuck{display:none}
 
 .ph{display:flex;align-items:flex-start;gap:8px;padding:12px 14px 8px;border-bottom:3px solid var(--edge);flex:none}
 .ph h2{font-size:26px}

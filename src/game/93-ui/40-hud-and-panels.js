@@ -41,9 +41,9 @@ const nocCut=(k,rows)=>rows.length>NOC_TOP+2&&!leftFolded(k)?rows.slice(0,NOC_TO
 function nocList(k,rows,fn,wrap){const all=leftFolded(k),sh=nocCut(k,rows);return (wrap?wrap(sh):sh.map(fn).join(''))+(rows.length>NOC_TOP+2?`<div class="btns" style="margin:2px 0 8px">${btn(all?tr('common.show_fewer'):tr('notifications.show_all_n',{n:rows.length}),'leftFold',{k},'ghost sm',false,'',` aria-expanded="${!!all}"`)}</div>`:'');}
 function renderLeft(){checkLayer();
   // Tablets in landscape: both side panels don't fit next to the map, so the left one tucks away
-  // while a city or link is open and comes back with the toggle button. A phone on its side (wider than 760 px) is not a
+  // while a city or link is open, or after its handle tucked it away, and comes back with the toggle button. A phone on its side (wider than 760 px) is not a
   // tablet here: its sheet closes from the tab bar like any other.
-  const tab=isTablet()&&!isPhone(),L=$('left');L.classList.toggle('closed',tab?(!!UI.sel&&!UI.leftOpen):!UI.leftOpen);const tg=$('leftToggle');if(tg&&innerWidth>760)tg.hidden=!(tab&&L.classList.contains('closed'));
+  const tab=isTablet()&&!isPhone(),L=$('left');L.classList.toggle('closed',tab?(!UI.leftOpen&&(!!UI.sel||!!UI.leftTuck)):!UI.leftOpen);const tg=$('leftToggle');if(tg&&innerWidth>760)tg.hidden=!(tab&&L.classList.contains('closed'));
   renderTabbar();
   if(!S||pzOn()){L.hidden=true;return;}L.hidden=false;
   const G=goals(),ndone=G.filter(g=>S.done[g.id]!==undefined).length;

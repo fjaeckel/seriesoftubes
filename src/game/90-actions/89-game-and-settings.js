@@ -55,6 +55,8 @@ Object.assign(ACT,{
  whatsNewShow:()=>whatsNew(true,true),
  updateNow:()=>{save(true);location.reload();},
  updateLater:()=>{$('update').hidden=true;UI.updLater=Date.now();},
+ // The app's update is in the App Store: its page opens there (the app hands links that leave the game to iOS).
+ appStoreOpen:()=>{if(UI.asUrl){save(true);window.open(UI.asUrl,'_blank','noopener');}$('update').hidden=true;},
  helpClose:()=>{if(UI.started)closeModal();else showTitle();},
 });
 function soundTile(){return `<button class="mtile snd${UI.muted?' off':''}" data-act="mute" aria-pressed="${!UI.muted}"><i aria-hidden="true">${UI.muted?'🔇':'🔊'}</i><span>${tr('common.sound')} <b class="mst">${UI.muted?tr('common.off'):tr('common.on')}</b></span></button>`;}
