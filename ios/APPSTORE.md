@@ -143,7 +143,9 @@ TestFlight-only build by hand; `--dry-run` signs without uploading. Each build a
    (no third-party content), age rating (the answers above).
 2. *App Privacy:* privacy policy URL, then *Get Started* and the answers in the table above (Identifiers, Coarse
    location, Gameplay content, Other user content, Product interaction; none used for tracking).
-3. *Pricing and Availability:* free, all countries.
+3. *Pricing and Availability:* free, all countries. In the EU the app is only offered once the account's Digital
+   Services Act trader status is declared (*Business → Compliance*); without it, EU storefronts say "This app is
+   currently not available in your country or region" even after approval.
 4. *iOS App → 1.0 Prepare for Submission* (the version shows as 5.7.0): screenshots from `ios/screenshots/`,
    promotional text, description, keywords, support and marketing URLs, copyright; under *Build*, pick the newest
    TestFlight build; *App Review Information*: the notes above, a contact, no sign-in needed.
