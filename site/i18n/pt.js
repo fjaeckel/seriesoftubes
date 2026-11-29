@@ -4158,6 +4158,7 @@
 "hyper_traffic.backlog":"Atraso",
 "hyper_traffic.backlog_risk":"Atraso é dado em risco: se esta região cair, ele se perde.",
 "hyper_traffic.between_regions":"Entre regiões",
+"hyper_traffic.boost_fading":"<b>O seu modelo está ficando velho.</b><br>O que ele soma à conta dos seus usuários diminui a partir de hoje e acaba em {date}. Treine um novo para mantê-lo.",
 "hyper_traffic.by_te":"colocado pelo Auto-TE",
 "hyper_traffic.card_boost":"Seu modelo impulsiona os usuários: +{p} até {date}",
 "hyper_traffic.card_flop":"Ainda se recuperando da alucinação até {date}",

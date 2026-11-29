@@ -4160,6 +4160,7 @@
 "hyper_traffic.backlog":"백로그",
 "hyper_traffic.backlog_risk":"백로그는 위험에 놓인 데이터예요: 이 리전이 장애 나면 사라져요.",
 "hyper_traffic.between_regions":"리전 간",
+"hyper_traffic.boost_fading":"<b>모델이 낡아 가고 있습니다.</b><br>사용자 청구액에 더해지던 몫이 오늘부터 줄어들어 {date}에 사라집니다. 유지하려면 새 모델을 훈련하세요.",
 "hyper_traffic.by_te":"Auto-TE가 배치",
 "hyper_traffic.card_boost":"내 모델이 사용자를 끌어올려요: {date}까지 +{p}",
 "hyper_traffic.card_flop":"{date}까지 환각 사태 수습 중",
