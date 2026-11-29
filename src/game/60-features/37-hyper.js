@@ -204,7 +204,7 @@ function hsTenQ(r,b){const T=r&&r.hs&&r.hs.ten[b.id];if(!T||!T.v||!Array.isArray
   const hw=T.hw+(T.bt||0),hauled=hw>1e-9?clamp((T.got+(T.btg||0))/hw,0,1):1,sv=T.f*sfOf(r,T.v)*hauled,q=b.p.map(id=>hsNeedQ(r,b,id)*sv);
   const lo=Math.min(...q),av=q.reduce((a,x)=>a+x,0)/q.length;return clamp(0.7*lo+0.3*av,0,1);}
 // Money (CX_MONEY): users pay for what they get; regions and edge stacks cost every month (the Cost Exploder).
-function hsMoney(R2,V,C){const H=S.hs;if(!H||!R2.hs)return;for(const cc in H.cc)V.eyeballs+=hsRev(R2,cc);
+function hsMoney(R2,V,C){const H=S.hs;if(!H||!R2.hs)return;let u=0;for(const cc in H.cc)u+=hsRev(R2,cc);V.eyeballs+=u;R2.hs.urev=u;
   let m=0;for(const c in H.rg)m+=HS_T[H.rg[c].t].mo;m=Math.round(m*hsOverF());m+=Object.keys(H.edge).length*HS_EDGE_MO;for(const f of CX_COST)m+=f(R2);C.cloud=m;}
 // Users the same evening, for the card: served share of everything asked.
 const hsServed=r=>{const o=r&&r.hs;if(!o)return 1;let d=0,q=0;for(const cc in o.cc){d+=o.cc[cc].D;q+=o.cc[cc].D*hsQ(r,cc);}return d>1e-9?q/d:1;};

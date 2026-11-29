@@ -19,3 +19,19 @@ operator.key
 authority.key
 *.authority.key
 /authority.json
+
+# iOS app build output
+/build/
+/ios/build/
+xcuserdata/
+
+# App Store Connect API keys and local credentials: never committed
+*.p8
+AuthKey_*
+*.mobileprovision
+*.p12
+*.cer
+# A server's own settings and compose overrides (relay/.env.example and docker-compose.yml are the shared templates)
+/relay/.env.*
+!/relay/.env.example
+/relay/docker-compose.*.yml

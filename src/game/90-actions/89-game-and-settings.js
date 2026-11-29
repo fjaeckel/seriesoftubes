@@ -33,7 +33,7 @@ Object.assign(ACT,{
   <div class="menu-list">
    ${btn(tr('common.back_to_the_map'),'closeModal',{},'pink big')}${saveFailing()?btn(tr('common.export_save'),'exportSave',{},'pink'):''}${saveFailing()&&UI.saveFail.full&&slotOthers().length?btn(tr('slots.free_up_space'),'slotSpace',{},'pink'):''}
   </div>
-  <div class="menu-tiles">${[['🗂️',tr('slots.your_networks'),'toTitle'],['🧩',tr('puzzles.puzzles'),'puzzleMenu'],['🏆',tr('common.scenarios'),'scenarios'],['🧑‍💻',tr('ops.standing_orders'),'opsOpen'],['📸',tr('common.share'),'share'],['⚙️',tr('common.settings'),'settings'],...fuMenuTile(),['❓',tr('common.how_to_play'),'help'],...(saveFailing()?[]:[['💾',tr('common.export_save'),'exportSave']])].map(([i,l,a])=>`<button class="mtile" data-act="${a}"><i aria-hidden="true">${i}</i><span>${l}</span></button>`).join('')}${soundTile()}<button class="mtile hide-sm" data-act="nocWindow" title="${tr('noc.open_in_its_own_window')}"><i aria-hidden="true">🖥️</i><span>${tr('menu.noc_in_its_own_window')}</span></button></div>
+  <div class="menu-tiles">${[['🗂️',tr('slots.your_networks'),'toTitle'],['🧩',tr('puzzles.puzzles'),'puzzleMenu'],['🏆',tr('common.scenarios'),'scenarios'],['🧑‍💻',tr('ops.standing_orders'),'opsOpen'],['🧰',tr('utilities.title'),'utilities'],['📸',tr('common.share'),'share'],['⚙️',tr('common.settings'),'settings'],...fuMenuTile(),['❓',tr('common.how_to_play'),'help'],...(saveFailing()?[]:[['💾',tr('common.export_save'),'exportSave']])].map(([i,l,a])=>`<button class="mtile" data-act="${a}"><i aria-hidden="true">${i}</i><span>${l}</span></button>`).join('')}${soundTile()}${LIVE?'':`<button class="mtile hide-sm" data-act="nocWindow" title="${tr('noc.open_in_its_own_window')}"><i aria-hidden="true">🖥️</i><span>${tr('menu.noc_in_its_own_window')}</span></button>`}</div>
   <p class="menu-links">${[[tr('common.import_a_save'),'importPick'],[tr('transfer.send_to_another_device'),'xfer'],RELEASE_NOTES.length?[tr('common.what_s_new_in_v',{v:esc(APP_VERSION)}),'whatsNewShow']:null,[tr('common.start_a_new_network'),'resetAsk']].filter(Boolean).map(([l,a])=>`<button class="lnk" data-act="${a}">${l}</button>`).join(' · ')}</p>
   </div><div class="menu-plugs"><a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener">💬 ${tr('modal_and_names.join_the_noc_chat')} →</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener">🐛 ${tr('modal_and_names.found_a_bug_or_have_an')} →</a></div>`);},
  settings:()=>{UI.setOpen=true;openModal(settingsHtml());},
@@ -55,6 +55,8 @@ Object.assign(ACT,{
  whatsNewShow:()=>whatsNew(true,true),
  updateNow:()=>{save(true);location.reload();},
  updateLater:()=>{$('update').hidden=true;UI.updLater=Date.now();},
+ // The app's update is in the App Store: its page opens there (the app hands links that leave the game to iOS).
+ appStoreOpen:()=>{if(UI.asUrl){save(true);window.open(UI.asUrl,'_blank','noopener');}$('update').hidden=true;},
  helpClose:()=>{if(UI.started)closeModal();else showTitle();},
 });
 function soundTile(){return `<button class="mtile snd${UI.muted?' off':''}" data-act="mute" aria-pressed="${!UI.muted}"><i aria-hidden="true">${UI.muted?'🔇':'🔊'}</i><span>${tr('common.sound')} <b class="mst">${UI.muted?tr('common.off'):tr('common.on')}</b></span></button>`;}

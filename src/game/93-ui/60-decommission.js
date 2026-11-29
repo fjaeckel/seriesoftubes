@@ -1,8 +1,6 @@
 /* Decommissioning POPs. Customers that touch a decommissioned city, or ride a removed link, are let go
    with an early-termination penalty of three months of their contract. */
 const DECOM_MONTHS=3;
-// Lifeline mode: the home POP stays.
-const homeKept=c=>c===S.home&&modeOn('lifeline');
 function decomImpact(cities){const set=new Set(cities),links=S.links.filter(l=>set.has(l.a)||set.has(l.b)),lids=new Set(links.map(l=>l.id));
   const biz=S.biz.filter(b=>bCities(b).some(c=>set.has(c))||(b.link&&lids.has(b.link)));
   const pen=b=>Math.max(2000,Math.round(b.fee?b.fee*0.5:b.bw*b.rate*DECOM_MONTHS));

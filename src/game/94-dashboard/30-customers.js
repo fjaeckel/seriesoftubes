@@ -2,7 +2,7 @@
 const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.fiber?b.rate:b.bw*b.rate;};
 // Why a customer is unhappy, in the same terms the daily mood update uses.
 function bizWhy(b){const T=BIZ_T[b.type],out=[];if(T.event&&!eventLive(b))return out;if(capPend(b))return capWhy(b);if(T.cloud)return bizSf(b)<0.95?hsTenWhy(b):out;
-  const sf=bizSf(b);if(sf<0.95){const o=T.orbit?pieShortWhy(b):'',f=fedBlame(b,sf)?tr('customers.p_goes_to_players_not_peered',{p:pct(fedLost())}):'';out.push((T.fiber?tr('customers.their_fiber_is_down'):tr('customers.getting_only_p_of_the_bandwidth',{p:pct(sf)}))+(o?'. '+o:'')+(f?'. '+f:''));}
+  const sf=bizSf(b);if(sf<0.95){const o=T.orbit?pieShortWhy(b):'',f=fedBlame(b,sf)?tr('customers.p_goes_to_players_not_peered',{p:pct(fedLost())}):'';out.push(cutOff(R,b)?tr('city_panel.lifeline_cut_off'):(T.fiber?tr('customers.their_fiber_is_down'):tr('customers.getting_only_p_of_the_bandwidth',{p:pct(sf)}))+(o?'. '+o:'')+(f?'. '+f:''));}
   if(!(T.l2||T.fiber)&&reachSolo()<=0.99&&!scnRule('local'))out.push(tr('customers.you_cannot_reach_the_whole_internet',{p:pct(reachSolo())}));
   if(b.type==='scrub'&&!hasScrub())out.push(tr('common.needs_a_scrubbing_center'));
   {const q=b.type==='scrub'&&scrubFar(b.city);if(q)out.push(tr('customers.attacks_on_city_are_hauled_to',{city:CITY[b.city].name,to:CITY[q.to].name,ms:Math.round(q.ms)}));}
@@ -16,7 +16,7 @@ const custStats=()=>{const bz=S.biz.filter(b=>!BIZ_T[b.type].event),mo=bz.reduce
 // Links and Routers open on their top 10, so the first look fits the window, then grow 50 at a time.
 const LIST_PAGE=100,LIST_PG={links:[10,50],routers:[10,50],nets:[25,50]},listPg=k=>LIST_PG[k]?LIST_PG[k][1]:LIST_PAGE,listN=k=>(UI.listN&&UI.listN[k])||(LIST_PG[k]?LIST_PG[k][0]:LIST_PAGE),listReset=k=>{if(UI.listN)delete UI.listN[k];};
 // The dashboard's other lists open on a page a phone gets through in a few swipes ([first page, step]); the rest is a tap away.
-Object.assign(LIST_PG,{cust:[20,40],conn:[20,40],pops:[20,40],traffic:[25,50],lease:[15,30]});
+Object.assign(LIST_PG,{cust:[20,40],conn:[20,40],pops:[20,40],bb:[20,40],traffic:[25,50],lease:[15,30]});
 // The paragraph that explains a list shows only while the list is short: above a long one it is a screen of text in the way.
 const LIST_INTRO=8,listIntro=(n,txt)=>n>LIST_INTRO?'':`<p class="note" style="margin-top:0">${txt}</p>`;
 // One row of a dashboard list at a time unfolds for its less used buttons and details (ACT.dashRow).

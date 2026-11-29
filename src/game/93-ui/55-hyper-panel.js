@@ -188,9 +188,13 @@ function hsCity(c){return hsSec('inc',hsIncSpec(c))+hsSec('cc',hsCcSpec(c))+hsSe
   +hsSec('door',hsDoorSpec(c))+hsSec('ep',hsfEdgeSpec(c))+hsSec('or',hsfRampSpec(c))+hsSec('ten',hsTenSpec(c))+hsSec('run',hsRunSpec(c))+cxHtml(CX_CITY,c);}
 const hsNoPop=c=>hsSec('cc',hsCcSpec(c))+hsSec('rg',hsRgNoPop(c))+offersHere(c);
 // In an offer's row: what the bundle is and what it would want from you today.
-function hsOfferNote(o){if(o.type!=='cloud'||!Array.isArray(o.p))return '';const K=CLOUD_TENANTS[o.ck];
+// What a tenant's bundle would want from you today that you do not have yet, as the player reads it.
+function hsOfferWants(o){if(o.type!=='cloud'||!Array.isArray(o.p))return [];
   const r=hsRgFor(o.city),x=r&&R.hs&&R.hs.rg[r],sh={room:!x||x.g-x.load>=o.bw*cloudShape(o.p).out,pair:hsRgs().length>=2,edge:!!S.hs&&!!S.hs.edge[o.city],port:hsDoor(o.city)||o.p.includes('pc')&&!o.p.includes('out')&&hsfRamp(o.city),power:!!r&&S.hs.rg[r].t>=2&&S.hs.rg[r].t<HS_CAGE,home:hsRgs().some(x=>CITY[x].cc===CITY[o.city].cc),doors:Object.keys(S.pops).filter(hsDoor).length>=2,model:hsAiOn()};
   const ws=[...new Set(o.p.map(id=>CLOUD_PRODUCTS[id]&&CLOUD_PRODUCTS[id].need).filter(n=>n&&own(sh,n)&&!sh[n]).map(n=>tr(CLOUD_NEED[n])))];if(!sh.room&&!ws.includes(tr(CLOUD_NEED.room)))ws.push(tr(CLOUD_NEED.room));
+  return ws;}
+// In an offer's row, in a city's panel and in the Deals tab alike (#513): what the bundle is and what it would want from you today.
+function hsOfferNote(o){if(o.type!=='cloud'||!Array.isArray(o.p))return '';const K=CLOUD_TENANTS[o.ck],ws=hsOfferWants(o);
   return `<div class="meta">☁️ ${K?esc(tr(K.n))+': ':''}${esc(cloudList(o.p))}</div>${hsSlotFree()?'':`<div class="why">${tr('hyper.no_slots')}</div>`}${ws.length?`<div class="why">${tr('hyper.tenant_wants',{list:esc(ws.join(', '))})}</div>`:''}`;}
 // Why a tenant is unhappy (the customers list, bizWhy).
 function hsTenWhy(b){const out=[],T=R.hs&&R.hs.ten[b.id];if(!T||!T.r)return [tr('hyper.no_region')];if(!T.v)return [tr('hyper.no_door_yet')];

@@ -39,12 +39,16 @@ npm run mcp                  # the game as a local MCP server for AI clients, st
   rendering, redirects or custom headers. The build output stays plain static files from one
   origin. If a feature seems to need a server, redesign the feature. See the `github-pages` skill
   and `docs/adr/0001-github-pages-only.md`.
+  The iPhone/iPad app (`ios/`) is not another host: it bundles the same build and fetches only weekly
+  content and Multimode's lists from seriesoftub.es (`docs/adr/0007-the-ios-app-bundles-the-same-build.md`).
 - **No runtime cost for structure.** The page ships as one assembled `index.html`. Organise code
   into files under `src/` freely (build time is cheap), but never in a way that adds requests or
   work to page load or to the game loop.
-- **Git:** work on `main`, no branches. Commits are authored and committed as
-  `Frederic Jung <frederic@jc-ix.net>`. Never add `Co-Authored-By`, `Claude-Session`
-  or any other attribution trailers.
+- **Git:** work on `main`, no branches. Commit as the person running the session: their own
+  `git config user.name`/`user.email`, never someone else's name, and never set or override the
+  identity yourself (no `-c user.*`, `--author` or `GIT_AUTHOR_*`). If no identity is configured,
+  ask the person for theirs. Never add `Co-Authored-By`, `Claude-Session` or any other
+  attribution trailers.
 - **Releases only when Frederic says so.** Never bump the version on your own: push finished
   work with its CHANGELOG bullets under `## [Unreleased]` and say it is ready. When he asks
   for a release, follow the `release` skill: small fixes get a patch (`x.y.Z`), features a
