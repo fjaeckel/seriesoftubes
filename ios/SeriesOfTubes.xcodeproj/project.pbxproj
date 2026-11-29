@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		11A05C87DC77D2671CC093AF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5DF2E254BF7E9F0F86A925D3 /* Assets.xcassets */; };
 		436E56A0990BA0297FC3515F /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 013CB2C961DBA536DC812217 /* GameViewController.swift */; };
+		557E8EF25F78B238AD5DC347 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC8296675766CC29F9C28407 /* SplashView.swift */; };
 		73474D466CC297AABCC67DFB /* SeriesOfTubesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5498E91237E1E444EB84BEB4 /* SeriesOfTubesApp.swift */; };
 		8B28AA47A3B2FD0895646BBD /* BundleSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A907ABFB480567AA336BBBE /* BundleSchemeHandler.swift */; };
 		8ED5C0B9F1F930FBB142C2B6 /* NativeSockets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF0F54B51B01F10586FE1D4 /* NativeSockets.swift */; };
@@ -24,6 +25,7 @@
 		6AEFFBE315A0525DD87767E1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7A907ABFB480567AA336BBBE /* BundleSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleSchemeHandler.swift; sourceTree = "<group>"; };
 		BEF0F54B51B01F10586FE1D4 /* NativeSockets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSockets.swift; sourceTree = "<group>"; };
+		FC8296675766CC29F9C28407 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -37,6 +39,7 @@
 				BEF0F54B51B01F10586FE1D4 /* NativeSockets.swift */,
 				137714FCAF63E9C8BF22480E /* PrivacyInfo.xcprivacy */,
 				5498E91237E1E444EB84BEB4 /* SeriesOfTubesApp.swift */,
+				FC8296675766CC29F9C28407 /* SplashView.swift */,
 			);
 			path = SeriesOfTubes;
 			sourceTree = "<group>";
@@ -156,6 +159,7 @@
 				436E56A0990BA0297FC3515F /* GameViewController.swift in Sources */,
 				8ED5C0B9F1F930FBB142C2B6 /* NativeSockets.swift in Sources */,
 				73474D466CC297AABCC67DFB /* SeriesOfTubesApp.swift in Sources */,
+				557E8EF25F78B238AD5DC347 /* SplashView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

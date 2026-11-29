@@ -13,7 +13,7 @@ final class GameViewController: UIViewController {
     private let sockets = NativeSockets()
     /// The launch screen's logo, kept on top until the page has loaded: iOS removes the launch screen as soon as the app
     /// draws, seconds before the game's first frame on an older phone, and a blank blue screen looks like a hang.
-    private let splash = UIImageView(image: UIImage(named: "LaunchLogo"))
+    private let splash = SplashView()
     /// How far the keyboard reaches into the screen: the web view's bottom sits that far up.
     private var keyboardGap: NSLayoutConstraint!
     private var downloads: [WKDownload: URL] = [:]
@@ -77,7 +77,6 @@ final class GameViewController: UIViewController {
             webView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             keyboardGap,
         ])
-        splash.contentMode = .center
         splash.frame = root.bounds
         splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         root.addSubview(splash)
