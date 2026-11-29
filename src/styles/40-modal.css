@@ -302,4 +302,6 @@ textarea.xfer-in{width:100%;box-sizing:border-box;border:3px solid var(--edge);b
   #modal .card:has(.tcols){width:min(940px,100%)}
   .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
   .tcol>:first-child,.tcol>:first-child>label.f:first-child{margin-top:0 !important}
+  /* Half a card is too narrow for four presets in a row (their names broke over three lines): two by two. */
+  .tcols .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

@@ -29,6 +29,8 @@ const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_br
 const SPICY_LONG=1.5,LEAD_QUICK=10;
 function rule(k){const r=S&&S.rules;return r&&r[k]!==undefined?r[k]:RULE_DEF[k];}
 const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes(id));
+// Lifeline mode: the home POP can never be decommissioned.
+const homeKept=c=>c===S.home&&modeOn('lifeline');
 function rulePreset(){const p=S&&S.rules&&S.rules.preset;return p&&Object.prototype.hasOwnProperty.call(PRESETS,p)?p:'oncall';}
 const shipsOn=()=>rule('sea')!=='timer',confsOn=()=>rule('confs')!==false;
 function gatesOpen(){return rule('gates')==='open';}

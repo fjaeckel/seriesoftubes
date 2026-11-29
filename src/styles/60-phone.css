@@ -27,7 +27,7 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   #hud .chip{flex:0 1 auto;min-width:0}
   #hud .chip .lbl{font-size:8.5px;letter-spacing:.05em}
   #hud .cashbtn{flex:0 1 auto}
-  #leftToggle{display:none !important}
+  #leftToggle,#leftTuck{display:none !important}
   #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9;height:var(--tabbar);padding:6px max(6px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(6px,env(safe-area-inset-left,0px));background:var(--paper);border-top:3px solid var(--edge);box-sizing:border-box;gap:2px;align-items:stretch}
   #tabbar button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:12px;font:inherit;font-weight:900;font-size:10.5px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;position:relative}
   #tabbar button .ic{font-size:19px;line-height:1.05;color:var(--ink)}
@@ -146,7 +146,6 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .chip .val{font-size:16px}
   .chip .lbl{font-size:9px}
   .brand .val{font-size:16px}
-  .hide-sm{display:none !important}
   #hud{gap:6px}
   .chip{min-height:34px;padding:2px 7px;border-width:2.5px;box-shadow:2px 2px 0 var(--edge);border-radius:11px}
   .chip .val{font-size:14px}
@@ -167,6 +166,23 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .toast{padding:6px 10px;border-width:2.5px;box-shadow:2px 2px 0 var(--edge)}
   .toast .tx{font-size:12px}
   .toast .tx b{font-size:13px}
+}
+/* Chips only phones lose. A tablet upright in the phone layout (a small tablet, a narrow window) keeps them: see below. */
+@media (max-width:599px),(max-width:760px) and (orientation:landscape){.hide-sm{display:none !important}}
+/* Tablets upright, 600 to 760 px wide (a small tablet, or a tablet's narrow window): the phone layout's tab bar and sheets stay,
+   but the HUD has room for traffic, customers and the NOC again, at their full size. The chips keep their width, so
+   fitHud() sees an overflow and drops traffic, then customers, then the NOC, for a long language or a late game. The
+   rank stays off: the Goals tab shows it. Keep the query in step with HUD_UPRIGHT in 40-hud-and-panels.js. */
+@media (min-width:600px) and (max-width:760px) and (orientation:portrait){
+  #hud #hNoc{display:flex !important}
+  #hud .chip{flex:none}
+  #hud .hide-md,#hud.fit1 .hide-md2,#hud.fit5 #hCust,#hud.fit6 #hNoc{display:none !important}
+  #hud{gap:7px}
+  .chip{min-height:40px;padding:2px 9px}
+  .chip .val{font-size:16px}
+  .chip .lbl{font-size:9.5px}
+  #tabbar button{font-size:12px}
+  #tabbar button .ic{font-size:21px}
 }
 @media (prefers-reduced-motion:reduce){:root:not(.anim-force) *{animation:none !important;transition:none !important}}
 :root.no-anim *{animation:none !important;transition:none !important}
@@ -353,4 +369,14 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .toast:has(>.b:not(.tmute)){flex-wrap:wrap;row-gap:5px}
   .toast:has(>.b:not(.tmute))>.tx{flex-basis:100%}
   .toast:has(>.b:not(.tmute))>.b:not(.tmute){max-width:none;margin-right:auto}
+}
+/* An upright screen with a side inset. The iPhone Duo folded keeps its camera and clock in the top-right corner, and iOS
+   reports it as 84 pt on the right; ordinary iPhones report none upright, so nothing changes there. What spans the
+   screen at the top keeps clear of it: the toasts and the coach (up there over a sheet) move over, the start screen and the
+   other sheets that reach the top keep their content out of it. Sheets at their usual height start below it. */
+@media (max-width:760px) and (orientation:portrait){
+  body.sheet-open #coach,#toasts{width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) !important;left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2) !important}
+  #modal .card{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  #dash>.card{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+  #left.full,#panel.full{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 }

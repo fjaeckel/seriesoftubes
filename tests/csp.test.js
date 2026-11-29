@@ -74,7 +74,9 @@ test('csp: it allows what the page loads and connects to, and nothing else', () 
   for (const u of ['/sw.js', 'blob:https://seriesoftub.es/0f8e']) assert.ok(allows(p['worker-src'], u), `worker ${u}`);
   for (const u of ['/version.json', 'federation/servers.json', 'puzzles/weekly/2026-W40.json', 'scenarios/weekly/2026-W40.json', 'architect/weekly/2026-W40.json',
     'wss://tubes.example.org/fed', 'wss://192.168.1.20:8443/fed', 'wss://laptop.local:8443/fed', 'ws://mine.localhost:8443/fed', 'https://stats.seriesoftub.es/count']) assert.ok(allows(p['connect-src'], u), `connect ${u}`);
-  for (const u of ['https://evil.example/', 'ws://192.168.1.20:8443/fed', 'http://seriesoftub.es/version.json', 'https://stats.seriesoftub.es.evil.example/']) assert.ok(!allows(p['connect-src'], u), `no connect ${u}`);
+  // The iPhone/iPad app's page (seriesoftubes://game/) fetches the weekly content and Multimode's lists from the website.
+  for (const u of ['https://seriesoftub.es/puzzles/weekly/2026-W40.json', 'https://seriesoftub.es/federation/servers.json', 'https://seriesoftub.es/federation/authority.json']) assert.ok(allows(p['connect-src'], u), `connect ${u}`);
+  for (const u of ['https://evil.example/', 'ws://192.168.1.20:8443/fed', 'http://seriesoftub.es/version.json', 'https://stats.seriesoftub.es.evil.example/', 'https://seriesoftub.es.evil.example/x.json']) assert.ok(!allows(p['connect-src'], u), `no connect ${u}`);
 });
 
 test('csp: styles, fonts and images the page loads are allowed, and no other host', () => {

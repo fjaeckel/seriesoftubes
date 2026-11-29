@@ -5,7 +5,9 @@
 //   script-src   'self', a sha256 for each inline script of the finished page, the counter's URL
 //   worker-src   'self' (the service worker) and blob: (the routing and cable workers are made from the page's code)
 //   connect-src  'self' (version.json, servers.json, puzzles, dictionaries), wss: (any Multimode server, by design),
-//                ws://*.localhost:* (a relay on the developer's machine, §9.1) and the counter's collector
+//                ws://*.localhost:* (a relay on the developer's machine, §9.1), the counter's collector, and
+//                https://seriesoftub.es itself: the iPhone/iPad app serves the page from its own origin and fetches the
+//                weekly content and Multimode's lists from the website (src/game/00-core/15-live.js)
 //   default-src  'self': anything not named below (the manifest, media) from the site only
 //   style-src    'self', 'unsafe-inline' (style attributes and the page's <style> are everywhere; styles run no code)
 //   font-src     'self' (our own font files, site/fonts/)
@@ -15,6 +17,7 @@
 const crypto = require('node:crypto');
 
 const STATS = 'https://stats.seriesoftub.es';
+const SITE = 'https://seriesoftub.es';
 // Inline scripts the browser runs: no src, and no type or a JavaScript one (JSON-LD is data, never run or checked).
 function inlineScripts(html) {
   const out = [];
@@ -38,7 +41,7 @@ function policy(html) {
     "default-src 'self'",
     `script-src 'self' ${[...new Set(inlineScripts(html).map(sha))].join(' ')}${counter ? ' ' + counter : ''}`,
     "worker-src 'self' blob:",
-    `connect-src 'self' wss: ws://*.localhost:* ${STATS}`,
+    `connect-src 'self' wss: ws://*.localhost:* ${STATS} ${SITE}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     `img-src 'self' data: ${STATS}`,

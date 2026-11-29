@@ -39,6 +39,8 @@ npm run mcp                  # the game as a local MCP server for AI clients, st
   rendering, redirects or custom headers. The build output stays plain static files from one
   origin. If a feature seems to need a server, redesign the feature. See the `github-pages` skill
   and `docs/adr/0001-github-pages-only.md`.
+  The iPhone/iPad app (`ios/`) is not another host: it bundles the same build and fetches only weekly
+  content and Multimode's lists from seriesoftub.es (`docs/adr/0007-the-ios-app-bundles-the-same-build.md`).
 - **No runtime cost for structure.** The page ships as one assembled `index.html`. Organise code
   into files under `src/` freely (build time is cheap), but never in a way that adds requests or
   work to page load or to the game loop.

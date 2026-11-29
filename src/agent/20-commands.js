@@ -698,6 +698,7 @@ const API_VIEW={
  pzTab:{args:[['k','string'],['t','string']],doc:'Puzzles on a phone: switch the city (k:"city") or link (k:"link") card\'s tab.'},
  leftTab:{args:[['t','leftTab']],doc:'Switch the left drawer and open it.'},
  toggleLeft:{args:[],doc:'Open or close the left drawer.'},
+ tuckLeft:{args:[],doc:'Tablets: tuck the left drawer away until it is opened again.'},
  netFocus:{args:[['id','netId']],doc:'Focus one network in the left drawer.'},
  netFilter:{args:[['f','netFilter']],doc:'All networks, or only the out-of-reach ones.'},
  meetGo:{args:[['city','cityId']],doc:'Go to a city and open where to meet networks there.'},
@@ -882,5 +883,5 @@ const API_DENY={
   fuOpen:'fed',fuClose:'fed',fuJoin:'fed',fuJoinTyped:'fed',fuLeave:'fed',fuQuit:'fed',fuShare:'fed',fuMute:'fed',fuMoveGo:'files',fuOpKeyGo:'fed',fuOpKeyDel:'fed',fuQ:'fed',fuFilt:'fed',fuBoards:'fed',fuNote:'fed',fuFold:'fed',fuOpSign:'fed',fuOpHide:'fed',fuOpShun:'fed',fnmZoom:'fed',fnmPeers:'fed',
   fuReport:'fed',fuRepBack:'fed',fuRepPick:'fed',fuRepGo:'fed',fuRepWho:'fed',
   fsSet:'fed',fsPick:'fed',
-  install:'browser',share:'browser',shareDl:'browser',shareGo:'browser',traceCopy:'browser',updateLater:'browser',updateNow:'browser',wsShare:'browser',pzShare:'browser',xferLink:'browser',xferShare:'browser',
+  install:'browser',share:'browser',shareDl:'browser',shareGo:'browser',traceCopy:'browser',appStoreOpen:'browser',updateLater:'browser',updateNow:'browser',wsShare:'browser',pzShare:'browser',xferLink:'browser',xferShare:'browser',
 };

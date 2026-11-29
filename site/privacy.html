@@ -97,8 +97,8 @@
       <li>how long the page stayed open;</li>
       <li>the names of some moments in the game, such as starting a new game, earning a badge or importing a save.</li>
     </ul>
-    <p>It sets no cookies and stores nothing in your browser. Copies of the game anywhere else send nothing, and this
-      page loads no counter at all.</p>
+    <p>It sets no cookies and stores nothing in your browser. Copies of the game anywhere else send nothing (the
+      iPhone and iPad app, below, counts the same way), and this page loads no counter at all.</p>
     <p>The counter is <a href="https://github.com/fjaeckel/ridiculytics">ridiculytics</a>, made by the game's author and
       run on our own server. It has no database and writes nothing to disk: it only keeps running counts in memory, by
       page, by the site you came from (its host name only), by country, browser, operating system, device type and screen
@@ -106,6 +106,17 @@
       look up the country, and is never stored or logged. Unique visitors are counted with a one-way hash salted with a
       secret that changes every 24 hours and is never written down, so visits cannot be linked across days or across
       sites.</p>
+
+    <h2>The iPhone and iPad app</h2>
+    <p>The app is the same game, carried inside it: everything above holds, your saves stay on your device, and Multimode
+      is off until you join a server. It counts visits with the same counter as the website, from a copy it carries,
+      reported apart as app.seriesoftub.es: the same three things as above, except that the page's address is the
+      app's own and there is no page you came from. To stay current it asks seriesoftub.es for the weekly
+      puzzle, scenario and challenge, the list of Multimode servers and the list of banned networks, the same files the
+      website loads; seriesoftub.es is served by GitHub Pages, which sees those requests as it sees any visit to the
+      website. Without a connection the app uses the copies it came with. To tell you when a newer version is in the App
+      Store, it asks Apple's App Store, at most every six hours, which version the app is at there, and it sends nothing
+      else: the request names the app and your country, as the App Store app itself does.</p>
 
     <h2>Leaving</h2>
     <ul>
