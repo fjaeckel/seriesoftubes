@@ -6,9 +6,11 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The NOC has a peering manager: every network you peer with or could, the most traffic over transit first, with what you have with each, where it would say yes today and why not. It suggests exchanges worth joining in your POP cities, with what they would save and what the port costs, and joins them in one tap; the route-server, peer-everyone and PNI-everyone buttons live there now too. With Multimode on, other players are listed as well, with their deals one tap away.
+
 - The NOC dashboard's "No POP yet" tab is now "Room to grow", and it lists your POPs that sell no broadband yet, the most eyeballs first, with a Launch button on each. The cities where you have no POP follow below.
 
-- Utilities has moved out of the intern's standing orders: it now has its own button in the NOC tab, a tile in the menu and an entry in Find. "Peer all networks on all POPs" moved into Utilities with it.
+- Utilities has moved out of the intern's standing orders: it now has its own button in the NOC tab, a tile in the menu and an entry in Find, and keeps the redundancy kit, LAG splits, POP standards and caches.
 
 - Told to pick the most Gbps per dollar, the intern's "Light more fiber" order now really does, on fiber that is already lit too: a hot fiber with 400G optics gets an 800G when that is cheaper per Gbps, and a spare on the shelf comes first (#509). Told to go big, it still adds more of what is lit.
 

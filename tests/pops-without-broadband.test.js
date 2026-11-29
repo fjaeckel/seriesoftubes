@@ -65,7 +65,7 @@ test('a Hyperscaler sells no broadband, so no list', (t) => {
   assert.deepEqual(errors, []);
 });
 
-test('Utilities: in the NOC tab, the menu and Find, no longer inside the intern\'s orders', (t) => {
+test('Utilities: in the NOC tab, the menu and Find, no longer inside the intern\'s orders, and with no peering in it', (t) => {
   for (const w of [1280, 360]) {
     const { ev, dom, errors } = game(t, w);
     const d = dom.window.document;
@@ -74,7 +74,8 @@ test('Utilities: in the NOC tab, the menu and Find, no longer inside the intern\
     assert.ok(b, `${w}px: a Utilities button in the NOC tab`);
     b.click();
     assert.match(d.getElementById('modalCard').textContent, /Utilities/);
-    assert.ok(d.querySelector('#modalCard [data-act="pniAllOpen"]'), 'Peer all networks is in Utilities now');
+    assert.equal(d.querySelector('#modalCard [data-act="pniAllOpen"]'), null, 'peering is in the peering manager now');
+    assert.equal(d.querySelector('#modalCard [data-act="utilityPeers"]'), null);
     ev('closeModal();ACT.menu()');
     assert.ok(d.querySelector('#modalCard .mtile[data-act="utilities"]'), 'a menu tile');
     ev("closeModal();ACT.opsHire({id:'kevin'});opsModal()");

@@ -1,8 +1,8 @@
 Object.assign(ACT,{
  utilities:({city}={})=>{if(S)utilitiesModal(city);},
  utilityPick:()=>{if(S&&$('utilityCity'))utilitiesModal($('utilityCity').value);},
- utilityRouteServers:({city}={})=>{if(!S)return;const ids=utilityRouteServers();for(const ix of ids)S.rs[ix]=true;
-   if(ids.length){sfx('build');after();}utilitiesModal(city,tr('utilities.route_servers_joined',{n:ids.length}));},
+ utilityRouteServers:()=>{if(!S)return;const ids=utilityRouteServers();for(const ix of ids)S.rs[ix]=true;
+   if(ids.length){sfx('build');after();}peeringModal(tr('utilities.route_servers_joined',{n:ids.length}));},
  utilityKit:({city,cost,modal})=>{const q=utilityKit(city);if(!q||(!q.cost&&!q.moves.length))return;
    // Prices can change while a modal is open. Refresh the quote before spending more.
    if(q.cost!==+cost){if(modal)utilitiesModal(city,tr('utilities.quote_changed'));else{renderPanel();toast(tr('utilities.quote_changed'));}return;}
@@ -32,7 +32,16 @@ Object.assign(ACT,{
    if(!portGate(city,q.ports))return;
    for(const c of q.add)S.caches.push({id:uid(),city,net:c.net,site:c.site,...(c.g?{g:c.g}:{})});
    sfx('build');after();const msg=tr('utilities.caches_requested',{n:q.add.length,city:CITY[city].name});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
- utilityPeers:({city}={})=>{if(!S)return;const rows=utilityPeers();let n=0;
+ utilityPeers:()=>{if(!S)return;const rows=utilityPeers();let n=0;
    for(const row of rows)for(const id of row.requests){S.peers[id+'@'+row.ix]=true;n++;}
-   if(n){sfx('build');after();}utilitiesModal(city,tr('utilities.peers_requested',{n}));},
+   if(n){sfx('build');after();}peeringModal(tr('utilities.peers_requested',{n}));},
+ // The peering manager (55-peering-manager.js): a filter, the next page, and one network's sessions where it says yes.
+ pmOpen:({f}={})=>{if(!S)return;if(f&&PM_F.includes(f))UI.pmF=f;UI.pmN=PM_PAGE;peeringModal();},
+ pmFilter:({f})=>{if(!S||!PM_F.includes(f))return;UI.pmF=f;UI.pmN=PM_PAGE;peeringModal();},
+ pmMore:()=>{if(!S)return;UI.pmN=(UI.pmN||PM_PAGE)+PM_PAGE;peeringModal();},
+ pmJoin:({x,tier})=>{if(!S||!isIx(x)||S.ixp[x]!==undefined)return;ACT.buyIx({city:x,tier});if(S.ixp[x]!==undefined)peeringModal(tr('pm.ix_joined',{ix:ixName(x)}));},
+ pmIxGo:({city})=>{if(!S||!S.pops[city])return;closeModal();ACT.focusCity({city});UI.tab='peer';renderPanel();},
+ pmReq:({id})=>{if(!S||!NET[id]||NET[id].fed)return;let k=0;
+   for(const x of Object.keys(S.ixp).filter(isIx)){if(S.peers[id+'@'+x]||ixSessions(x).has(id)||!ixMembers(x).includes(id)||!peerOk(id,'ix',x).ok)continue;S.peers[id+'@'+x]=true;k++;}
+   if(k){sfx('build');after();}peeringModal(trn('pm.requested',k,{net:NET[id].name}));},
 });

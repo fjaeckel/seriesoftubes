@@ -100,15 +100,15 @@ test('global PNIs require the full budget and reject unsupported sizes and an em
   dom.window.close();
 });
 
-test('the global batch, now in Utilities, preserves scope, keyboard focus and translations on phones', () => {
+test('the global batch, now in the peering manager, preserves scope, keyboard focus and translations on phones', () => {
   for (const lang of ['en', 'it', 'pt', 'fr', 'es']) {
     const { dom, ev, errors } = load(lang === 'en' ? {} : { lang });
     setup(ev);
     dom.window.innerWidth = 360;
-    // The Traffic tab points at Utilities, where the one-off batches live.
+    // The Traffic tab points at the peering manager, where the network-wide batches live.
     ev("ACT.dash();ACT.dashTab({k:'traffic'})");
     const doc = dom.window.document;
-    doc.querySelector('#dashCard [data-act="utilities"]').click();
+    doc.querySelector('#dashCard [data-act="pmOpen"]').click();
     const button = [...doc.querySelectorAll('#modalCard [data-act="pniAllOpen"]')].find(b => JSON.parse(b.dataset.args).net === null);
     assert.ok(button, lang);
     button.click();

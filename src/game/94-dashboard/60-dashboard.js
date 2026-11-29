@@ -15,7 +15,7 @@ function renderDash(){checkLayer();
   const tT=(R.egT.t||0)||1;
   if(DT==='cust')h+=custSection()+clPanel();
   if(DT==='conn')h+=connSection();
-  if(DT==='traffic')h+=`<div class="btns">${btn(tr('ops.standing_orders'),'opsOpen',{},'sm')}${btn(`🧰 ${tr('utilities.title')}`,'utilities',{},'sm')}</div>`;
+  if(DT==='traffic')h+=`<div class="btns">${btn(tr('ops.standing_orders'),'opsOpen',{},'sm')}${btn(`🤝 ${tr('pm.title')}`,'pmOpen',{},'sm')}</div>`;
   if(DT==='traffic')h+=trafficTab(dashNets(tT),tT);
   if(DT==='traffic'){const top=transitTop(S.transit.map(t=>t.id),8);if(top.length)h+=`<div class="panel2" style="margin-top:12px"><h3>${tr('dashboard.who_your_transit_carries')}</h3><p class="note" style="margin-top:0">${tr('dashboard.the_networks_you_pay_transit_to')}</p>${top.map(([id,v])=>`<div class="row">${logo(NET[id])}<div class="grow"><div class="nm">${esc(NET[id].name)} <span class="meta">AS${NET[id].asn} · ${fmtG(v)} · ${tr('dashboard.about_price_mo',{price:fmt$((R.cost.transit||0)*v/tT)})}</span></div><div class="meta">${esc(offTransitHint(id))}</div></div>${btn(tr('common.where_6276'),'netFocus',{id},'ghost sm')}</div>`).join('')}</div>`;}
   if(DT==='ddos')h+=ddosTab();
