@@ -37,10 +37,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ship:
+  # Until the repository has an App Store Connect key, every run stops here, on a cheap Linux runner, with a notice
+  # instead of a red run on a macOS one.
+  key:
     if: >-
       github.repository == 'fjaeckel/seriesoftubes' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No App Store Connect key yet (secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8): nothing shipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ship:
+    needs: key
+    if: needs.key.outputs.ready == 'true'
     runs-on: macos-latest
     timeout-minutes: 150
     steps:
