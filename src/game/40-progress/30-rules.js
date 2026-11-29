@@ -43,7 +43,7 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
   return r;}
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
 function ruleTag(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'');}
-  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_NAME[id]+' '+GAME_MOD_ICON[id]);return [preset,...mods].filter(Boolean).join(' ');}
+  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean).join(' ');}
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as
    clearInc() finds it), never something else that happens to end the same day. */
 function stretchInc(i){if(rule('chaos')!=='spicy'||!i||!(i.until>S.day)||i.start!==S.day)return;const U=i.until,V=S.day+Math.ceil((U-S.day)*SPICY_LONG);if(V===U)return;i.until=V;
