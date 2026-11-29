@@ -198,6 +198,8 @@
 "badges.live_through_the_day_half_the":"Sopravvivi al giorno in cui è caduta mezza internet.",
 "badges.lose_a_metro_ring_to_one":"Perdi un anello metro per colpa di una sola ruspa.",
 "badges.lose_fiber_to_a_llama_herd":"Perdi la fibra per colpa di un branco di lama.",
+"badges.master_of_the_internet":"Maestro di Internet",
+"badges.master_of_the_internet_d":"Raggiungi il Tier 1 partendo da Sydney con Autarchia, Salvagente, Emarginato e Perseveranza attive insieme.",
 "badges.met_the_chaos_monkey":"Incontro con la scimmia del caos",
 "badges.monkey_proof":"A prova di scimmia",
 "badges.never_paid_list_price":"Mai pagato il listino",

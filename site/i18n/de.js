@@ -200,6 +200,8 @@
 "badges.live_through_the_day_half_the":"Überlebe den Tag, an dem das halbe Internet ausfiel.",
 "badges.lose_a_metro_ring_to_one":"Verliere einen Metro-Ring an einen einzigen Bagger.",
 "badges.lose_fiber_to_a_llama_herd":"Verliere Glasfaser an eine Lamaherde.",
+"badges.master_of_the_internet":"Meister des Internets",
+"badges.master_of_the_internet_d":"Erreiche Tier 1 von Sydney aus, mit Autarkie, Rettungsleine, Außenseiter und Durchhalten gleichzeitig.",
 "badges.met_the_chaos_monkey":"Den Chaos-Affen kennengelernt",
 "badges.monkey_proof":"Affensicher",
 "badges.never_paid_list_price":"Nie den Listenpreis bezahlt",

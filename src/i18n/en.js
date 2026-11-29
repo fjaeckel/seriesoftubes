@@ -199,6 +199,8 @@
 "badges.live_through_the_day_half_the":"Live through the day half the internet went down.",
 "badges.lose_a_metro_ring_to_one":"Lose a metro ring to one backhoe.",
 "badges.lose_fiber_to_a_llama_herd":"Lose fiber to a llama herd.",
+"badges.master_of_the_internet":"Master of the Internet",
+"badges.master_of_the_internet_d":"Reach Tier 1 from Sydney with Autarky, Lifeline, Outcast and Perseverance all on.",
 "badges.met_the_chaos_monkey":"Met the Chaos Monkey",
 "badges.monkey_proof":"Monkey-proof",
 "badges.never_paid_list_price":"Never Paid List Price",
