@@ -68,7 +68,7 @@ test('the title screen: four doors, four Normal presets, a chaos picker for Sand
   assert.ok(doc.querySelector('.preset[data-preset=freeze].on'));
   challengeOptions.querySelector('summary').click();
   assert.equal(challengeOptions.open, true);
-  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, 3);
+  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, 4);
   doc.querySelector('[data-mode-id=autarky]').click();
   assert.equal(doc.querySelector('[data-mode-id=autarky]').getAttribute('aria-checked'), 'true');
   doc.querySelector('[data-mode-id=outcast]').click();
@@ -119,10 +119,10 @@ test('On-call shows no extra tag; the share card names other presets', () => {
   assert.match(ev('ruleTag()'), /BGP at 3/);
   ev('ACT.share()');
   start(ev, { mode: 'normal', rules: { mods: ['autarky','outcast'] } });
-  assert.equal(ev('ruleTag()'), 'Autarky mode 🪨 Outcast mode 🚫');
+  assert.equal(ev('ruleTag()'), '🪨 Autarky 🚫 Outcast');
   assert.match(ev("document.getElementById('hAsn').textContent"), /🚫/);
   ev('shareCanvas()');
-  assert.match(ev("document.getElementById('hAsn').textContent"), /Autarky mode 🪨 Outcast mode 🚫/);
+  assert.match(ev("document.getElementById('hAsn').textContent"), /🪨 Autarky 🚫 Outcast/);
   ev('shareCanvas()');
   assert.deepEqual(errors, []);
 });
@@ -224,5 +224,17 @@ test('no clock: dayTick advances no days, sends no bills, and the speed buttons 
   assert.notEqual(ev('UI.speed'), 4);
   ev("window.innerWidth=360;renderTabbar()");
   assert.equal(ev("!!document.querySelector('#tabbar [data-act=phonePlay]')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('the share card wraps a long header line instead of running off the edge', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', rules: { mods: ['autarky', 'lifeline', 'outcast', 'perseverance'] } });
+  ev("HTMLCanvasElement.prototype.getContext=function(){return this.__r||(this.__r=new Proxy({texts:[]},{get(o,k){if(k==='measureText')return s=>({width:String(s).length*20});if(k==='fillText')return (s,x,y)=>{o.texts.push([s,x,y]);};if(k in o)return o[k];return ()=>{};}}));};shareCanvas()");
+  const lines = JSON.parse(ev("JSON.stringify(shareCanvas().getContext('2d').texts)")).filter(([, x, y]) => x === 42 && y >= 88 && y < 150);
+  assert.ok(lines.length >= 2, 'the header takes more than one line');
+  for (const [s] of lines) assert.ok(s.length * 20 <= 1116, `"${s}" fits the card`);
+  assert.match(lines.map(([s]) => s).join(' '), /Perseverance/, 'nothing is dropped');
+  assert.ok(lines.at(-1)[2] + 26 <= 150, 'the last line stays above the map');
   assert.deepEqual(errors, []);
 });

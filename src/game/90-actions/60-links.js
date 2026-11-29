@@ -10,8 +10,8 @@ Object.assign(ACT,{
    // can be handed back without opening the panel again each time.
    UI.sel=sib.length?{type:'link',id:sib[0].id}:null;UI.confirm=null;after();},
  // The chaos monkey takes a banana and goes home early (no bonus).
- mkBanana:()=>{if(!mkOn())return;if(!spend(mkBananaCost()))return;S.stats.bananas=(S.stats.bananas||0)+1;mkLeave('banana');track('monkey_banana');after();},
- fixInc:({id})=>{const i=S.inc.find(x=>x.id===id);if(!i||!(i.cost>0))return;
+ mkBanana:()=>{if(!mkOn()||modeOn('perseverance'))return;if(!spend(mkBananaCost()))return;S.stats.bananas=(S.stats.bananas||0)+1;mkLeave('banana');track('monkey_banana');after();},
+ fixInc:({id})=>{const i=S.inc.find(x=>x.id===id);if(!i||!(i.cost>0)||modeOn('perseverance'))return;
    // At sea, paying means a private charter: another ship sails, it does not appear (50-cable-ships.js).
    if(shipSea(i)){if(shipRush(i)){const s=SHIP[i.ship];toast(tr('cable_ships.ship_chartered',{ship:esc(s.n),home:esc(CITY[s.home].name),n:Math.max(1,i.until-S.day)}),'good');sfx('coin');after();}return;}if(i.slow&&i.rushed)return;if(!spend(i.cost))return;
    if(i.slow&&i.until>S.day+1){i.rushed=true;i.cost=0;i.until=S.day+1;const p=S.pops[i.ref];if(p)p.down=Math.min(p.down,S.day+1);toast(tr('links.power_cycled_the_router_in_city',{city:esc(CITY[i.ref].name),chip:esc(RG[(p&&p.rgen)||0].chip)}),'good');after();return;}clearInc(i);toast(tr('links.fixed_what_resolved_early',{what:incTitle(i.type)}),'good');after();},

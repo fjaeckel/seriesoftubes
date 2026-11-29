@@ -86,4 +86,4 @@ function hsIncSpec(c){if(!hyper()||!S.hs)return null;const i=S.inc.filter(x=>HI_
     body:()=>`<p class="meta">${esc(i.msg)}</p>${i.cost?`<div class="btns">${btn(`${esc(i.fix)} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red sm',S.cash<i.cost)}</div>`:''}`};}
 // The charter card's alert list: Route 66 down (it has no city of its own), worst first.
 function hsIncAlerts(){if(!hyper()||!S.hs)return [];const i=hiAct('hsdns');if(!i)return [];
-  return [{lv:0,h:`☁️ ${tr('hyper_inc.card_dns',{n:hiDnsTen().length,date:dateStr(i.until)})}<div class="btns">${btn(`${esc(i.fix)} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red sm',S.cash<i.cost)}</div>`}];}
+  return [{lv:0,h:`☁️ ${tr('hyper_inc.card_dns',{n:hiDnsTen().length,date:dateStr(i.until)})}${i.cost?`<div class="btns">${btn(`${esc(i.fix)} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red sm',S.cash<i.cost)}</div>`:''}`}];}
