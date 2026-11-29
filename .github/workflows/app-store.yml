@@ -5,19 +5,14 @@ name: App Store
 # than two days old, stops for a rejection, builds the tag, tests, signs, uploads, writes "What's new" from
 # CHANGELOG.md and submits the version, set to go live on approval.
 #
-# It runs after every deploy of the site and once a day, so a release that had to wait for the two days or for a
-# review still goes out. A run that only skips takes about a minute on a macOS runner.
+# It only runs when started by hand (Actions → App Store → Run workflow): nothing goes to Apple unless Frederic starts
+# it. A run that only skips takes about a minute.
 #
 # Secrets (Settings → Secrets and variables → Actions), from an App Store Connect API key (Users and Access →
 # Integrations): ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the .p8 file's contents). Signing on the runner uses
 # cloud-managed certificates, so the key needs the Admin role, or App Manager with access to cloud-managed
 # distribution certificates. Fork pull requests never see these secrets; this workflow never runs for them.
 on:
-  workflow_run:
-    workflows: [Release to GitHub Pages]
-    types: [completed]
-  schedule:
-    - cron: '23 9 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -37,12 +32,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Until the repository has an App Store Connect key, every run stops here, on a cheap Linux runner, with a notice
+  # Until the repository has an App Store Connect key, a run stops here, on a cheap Linux runner, with a notice
   # instead of a red run on a macOS one.
   key:
-    if: >-
-      github.repository == 'fjaeckel/seriesoftubes' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'fjaeckel/seriesoftubes'
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
