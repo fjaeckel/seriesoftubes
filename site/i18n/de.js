@@ -4161,6 +4161,7 @@
 "hyper_traffic.backlog":"Rückstand",
 "hyper_traffic.backlog_risk":"Rückstand sind gefährdete Daten: Fällt diese Region aus, sind sie weg.",
 "hyper_traffic.between_regions":"Zwischen Regionen",
+"hyper_traffic.boost_fading":"<b>Dein Modell kommt in die Jahre.</b><br>Was es auf die Rechnung deiner Nutzer legt, schwindet ab heute und ist am {date} weg. Trainiere ein neues, um es zu behalten.",
 "hyper_traffic.by_te":"von Auto-TE verteilt",
 "hyper_traffic.card_boost":"Dein Modell beflügelt die Nutzer: +{p} bis {date}",
 "hyper_traffic.card_flop":"Die Halluzination hängt dir noch bis {date} nach",

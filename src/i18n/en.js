@@ -4160,6 +4160,7 @@
 "hyper_traffic.backlog":"Backlog",
 "hyper_traffic.backlog_risk":"Backlog is data at risk: if this region fails, it is lost.",
 "hyper_traffic.between_regions":"Between regions",
+"hyper_traffic.boost_fading":"<b>Your model is getting old.</b><br>What it adds to your users' bill fades from today and is gone on {date}. Train a new one to keep it.",
 "hyper_traffic.by_te":"placed by Auto-TE",
 "hyper_traffic.card_boost":"Your model lifts users: +{p} until {date}",
 "hyper_traffic.card_flop":"Still living down the hallucination until {date}",

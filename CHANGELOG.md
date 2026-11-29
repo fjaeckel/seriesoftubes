@@ -6,9 +6,11 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Perseverance challenge mode: no rush repairs, and no bananas to send the chaos monkey home early.
+
 - Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists.
 
-- Perseverance challenge mode: no rush repairs, for you or the NOC intern, and no bananas to send the chaos monkey home early.
+- As the Hyperscaler, your own AI model now adds exactly the boost it promises to what your users pay, instead of a flat bonus on top that could nearly double your income and vanish overnight. In its last 30 days the boost fades out, with a notice when it starts, so your income no longer jumps up and down by millions between models. (#500)
 
 - The answer to your own tap shows at once again: "no free router ports" when adding optics, and other replies to what you just did, now go ahead of the notices waiting in line instead of hiding behind them. (#505)
 
