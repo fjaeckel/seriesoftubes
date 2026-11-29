@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The Deals tab now shows what a cloud tenant's offer wants from you and when no slot is left for it, as the city's panel does, and such an offer no longer reads "ready to sign" (#513).
+
 - From level 10 (Backbone of backbones) on, you can hire CapAIcity in the NOC: an AI capacity planner that says when each link, port and router fills up at your traffic's growth and ships the fix in one tap. It also ranks your customers by margin and your services by profit. Three models, from a cheap one that only forecasts to one that sees a year ahead, each billed per POP. It is very confident, and now and then it makes a forecast up, so check how full the row says it is right now.
 
 ## [5.9.0] — 2026-11-29
