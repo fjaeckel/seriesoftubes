@@ -200,6 +200,8 @@
 "badges.live_through_the_day_half_the":"인터넷 절반이 다운된 날을 버텨 내기.",
 "badges.lose_a_metro_ring_to_one":"굴착기 한 대에 메트로 링 통째로 잃기.",
 "badges.lose_fiber_to_a_llama_herd":"라마 떼에게 광섬유 잃기.",
+"badges.master_of_the_internet":"인터넷의 달인",
+"badges.master_of_the_internet_d":"시드니에서 시작해 자급자족, 생명줄, 아웃캐스트, 인내를 모두 켠 채 Tier 1에 도달하세요.",
 "badges.met_the_chaos_monkey":"카오스 몽키와의 만남",
 "badges.monkey_proof":"원숭이 방지 완료",
 "badges.never_paid_list_price":"정가는 안 내요",

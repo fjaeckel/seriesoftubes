@@ -198,6 +198,8 @@
 "badges.live_through_the_day_half_the":"Survis au jour où la moitié d’internet est tombée.",
 "badges.lose_a_metro_ring_to_one":"Perds un anneau métropolitain à cause d’une seule pelleteuse.",
 "badges.lose_fiber_to_a_llama_herd":"Perds de la fibre à cause d’un troupeau de lamas.",
+"badges.master_of_the_internet":"Maître d’Internet",
+"badges.master_of_the_internet_d":"Atteins le Tier 1 depuis Sydney avec Autarcie, Bouée de sauvetage, Paria et Persévérance activés en même temps.",
 "badges.met_the_chaos_monkey":"Rencontre avec le singe du chaos",
 "badges.monkey_proof":"À l'épreuve des singes",
 "badges.never_paid_list_price":"Jamais au prix catalogue",

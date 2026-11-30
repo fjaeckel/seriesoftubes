@@ -201,6 +201,8 @@
 "badges.live_through_the_day_half_the":"インターネットの半分が落ちた日を生き延びる。",
 "badges.lose_a_metro_ring_to_one":"バックホー1台にメトロリングを丸ごとやられる。",
 "badges.lose_fiber_to_a_llama_herd":"リャマの群れに光ファイバーをやられる。",
+"badges.master_of_the_internet":"インターネットの達人",
+"badges.master_of_the_internet_d":"シドニーからスタートし、自給自足・ライフライン・アウトキャスト・忍耐をすべてオンにしてTier 1に到達。",
 "badges.met_the_chaos_monkey":"カオスモンキーに会った",
 "badges.monkey_proof":"サル対策済み",
 "badges.never_paid_list_price":"定価で払ったことはない",

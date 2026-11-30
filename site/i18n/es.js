@@ -198,6 +198,8 @@
 "badges.live_through_the_day_half_the":"Sobrevive al día en que se cayó medio internet.",
 "badges.lose_a_metro_ring_to_one":"Pierde un anillo metropolitano por culpa de una sola retroexcavadora.",
 "badges.lose_fiber_to_a_llama_herd":"Pierde fibra por culpa de una manada de llamas.",
+"badges.master_of_the_internet":"Maestro de Internet",
+"badges.master_of_the_internet_d":"Alcanza el Tier 1 desde Sídney con Autarquía, Cabo salvavidas, Marginado y Perseverancia activados a la vez.",
 "badges.met_the_chaos_monkey":"Conoció al mono del caos",
 "badges.monkey_proof":"A prueba de monos",
 "badges.never_paid_list_price":"Nunca pagó precio de lista",

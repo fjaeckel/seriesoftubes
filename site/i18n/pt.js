@@ -198,6 +198,8 @@
 "badges.live_through_the_day_half_the":"Sobreviva ao dia em que metade da internet caiu.",
 "badges.lose_a_metro_ring_to_one":"Perca um anel metro para uma única retroescavadeira.",
 "badges.lose_fiber_to_a_llama_herd":"Perca fibra para um rebanho de lhamas.",
+"badges.master_of_the_internet":"Mestre da Internet",
+"badges.master_of_the_internet_d":"Chegue ao Tier 1 a partir de Sydney com Autarquia, Boia salva-vidas, Excluído e Perseverança ativados ao mesmo tempo.",
 "badges.met_the_chaos_monkey":"Conheceu o macaco do caos",
 "badges.monkey_proof":"À prova de macaco",
 "badges.never_paid_list_price":"Nunca paguei preço de tabela",
