@@ -1262,6 +1262,7 @@
 "common.backup_generator":"비상 발전기",
 "common.backup_only":"백업 전용",
 "common.badges":"배지",
+"common.bandwidth":"대역폭",
 "common.bank":"은행",
 "common.bankrupt":"파산",
 "common.being_spliced":"융착 중",

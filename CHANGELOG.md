@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The NOC dashboard's customer list now shows how much bandwidth each customer buys, and a new Bandwidth button sorts the list by it, the biggest first (tap again for the smallest first).
+
 - Perseverance challenge mode: no rush repairs, and no bananas to send the chaos monkey home early. (#511)
 
 - In Autarky games, the optical team no longer offers to upgrade leased waves you are not allowed to lease. (#511)
