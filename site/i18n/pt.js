@@ -1260,6 +1260,7 @@
 "common.backup_generator":"Gerador de backup",
 "common.backup_only":"Só backup",
 "common.badges":"Medalhas",
+"common.bandwidth":"Largura de banda",
 "common.bank":"Banco",
 "common.bankrupt":"Falência",
 "common.being_spliced":"Sendo emendada",

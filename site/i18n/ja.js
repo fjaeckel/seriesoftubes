@@ -1263,6 +1263,7 @@
 "common.backup_generator":"非常用発電機",
 "common.backup_only":"バックアップのみ",
 "common.badges":"バッジ",
+"common.bandwidth":"帯域",
 "common.bank":"銀行",
 "common.bankrupt":"倒産",
 "common.being_spliced":"融着作業中",
