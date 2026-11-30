@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-- The NOC dashboard's customer list now shows how much bandwidth each customer buys, and a new Bandwidth button sorts the list by it, the biggest first (tap again for the smallest first).
+- The NOC dashboard's customer list now shows how much bandwidth each customer buys, and a new Bandwidth button sorts the list by it, the biggest first (tap again for the smallest first). (#517)
+
+- A new legendary badge for the challenge modes. (#514)
 
 - Perseverance challenge mode: no rush repairs, and no bananas to send the chaos monkey home early. (#511)
 
@@ -41,8 +43,6 @@ All notable changes to this project are documented here. The project follows
 - Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.
 
 - As the Hyperscaler, your own AI model now adds exactly the boost it promises to what your users pay, instead of a flat bonus on top that could nearly double your income and vanish overnight. In its last 30 days the boost fades out, with a notice when it starts, so your income no longer jumps up and down by millions between models. (#500)
-
-- A new legendary badge for the challenge modes.
 
 - The answer to your own tap shows at once again: "no free router ports" when adding optics, and other replies to what you just did, now go ahead of the notices waiting in line instead of hiding behind them. (#505)
 
