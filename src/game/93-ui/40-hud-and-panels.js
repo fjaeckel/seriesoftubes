@@ -1,4 +1,9 @@
-function fitHud(){const h=$('hud');if(!h)return;h.classList.remove('fit1','fit2','fit3','fit4','fit5');if(innerWidth<=760)return;
+// A tablet upright in the phone layout: the same query as in 60-phone.css.
+const HUD_UPRIGHT='(min-width:600px) and (max-width:760px) and (orientation:portrait)';
+function fitHud(){const h=$('hud');if(!h)return;h.classList.remove('fit1','fit2','fit3','fit4','fit5','fit6');
+  // Upright tablets keep the HUD on one row that does not wrap: drop chips while it is wider than the screen.
+  if(window.matchMedia&&matchMedia(HUD_UPRIGHT).matches){for(const c of ['fit1','fit5','fit6']){if(h.scrollWidth<=h.clientWidth)break;h.classList.add(c);}return;}
+  if(innerWidth<=760)return;
   const row=()=>{let m=0;for(const c of h.children)if(c.offsetParent)m=Math.max(m,c.offsetHeight);return m;};
   for(const c of ['fit1','fit2','fit3','fit4','fit5']){if(h.offsetHeight<=row()*1.5)break;h.classList.add(c);}}
 function renderHUD(){
@@ -36,9 +41,9 @@ const nocCut=(k,rows)=>rows.length>NOC_TOP+2&&!leftFolded(k)?rows.slice(0,NOC_TO
 function nocList(k,rows,fn,wrap){const all=leftFolded(k),sh=nocCut(k,rows);return (wrap?wrap(sh):sh.map(fn).join(''))+(rows.length>NOC_TOP+2?`<div class="btns" style="margin:2px 0 8px">${btn(all?tr('common.show_fewer'):tr('notifications.show_all_n',{n:rows.length}),'leftFold',{k},'ghost sm',false,'',` aria-expanded="${!!all}"`)}</div>`:'');}
 function renderLeft(){checkLayer();
   // Tablets in landscape: both side panels don't fit next to the map, so the left one tucks away
-  // while a city or link is open and comes back with the toggle button. A phone on its side (wider than 760 px) is not a
+  // while a city or link is open, or after its handle tucked it away, and comes back with the toggle button. A phone on its side (wider than 760 px) is not a
   // tablet here: its sheet closes from the tab bar like any other.
-  const tab=isTablet()&&!isPhone(),L=$('left');L.classList.toggle('closed',tab?(!!UI.sel&&!UI.leftOpen):!UI.leftOpen);const tg=$('leftToggle');if(tg&&innerWidth>760)tg.hidden=!(tab&&L.classList.contains('closed'));
+  const tab=isTablet()&&!isPhone(),L=$('left');L.classList.toggle('closed',tab?(!UI.leftOpen&&(!!UI.sel||!!UI.leftTuck)):!UI.leftOpen);const tg=$('leftToggle');if(tg&&innerWidth>760)tg.hidden=!(tab&&L.classList.contains('closed'));
   renderTabbar();
   if(!S||pzOn()){L.hidden=true;return;}L.hidden=false;
   const G=goals(),ndone=G.filter(g=>S.done[g.id]!==undefined).length;
@@ -56,10 +61,10 @@ function renderLeft(){checkLayer();
   }else if(UI.left==='deals'){
     h+=dealsTab();
   }else if(UI.left==='noc'){
-    h+=`<div class="btns" style="margin-bottom:8px">${btn(tr('hud_and_panels.open_noc_dashboard'),'dash',{},'pink')}${pieNocBtn()}${bazNocBtn()}${btn(`⚙️ ${tr('routing.routing_and_ddos')}${S.te&&!coreTE()?'<span class="cnt red dot" aria-hidden="true"></span>':''}`,'routingOpen',{},'')}</div>`;
+    h+=`<div class="btns" style="margin-bottom:8px">${btn(tr('hud_and_panels.open_noc_dashboard'),'dash',{},'pink')}${pieNocBtn()}${bazNocBtn()}${btn(`⚙️ ${tr('routing.routing_and_ddos')}${S.te&&!coreTE()?'<span class="cnt red dot" aria-hidden="true"></span>':''}`,'routingOpen',{},'')}${btn(`🤝 ${tr('pm.title')}`,'pmOpen',{},'')}${btn(`🧰 ${tr('utilities.title')}`,'utilities',{},'')}</div>`;
     // The introduction is for newcomers: once the network has grown or a few things have broken, it only costs a scroll.
     if(Object.keys(S.pops).length<6&&(S.stats.incidents||0)<3)h+=`<p class="lead">${tr('hud_and_panels.your_network_operations_center_every')}</p>`;
-    h+=opsCard()+optxCard()+pieSpatCard()+mkCard()+ddosPanel();
+    h+=opsCard()+optxCard()+caiCard()+pieSpatCard()+mkCard()+ddosPanel();
     // Incidents come first, the ones you can fix with one click at the top (#63): no scrolling past hot ports to replace an optic.
     for(const i of S.inc.filter(i=>i.type!=='ddos').sort((a,b)=>(b.cost?1:0)-(a.cost?1:0)||(b.impact||0)-(a.impact||0))){h+=`<div class="inc"><div class="nm">${incTitle(i.type)}</div><div class="meta">${esc(i.msg)}</div><div class="meta">${shipSea(i)?'🚢 '+esc(shipStatus(i)):trn('hud_and_panels.auto_fix_in_n_day',i.until-S.day)}${i.impact?` · ${tr('hud_and_panels.g_lost',{g:fmtG(i.impact)})}`:''}</div>${i.cost?`<div class="btns">${btn(`${esc(i.fix||tr('common.rush_repair'))} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red sm',S.cash<i.cost)}</div>`:''}</div>`;}
     h+=logSection();UI.logSeen=Date.now();

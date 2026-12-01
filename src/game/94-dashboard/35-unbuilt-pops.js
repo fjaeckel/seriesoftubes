@@ -1,4 +1,9 @@
-/* ---------- cities with no POP of yours yet ---------- */
+/* ---------- your POPs that sell no broadband yet, and cities with no POP of yours yet ---------- */
+// A big network opens POPs for transit and peering and forgets the homes: here they are, the most eyeballs first.
+function bbSection(){if(hyper())return '';const all=Object.keys(S.pops).filter(c=>!S.pops[c].bb).sort((a,b)=>eyeP(b)-eyeP(a)||CITY[a].name.localeCompare(CITY[b].name));if(!all.length)return '';
+  return `<div class="panel2" id="bbSec" style="margin-top:12px"><h3>${tr('unbuilt_pops.pops_without_broadband_n',{n:all.length})}</h3><p class="note" style="margin-top:0">${tr('unbuilt_pops.pops_without_broadband_note')}</p>`+
+    all.slice(0,listN('bb')).map(c=>{const C=CITY[c],k=bbCost(c);return `<div class="row"><div class="grow"><div class="nm">${esc(C.name)} <span class="meta">${esc(REG[C.reg])}</span></div><div class="meta">${tr('unbuilt_pops.bb_row',{start:fmtG(bbStart(c)),max:fmtG(eyeP(c)),cost:fmt$(k)})}</div></div>${btn(tr('unbuilt_pops.launch'),'launchBB',{city:c},'pink sm',S.cash<k)}${btn(tr('common.open'),'dashPop',{city:c},'ghost sm')}</div>`;}).join('')+
+    listMore('bb',all.length,n=>trn('unbuilt_pops.n_more_pop',n))+`</div>`;}
 function popsSection(){const F=UI.popF||{},q=popStdQuote(),cost=c=>popCost(c)+(q?q.cost:0),mo=c=>popMo(c)+(q?q.mo:0);
   const all=CITIES.filter(C=>cityOn(C.id)&&!S.pops[C.id]);
   let h=`<div class="panel2" id="popsSec" style="margin-top:12px"><h3>${tr('unbuilt_pops.cities_without_a_pop_n',{n:all.length})}</h3>`;

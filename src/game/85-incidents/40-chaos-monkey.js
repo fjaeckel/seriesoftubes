@@ -13,6 +13,7 @@ const mkOn=()=>!!(S&&S.monkey&&S.monkey.on&&mkElig());
 const rint=(a,n)=>a+Math.floor(Math.random()*n);
 // A quarter of a month's revenue to send it home; half a month's as the bonus for outlasting it.
 const mkBananaCost=()=>Math.round(Math.min(1e6,Math.max(10000,(R.revMo||0)*0.25))/1000)*1000;
+const mkBananaActs=()=>modeOn('perseverance')?[]:[{l:tr('chaos_monkey.banana',{cost:fmt$(mkBananaCost())}),act:'mkBanana',args:{}}];
 const mkBonus=()=>Math.round(Math.min(2e6,Math.max(20000,(R.revMo||0)*0.5))/1000)*1000;
 // Is there another way between this tube's ends once its whole trench is gone? If not, it is a weak spot.
 function mkWeak(l){const trc=l.trench||l.id,adj={};
@@ -30,7 +31,7 @@ function* mkTickRun(d){const M=S.monkey;if(!M)return;
 function mkArrive(d){const M=S.monkey,cs=Object.keys(S.pops),len=mkSpicy()?rint(180,61):rint(120,121);
   S.stats.mkMet=(S.stats.mkMet||0)+1;
   Object.assign(M,{on:1,start:d,until:d+len,snip:d+3,n:0,hurt:0,c:cs.length?pick(cs):S.home});
-  toast(tr('chaos_monkey.arrived',{n:len}),'bad',[{l:tr('chaos_monkey.banana',{cost:fmt$(mkBananaCost())}),act:'mkBanana',args:{}}],{a:'tab',v:'noc'});sfx('alert');track('monkey_arrive');
+  toast(tr('chaos_monkey.arrived',{n:len}),'bad',mkBananaActs(),{a:'tab',v:'noc'});sfx('alert');track('monkey_arrive');
   if(typeof mkStart==='function'&&CITY[M.c])mkStart(M.c);}
 function mkSnip(){runNow(mkSnipRun());}
 function* mkSnipRun(){if(!hsDirAsk('snip',0.5))return;// a Hyperscaler's director lets a snip through only between crises (38-hyper-director.js)
@@ -56,4 +57,4 @@ function mkLeave(why){const M=S.monkey,d=S.day,ok=!why&&M.n>0&&M.hurt===0;M.on=0
   if(typeof mkEnd==='function')mkEnd(ok,true);}
 // The NOC tab's card while it is here.
 function mkCard(){if(!mkOn())return '';const M=S.monkey,c=mkBananaCost();
-  return `<div class="inc" style="background:#FFF1D6;border:1px solid #FFC56B"><div class="nm">🐒 ${tr('chaos_monkey.loose')}</div><div class="meta">${tr('chaos_monkey.card',{n:Math.max(1,M.until-S.day),s:M.n,hurt:M.hurt})}</div><div class="btns">${btn(tr('chaos_monkey.banana',{cost:fmt$(c)}),'mkBanana',{},'sm',S.cash<c)}</div></div>`;}
+  return `<div class="inc" style="background:#FFF1D6;border:1px solid #FFC56B"><div class="nm">🐒 ${tr('chaos_monkey.loose')}</div><div class="meta">${tr('chaos_monkey.card',{n:Math.max(1,M.until-S.day),s:M.n,hurt:M.hurt})}</div><div class="btns">${modeOn('perseverance')?'':btn(tr('chaos_monkey.banana',{cost:fmt$(c)}),'mkBanana',{},'sm',S.cash<c)}</div></div>`;}

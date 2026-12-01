@@ -155,7 +155,7 @@ function fuHomeHtml(){const f=S&&S.fed,ok=S&&UI.started&&fedEligible(),on=!!(f&&
   // What waits for an answer: requests from other players (yours to answer), then your own (theirs to answer).
   if(play)h+=fpWaiting();
   // Then who is worth peering with (89-fedplay-suggest.js): the nudge towards working with other players.
-  if(play)h+=fedSuggestHtml();
+  if(play)h+=fedSuggestHtml()+`<div class="btns">${btn(tr('pm.title'),'pmOpen',{f:'fed'},'ghost sm')}</div>`;
   // Exchanges other players run, and where founding one would gather players (89-fedplay-ix.js).
   if(play)h+=fedIxListHtml(FU.nets)+fedFoundHtml();
   // Joined servers: one line each.

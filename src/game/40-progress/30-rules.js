@@ -8,9 +8,9 @@
 // pnis: PNIs and their augments wait for the other network's team, or (instant) are up the moment they are ordered.
 const RULE_DEF={clock:true,chaos:'normal',lead:'real',market:true,money:'normal',gates:'ladder',sea:'ships',confs:true,broke:'lose',moods:'normal',pnis:'wait',mods:[]};
 // Additional options a Normal game can start with (S.rules.mods), each on its own.
-const GAME_MODS=['autarky','outcast'];
-const GAME_MOD_ICON={autarky:'🪨',outcast:'🚫'};
-const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),outcast:tr('title.outcast_mode')};
+const GAME_MODS=['autarky','lifeline','outcast','perseverance'];
+const GAME_MOD_ICON={autarky:'🪨',lifeline:'🛟',outcast:'🚫',perseverance:'💪'};
+const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),lifeline:tr('title.lifeline_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode')};
 const challengeModsOn=s=>!!(s&&s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.some(m=>GAME_MODS.includes(m)));
 const RULE_LATE=['sea','confs','broke','moods','pnis'];
 const RULE_OK={clock:[true,false],chaos:['none','calm','normal','spicy'],lead:['real','quick'],market:[true,false],money:['normal','infinite'],gates:['ladder','open'],sea:['ships','timer'],confs:[true,false],broke:['lose','rescue'],moods:['normal','patient'],pnis:['wait','instant']};
@@ -29,6 +29,8 @@ const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_br
 const SPICY_LONG=1.5,LEAD_QUICK=10;
 function rule(k){const r=S&&S.rules;return r&&r[k]!==undefined?r[k]:RULE_DEF[k];}
 const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes(id));
+// Lifeline mode: the home POP can never be decommissioned.
+const homeKept=c=>c===S.home&&modeOn('lifeline');
 function rulePreset(){const p=S&&S.rules&&S.rules.preset;return p&&Object.prototype.hasOwnProperty.call(PRESETS,p)?p:'oncall';}
 const shipsOn=()=>rule('sea')!=='timer',confsOn=()=>rule('confs')!==false;
 function gatesOpen(){return rule('gates')==='open';}
@@ -42,8 +44,10 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
   r.mods=Array.isArray(o.mods)?[...new Set(o.mods.filter(m=>GAME_MODS.includes(m)))]:[];
   return r;}
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
-function ruleTag(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'');}
-  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_NAME[id]+' '+GAME_MOD_ICON[id]);return [preset,...mods].filter(Boolean).join(' ');}
+// ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
+function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
+  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
+const ruleTag=()=>ruleTags().join(' ');
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as
    clearInc() finds it), never something else that happens to end the same day. */
 function stretchInc(i){if(rule('chaos')!=='spicy'||!i||!(i.until>S.day)||i.start!==S.day)return;const U=i.until,V=S.day+Math.ceil((U-S.day)*SPICY_LONG);if(V===U)return;i.until=V;

@@ -13,7 +13,11 @@ function shareCanvas(){const Wc=1200,Hc=630,cv=document.createElement('canvas');
   g.restore();g.strokeStyle='#1E2640';g.lineWidth=5;g.strokeRect(mx,my,mw,mh);
   // header
   g.fillStyle='#1E2640';g.font='900 54px "Baloo 2", sans-serif';g.textBaseline='top';g.fillText(S.name,40,28);
-  g.font='800 26px Nunito, sans-serif';g.fillText(`AS${S.asn} · ${tierLabel()} · ${dateStr(S.day)}${ruleTag()?' · '+ruleTag():''}`,42,92);
+  // The header wraps between whole pieces (a mode's icon stays with its name) and keeps to two lines: a third would run into the map.
+  g.font='800 26px Nunito, sans-serif';const parts=[`AS${S.asn}`,tierLabel(),dateStr(S.day),...ruleTags()],lines=[],fits=t=>g.measureText(t).width<=Wc-84;
+  for(let k=0;k<parts.length;k++){const w=parts[k],i=lines.length-1,t=i<0?w:lines[i]+(k<=3?' · ':' ')+w;
+    if(i>=0&&fits(t))lines[i]=t;else if(lines.length<2)lines.push(w);else{while(lines[1]&&!fits(lines[1]+' …'))lines[1]=lines[1].replace(/\s*\S+$/,'');lines[1]+=' …';break;}}
+  lines.forEach((t,i)=>g.fillText(t,42,88+28*i));
   // stats
   const got=BADGES.filter(b=>S.ach&&S.ach[b.id]!==undefined),rk={l:0,e:1,r:2,c:3},lv=b=>bvar(S.achP&&S.achP[b.id]).lv,top=got.slice().sort((a,b)=>rk[a.r]-rk[b.r]||lv(b)-lv(a)).slice(0,8);
   const rows=hyper()&&S.hs?hsShareRows(got):[[tr('common.peak_traffic'),fmtG(S.stats.peak||0)],[tr('common.peered'),pct(R.peerShare||0)],[tr('common.pops'),tr('share_card.n_in_r_regions',{n:Object.keys(S.pops).length,r:regionsCount()})],[tr('common.links'),String(S.links.length)],[tr('common.customers'),String(S.biz.length)],[tr('common.incidents_survived'),String(S.stats.survived||0)],[tr('common.shark_bites'),String(S.stats.sharks||0)],[tr('common.badges'),`${got.length}/${BADGES.length}`]];

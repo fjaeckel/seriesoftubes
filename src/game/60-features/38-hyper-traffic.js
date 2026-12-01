@@ -12,14 +12,14 @@
    AI training. Tenant jobs (GPUs by the Hour (Rationed), S.hs.jobs): an AI lab offers a run between two of your regions
    (S.hs.jo), for weeks, needing compute slots and megawatts in both; accepted, it moves its terabytes as bulk and pays
    on completion, half if late; a lab gives up HS_GIVEUP days after its deadline. Your own models (S.hs.own) take the
-   same slots, power and backbone; one that ships lifts your users' growth and revenue for a while (S.hs.boost), sells
-   inference (Azzure ClosedAI Service) to your users while fresh and unlocks it for tenants (S.hs.ai); one fed badly may
-   flop in public.
+   same slots, power and backbone; one that ships lifts your users' growth for a while (S.hs.boost) and sells them
+   inference (Azzure ClosedAI Service) worth its lift, +f of what they pay, fading out over its last HS_BOOST_FADE days
+   (#500); it unlocks the service for tenants (S.hs.ai); one fed badly may flop in public, a dent in what users pay.
    R.hs.rep[region]: {b replica, base (today's copies, Gbps), drain (backlog sent on top), want, got, f (share of base
    sent), ms, mode, te (Auto-TE placed it), paths [{ns, share}], lag (TB before today), u, bt, nt}. R.hs.jobs[id]: {k job
    or own, a, b, want, got, ms, mode, te, paths, due}. R.hs.btw: everything between regions tonight, Gbps; R.hs.aiw: the
    AI share of it (training and the data lake); R.hs.ai is inference revenue (hsAiMoney), not traffic. */
-const HS_REP=0.3,HS_NIGHT=0.25,HS_GIVEUP=30,HS_TB_FEE=2.6,HS_MW_T=2.5,HS_MW_MO=25000,HS_SLOT_G=800,HS_AI_RATE=60,HS_BOOST_D=180,HS_JOB_ODDS=0.05,HS_SLACK=1.25;
+const HS_REP=0.3,HS_NIGHT=0.25,HS_GIVEUP=30,HS_TB_FEE=2.6,HS_MW_T=2.5,HS_MW_MO=25000,HS_SLOT_G=800,HS_BOOST_D=180,HS_BOOST_FADE=30,HS_JOB_ODDS=0.05,HS_SLACK=1.25;
 // Your own models' names (proper names, like tenants'), and their sizes: g Gbps between two regions, wk weeks, f the lift.
 const HS_MODELS=['Large Lasagna Model','Stochastic Parrot Pro','AutoComplete Supreme','Hallucinator 9000','Clippy\'s Revenge'];
 const HS_OWN=[{n:N_('hyper_traffic.own_s'),g:1600,wk:4,f:0.15},{n:N_('hyper_traffic.own_m'),g:3200,wk:5,f:0.25},{n:N_('hyper_traffic.own_l'),g:6400,wk:6,f:0.35}];
@@ -56,7 +56,8 @@ function hsTrainWhy(a,b,g){if(!a||!b||a===b||!hsLive(a)||!hsLive(b))return tr('h
   for(const c of [a,b])if(hsSlots(c)-hsSlotsUsed(c)<n)w.push(tr('hyper_traffic.no_slots_in',{city:CITY[c].name,n}));
   for(const c of [a,b])if(hsMwLeft(c)<mw)w.push(tr('hyper_traffic.no_power_in',{city:CITY[c].name,mw}));
   return w.join('<br>');}
-const hsBoostF=()=>{const B=S&&S.hs&&S.hs.boost;return B&&B.until>S.day?B.f:0;};
+// A model's lift, fading to nothing over its last HS_BOOST_FADE days instead of ending overnight (#500).
+const hsBoostF=()=>{const B=S&&S.hs&&S.hs.boost;return B&&B.until>S.day?B.f*Math.min(1,(B.until-S.day)/HS_BOOST_FADE):0;};
 const hsAiOn=()=>!!S&&!!S.hs&&(S.hs.ai|0)>0;
 // The flop: a seeded roll (from the run itself, not the clock) against odds that grow the worse the model was fed.
 const hsFlopP=fed=>0.08+0.85*Math.pow(1-clamp(fed,0,1),1.5);
@@ -117,7 +118,9 @@ const hsFreshF=r=>1-HS_LAKE_REV*(1-hsFresh(r));
 // Money: training draws megawatts (a monthly cost); a fresh model of yours sells inference to your users.
 // The GPUs, their cooling and the people who watch the loss curve; the megawatts themselves are on the power bill.
 const hsTrainCost=()=>{let mw=0;for(const j of hsRuns())mw+=2*hsTrainMw(j);return mw*HS_MW_MO;};
-function hsAiMoney(R2,V){if(!R2.hs||!S.hs)return;const f=hsBoostF();let v=0;if(f>0){for(const cc in R2.hs.cc){const o=R2.hs.cc[cc];v+=o.D*hsQ(R2,cc);}v*=HS_AI_RATE;}R2.hs.ai=v;V.eyeballs+=v;}
+// Inference is the model's lift, +f of what users pay (R2.hs.urev, hsMoney): what the toast and the card promise. It
+// once sold at a flat rate per user on top of that lift, and doubled a big cloud's income while a model lasted (#500).
+function hsAiMoney(R2,V){if(!R2.hs||!S.hs)return;const f=hsBoostF(),v=f>0?(R2.hs.urev||0)*f:0;R2.hs.ai=v;V.eyeballs+=v;}
 /* A day: bytes booked (1 Gbps for a day is 10.8 TB), backlogs grow or drain, runs progress, finish, pay or give up, and
    now and then an AI lab calls. */
 function hsTrafficDay(d){const H=S.hs,o=R.hs;if(!H)return;
@@ -136,6 +139,7 @@ function hsTrafficDay(d){const H=S.hs,o=R.hs;if(!H)return;
   for(const m of H.own.slice()){const x=o&&o.jobs&&o.jobs[m.id];if(m.grp){hsClLeg(m,x);continue;}if(x)m.done=Math.min(m.tb,m.done+x.got*TB_DAY);if(m.done>=m.tb-1e-6||d>=m.due)hsShip(m,d);}
   hsClDay(d);
   if(H.boost.until&&H.boost.until<=d){H.boost={until:0,f:0};}
+  else if(H.boost.f>0&&H.boost.until-d===HS_BOOST_FADE)toast(tr('hyper_traffic.boost_fading',{date:dateStr(H.boost.until)}),'bad');
   H.jo=H.jo.filter(x=>x.exp>d);const rs=hsRgs();
   // AI labs call from their level on (38-hyper-director.js), or once one is a tenant; never while the desk is full of offers.
   if(rs.length>=2&&H.jo.length<2){const labs=hsTen().filter(b=>b.ck==='lab');if((hsDirOn('ai')||labs.length)&&Math.random()<HS_JOB_ODDS*(labs.length?2:1)&&hsDirAsk('job'))hsJobOffer(d,rs,labs);
@@ -154,7 +158,7 @@ function hsJobOffer(d,rs,labs){const H=S.hs,g=pick(HS_JOB_G),wk=4+Math.floor(Mat
 CX_BULK.push(hsBulk);CX_DAY.push(hsTrafficDay);CX_MONEY.push(hsAiMoney);
 // Training runs are their own line in the money breakdown (C.train), not hidden in the Cost Exploder's regions.
 CX_MONEY.push((R2,V,C)=>{if(hyper()&&S.hs)C.train=hsTrainCost();});
-CX_MUL.grow.push(()=>{const f=hsBoostF();return f>0?1+2*f:1+f;});CX_MUL.rev.push(()=>1+hsBoostF());
+CX_MUL.grow.push(()=>{const f=hsBoostF();return f>0?1+2*f:1+f;});CX_MUL.rev.push(()=>{const f=hsBoostF();return f<0?1+f:1;});
 CX_DAY.push(()=>{const H=S.hs;if(H&&R.hs&&R.hs.aiw>(H.apk||0))H.apk=R.hs.aiw;});
 CX_NEW.push(o=>{o.apk=0;o.hold={};o.rep={};o.lag={};o.jobs=[];o.own=[];o.boost={until:0,f:0};o.jo=[];o.pp={};o.ai=0;o.jd=0;});
 // A supercluster leg keeps its group and latency limit (39-hyper-super.js checks the groups afterwards).

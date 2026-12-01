@@ -83,10 +83,10 @@ gh api repos/fjaeckel/seriesoftubes/releases/latest --jq '.tag_name+" "+.publish
      version too (leave it alone otherwise); the build then marks `federation/relay.json` security and relays older
      than it warn their operators louder.
 4. (Nothing to run here: the workflow tests the release before it tags it.)
-5. Commit on `main` as Frederic, with no attribution trailers:
+5. Commit on `main` with the git identity of whoever runs the release (their own `git config`,
+   never overridden), with no attribution trailers:
    ```bash
-   git -c user.name="Frederic Jung" -c user.email="frederic@jc-ix.net" commit \
-     --author="Frederic Jung <frederic@jc-ix.net>" -m "Short summary (x.y.z)"
+   git commit -m "Short summary (x.y.z)"
    git push origin main
    ```
 6. Watch the workflows until all three finish (CI, then Auto-release, then Release to GitHub Pages):

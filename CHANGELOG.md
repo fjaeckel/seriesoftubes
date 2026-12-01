@@ -6,6 +6,48 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.10.0] — 2026-11-30
+
+- The NOC dashboard's customer list now shows how much bandwidth each customer buys, and a new Bandwidth button sorts the list by it, the biggest first (tap again for the smallest first). (#517)
+
+- A new legendary badge for the challenge modes. (#514)
+
+- Perseverance challenge mode: no rush repairs, and no bananas to send the chaos monkey home early. (#511)
+
+- In Autarky games, the optical team no longer offers to upgrade leased waves you are not allowed to lease. (#511)
+
+- The Deals tab now shows what a cloud tenant's offer wants from you and when no slot is left for it, as the city's panel does, and such an offer no longer reads "ready to sign" (#513).
+
+- From level 10 (Backbone of backbones) on, you can hire CapAIcity in the NOC: an AI capacity planner that says when each link, port and router fills up at your traffic's growth and ships the fix in one tap. It also ranks your customers by margin and your services by profit. Three models, from a cheap one that only forecasts to one that sees a year ahead, each billed per POP. It is very confident, and now and then it makes a forecast up, so check how full the row says it is right now.
+
+## [5.9.0] — 2026-11-29
+
+- The NOC has a peering manager: every network you peer with or could, the most traffic over transit first, with what you have with each, where it would say yes today and why not. It suggests exchanges worth joining in your POP cities, with what they would save and what the port costs, and joins them in one tap; the route-server, peer-everyone and PNI-everyone buttons live there now too. With Multimode on, other players are listed as well, with their deals one tap away.
+
+- The NOC dashboard's "No POP yet" tab is now "Room to grow", and it lists your POPs that sell no broadband yet, the most eyeballs first, with a Launch button on each. The cities where you have no POP follow below.
+
+- Utilities has moved out of the intern's standing orders: it now has its own button in the NOC tab, a tile in the menu and an entry in Find, and keeps the redundancy kit, LAG splits, POP standards and caches.
+
+- Told to pick the most Gbps per dollar, the intern's "Light more fiber" order now really does, on fiber that is already lit too: a hot fiber with 400G optics gets an 800G when that is cheaper per Gbps, and a spare on the shelf comes first (#509). Told to go big, it still adds more of what is lit.
+
+- In the iPhone and iPad app, a notice now tells you when a newer version is in the App Store, with the first line of what is new, and takes you there. The app asks Apple which version is current at most every six hours; the privacy page says so.
+
+- The app's loading logo now comes alive: packets run up the tube into the router, which pings as each one lands. With Reduce Motion on it stays still.
+
+- On a tablet, the goals, deals, NOC and networks panel on the left now has a handle on its edge that tucks it away, so the map gets the room; Goals & NOC brings it back. Before, it closed only while a city was open.
+
+- On a short, wide screen (an iPhone Duo opened, a small laptop window) the start screen shows the four difficulty choices two by two, instead of squeezing them into one row where their names broke over three lines.
+
+- On the iPhone Duo folded, the start screen, the tutorial and the notices keep clear of the camera and clock in the top-right corner.
+
+- Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. Circuits and fiber leases touching such a POP pay nothing either, so every customer rewards growing your backbone toward home. (#510)
+
+- Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.
+
+- As the Hyperscaler, your own AI model now adds exactly the boost it promises to what your users pay, instead of a flat bonus on top that could nearly double your income and vanish overnight. In its last 30 days the boost fades out, with a notice when it starts, so your income no longer jumps up and down by millions between models. (#500)
+
+- The answer to your own tap shows at once again: "no free router ports" when adding optics, and other replies to what you just did, now go ahead of the notices waiting in line instead of hiding behind them. (#505)
+
 - Behind the scenes: code scanning findings fixed, so the test pages, the build and the federation test runs never paste text into code without escaping it, and the federation test runs verify every TLS connection again.
 
 ## [5.8.0] — 2026-11-27

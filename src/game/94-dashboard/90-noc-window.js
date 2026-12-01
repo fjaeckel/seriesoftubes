@@ -6,7 +6,7 @@
 const NOC_HB=3000,NOC_LOST=10000,NOC_GAP=1000;
 // What a click in the window does: changes only its own view, or runs in the game. Every button the dashboard draws is in one list.
 const NOC_LOCAL=['chartToggle','connCity','connF','connNet','connSort','custCity','custF','custSort','dashClose','dashRow','dashSort','dashTab','ddosF','hsNocMore','hsNocSort','infraCity','infraF','infraHot','infraSort','listMore','popsReg','popsSort','rtrCity','rtrFs','rtrReg'];
-const NOC_GO=['addCh','addPair','addRouter','buyIx','buyNni','buyTransit','cache','connCancel','custGo','dashLink','dashPop','ddosEngage','downIx','downP','downT','goConn','hackback','hsColo','hsColoOut','hsNocGo','hsPlanGo','hsRegion','hsUtil','hsZone','lagIx','lagNni','lagP','lagT','leaseSwap','marketOpen','mktCfg','mktFloorLow','mktHold','mktPreset','mktRoute','netFocus','opsOpen','pni','pniAllOpen','pniChase','popGo','rmCh','routingOpen','rtbh','unrtbh','upLink','upRouter'];
+const NOC_GO=['addCh','addPair','addRouter','buyIx','buyNni','buyTransit','cache','connCancel','custGo','dashLink','dashPop','ddosEngage','downIx','downP','downT','goConn','hackback','hsColo','hsColoOut','hsNocGo','hsPlanGo','hsRegion','hsUtil','hsZone','launchBB','lagIx','lagNni','lagP','lagT','leaseSwap','marketOpen','mktCfg','mktFloorLow','mktHold','mktPreset','mktRoute','netFocus','opsOpen','pni','pniAllOpen','pmOpen','pniChase','popGo','rmCh','routingOpen','rtbh','unrtbh','upLink','upRouter','utilities'];
 const NOC={win:false,id:null,ctl:null,st:null,stId:null,peer:false,until:0,dirty:false,sent:0,speed:1,hid:false,yoAt:0,gone:false};
 {const id=RW_IN?null:new URLSearchParams(location.search).get('noc');if(slotOkId(id)){NOC.win=true;NOC.id=id;}}
 if(!RW_IN)try{if(typeof BroadcastChannel==='function'){NOC.ctl=new BroadcastChannel('sot-noc');NOC.ctl.onmessage=e=>{const m=e.data;if(!m||typeof m!=='object'||!slotOkId(m.id))return;if(NOC.win)nocWinMsg(m);else nocGameMsg(m);};}}catch(e){}
@@ -74,7 +74,8 @@ addEventListener('pagehide',()=>{if(!NOC.win&&NOC.peer&&UI.slot)nocPost({t:'bye'
 Object.assign(ACT,{
  // A second click finds the window that is already there. A blocked pop-up can only be told by its silence (noopener gives no
  // handle): wait as long as a window may go quiet, since a slow machine loading the whole page can take seconds to say hello.
- nocWindow:()=>{if(!S||pzOn()||!UI.slot)return;const id=UI.slot;if(NOC.peer){nocPost({t:'focus',id});return;}
+ // Not in the app: iOS has no second window for it, and a link out would open the website without this save.
+ nocWindow:()=>{if(LIVE||!S||pzOn()||!UI.slot)return;const id=UI.slot;if(NOC.peer){nocPost({t:'focus',id});return;}
    window.open(location.pathname+'?noc='+id,'_blank','noopener,popup,width=1320,height=860');
    if(!window.__TUBES_TEST__)setTimeout(()=>{if(!NOC.peer&&UI.slot===id)toast(tr('noc.your_browser_blocked_the_window'),'bad');},NOC_LOST);},
 });

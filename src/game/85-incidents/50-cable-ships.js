@@ -43,7 +43,7 @@ function shipWait(i,l,D){const z=shipZone(D);let best=Infinity;for(const s of SH
 // The quickest free ship from anywhere, if it would finish sooner than the plan (or than waiting): what a private charter offers.
 function shipQuote(i,l,D){D=D||shipFrom(i,l);let best=null;const cur=i.ship!=null&&S.fleet[i.ship]?S.fleet[i.ship].done:i.seaq?shipWait(i,l,D):Infinity;
   for(const s of SHIPS)if(shipFree(s)){const P=shipPlan(s,i,l,D);if(!best||P.done<best.done)best=P;}
-  if(best&&best.done<cur-1){i.cost=Math.round(SHIP_FIX+best.km*SHIP_FIX_KM);i.fix=tr('cable_ships.charter_ship',{ship:best.s.n});}else{i.cost=0;delete i.fix;}return best;}
+  if(best&&best.done<cur-1&&!modeOn('perseverance')){i.cost=Math.round(SHIP_FIX+best.km*SHIP_FIX_KM);i.fix=tr('cable_ships.charter_ship',{ship:best.s.n});}else{i.cost=0;delete i.fix;}return best;}
 // Send the zone's club ship that gets there first; with none free, the cut waits for one.
 function shipAssign(i,l){const D=shipFrom(i,l),z=shipZone(D);let best=null;
   for(const s of SHIPS)if(s.club===z&&shipFree(s)){const P=shipPlan(s,i,l,D);if(!best||P.done<best.done)best=P;}
