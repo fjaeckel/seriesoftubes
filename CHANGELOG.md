@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- When a Hyperscaler already runs the most edge nodes in partner networks there can be, the city panel now says so and Add a node is disabled, instead of the button doing nothing. (#521)
+
 - Lambda Bazaar's quick setups now highlight the one you chose, instead of always lighting up Sell everything wanted. If you change a product by hand, none of them is highlighted. (#520)
 
 ## [5.10.0] — 2026-11-30

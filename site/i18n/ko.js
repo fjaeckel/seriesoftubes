@@ -3676,6 +3676,7 @@
 "hyper_fed.n_nodes":{"one":"노드 {n}개","other":"노드 {n}개"},
 "hyper_fed.n_players":{"one":"플레이어 {n}명","other":"플레이어 {n}명"},
 "hyper_fed.n_running":{"one":"진행 중인 거래 {n}건","other":"진행 중인 거래 {n}건"},
+"hyper_fed.ne_max":"파트너 네트워크의 엣지 노드가 이미 {n}개로 최대예요. 다른 곳에서 하나를 빼야 새로 추가할 수 있어요.",
 "hyper_fed.never_transit":"하이퍼스케일러는 트랜짓을 절대 팔지 않아요. 사는 건 괜찮아요. Tier 1은 배지지 사업이 아니니까요.",
 "hyper_fed.no_onramps":"아직 이 리전으로 들어오는 온램프를 가진 플레이어가 없어요.",
 "hyper_fed.nodes":"노드",

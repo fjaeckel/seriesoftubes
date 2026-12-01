@@ -3676,6 +3676,7 @@
 "hyper_fed.n_nodes":{"one":"{n} Knoten","other":"{n} Knoten"},
 "hyper_fed.n_players":{"one":"{n} Spieler","other":"{n} Spieler"},
 "hyper_fed.n_running":{"one":"{n} laufender Deal","other":"{n} laufende Deals"},
+"hyper_fed.ne_max":"Du betreibst schon {n} Edge-Knoten in Partnernetzen, mehr geht nicht. Entferne irgendwo einen, um einen neuen hinzuzufügen.",
 "hyper_fed.never_transit":"Ein Hyperscaler verkauft nie Transit. Kaufen ist okay; Tier 1 ist ein Abzeichen, kein Geschäft.",
 "hyper_fed.no_onramps":"Noch kein Spieler hat ein On-Ramp in diese Region.",
 "hyper_fed.nodes":"Knoten",
