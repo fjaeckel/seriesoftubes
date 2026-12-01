@@ -110,6 +110,6 @@ CX_NEW.push(o=>{o.az={};o.azo={};});
 // order (siteFix only knows the ladder), and nothing on the ladder grows into a cage.
 CX_SAN.push((h0,o)=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,I=v=>Math.round(n(v,0)),obj=v=>v&&typeof v==='object'&&!Array.isArray(v),r0=obj(h0.rg)?h0.rg:{};
   for(const c in o.rg){const x=o.rg[c],u=obj(r0[c])?r0[c].up:null;if(x.t===HS_CAGE){if(obj(u))x.up={t:1,ready:I(u.ready)};}else if(x.up&&x.up.t>=HS_CAGE)delete x.up;}
-  o.az={};if(obj(h0.az))for(const k of Object.keys(h0.az).slice(0,40)){const L=h0.az[k];if(!own(o.rg,k)||o.rg[k].t===HS_CAGE||!Array.isArray(L))continue;
+  o.az={};if(obj(h0.az))for(const k of Object.keys(h0.az).slice(0,HS_RG_SAVE)){const L=h0.az[k];if(!own(o.rg,k)||o.rg[k].t===HS_CAGE||!Array.isArray(L))continue;
     const zs=L.filter(obj).slice(0,2).map(z=>({r:Math.max(0,I(z.r)),n:clamp(I(z.n),0,HS_AZ_NAMES.length-1)}));if(zs.length)o.az[k]=zs;}
-  o.azo={};if(obj(h0.azo))for(const k of Object.keys(h0.azo).slice(0,40))if(own(o.rg,k)){const v=clamp(I(h0.azo[k]),0,1e6);if(v)o.azo[k]=v;}});
+  o.azo={};if(obj(h0.azo))for(const k of Object.keys(h0.azo).slice(0,HS_RG_SAVE))if(own(o.rg,k)){const v=clamp(I(h0.azo[k]),0,1e6);if(v)o.azo[k]=v;}});
