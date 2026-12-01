@@ -3674,6 +3674,7 @@
 "hyper_fed.n_nodes":{"one":"{n} nodo","other":"{n} nodos"},
 "hyper_fed.n_players":{"one":"{n} jugador","other":"{n} jugadores"},
 "hyper_fed.n_running":{"one":"{n} acuerdo activo","other":"{n} acuerdos activos"},
+"hyper_fed.ne_max":"Ya tienes {n} nodos edge en redes de socios, el máximo posible. Quita uno en algún sitio para añadir otro.",
 "hyper_fed.never_transit":"Un Hyperscaler nunca vende tránsito. Comprarlo está bien; el Tier 1 es una insignia, no un negocio.",
 "hyper_fed.no_onramps":"Ningún jugador tiene todavía un on-ramp a esta región.",
 "hyper_fed.nodes":"Nodos",

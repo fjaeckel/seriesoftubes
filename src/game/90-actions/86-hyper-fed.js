@@ -4,7 +4,8 @@
 Object.assign(ACT,{
  hsfNpcEdge:({city,net}={})=>{if(!hyper()||!S.hs||!isCity(city)||typeof net!=='string')return;const cc=CITY[city].cc;
    if(!S.hs.cc[cc]){toast(tr('hyper_fed.launch_first',{country:esc(ccName(cc))}),'bad');sfx('err');return;}
-   if(!hsfNpcHosts(city).some(x=>x[0]===net)||S.hs.ne.length>=HSF_NE_MAX)return;
+   if(!hsfNpcHosts(city).some(x=>x[0]===net))return;
+   if(S.hs.ne.length>=HSF_NE_MAX){toast(tr('hyper_fed.ne_max',{n:HSF_NE_MAX}),'bad');sfx('err');return;}
    if(hsfNpcN(city,net)>=HSF_NPC_CAP){toast(tr('hyper_fed.npc_full',{n:HSF_NPC_CAP}),'bad');sfx('err');return;}
    if(!spend(HSF_NPC_MO))return;// the first month up front, the rest with the bills
    const ready=S.day+leadDays(HSF_NPC_DAYS);S.hs.ne.push({c:city,net,ready});

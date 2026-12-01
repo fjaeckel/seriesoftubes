@@ -3677,6 +3677,7 @@
 "hyper_fed.n_nodes":{"one":"{n}ノード","other":"{n}ノード"},
 "hyper_fed.n_players":{"one":"{n}人のプレイヤー","other":"{n}人のプレイヤー"},
 "hyper_fed.n_running":{"one":"{n}件の取引が進行中","other":"{n}件の取引が進行中"},
+"hyper_fed.ne_max":"パートナーネットワークのエッジノードはすでに{n}台で、これが上限です。追加するには、どこかで1台を外してください。",
 "hyper_fed.never_transit":"ハイパースケーラーはトランジットを決して売りません。買うのは構いません。Tier 1はバッジであって、商売ではありません。",
 "hyper_fed.no_onramps":"このリージョンへのオンランプを持つプレイヤーはまだいません。",
 "hyper_fed.nodes":"ノード",

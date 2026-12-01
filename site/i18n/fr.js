@@ -3674,6 +3674,7 @@
 "hyper_fed.n_nodes":{"one":"{n} nœud","other":"{n} nœuds"},
 "hyper_fed.n_players":{"one":"{n} joueur","other":"{n} joueurs"},
 "hyper_fed.n_running":{"one":"{n} accord en cours","other":"{n} accords en cours"},
+"hyper_fed.ne_max":"Tu as déjà {n} nœuds edge dans des réseaux partenaires, le maximum possible. Retires-en un quelque part pour en ajouter un autre.",
 "hyper_fed.never_transit":"Un Hyperscaler ne vend jamais de transit. En acheter, pas de souci ; le Tier 1 est un badge, pas un business.",
 "hyper_fed.no_onramps":"Aucun joueur n'a encore d'on-ramp vers cette région.",
 "hyper_fed.nodes":"Nœuds",

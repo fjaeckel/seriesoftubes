@@ -3675,6 +3675,7 @@
 "hyper_fed.n_nodes":{"one":"{n} node","other":"{n} nodes"},
 "hyper_fed.n_players":{"one":"{n} player","other":"{n} players"},
 "hyper_fed.n_running":{"one":"{n} deal running","other":"{n} deals running"},
+"hyper_fed.ne_max":"You already run {n} edge nodes in partner networks, the most there can be. Remove one somewhere to add another.",
 "hyper_fed.never_transit":"A Hyperscaler never sells transit. Buying it is fine; Tier 1 is a badge, not a business.",
 "hyper_fed.no_onramps":"No player has an on-ramp into this region yet.",
 "hyper_fed.nodes":"Nodes",

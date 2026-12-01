@@ -195,9 +195,11 @@ function hsfEdgeBody(c){const H=S.hs,cc=CITY[c].cc;let h=`<p class="lead">${tr('
     const pl=S.fed?FEDN.ids.map(id=>NET[id]).filter(n=>n&&n.fst!=='dark'&&(()=>{const a=FEDN.ann.get(n.fed),e=a&&a.rec&&a.rec.body.rates&&a.rec.body.rates.edge;return !!e&&e.at.includes(c);})()):[];
     for(const n of pl){const a=FEDN.ann.get(n.fed).rec.body.rates.edge,have=hsfNodes(n.fed,c,'buy');
       h+=`<div class="row"><div class="grow"><div class="nm">${fedBot(n)}${esc(n.name)} <span class="tag fp-d">${tr('hyper_fed.player')}</span></div><div class="meta">${tr('hyper_fed.player_host_meta',{price:a.monthly?fmt$(a.monthly):tr('hyper_fed.free'),cap:a.cap})}${have?' · '+trn('hyper_fed.n_nodes',have):''}</div></div>${btn(tr('fedplay.deals'),'fpNet',{key:n.fed,at:c,deal:'edge'},'pink sm')}</div>`;}
+    // All the partner edge nodes there can be (HSF_NE_MAX): say so, and no Add button works until one goes.
+    const full=H.ne.length>=HSF_NE_MAX;if(full&&hsfNpcHosts(c).length)h+=`<p class="meta">${tr('hyper_fed.ne_max',{n:HSF_NE_MAX})}</p>`;
     for(const [net,w] of hsfNpcHosts(c)){const N=NET[net],n=hsfNpcN(c,net),wait=H.ne.filter(x=>x.c===c&&x.net===net&&x.ready>S.day).length,g=fe['npc:'+c+'|'+net]||0;
       h+=`<div class="row"><div class="grow"><div class="nm">${esc(N.name)}</div><div class="meta">${tr('hyper_fed.npc_meta',{p:pct(w),price:fmt$(HSF_NPC_MO),n:leadDays(HSF_NPC_DAYS)})}</div>${n?`<div class="meta">${trn('hyper_fed.n_nodes',n)}${wait?' · '+trn('hyper_fed.n_coming',wait):''}${g>0?' · '+tr('hyper_fed.serving',{g:fmtG(g)}):''}</div>`:''}</div>
-        <div class="btns">${n<HSF_NPC_CAP?btn(tr('hyper_fed.add_node'),'hsfNpcEdge',{city:c,net},'sm',S.cash<HSF_NPC_MO):''}${n?btn(tr('hyper_fed.remove_node'),'hsfNpcEdgeOff',{city:c,net},'ghost sm'):''}</div></div>`;}
+        <div class="btns">${n<HSF_NPC_CAP?btn(tr('hyper_fed.add_node'),'hsfNpcEdge',{city:c,net},'sm',S.cash<HSF_NPC_MO||full):''}${n?btn(tr('hyper_fed.remove_node'),'hsfNpcEdgeOff',{city:c,net},'ghost sm'):''}</div></div>`;}
     if(o&&o.nd>0)h+=`<p class="meta">✅ ${tr('hyper_fed.nodes_serve',{g:fmtG(o.nd)})}</p>`;
   return h;}
 function hsfRampSpec(c){const H=S.hs;if(!H||!H.rg[c]||!S.fed)return null;const ds=S.fed.deals.filter(d=>d.deal==='onramp'&&d.role==='sell'&&d.terms.at===c&&d.st!=='over');
