@@ -98,8 +98,8 @@ div.bz-nb{grid-template-columns:24px minmax(0,1fr)}
 .bz-pre{display:flex;flex-direction:column;gap:2px;text-align:left;border:2.5px solid var(--edge);border-radius:12px;background:var(--paper);box-shadow:0 3px 0 var(--edge);padding:7px 10px 6px;cursor:pointer;color:var(--ink);font:inherit}
 .bz-pre b{font:800 15px var(--display)}
 .bz-pre small{font-size:11.5px;color:var(--ink2);line-height:1.3;font-weight:700}
-.bz-pre.go{background:var(--sun);color:var(--on)}
-.bz-pre.go small{color:var(--on)}
+.bz-pre.on{background:var(--sun);color:var(--on)}
+.bz-pre.on small{color:var(--on)}
 .bz-pr{display:grid;grid-template-columns:minmax(0,1fr) auto auto 150px;gap:4px 14px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}
 .bz-pn b{font-size:14.5px}
 .bz-pn .meta{font-size:11.5px;color:var(--ink2);margin-top:1px}
