@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Lambda Bazaar's quick setups now highlight the one you chose, instead of always lighting up Sell everything wanted. If you change a product by hand, none of them is highlighted. (#520)
+
 ## [5.10.0] — 2026-11-30
 
 - The NOC dashboard's customer list now shows how much bandwidth each customer buys, and a new Bandwidth button sorts the list by it, the biggest first (tap again for the smallest first). (#517)

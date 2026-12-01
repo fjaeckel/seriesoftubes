@@ -69,8 +69,10 @@ function bazCardBody(x,D,sh){const r=x.r,C=S.cm,o=x.o||{},m=mkt()*cmCut(),k=x.k,
 /* What the broker sells everywhere: three quick setups, the share kept back, then a row per product with its switch
    and, while it is on, the demand it lists from and its floor. The "?" unfolds what the product is. */
 function bazProducts(D){const C=S.cm,q=k=>`<button class="bz-q${UI.bazHelp===k?' on':''}" data-act="bazHelp" data-args='{"p":"${k}"}' aria-expanded="${UI.bazHelp===k}" aria-label="${esc(tr('market.what'))}" title="${esc(tr('market.what'))}">?</button>`;
-  const pre=(v,l,d,cls)=>`<button class="bz-pre ${cls}" data-act="mktPreset" data-args='{"v":"${v}"}'><b>${l}</b><small>${d}</small></button>`;
-  let h=`<div class="bz-pres">${pre('all',tr('market.pre_all'),tr('market.pre_all_d'),'go')}${pre('careful',tr('market.pre_careful'),tr('market.pre_careful_d'),'')}${pre('stop',tr('market.pre_stop'),tr('market.pre_stop_d'),'stop')}</div>`;
+  // The quick setup the products are on now is the lit one; none is after a product was changed by hand.
+  const cur=Object.keys(CM_PRESET).find(v=>CM_P.every(p=>{const a=C.p[p],b=CM_PRESET[v](p);return a.on===b.on&&a.min===b.min&&a.floor===b.floor;}));
+  const pre=(v,l,d)=>`<button class="bz-pre${cur===v?' on':''}" data-act="mktPreset" data-args='{"v":"${v}"}' aria-pressed="${cur===v}"><b>${l}</b><small>${d}</small></button>`;
+  let h=`<div class="bz-pres">${pre('all',tr('market.pre_all'),tr('market.pre_all_d'))}${pre('careful',tr('market.pre_careful'),tr('market.pre_careful_d'))}${pre('stop',tr('market.pre_stop'),tr('market.pre_stop_d'))}</div>`;
   h+=`<div class="bz-pr hold"><div class="bz-pn"><b>${tr('market.hold')}</b>${q('hold')}</div><label class="bz-f"><span>${tr('market.hold_s')}</span>${bazSel('mktHold',{},CM_HOLD.map(v=>[String(v),v+'%']),String(C.hold),tr('market.hold'))}</label>${UI.bazHelp==='hold'?`<p class="bz-pd">${tr('market.hold_d')}</p>`:''}</div>`;
   h+=CM_P.map(p=>{const c=C.p[p],sold=D.rows.reduce((a,x)=>a+x.ps.find(y=>y.p===p).s,0),want=D.rows.filter(x=>{const y=x.ps.find(z=>z.p===p);return y.D>=c.min&&Math.round(y.D-y.s)>=1;}).length;
     return `<div class="bz-pr${c.on?' on':''}"><div class="bz-pn"><b>${tr(CM_NAME[p])}</b>${q(p)}<div class="meta">${tr('market.prod_meta',{sold,n:want,of:D.rows.length})}</div></div>`
