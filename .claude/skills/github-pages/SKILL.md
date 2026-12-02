@@ -25,7 +25,7 @@ one, redesign the feature.
   hash, same-origin and the counter's one file for scripts, `'self'`, `wss:` and the collector for connections; `'self'`
   by default, `'self'` for styles and fonts, `'self'`, `data:` and the collector for images, no frames, no form
   submissions. A new kind of request, image, frame or form, or a new third-party file needs it changed;
-  `tests/csp.test.js` says when.
+  `tests/site.test.js` says when.
 - **Caching is Pages' (short, the same for every file) plus the service worker's.** Offline play and
   updates are `site/sw.js`'s job; its cache name carries the version. When you add a file the game
   needs offline, add it to `CORE` there.
@@ -76,9 +76,9 @@ opens), committed and deployed with the puzzle, never by a second workflow. See 
 
 ```bash
 npm run build && npm run serve      # the production build, served as static files
-npm test -- tests/pages.test.js     # static-only, all references resolve, Pages-only deploy
+npm test -- tests/site.test.js     # static-only, all references resolve, Pages-only deploy
 ```
 
-`tests/pages.test.js` fails on host configuration files, files over the limits, local references
+`tests/site.test.js` fails on host configuration files, files over the limits, local references
 that do not exist in `_site/`, scripts loaded from other origins, and any workflow that deploys
 anywhere else. Do not weaken it to make a change pass; change the change.

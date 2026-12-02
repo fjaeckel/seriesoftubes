@@ -134,7 +134,7 @@
     box.querySelector('#bcp').hidden = false; go.disabled = false; go.textContent = 'Run again';
     try { await fetch('/__bench/results', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ env, res, md: MD }) }); } catch (e) { /* the panel has them */ }
   }
-  // tests/gpu-bench.test.js drives the pieces without the panel.
+  // tests/tooling.test.js drives the pieces without the panel.
   if (CFG.expose) { window.__bench = { settle, reset, measure, merge, table, setSave: (s) => { SAVE = s; } }; return; }
   addEventListener('load', async () => {
     document.body.appendChild(box);

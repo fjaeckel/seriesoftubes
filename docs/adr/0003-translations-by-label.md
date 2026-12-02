@@ -46,7 +46,7 @@ fell back to English. Long sentences as keys made dictionary diffs hard to read 
   markup and every dictionary. Labels passed to `N_()` keep their name in the shipped page, because the
   game stores those in saves and an id would mean something else in the next release. The checker
   rejects a label that is not the first argument of `tr()`/`trn()`/`N_()`, since the build cannot see it.
-  `src/`, `npm run dev` and the tests all use the readable labels; `tests/pages.test.js` plays the
+  `src/`, `npm run dev` and the tests all use the readable labels; `tests/site.test.js` plays the
   shipped page in English, Italian and French.
 - **Performance:** measured against 1.34 on the big-network save, routing, a game day, panels, the
   dashboard and the map are all unchanged, and boot time too. The page is about 4% bigger after

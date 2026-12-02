@@ -1,11 +1,14 @@
 name: CI
 
 # Every push and PR, and the releases too (auto-release.yml and release.yml call this workflow), so the tests run
-# one way, split over several runners, everywhere.
+# one way, split over several runners, everywhere. Pushes and PRs run the fast tier; releases and the nightly run add
+# the slow one (tests/*.slow.test.js: long played games, fuzzing, routing equivalence, timing, the relay).
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 2 * * *'
   workflow_call:
     inputs:
       ref:
@@ -44,7 +47,9 @@ jobs:
           key: test-durations-${{ github.run_id }}
           restore-keys: test-durations-
       - id: plan
-        run: echo "parts=$(node scripts/test.js --plan "$PARTS")" >> "$GITHUB_OUTPUT"
+        env:
+          TIER: ${{ (github.event_name == 'schedule' || inputs.ref != '') && '--all' || '' }}
+        run: echo "parts=$(node scripts/test.js --plan "$PARTS" $TIER)" >> "$GITHUB_OUTPUT"
 
   part:
     name: part ${{ strategy.job-index }}

@@ -121,7 +121,7 @@ All return a value (or a promise) and change only `S.fed`; they save, but do not
 
 ## Rules both sides compute (§10)
 
-Pure functions, held to `federation/vectors/` by `tests/federation-vectors.test.js`:
+Pure functions, held to `federation/vectors/` by `tests/federation-1.test.js`:
 
 | Function | Rule |
 | --- | --- |
@@ -260,7 +260,7 @@ script again from a Blob URL (nothing fetched, no file served), and in it `fedWo
   order.
 - **Not the route worker.** A big network's day of routing and a long spot check would wait for each other there.
 - `FW.stat` counts batches and items done in the worker and batches done on the page (`local`); the end-to-end run
-  checks that a real browser checked everything in the worker. Tests: `tests/federation-worker.test.js` (a fake
+  checks that a real browser checked everything in the worker. Tests: `tests/federation-1.test.js` (a fake
   `Worker` through `FW.force` and `FW.make`).
 
 After the change, the same phone profile: the backlog keeps the page busy 1.7 s instead of 3.7 s (what is left is

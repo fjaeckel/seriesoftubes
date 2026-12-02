@@ -1,5 +1,5 @@
 /* ================= AGENT API: what the state and the results hold =================
-   One line per field of S and of R (tests/mcp-commands.test.js fails on a field without one). */
+   One line per field of S and of R (tests/tooling.test.js fails on a field without one). */
 const API_STATE_DOC={
  v:{type:'integer',doc:'Save format version.'},
  name:{type:'string',doc:'Your network\'s name.'},

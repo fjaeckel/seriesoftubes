@@ -28,19 +28,42 @@ test('what the player should see happen', () => {
 
 ## Where to put it
 
-Pick the suite by topic: `game` (core loop), `build`, `persist` (save/import/migrate),
-`services` (customers), `peering`, `issues` (GitHub issue regressions, name them
-`#NN …`), `regions`, `modes` (scenarios, sandbox, weekly), `i18n`, `pages` (hosting).
-For a new feature, prefer a new file named after it (`tests/route-servers.test.js`): every
-`tests/*.test.js` runs on its own (`scripts/test.js`), and a file of your own never conflicts
-with someone else's tests. Appending to the big suites (`issues`, `regions`) is where
-pull requests collide. Run one file with `npm test -- tests/route-servers.test.js`.
+Tests live in topic suites, each a few dozen seconds long: `customers`, `dashboard`, `ddos`,
+`federation`, `hyperscaler`, `intern`, `map`, `modes`, `optics`, `peering`, `persist`, `pie`,
+`puzzles`, `routing`, `site`, `subsea`, `tooling`, `ui`, `world` (as `tests/<topic>.test.js` or
+`tests/<topic>-N.test.js` when a topic is split), plus `game`, `issues`, `regions`, `i18n` and
+`gameplay-rules`. Inside a suite, each area is one block, `// ─── area ───` and then
+`(() => { … })();`, with its own requires and helpers: add your test to the area it belongs to, or a
+new block at the end of the right suite. A new file only for a genuinely new system, and never more
+than one per pull request: each file costs its process a second of start-up, which is why the suite
+is not one file per feature. Run one suite with `npm test -- tests/peering-2.test.js`.
+
+The harness closes the pages a test opens when it ends, and pages opened at the top of a file once
+the file is done, so keep a page you share between tests at the top of its block, not in a variable
+a test fills in. A server, socket or child process a test leaves open fails its file
+(`tests/helpers/no-leaks.js`).
+
+Write few tests: one that shows the behaviour works, one for the save it must survive, one for the
+edge that broke before. Don't add variants of a test you already have (more languages, more widths,
+more cities) unless they exercise different code; don't pin wording, layout or CSS; never assert
+on timing (that is `npm run perf`'s job, and it flakes on busy CI machines).
+
+### The slow tier
+
+`tests/*.slow.test.js` are the expensive ones: whole played games (`pie-balance`,
+`scenarios-playtest`, `day-steps`), differential fuzzing (`route-fuzz`), routing equivalence
+(`speed`, `routing-reference`, `route-cache`), timing (`load-time`, `frame-pacing`, `perf`), the
+relay over real sockets (`agent-relay`) and the weekly puzzles' verifier (`weekly-puzzle`).
+`npm test` leaves them out; CI runs them nightly and before every release (`npm test -- --slow`, or
+`--all` for both). Run the ones that cover what you changed before you push: routing or the
+day loop → the equivalence and day-steps suites; balance → `pie-balance`, `scenarios-playtest`.
+A new test belongs here only if it plays long stretches of game or measures time.
 
 ## Rules
 
 - **Text in assertions:** match what the player sees (`/Ready in about 3 days/`), or compare with
   `ev("tr('pnis.ready_in_about_n_days',{n:3})")`. Tests run the source page, where labels are readable;
-  the shipped page (ids instead of labels) is covered by `tests/pages.test.js`.
+  the shipped page (ids instead of labels) is covered by `tests/site.test.js`.
 - **Deterministic.** Never rely on luck. Use the default seed, `window.__reseed(n)`,
   or set state directly (`S.day=…`, `S.ev.x=…`).
 - **Force a specific random failure or event** by patching the picker:

@@ -63,7 +63,7 @@ jobs:
             node scripts/weekly-architect.js
           fi
       - name: Check every weekly puzzle
-        run: node scripts/weekly-puzzle.js --check && node scripts/weekly-scenario.js --check && node scripts/weekly-architect.js --check && npm test -- tests/weekly-puzzle.test.js tests/puzzles.test.js tests/weekly-scenario.test.js tests/weekly-architect.test.js
+        run: node scripts/weekly-puzzle.js --check && node scripts/weekly-scenario.js --check && node scripts/weekly-architect.js --check && npm test -- tests/weekly-puzzle.slow.test.js tests/puzzles-*.test.js
       - name: Commit it to main
         run: |
           set -euo pipefail

@@ -1,4 +1,4 @@
-// The reference player for the Hyperscaler charter (tests/hyper-bot.test.js, tests/hyper-pace.test.js). It plays inside
+// The reference player for the Hyperscaler charter (tests/hyperscaler-4.test.js, tests/hyperscaler-1.test.js). It plays inside
 // the real game, headless, through the game's own actions (ACT.*, openLinkModal + buildLink, the own-cable order), as a
 // good human would: a launch at home with transit and an exchange port on day 0, an edge stack at the front door as soon
 // as it pays, a NOC intern on standing orders for transit, routers and repairs, then a plan of regions continent by

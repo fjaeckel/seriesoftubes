@@ -1,4 +1,4 @@
-// The reference player for the handmade scenarios (tests/scenarios-playtest.test.js), the sibling of scenario-bot.js
+// The reference player for the handmade scenarios (tests/scenarios-playtest.slow.test.js), the sibling of scenario-bot.js
 // (which plays the weekly ones). It plays inside the real game, headless, through the game's own actions, one plan
 // step at a time whenever the bank allows it, plus the upkeep a careful human does every week: hot waves a size up, hot
 // transit and exchange ports a LAG member, new peers at every exchange, routers before they fill.

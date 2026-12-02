@@ -1,5 +1,5 @@
 /* ================= AGENT API: the command tables =================
-   Every action in ACT is in exactly one class (tests/mcp-commands.test.js fails otherwise, so a new action forces a
+   Every action in ACT is in exactly one class (tests/tooling.test.js fails otherwise, so a new action forces a
    decision): API_CMD, a game command with typed arguments; API_VIEW, which changes only what is on screen; API_BOUND,
    which only drafts an input another command reads; API_SESSION, which starts, retries or leaves a game or dismisses a
    coaching screen; or API_DENY, never run by a tool. CMD fields: args [name, domain|'string'|'boolean'|'integer',

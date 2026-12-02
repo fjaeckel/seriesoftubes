@@ -259,7 +259,7 @@ test('M1: On-call is the classic game: the default rules, and what old saves loa
   assert.deepEqual(J("(({preset,mods,...r})=>r)(makeRules('oncall'))"), J("(({mods,...r})=>{for(const k of RULE_LATE)delete r[k];return r;})(RULE_DEF)"), 'M1: On-call is RULE_DEF');
   assert.deepEqual(J("(()=>{const o=S.rules;S.rules=makeRules('oncall');const v=Object.keys(RULE_OK).map(rule);S.rules=o;return v;})()"), J("Object.keys(RULE_OK).map(k=>RULE_DEF[k])"), 'M1: and plays as RULE_DEF');
   assert.equal(ev("(()=>{const o=S.rules;delete S.rules;const p=rulePreset();S.rules=o;return p;})()"), 'oncall', 'M1: no rules means On-call');
-  // the seeded On-call games are the rest of the suite (tests/game.test.js, tests/rules.test.js); they must stay green
+  // the seeded On-call games are the rest of the suite (tests/game.test.js, tests/modes-2.test.js); they must stay green
 });
 
 test('M2: presets are ordered: Best Effort never harsher than Change Freeze, Change Freeze never harsher than On-call, BGP at 3 a.m. never gentler', () => {
@@ -631,10 +631,10 @@ test('C1: every scenario has a goal its card checks, and none is won on day 0', 
   assert.deepEqual(g.errors, []);
 });
 
-test('C2: every puzzle has a 1-star and a 3-star reference solution (tests/puzzles.test.js)', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'puzzles.test.js'), 'utf8');
+test('C2: every puzzle has a 1-star and a 3-star reference solution (REF in the puzzles suite)', () => {
+  const src = fs.readdirSync(__dirname).filter((f) => /^puzzles(-\d+)?\.test\.js$/.test(f)).map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
   const refs = [...src.matchAll(/^\s{2}([a-z0-9]+): \{ one: .*three: /gm)].map((m) => m[1]);
-  fail('C2', J('PZ.map(p=>p.id)').filter((id) => !refs.includes(id)), 'add its reference solutions to REF in tests/puzzles.test.js (that suite builds and scores them)');
+  fail('C2', J('PZ.map(p=>p.id)').filter((id) => !refs.includes(id)), 'add its reference solutions to REF in the puzzles suite (tests/puzzles-*.test.js) (that suite builds and scores them)');
 });
 
 test('C3: every player-facing string is translated in every language', () => {
@@ -799,7 +799,7 @@ test('F9: a latency contract is late, capped, achievable, paid for its latency a
   assert.deepEqual(g.errors, []);
 });
 
-// D1–D4: DDoS as networks see it (#242). tests/ddos-model.test.js plays each one in detail.
+// D1–D4: DDoS as networks see it (#242). tests/ddos.test.js plays each one in detail.
 const ddFra = (ev) => ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'fra'});S.pops.fra.bb.d=40;ACT.buyTransit({city:'fra',net:'cog',tier:1});S.pops.fra.rgen=RG.findIndex(r=>r.fsN===8);S.biz.push({id:'g',type:'game',name:'G',city:'fra',bw:10,rate:1,mood:80,since:0,reqs:[]},{id:'d',type:'dia',name:'D',city:'fra',bw:5,rate:1,mood:80,since:0,reqs:[]});compute()");
 const ddHit = (ev, g) => ev(`S.ev.ddos={id:'x',city:'fra',tgt:'g',vec:'dns',gbps:${g},start:S.day,until:S.day+2,bh:false};compute()`);
 test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
@@ -862,7 +862,7 @@ test('D4: RTBH costs only the target', () => {
 
 // ---------- Orbit ----------
 
-// A Tier 1 one step from the win (as in tests/pie-in-the-sky.test.js).
+// A Tier 1 one step from the win (as in tests/pie-2.test.js).
 const pieT1 = (g) => {
   g.ev("S.cash=1e11;S.lvl=6;for(const x of GOALS)S.done[x.id]=0;delete S.done.t1;ACT.launchBB({city:'fra'});S.pops.fra.bb.d=500;S.transit=[];S.ixp={};S.peers={};S.pni=[];S.grace=null;S.nextFail=1e9;S.nextEvent=1e9");
   g.ev("for(const n of t1Need())S.pni.push({id:'p'+n.id,net:n.id,city:'fra',tier:2});compute();for(const n of NETS)if(!R.reachable[n.id]){if(!S.pops[n.pops[0]])S.pops[n.pops[0]]={day:0,bb:null,boost:0,down:0,routers:1,gen:false};S.pni.push({id:'i'+n.id,net:n.id,city:n.pops[0],tier:0});}compute()");
@@ -990,7 +990,7 @@ test('O7: a fresh Tier 1 cannot afford a full Shortcrust in its first year', () 
 });
 
 // O7's other half (a full lasered Shortcrust pays back in 5 to 10 years, never sooner) is played through the game loop
-// in tests/pie-balance.test.js, so it counts launches, aging, incidents, churn and every running cost.
+// in tests/pie-balance.slow.test.js, so it counts launches, aging, incidents, churn and every running cost.
 
 test('no page errors while checking the rules', () => {
   assert.deepEqual(errors, []);

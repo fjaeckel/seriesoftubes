@@ -41,8 +41,10 @@ Where things are, and how a day of the simulation runs: [docs/ARCHITECTURE.md](d
 Many people work on the game at once. A few habits keep your pull request from colliding with theirs:
 
 - Put a new feature in its own file in the folder of its topic (for example
-  `src/game/70-rules/85-route-servers.js`), and its tests in their own `tests/<feature>.test.js`.
-  New files in `src/` and `tests/` are picked up automatically; nothing needs registering.
+  `src/game/70-rules/85-route-servers.js`). Its tests go in a new block at the end of the topic suite
+  it belongs to (`tests/peering-2.test.js` and the like; see `.claude/skills/write-tests`), so they
+  don't land on the same lines as someone else's. New files in `src/` are picked up automatically;
+  nothing needs registering.
 - Add actions to the matching file in `src/game/90-actions/`, not wherever there is room.
 - Lists (cities, cables, networks) take one entry per line; keep id-keyed tables sorted.
 - Text is keyed by labels (`tr('pnis.ready_in_about_n_days')`, English in `src/i18n/en.js`). Add new

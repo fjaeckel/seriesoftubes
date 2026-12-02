@@ -3,8 +3,12 @@
 // files are picked up on their own, so adding one never touches package.json (and never conflicts with someone
 // else adding theirs).
 //
-//   npm test                                   everything
-//   npm test -- tests/peering.test.js          just these files (other arguments go to node --test)
+//   npm test                                   everything but the slow tier
+//   npm test -- --slow                         only the slow tier: tests/*.slow.test.js (long played games, fuzzing,
+//                                              routing equivalence, timing, the relay). CI runs it nightly and before
+//                                              every release; run it yourself when you touch what it covers
+//   npm test -- --all                          both
+//   npm test -- tests/peering-2.test.js          just these files (other arguments go to node --test)
 //   npm test -- --shard 2/4                    one of four parts of about equal time
 //   npm test -- --shard 2/4 --list             which files that part holds, without running them
 //   node scripts/test.js --plan 6              the split into 6 parts as JSON (CI's plan job: one list per runner)
@@ -50,8 +54,11 @@ if (si >= 0) {
   args.splice(si, 2);
 }
 
+const tier = (f) => !f.endsWith('.slow.test.js') ? 'fast' : 'slow';
+let want = 'fast';
+for (const [flag, t] of [['--slow', 'slow'], ['--all', 'all']]) { const i = args.indexOf(flag); if (i >= 0) { want = t; args.splice(i, 1); } }
 let files = args.some((a) => a.endsWith('.test.js')) ? [] :
-  fs.readdirSync(dir).filter((f) => f.endsWith('.test.js')).sort().map((f) => path.join('tests', f));
+  fs.readdirSync(dir).filter((f) => f.endsWith('.test.js') && (want === 'all' || tier(f) === want)).sort().map((f) => path.join('tests', f));
 
 // Each file's typical seconds (tests/durations.json); a file missing from it counts as a typical one.
 function weights(list) {
@@ -85,14 +92,15 @@ if (shard && files.length) {
 }
 
 const jobs = Math.max(1, parseInt(process.env.TEST_JOBS, 10) || os.availableParallelism());
-// A file's process exits as soon as its tests are done. Without this it lingers until the page's own timers run out
-// (a toast alone waits 6.5 s), which was most of the suite's time.
-// tests/helpers/no-leaks.js then fails a file that leaves a server, socket or child open, which used to show as a hang.
-const EXIT = ['--test-force-exit', '--require', path.join(dir, 'helpers', 'no-leaks.js')];
+// A file's process ends as soon as its tests are done: the harness closes the pages it opened (their timers, a toast
+// alone waits 6.5 s, once kept processes up for most of the suite's time). Not --test-force-exit: it sometimes ended a
+// file part way, between two tests, as if every test had run and passed. tests/helpers/no-leaks.js fails (and ends) a
+// file that leaves a server, socket or child open.
+const EXIT = ['--require', path.join(dir, 'helpers', 'no-leaks.js')];
 // Stress: N runs of the same files at once, each its own node --test, so they fight for the CPU the way the four
 // CI parts and their own parallel files do (and worse). A test that only passes on a quiet machine fails here.
 if (stress) {
-  if (!args.some((a) => a.endsWith('.test.js'))) { console.error('--stress wants the test files to run, like tests/agent-relay.test.js'); process.exit(2); }
+  if (!args.some((a) => a.endsWith('.test.js'))) { console.error('--stress wants the test files to run, like tests/agent-relay.slow.test.js'); process.exit(2); }
   const runs = Array.from({ length: stress }, (_, i) => new Promise((res) => {
     const c = spawn(process.execPath, ['--test', ...EXIT, '--test-reporter=dot', ...args], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });

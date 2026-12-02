@@ -1,0 +1,647 @@
+// Dark fiber, optics, routers and ports, and the capacity market (Lambda Bazaar). (part 2 of 2)
+// One block per area, each in a function of its own so their names never clash.
+
+// ─── bazaar-presets ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Lambda Bazaar's quick setups (Products tab): the one that matches how the broker sells is the highlighted one, and
+// none is when the products were set by hand (#520).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('#520 the highlighted quick setup follows the one chosen', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=6;S.offers=[];S.biz=[];S.inc=[]");
+  ev(`for(const c of ['fra','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();
+    S.links.push({id:'f',a:'fra',b:'ams',kind:'df',own:true,sys:'cl',ch:Array(8).fill('tp16'),km:Math.round(kmBetween('fra','ams')*1.05),ready:0,day:0,cut:0,mo:100,trench:'own:f',pairs:1});compute();`);
+  const lit = () => JSON.parse(ev(`JSON.stringify([...$('modalCard').querySelectorAll('.bz-pre')].filter(b=>b.classList.contains('on')).map(b=>JSON.parse(b.dataset.args).v))`));
+  const pressed = () => JSON.parse(ev(`JSON.stringify([...$('modalCard').querySelectorAll('.bz-pre')].map(b=>b.getAttribute('aria-pressed')))`));
+  ev("ACT.marketOpen({t:'prod'})");
+  assert.deepEqual(lit(), ['stop'], 'nothing sold yet: Stop selling is the setup in use');
+  for (const v of ['all', 'careful', 'stop', 'careful']) {
+    ev(`ACT.mktPreset({v:'${v}'})`);
+    assert.deepEqual(lit(), [v], `after ${v}`);
+    assert.deepEqual(pressed(), ['all', 'careful', 'stop'].map(x => String(x === v)));
+  }
+  // One product changed by hand: no quick setup describes it any more.
+  ev("ACT.mktCfg({p:'spec',k:'floor',v:60})");
+  assert.deepEqual(lit(), []);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── capacity-deals ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = "ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
+// Jump to a conference's day and run just the conference part of the daily tick.
+const confAt = (ev, find) => ev(`(()=>{const cf=CONFS.find(${find});const d=confDay(cf,0);S.day=d;confTick(d);return d;})()`);
+
+test('#168 a capacity conference brings big deals you can sign before you build', () => {
+  const { ev, dom, errors } = load();
+  ev(start);
+  const key = ev("confKey(CONFS.find(c=>c.n==='Capacity Europe'),0)");
+  ev("S.day=confDay(CONFS.find(c=>c.n==='Capacity Europe'),0)-20;S.lvl=1");
+  ev(`ACT.confGo({key:'${key}'})`);
+  assert.equal(ev(`S.confReg['${key}']||null`), null, 'needs customer level 3');
+  ev(`S.lvl=3;ACT.confGo({key:'${key}'})`);
+  assert.equal(ev(`S.confReg['${key}']`), true);
+  const d = confAt(ev, "c=>c.n==='Capacity Europe'");
+  assert.ok(ev('S.capDeal&&S.capDeal.at') > d);
+  ev('S.offers=[];S.day=S.capDeal.at;capDealTick(S.day)');
+  const offers = JSON.parse(ev("JSON.stringify(S.offers)"));
+  assert.ok(offers.length >= 2, 'several carriers call');
+  assert.ok(offers.every(o => ev(`!!BIZ_T['${o.type}'].cap`) && o.win >= 180), 'long delivery windows');
+  ev("ACT.leftTab({t:'deals'});renderAll()");
+  assert.match(dom.window.document.body.innerHTML, /deliver within \d+ days of signing/);
+
+  // Sign one with no POPs on the route yet: it waits and pays nothing.
+  ev("S.offers=[capOffer('chi','ash','capfib',()=>'Test Fiber Co.')];window.__o=S.offers[0].id;ACT.accept({id:__o})");
+  assert.ok(ev("S.biz.some(b=>b.id===__o&&capPend(b))"), 'signed and pending');
+  // Even with the fiber in place, a deal pays nothing until it is handed over.
+  ev("S.biz.find(b=>b.id===__o).link='tmp';S.links.push({id:'tmp',a:'chi',b:'ash',kind:'df',own:true,km:950,sys:'roadm',ch:[],ready:0,mo:500,day:0,cut:0});compute()");
+  const rev = ev('R.revMo');
+  ev("S.biz.find(b=>b.id===__o).live=true;compute()");
+  assert.ok(ev('R.revMo') > rev, 'it only pays once live');
+  ev("const b=S.biz.find(b=>b.id===__o);b.live=false;delete b.link;S.links=S.links.filter(l=>l.id!=='tmp');compute()");
+  ev("ACT.custOpen({});renderAll()");
+  assert.match(dom.window.document.body.innerHTML, /Build your own fiber between Chicago and/);
+
+  // Build the fiber and it is handed over.
+  ev("S.links.push({id:'own1',a:'ash',b:'chi',kind:'df',own:true,km:950,sys:'roadm',ch:[],ready:0,mo:500,day:0,cut:0});dayTick()");
+  assert.ok(ev("S.biz.find(b=>b.id===__o).live"), 'delivered on the next day');
+  assert.equal(ev("S.biz.find(b=>b.id===__o).link"), 'own1');
+  assert.equal(ev("pairFree(S.links.find(l=>l.id==='own1'))"), false, 'the trench is sold');
+  assert.equal(ev("pairFree(S.links.find(l=>l.id==='own1'),fiberUse())"), false, 'also with the per-day lookups');
+  assert.equal(ev("fiberOk(S.biz.find(b=>b.id===__o),linkIds())"), true);
+  assert.deepEqual(errors, []);
+});
+
+test('#168 saves keep sponsorships and pending deals, and old saves still load', () => {
+  const { ev, errors } = load();
+  ev(start);
+  ev("S.offers=[capOffer('lon','fra','capw',()=>'Wave Co.')];window.__o=S.offers[0].id;ACT.accept({id:__o})");
+  ev("S.confReg={'RIPE@ams@0':'sp','NANOG@chi@0':true,'x':'junk'};S.conf={until:S.day+5,reg:'EU',name:'RIPE',sp:true};S.capDeal={at:S.day+3,c:'lon'}");
+  ev("window.__t=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("__t.confReg['RIPE@ams@0']"), 'sp');
+  assert.equal(ev("__t.confReg['x']"), true);
+  assert.equal(ev('__t.conf.sp'), true);
+  assert.equal(ev('__t.capDeal.c'), 'lon');
+  assert.ok(ev("__t.biz.some(b=>b.id===__o&&b.due>0&&!b.live)"), 'the pending deal survives');
+  ev("const s=JSON.parse(JSON.stringify(S));delete s.capDeal;delete s.conf;s.capDeal={at:'x',c:'nowhere'};window.__t=migrate(s)");
+  assert.equal(ev('__t.capDeal'), null, 'bad data is dropped');
+  ev("const s=JSON.parse(JSON.stringify(S));delete s.capDeal;s.biz=s.biz.filter(b=>!BIZ_T[b.type].cap);window.__t=migrate(s)");
+  assert.equal(ev('__t.capDeal'), null, 'an old save gets the default');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── capacity-market ───────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The capacity market, Lambda Bazaar (37-fiber-market.js): products from spectrum to 1.6T waves and dark pairs, demand
+// that moves and grows, thresholds, managed waves carved out of your own capacity, customers moving up a size, the
+// Cable broker's fee and forecast, and saves.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev) => ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=6;S.offers=[];S.biz=[];S.inc=[]");
+const fiber = (ev, id, a, b, ch = 'tp16', n = 8) => ev(`for(const c of ['${a}','${b}'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();
+  S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'cl',ch:Array(${n}).fill('${ch}'),km:Math.round(kmBetween('${a}','${b}')*1.05),ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1});compute();`);
+const route = (k) => `cmRoutes().get('${k}')`;
+
+test('prices: a 400G wave is 2.7 times a 100G one on land and 3.8 on subsea, short straight routes earn more, and floors hold', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'f', 'fra', 'ams');
+  const r = route('ams|fra');
+  assert.ok(Math.abs(ev(`cmList(${r},'w400')/cmList(${r},'w100')`) - 2.7) < 1e-9);
+  assert.ok(Math.abs(ev(`(()=>{const x={...${r},sub:true};return cmList(x,'w400')/cmList(x,'w100')})()`) - 3.8) < 1e-9);
+  assert.ok(ev(`cmList(${r},'w1600')/16 < cmList(${r},'w100')`), 'a bit on a 1.6T wave is cheaper than on a 100G one');
+  assert.ok(ev(`${r}.lp`) > ev(`({...${r},lp:0}, cmRoute('ams','fra',[{...S.links.find(l=>l.id==='f'),km:2000}]).lp)`), 'a long detour loses the latency premium');
+  // Each unit sold makes the next cheaper, and the broker never sells below the floor.
+  ev("for(const p of CM_P){S.cm.p[p].on=true;S.cm.p[p].floor=100;S.cm.p[p].min=1;}__reseed(5)");
+  ev('for(let d=0;d<400;d++){S.day++;cmDay(S.day);}');
+  const sales = JSON.parse(ev("JSON.stringify(S.biz.map(b=>({t:b.type,g:b.g||0})))"));
+  assert.ok(sales.length > 0, 'something sold');
+  assert.ok(ev(`(()=>{const rs=cmRoutes(),s=cmSold(rs).get('ams|fra');return CM_P.every(p=>!s[p]||cmIdx(rs.get('ams|fra'),p,s[p]-1,0,S.day)*100>=0)})()`));
+  assert.deepEqual(errors, []);
+});
+
+test('auto-listing follows the thresholds and the share kept back; managed waves come out of your own capacity', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'f', 'fra', 'ams', 'zr4', 8);
+  ev("S.cm.hold=50;S.cm.p.w400.on=true;S.cm.p.w400.min=1;S.cm.p.w400.floor=60;S.cm.p.w800.on=true;S.cm.p.w800.min=1;S.cm.p.w800.floor=60;cmRelist()");
+  const L = () => JSON.parse(ev("JSON.stringify(S.links.find(l=>l.id==='f').list||{})"));
+  assert.ok(L().m4 > 0 && L().m4 <= 4, `half of 3.2T kept back leaves at most four 400G waves (${L().m4})`);
+  assert.equal(L().m8, undefined, 'no 800G wave on 400G optics');
+  ev("S.cm.p.w400.min=16;cmRelist()");
+  assert.equal(L().m4, undefined, 'below the minimum demand the broker takes it off');
+  // A sold managed wave carves its capacity out of your own; when your optics cannot carry it, its customer suffers.
+  ev("const l=S.links.find(x=>x.id==='f');cmSell(l,'w400',2,1000,0);compute()");
+  assert.equal(ev("dfLit(S.links.find(l=>l.id==='f'))-dfCap(S.links.find(l=>l.id==='f'))"), 800);
+  assert.equal(ev("fiberOk(S.biz.find(b=>b.type==='mwave'))"), true);
+  ev("S.links.find(l=>l.id==='f').ch=['zr4']");
+  assert.equal(ev("fiberOk(S.biz.find(b=>b.type==='mwave'))"), false, '400G lit cannot carry 800G sold');
+  ev("ACT.mktCfg({p:'w400',k:'on',v:0})");
+  assert.equal(ev("S.cm.p.w400.on"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('the market is kept in the save, checked, and old saves get the defaults', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'f', 'fra', 'ams');
+  ev("S.cm.hold=10;S.cm.p.w1600.on=true;S.cm.p.w1600.min=2;S.cm.off['ams|fra']=1;cmNews('glut',{k:'ams|fra',a:'ams',b:'fra'},S.day);cmSell(S.links[S.links.length-1],'w800',1,500,0)");
+  ev('const t=JSON.stringify(packSave(S));S=migrate(JSON.parse(t))');
+  const cm = JSON.parse(ev('JSON.stringify(S.cm)'));
+  assert.equal(cm.hold, 10);
+  assert.deepEqual(cm.p.w1600, { on: true, min: 2, floor: 80 });
+  assert.equal(cm.off['ams|fra'], 1);
+  assert.equal(cm.sh[0].why, 'glut');
+  assert.equal(ev("S.biz.find(b=>b.type==='mwave').g"), 800);
+  ev("const o=JSON.parse(JSON.stringify(packSave(S)));o.cm={hold:33,p:{w100:{on:'yes',min:999,floor:-1}},off:{'zzz|ams':1},sh:[{why:'nope'},{why:'dc',c:'atlantis'}],news:'x'};o.biz.find(b=>b.type==='mwave').g=999;o.links.find(l=>l.id==='f').list={m8:'lots',m16:3};S=migrate(o)");
+  const c2 = JSON.parse(ev('JSON.stringify(S.cm)'));
+  assert.equal(c2.hold, 25);
+  assert.deepEqual(c2.p.w100, { on: true, min: 4, floor: 80 });
+  assert.deepEqual(c2.off, {});
+  assert.deepEqual(c2.sh, []);
+  assert.deepEqual(c2.news, []);
+  assert.equal(ev("S.biz.find(b=>b.type==='mwave').g"), 100);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.find(l=>l.id==='f').list)")), { w: 0, p: 0, m16: 3 });
+  ev('const o=JSON.parse(JSON.stringify(packSave(S)));delete o.cm;S=migrate(o)');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.cm.p.spec)')), { on: false, min: 2, floor: 80 });
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── cut-cable-waves ───────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// #489: a shark cut a subsea cable, and a new wave on that same cable came up working the same day.
+test('#489 no new waves on a cable while it is cut', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e9;S.lvl=4;S.won=true;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buildPop({city:'lon'});ACT.buildPop({city:'nyc'});S.pops.lon.rgen=S.pops.nyc.rgen=3;compute()");
+  ev("window.__cab=cablesFor('lon','nyc')[0].cid;UI.pending={a:'lon',b:'nyc'};UI.via=__cab;ACT.buildLink({tier:0})");
+  const w = "S.links.find(l=>l.kind==='wave'&&l.cable===__cab)";
+  assert.ok(ev(`!!${w}`), 'the first wave is lit');
+  // the shark: every link in the trench is cut, with its incident, as failureRun() does it
+  ev(`const l=${w};l.cut=S.day+12;addInc({type:'cut',ref:l.trench,until:S.day+12,msg:'shark',cost:4000});compute()`);
+  const n = () => ev('S.links.length');
+  const before = n();
+  ev("UI.pending={a:'lon',b:'nyc'};UI.via=__cab;ACT.buildLink({tier:0})");
+  assert.equal(n(), before, 'no wave is sold on a cut cable');
+  assert.ok(ev("!!soldOut('lon','nyc',0,__cab)"), 'the wave sheet shows the route as unavailable');
+  assert.equal(ev("soldOut('lon','nyc',0,__cab).until-S.day"), 12, 'until the repair is done');
+  assert.equal(ev("soldOut('lon','nyc',0,cablesFor('lon','nyc').find(c=>c.cid!==__cab).cid)"), null, 'another cable on the route still sells waves');
+  ev(`ACT.upLink({id:${w}.id,tier:1})`);
+  assert.equal(ev(`${w}.tier`), 0, 'nor can the cut wave be upgraded');
+  // the sheet says why, in the player's words
+  ev("openLinkModal('lon','nyc')");
+  assert.match(ev("document.getElementById('modal').textContent"), /sold out for 12 days/i);
+  ev('closeModal()');
+  // mended: waves are on sale again
+  ev("clearInc(S.inc.find(i=>i.type==='cut'));compute()");
+  assert.equal(ev("soldOut('lon','nyc',0,__cab)"), null);
+  ev("UI.pending={a:'lon',b:'nyc'};UI.via=__cab;ACT.buildLink({tier:0})");
+  assert.equal(n(), before + 1, 'the repaired cable sells waves again');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── fiber-broker ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The capacity broker sells a listing as the route's market wants (#203), and consortium seats can regenerate in the
+// landing stations along their cable, so a seat bought early can be lit with early optics.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev) => ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;S.offers=[];S.biz=[]");
+const fiber = (ev, id, a, b, km) => ev(`for(const c of ['${a}','${b}'])if(!S.pops[c])ACT.buildPop({city:c});S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'roadm',ch:['tp16'],km:${km},ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1,spares:false});compute()`);
+
+// The market moves (37-fiber-market.js): demand has its own cycle and grows, so days pass here; at its hottest a route
+// wants CM_HMAX times its usual spectrum.
+test('a listing sells over time, never past the market, and rent from a road to nowhere stays small', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'big', 'fra', 'ams', 450);
+  fiber(ev, 'far', 'jed', 'gdx', 9089);
+  ev("__reseed(7);ACT.listFiber({id:'big',w:60});ACT.listFiber({id:'far',w:60})");
+  assert.equal(ev("S.biz.length"), 0, 'nothing sells the moment it is listed');
+  ev('for(let d=0;d<720;d++){S.day++;brTick();}');
+  const sold = (id) => ev(`S.biz.filter(b=>b.link==='${id}').reduce((a,b)=>a+(b.slots||0),0)`);
+  assert.ok(sold('big') >= 3, `Frankfurt–Amsterdam sold ${sold('big')}`);
+  assert.ok(sold('big') <= ev("brMarket('fra','ams')*0.5*CM_HMAX*Math.pow(cmGrowth(S.day),0.7)"), 'never more than the route wants at its hottest');
+  assert.ok(sold('far') >= 1 && sold('far') <= 2, `Jeddah–Magadan: a wave or two, then the market is full (${sold('far')})`);
+  assert.equal(ev("brFree(S.links.find(l=>l.id==='far'))"), 0);
+  // random alien-wave offers respect the market too
+  ev("S.offers=[];for(let i=0;i<400;i++)spawnOffer()");
+  assert.equal(ev("S.offers.filter(o=>o.link==='far').length"), 0, 'no random offer for a full route');
+  assert.deepEqual(errors, []);
+});
+
+test('a listing is kept in the save, checked, and can be taken off the market', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'big', 'fra', 'ams', 450);
+  ev("ACT.listFiber({id:'big',w:4})");
+  ev("const t=JSON.stringify(packSave(S));S=migrate(JSON.parse(t))");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.find(l=>l.id==='big').list)")), { w: 4, p: 0, hw: 4 });
+  ev("const o=JSON.parse(JSON.stringify(packSave(S)));o.links.find(l=>l.id==='big').list={w:'lots',p:-3};S=migrate(o)");
+  assert.equal(ev("S.links.find(l=>l.id==='big').list===undefined"), true, 'junk is dropped');
+  ev("ACT.listFiber({id:'big',w:2});ACT.unlistFiber({id:'big'})");
+  assert.equal(ev("S.links.find(l=>l.id==='big').list===undefined"), true);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── lambda-bazaar ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Lambda Bazaar, the capacity market's own window (94-dashboard/56-lambda-bazaar.js): its tabs, what needs you and the
+// one-tap fixes, the routes (sorting, filtering, paging, one card unfolded), a route's own rules (S.cm.rt) and how they
+// change what the broker lists and sells, and that nothing changes while none is set; saves; the ways in; phones.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev) => ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=6;S.offers=[];S.biz=[];S.inc=[];S.cm.sh=[];S.cm.news=[]");
+// Dark fiber between two cities (POPs built first), lit with n channels of optic ch.
+const fiber = (ev, id, a, b, ch = 'tp16', n = 8) => ev(`for(const c of ['${a}','${b}'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();
+  S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'cl',ch:Array(${n}).fill('${ch}'),km:Math.round(kmBetween('${a}','${b}')*1.05),ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1});compute();`);
+const card = (ev) => ev("$('modalCard').textContent");
+const has = (ev, sel) => ev(`!!$('modalCard').querySelector(${JSON.stringify(sel)})`);
+const PAIRS = [['fra', 'ams'], ['fra', 'par'], ['ams', 'lon'], ['lon', 'par'], ['fra', 'mil'], ['mil', 'zrh'], ['zrh', 'fra'], ['par', 'bru'], ['bru', 'ams'], ['fra', 'muc'], ['muc', 'vie'], ['vie', 'mil'], ['bru', 'lon'], ['ams', 'ham']];
+
+test('the first-run card sells everything wanted in one tap; the presets set only the products\' own settings', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'f', 'fra', 'ams');
+  ev('ACT.marketOpen({})');
+  assert.match(card(ev), /The broker is idle/);
+  assert.equal(has(ev, '.bz-idle [data-act="mktPreset"]'), true);
+  ev("ACT.mktPreset({v:'all'})");
+  assert.equal(ev('CM_P.every(p=>S.cm.p[p].on&&S.cm.p[p].min===CM_MIN[p][0]&&S.cm.p[p].floor===CM_DEF[p].floor)'), true);
+  assert.equal(ev("$('modal').className"), 'baz', 'the window stays open and is drawn again');
+  assert.doesNotMatch(card(ev), /The broker is idle/);
+  assert.match(card(ev), /Needs you/);
+  ev("ACT.mktPreset({v:'careful'})");
+  assert.equal(ev("CM_P.every(p=>S.cm.p[p].on&&S.cm.p[p].floor===(p==='iru'?120:100))"), true);
+  ev("S.links[S.links.length-1].list={w:0,p:0,hw:0,m4:2};ACT.mktPreset({v:'stop'})");
+  assert.equal(ev('CM_P.some(p=>S.cm.p[p].on)'), false);
+  assert.equal(ev("(S.links.find(l=>l.id==='f').list||{}).m4||0"), 0, 'what the broker listed comes off');
+  assert.equal(ev("S.cm.hold"), 25, 'the share kept back is left alone');
+  ev("ACT.mktPreset({v:'nope'})");
+  assert.deepEqual(errors, []);
+});
+
+test('a route\'s own rules change what the broker lists there, and only there; reset brings it back', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'a', 'fra', 'ams', 'zr4', 8);
+  fiber(ev, 'b', 'fra', 'par', 'zr4', 8);
+  ev("for(const p of ['spec','w400','w100']){S.cm.p[p].floor=60;}for(const p of ['spec','w400']){S.cm.p[p].on=true;S.cm.p[p].min=1;}cmDem=((f)=>(r,p,d,x)=>p==='w400'||p==='spec'?40:f(r,p,d,x))(cmDem);cmRelist()");
+  const L = (id) => JSON.parse(ev(`JSON.stringify(S.links.find(l=>l.id==='${id}').list||{})`));
+  const a0 = L('a'), b0 = L('b');
+  assert.ok(a0.m4 > 0 && b0.m4 > 0);
+  // Not on this route: the broker's 400G waves come off it; the other route keeps them.
+  ev("ACT.mktRt({k:'ams|fra',f:'w400',v:'0'})");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.cm.rt||{})")), { 'ams|fra': { p: { w400: 0 } } });
+  assert.equal(L('a').m4 || 0, 0);
+  assert.equal(L('b').m4, b0.m4);
+  // Keep back half here: fewer waves listed on it.
+  ev("ACT.mktRt({k:'ams|fra',f:'w400',v:''});ACT.mktRt({k:'ams|fra',f:'hold',v:'50'})");
+  assert.ok(L('a').m4 < a0.m4, `keep back 50% here: ${L('a').m4} < ${a0.m4}`);
+  assert.equal(ev("cmHold('ams|fra')"), 50);
+  assert.equal(ev("cmHold('fra|par')"), 25);
+  // Sell a product here that is off everywhere.
+  ev("ACT.mktRt({k:'fra|par',f:'w100',v:1})");
+  assert.ok(L('b').m1 > 0, 'managed 100G waves on this route only');
+  assert.equal(L('a').m1 || 0, 0);
+  // A floor of its own: below it, nothing listed here.
+  ev("ACT.mktRt({k:'fra|par',f:'floor',v:120});const r=cmRoutes().get('fra|par');__pc=cmIdx(r,'w400',0,0,S.day)*100");
+  if (ev('__pc') < 120) assert.equal(L('b').m4 || 0, 0, 'below its own floor');
+  // Bad values change nothing.
+  const before = ev('JSON.stringify(S.cm.rt||{})');
+  ev("ACT.mktRt({k:'ams|fra',f:'hold',v:33});ACT.mktRt({k:'zzz|fra',f:'hold',v:10});ACT.mktRt({k:'ams|fra',f:'colour',v:1});ACT.mktRt({k:'ams|fra',f:'w400',v:2})");
+  assert.equal(ev('JSON.stringify(S.cm.rt||{})'), before);
+  // Reset: as everywhere again, and nothing kept.
+  ev("ACT.mktRtReset({k:'fra|par'});ACT.mktRtReset({k:'ams|fra'})");
+  assert.equal(ev("'rt' in S.cm"), false, 'no rules: nothing kept');
+  assert.deepEqual(L('a'), a0);
+  assert.deepEqual(L('b'), b0);
+  // The fiber panel's reasons read the route's share kept back too.
+  ev("ACT.mktRt({k:'ams|fra',f:'hold',v:0})");
+  assert.equal(ev("cmSpare(S.links.find(l=>l.id==='a'),'spec')"), ev("Math.max(0,freeCh(S.links.find(l=>l.id==='a')))"));
+  assert.deepEqual(errors, []);
+});
+
+test('saves keep a route\'s rules; old saves load without any, and garbage is dropped', () => {
+  const { ev, errors } = load();
+  start(ev);
+  fiber(ev, 'a', 'fra', 'ams');
+  ev("ACT.mktRt({k:'ams|fra',f:'hold',v:10});ACT.mktRt({k:'ams|fra',f:'floor',v:100});ACT.mktRt({k:'ams|fra',f:'iru',v:1})");
+  ev('const t=JSON.stringify(packSave(S));S=migrate(JSON.parse(t))');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.cm.rt||{})')), { 'ams|fra': { hold: 10, floor: 100, p: { iru: 1 } } });
+  // An old save, from before route rules.
+  ev('const o=JSON.parse(JSON.stringify(packSave(S)));delete o.cm.rt;S=migrate(o)');
+  assert.equal(ev("'rt' in S.cm"), false);
+  assert.equal(ev("cmHold('ams|fra')"), 25);
+  // Garbage: wrong keys, wrong values, empty rules, an array.
+  ev(`const o=JSON.parse(JSON.stringify(packSave(S)));o.cm.rt={'ams|fra':{hold:33,floor:100,p:{w400:1,w100:'yes',nope:1}},'fra|ams':{hold:10},'zzz|ams':{hold:10},'ams|fra|x':{hold:10},'fra|par':{},'ams|par':[1],'ams|lon':{p:[]},'bru|fra':{hold:'10'}};S=migrate(o)`);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.cm.rt||{})')), { 'ams|fra': { floor: 100, p: { w400: 1 } } });
+  ev("const o=JSON.parse(JSON.stringify(packSave(S)));o.cm.rt=[1,2];S=migrate(o)");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.cm.rt||{})')), {});
+  assert.deepEqual(errors, []);
+});
+
+test('on a 360 px phone: a bottom sheet with every tab in view, every control within reach', () => {
+  const { ev, errors } = load();
+  ev('window.innerWidth=360;window.innerHeight=740');
+  start(ev);
+  PAIRS.slice(0, 4).forEach(([a, b], i) => fiber(ev, 'f' + i, a, b));
+  ev("ACT.mktPreset({v:'all'});ACT.marketOpen({t:'routes'});ACT.bazRow({k:'ams|fra'})");
+  assert.equal(ev('isPhone()'), true);
+  assert.equal(ev("$('modal').className"), 'baz');
+  assert.equal(has(ev, '.dhead .dtabs'), true, 'the tabs stay pinned at the top');
+  assert.equal(has(ev, '.bz-r.open .bz-ctl'), true);
+  // Selects and chips are big enough to tap; the stylesheet wraps the tabs on phones, so none hides under the close button.
+  const css = ev("[...document.querySelectorAll('style')].map(s=>s.textContent).join('')");
+  assert.match(css, /@media \(max-width:760px\)\{[^@]*#modal\.baz \.dtabs\{flex-wrap:wrap;/);
+  assert.match(css, /\.bz-chip\{min-height:34px\}/);
+  for (const t of ['home', 'routes', 'prod', 'news', 'scout']) { ev(`ACT.bazTab({t:'${t}'})`); assert.ok(card(ev).length > 50, t); }
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── managed-wave-optics ───────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #440: managed waves sold on a dark fiber take their Gbps off what its optics light (dfCap0()). Taking optics
+// out until the waves use all of it left your own traffic nothing, and the fiber went dark with no reason given.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const setup = (ev) => ev(`ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=6;S.offers=[];S.biz=[];S.inc=[];
+  for(const c of ['qro','bcv'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();
+  S.links.push({id:'f',a:'qro',b:'bcv',kind:'df',own:true,sys:'cl',ch:Array(11).fill('zr4'),km:Math.round(kmBetween('qro','bcv')*1.05),ready:0,day:0,cut:0,mo:100,trench:'own:f',pairs:1});
+  cmSell(S.links.find(l=>l.id==='f'),'w400',10,1000,0);compute();`);
+const L = "S.links.find(l=>l.id==='f')";
+
+test('#440 optics carrying sold managed waves cannot be taken out, so the fiber stays up', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  assert.equal(ev(`mwG(${L})`), 4000, 'ten 400G managed waves sold');
+  assert.equal(ev(`linkDown(${L})`), false, '11 × 400G leaves 400G for your own traffic');
+  for (const act of ["ACT.setChCount({id:'f',o:'zr4',n:10})", "ACT.rmCh({id:'f',o:'zr4'})"]) {
+    ev(act);
+    assert.equal(ev(`${L}.ch.length`), 11, `${act} is refused`);
+    assert.equal(ev(`linkDown(${L})`), false, 'the fiber is still up');
+    assert.match(ev("document.getElementById('toasts').textContent"), /managed waves/);
+    ev("document.getElementById('toasts').innerHTML=''");
+  }
+  // Optics beyond what the waves need still come out.
+  ev(`${L}.ch.push('zr4','zr4');compute();ACT.setChCount({id:'f',o:'zr4',n:11})`);
+  assert.equal(ev(`${L}.ch.length`), 11);
+  ev("ACT.rmCh({id:'f',o:'zr4'})");
+  assert.equal(ev(`${L}.ch.length`), 11, 'the last spare 400G is your own traffic\'s share');
+  // Without managed waves, every optic comes out as before.
+  ev("S.biz=[];CM_V++;ACT.setChCount({id:'f',o:'zr4',n:0})");
+  assert.equal(ev(`${L}.ch.length`), 0);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── market-route-early ────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// A route can be kept off the capacity market while its fiber is still being built. The broker starts trading on a
+// route the day its fiber is handed over, so switching it off only once it was there left that first day open.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const setup = () => {
+  const r = load();
+  r.ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.biz=[];S.offers=[];for(const c of ['lon','nyc'])if(!S.pops[c])ACT.buildPop({city:c})");
+  // Every product on, no minimum, the lowest floor: the broker lists and sells whatever the route wants.
+  r.ev("for(const p of CM_P)Object.assign(S.cm.p[p],{on:true,min:1,floor:60});S.cm.hold=0");
+  r.ev("S.links.push({id:'f',a:'lon',b:'nyc',kind:'df',own:true,sys:'cl',ch:[],km:5570,ready:S.day+30,day:S.day,cut:0,mo:1,trench:'own:f',pairs:1});after()");
+  return r;
+};
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+// The fiber is handed over, then a few market days in which every buyer buys.
+const handOver = ev => ev("(()=>{const l=S.links.find(x=>x.id==='f');l.ready=S.day;const r=Math.random;Math.random=()=>0;try{for(let i=0;i<5;i++)cmDay(S.day)}finally{Math.random=r}})()");
+const traded = ev => J(ev, "[S.links.find(l=>l.id==='f').list||null,S.biz.filter(b=>b.link==='f').length]");
+
+test('a route whose fiber is still being built can be kept off the market, and nothing on it sells at handover', () => {
+  const { ev, errors } = setup();
+  ev("ACT.mktRoute({k:'lon|nyc'})");
+  assert.equal(ev("S.cm.off['lon|nyc']"), 1);
+  handOver(ev);
+  assert.deepEqual(traded(ev), [null, 0]);
+  assert.deepEqual(errors, []);
+});
+
+test('the switch turns back on, refuses a route with no fiber, and survives a reload', () => {
+  const { ev, errors } = setup();
+  ev("ACT.mktRoute({k:'lon|nyc'});ACT.mktRoute({k:'lon|nyc'})");
+  assert.equal(ev("!!S.cm.off['lon|nyc']"), false);
+  ev("ACT.mktRoute({k:'lon|par'})");
+  assert.equal(ev("!!S.cm.off['lon|par']"), false, 'no fiber between these cities');
+  ev("ACT.mktRoute({k:'lon|nyc'});save();S=migrate(JSON.parse(slotRaw(UI.slot)));compute()");
+  assert.equal(ev("S.cm.off['lon|nyc']"), 1);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── optic-ports ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {load}=require('./harness');
+// #256: a 1.6T transponder on 800G routers hands off as two 800G clients, so it takes two ports at each end.
+function setup(ev,g){ev(`ACT.start({});S.cash=1e9;S.lvl=13;S.day=100;for(const g of GOALS)S.done[g.id]=0;
+ S.pops.fra.rgen=${g};S.pops.fra.routers=1;S.pops.ams={...S.pops.fra};
+ S.links=[{id:'fiber',a:'fra',b:'ams',kind:'df',own:false,sys:'roadm',km:400,ch:[],ready:0,day:0,cut:0,mo:1}];compute();`);}
+test('#256 a 1.6T optic takes two 800G router ports at each end, one 1.6T port',()=>{
+ const {ev,dom,errors}=load();try{
+ setup(ev,'mainRG(2)');
+ assert.equal(ev("RG[S.pops.fra.rgen].pn"),'800G');
+ ev("ACT.addCh({id:'fiber',o:'tp16'})");
+ assert.equal(ev('portsUsed("fra")'),2,'two 800G clients');assert.equal(ev('portsUsed("ams")'),2);
+ ev("ACT.addCh({id:'fiber',o:'zr8'})");
+ assert.equal(ev('portsUsed("fra")'),3,'an 800ZR+ plugs into one port');
+ ev("ACT.setChCount({id:'fiber',o:'tp16',n:3})");
+ assert.equal(ev('portsUsed("fra")'),7);
+ // the panel says so
+ ev("UI.sel={type:'link',id:'fiber'};renderPanel()");
+ assert.match(dom.window.document.getElementById('panel').textContent,/takes 2 router ports at each end/);
+ // a 1.6T router carries the same optic in one port, and the swap is counted at the new speed
+ assert.equal(ev('portsUsed("fra",mainRG(3))'),4);
+ ev('S.pops.fra.rgen=S.pops.ams.rgen=mainRG(3)');
+ assert.equal(ev('portsUsed("fra")'),4);
+ assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+})();
+
+// ─── pop-standard ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const g = n => `RG.findIndex(r=>r.n===${lit(n)})`;
+const start = "ACT.start({});S.cash=1e8;S.lvl=13;S.nextFail=1e9;S.nextEvent=1e9";
+
+test('a standard POP: new POPs get its router model and count at once, without downtime (#240)', () => {
+  const { ev, dom, errors } = load();
+  ev(start + `;S.pops.fra.rgen=${g('Arrrhipster 7280R')};S.pops.fra.routers=2;selectCity('fra');UI.tab='links';renderPanel()`);
+  assert.match(dom.window.document.getElementById('panelBody').textContent, /Make this the standard/);
+  ev("ACT.popStdSet({city:'fra'})");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.popStd)')), { g: ev(g('Arrrhipster 7280R')), rt: 2 });
+  const cash = ev('S.cash');
+  ev("ACT.buildPop({city:'ams'})");
+  assert.equal(ev('S.pops.ams.rgen'), ev(g('Arrrhipster 7280R')));
+  assert.equal(ev('S.pops.ams.routers'), 2);
+  assert.ok(ev('S.cash') < cash - ev("popCost('ams')"), 'the routers are paid for');
+  assert.equal(ev("S.inc.some(i=>i.type==='maint'&&i.ref==='ams')"), false, 'no maintenance window on an empty POP');
+  assert.deepEqual(errors, []);
+});
+
+test('without the cash or the level, a new POP gets what fits; clearing and saves', () => {
+  const { ev, errors } = load();
+  ev(start + `;S.popStd={g:${g('The Router at the End of the Universe')},rt:3};S.lvl=1;S.cash=1e6`);
+  ev("ACT.buildPop({city:'ams'})");
+  assert.equal(ev('S.pops.ams.rgen||0'), 0, 'the model is locked at level 1');
+  ev("ACT.popStdClear()");
+  assert.equal(ev('S.popStd'), null);
+  ev(`S.popStd={g:${g('Disco 8K')},rt:99};S=sanitize(JSON.parse(JSON.stringify(S)))`);
+  assert.equal(ev('S.popStd.rt'), ev('RMAX'), 'counts are clamped');
+  ev("S.popStd={g:999};S=sanitize(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.popStd'), null, 'garbage is dropped');
+  ev("delete S.popStd;S=sanitize(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.popStd'), null, 'old saves have none');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── router-art ────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Every router model has its own picture, shown where you pick and compare models.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('every router model has a picture, and each one is valid SVG', () => {
+  const { ev, dom } = load();
+  assert.equal(ev('RG_ART.length'), ev('RG.length'), 'one picture per model, in RG order');
+  const n = ev('RG.length');
+  for (let g = 0; g < n; g++) {
+    const s = ev(`rgArt(${g})`);
+    const doc = new dom.window.DOMParser().parseFromString(s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml');
+    assert.equal(doc.getElementsByTagName('parsererror').length, 0, `model ${g} parses`);
+    assert.ok(doc.querySelectorAll('path,rect,circle,ellipse').length > 8, `model ${g} draws something`);
+  }
+  assert.equal(new Set(Array.from({ length: n }, (_, g) => ev(`rgArt(${g})`))).size, n, 'no two models look the same');
+  assert.equal(ev('rgArt(99)'), '');
+});
+})();
+
+// ─── utilities ─────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+function setup(t, opts) {
+  const h = load(opts);
+  t.after(() => h.dom.window.close());
+  h.ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;UI.speed=0;compute()");
+  return h;
+}
+
+test('redundancy kit matches normal purchases, including cash, monthly costs and save reload', t => {
+  const a = setup(t), b = setup(t);
+  const quote = JSON.parse(a.ev("JSON.stringify(utilityKit('fra'))"));
+  const cash = a.ev('S.cash'), monthly = a.ev('R.costMo');
+  a.ev("ACT.utilityKit({city:'fra',cost:utilityKit('fra').cost})");
+  b.ev("ACT.addGen({city:'fra'});ACT.addSite({city:'fra'});ACT.addRouter({city:'fra'})");
+  for (const expr of ['S.pops.fra', 'R.cost'])
+    assert.deepEqual(JSON.parse(a.ev(`JSON.stringify(${expr})`)), JSON.parse(b.ev(`JSON.stringify(${expr})`)));
+  assert.equal(a.ev('S.cash'), cash - quote.cost);
+  assert.equal(a.ev('S.cash'), b.ev('S.cash'));
+  assert.equal(a.ev('R.costMo'), monthly + quote.mo);
+  const before = a.ev('JSON.stringify(S)');
+  a.ev("ACT.utilityKit({city:'fra',cost:0})");
+  assert.equal(a.ev('JSON.stringify(S)'), before, 'repeat does not buy more hardware');
+  a.ev("save();S=migrate(JSON.parse(slotRaw(UI.slot)));compute()");
+  assert.equal(a.ev('S.pops.fra.gen && S.pops.fra.site2 && S.pops.fra.routers===2'), true);
+  assert.deepEqual(a.errors, []);
+  assert.deepEqual(b.errors, []);
+});
+
+test('kit is all-or-nothing, rejects stale quotes and handles missing PoPs', t => {
+  const { ev, errors } = setup(t);
+  ev("window.quote=utilityKit('fra').cost;S.cash=quote-1");
+  const before = ev('JSON.stringify(S.pops.fra)');
+  ev("ACT.utilityKit({city:'fra',cost:quote})");
+  assert.equal(ev('JSON.stringify(S.pops.fra)'), before);
+  assert.equal(ev('S.cash'), ev('quote-1'));
+  ev("S.cash=1e8;ACT.utilityKit({city:'fra',cost:quote+1,modal:true})");
+  assert.equal(ev('JSON.stringify(S.pops.fra)'), before);
+  assert.match(ev("document.getElementById('modalCard').textContent"), /quote changed/);
+  ev("ACT.utilityKit({city:'not-a-city',cost:0});ACT.utilityKit({city:'ams',cost:0})");
+  assert.deepEqual(errors, []);
+});
+
+test('bulk peering covers rival IXs, respects policy and is idempotent', t => {
+  const { ev, errors } = setup(t);
+  ev("ACT.buildPop({city:'ams'});ACT.buyIx({city:'fra',tier:0,signed:true});ACT.buyIx({city:'ams',tier:0});ACT.buyIx({city:'ams~3',tier:0});ACT.rs({city:'ams'});compute()");
+  const expected = JSON.parse(ev("JSON.stringify(utilityPeers().flatMap(r=>r.requests.map(id=>id+'@'+r.ix)))"));
+  assert.ok(expected.length > 0);
+  assert.ok(expected.some(k => k.endsWith('@ams~3')));
+  const blocked = JSON.parse(ev("JSON.stringify(utilityPeers().flatMap(r=>r.blocked.map(b=>b.id+'@'+r.ix)))"));
+  assert.ok(blocked.length > 0);
+  const cash = ev('S.cash'), ports = ev('JSON.stringify(S.ixp)'), pnis = ev('JSON.stringify(S.pni)');
+  ev('ACT.utilityPeers()');
+  for (const k of expected) assert.equal(ev(`S.peers[${lit(k)}]`), true, k);
+  for (const k of blocked) assert.equal(ev(`!!S.peers[${lit(k)}]`), false, k);
+  assert.equal(ev('S.cash'), cash);
+  assert.equal(ev('JSON.stringify(S.ixp)'), ports);
+  assert.equal(ev('JSON.stringify(S.pni)'), pnis);
+  const peers = ev('JSON.stringify(S.peers)');
+  ev('ACT.utilityPeers()');
+  assert.equal(ev('JSON.stringify(S.peers)'), peers);
+  assert.equal(ev('utilityPeers().reduce((n,r)=>n+r.requests.length,0)'), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('join all route servers preserves existing sessions and covers rival and remote IX ports', t => {
+  const { ev, errors } = setup(t);
+  ev("ACT.buyIx({city:'fra',tier:0,signed:true});ACT.rs({city:'fra'});window.fabric=FABS.find(f=>f.cities.includes('fra')&&f.cities.includes('ams')).id;S.links.push({id:'remote',a:'fra',b:'ams',kind:'vxc',prov:fabric,vt:1,km:kmBetween('fra','ams'),sub:false,mo:0,cut:0,day:S.day});ACT.buyIx({city:'ams',tier:0});ACT.buyIx({city:'ams~3',tier:0});compute()");
+  assert.equal(ev("isRemote('ams')"), true);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(utilityRouteServers().sort())')), ['ams', 'ams~3']);
+  const cash = ev('S.cash'), ports = ev('JSON.stringify(S.ixp)'), peers = ev('JSON.stringify(S.peers)');
+  ev('ACT.utilityRouteServers()');
+  assert.equal(ev("S.rs.fra && S.rs.ams && S.rs['ams~3']"), true);
+  assert.equal(ev("ixSessions('ams').has('drz')"), true);
+  assert.equal(ev('S.cash'), cash);
+  assert.equal(ev('JSON.stringify(S.ixp)'), ports);
+  assert.equal(ev('JSON.stringify(S.peers)'), peers);
+  const rs = ev('JSON.stringify(S.rs)');
+  ev('ACT.utilityRouteServers()');
+  assert.equal(ev('JSON.stringify(S.rs)'), rs, 'repeat never toggles a session off');
+  assert.equal(ev('utilityRouteServers().length'), 0);
+  assert.deepEqual(errors, []);
+});
+})();

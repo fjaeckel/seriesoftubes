@@ -1,0 +1,598 @@
+// Modes, presets, rules, levels, badges and the calendar. (part 2 of 2)
+// One block per area, each in a function of its own so their names never clash.
+
+// ─── autarky-mode ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = ev => ev("beginGame('Autarky','fra',{mode:'normal',preset:'oncall',rules:{mods:['autarky']}});if(UI.pendGame)ACT.pitchSkip()");
+
+test('Autarky blocks leased waves and IRUs while allowing owned land-fiber builds', () => {
+  const { ev, dom, errors } = load();
+  start(ev);
+  ev("S.cash=1e12;S.lvl=LEVELS.length;ACT.buildPop({city:'ams'});UI.pending={a:'fra',b:'ams'};ACT.buildLink({tier:0})");
+  assert.equal(ev("S.links.some(l=>l.kind==='wave')"), false, 'a direct action cannot lease a wave');
+
+  ev("openLinkModal('fra','ams')");
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector('#modal [data-act="dfMode"][data-args*=\"wave\"]'), null, 'the modal has no wave tab');
+  assert.equal(doc.querySelector('#modal [data-act="buildLink"]'), null, 'the modal has no leased-wave tiers');
+  assert.equal(doc.querySelector('#modal [data-act="dfSrc"][data-args*=\"lease\"]'), null, 'the modal has no IRU option');
+
+  ev("UI.dfSrc='lease';ACT.orderDf()");
+  assert.equal(ev("S.links.some(l=>l.kind==='df'&&!l.own)"), false, 'a direct action cannot buy an IRU');
+  ev("UI.dfSrc='build';ACT.orderDf()");
+  assert.equal(ev("S.links.some(l=>l.kind==='df'&&l.own&&!l.seat)"), true, 'owned land fiber can still be built');
+
+  ev("S.links.push({id:'old-wave',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false});ACT.upLink({id:'old-wave',tier:1})");
+  assert.equal(ev("S.links.find(l=>l.id==='old-wave').tier"), 0, 'a direct action cannot upgrade a leased wave');
+  assert.equal(ev("opsCtl('waveup')"), false, 'the optical team cannot be configured to grow leased waves');
+  assert.deepEqual(errors, []);
+});
+
+test('Autarky allows buying NNI ports but blocks virtual circuits over them', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.cash=1e12;S.lvl=LEVELS.length;ACT.buildPop({city:'ams'})");
+  const fab = ev("FABS.find(f=>f.cities.includes('fra')&&f.cities.includes('ams')).id");
+  ev(`ACT.buyNni({city:'fra',prov:'${fab}',tier:0});ACT.buyNni({city:'ams',prov:'${fab}',tier:0})`);
+  assert.equal(ev(`S.nni.filter(p=>p.prov==='${fab}').length`), 2, 'NNI ports remain purchasable');
+  ev("UI.tab='links'");
+  assert.doesNotMatch(ev("cityPanel('fra')"), /data-act="openVxc"/, 'the city panel hides circuit creation');
+  assert.match(ev("cityPanel('fra')"), /Autarky mode does not allow virtual circuits over fabric ports/);
+  ev(`ACT.openVxc({from:'fra',prov:'${fab}'});ACT.buyVxc({a:'fra',b:'ams',prov:'${fab}',t:0})`);
+  assert.equal(ev("S.links.some(l=>l.kind==='vxc')"), false, 'a direct action cannot create a fabric circuit');
+  assert.deepEqual(errors, []);
+});
+
+})();
+
+// ─── best-effort ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Best Effort (☕): the gentlest Normal preset. Change Freeze's quiet (rare outages, no DDoS, no chaos monkey, quick
+// builds, no market) plus no cable ships, no conferences, patient customers, a rescue loan instead of game over and
+// quiet notifications by default.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, preset) => ev(`beginGame('Soft Serve','mrs',{mode:'normal',preset:'${preset}'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e8;for(const g of GOALS)S.done[g.id]=0`);
+const J = (ev, code) => JSON.parse(ev(`JSON.stringify(${code})`));
+
+test('Best Effort is a Normal preset with its own rules, kept through save and load', () => {
+  const { ev, errors } = load();
+  start(ev, 'soft');
+  assert.equal(ev('rulePreset()'), 'soft');
+  assert.deepEqual(J(ev, "['chaos','lead','market','sea','confs','broke','moods','pnis'].map(rule)"), ['calm', 'quick', false, 'timer', false, 'rescue', 'patient', 'instant']);
+  assert.equal(ev('ddosOff()'), true, 'no DDoS');
+  assert.equal(ev('mkElig()'), false, 'no chaos monkey');
+  ev("S.rules.confs=true;S.rules.sea='ships';const t=JSON.stringify(packSave(S));S=migrate(JSON.parse(t))");
+  assert.deepEqual(J(ev, "[rulePreset(),rule('confs'),rule('sea')]"), ['soft', false, 'timer'], 'an edited save gets its preset back');
+  // Every other preset keeps the classic game's ships, conferences, game over and moods.
+  for (const p of ['freeze', 'oncall', 'bgp']) {
+    start(ev, p);
+    assert.deepEqual(J(ev, "['sea','confs','broke','moods','pnis'].map(rule)"), ['ships', true, 'lose', 'normal', 'wait'], p);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('Best Effort: a subsea cut mends on its own clock, with no cable ship', () => {
+  for (const [p, ships] of [['soft', false], ['freeze', true]]) {
+    const { ev, errors } = load();
+    start(ev, p);
+    ev("ACT.buildPop({city:'bcn'});S.links=[{id:'med',a:'bcn',b:'mrs',kind:'wave',sub:true,tier:0,km:365,cable:'medusa',cut:0,mo:1000}];S.inc=[];S.fleet={};compute();fireFailure('cut')");
+    const i = J(ev, "S.inc.find(i=>i.type==='cut')");
+    assert.ok(i, p);
+    assert.equal(i.ship != null || !!i.seaq, ships, `${p}: a ship sails out only with ships`);
+    assert.equal(Object.keys(J(ev, 'S.fleet')).length > 0, ships, p);
+    if (!ships) {
+      assert.ok(i.until > ev('S.day') && i.until - ev('S.day') <= 17, 'mends in 10 to 17 days, like a cut on land');
+      for (let k = 0; k < 18; k++) ev('dayTick()');
+      assert.equal(ev("S.inc.some(i=>i.type==='cut')"), false, 'and is mended');
+    }
+    assert.deepEqual(errors, [], p);
+  }
+});
+
+test('Best Effort: deep in the red, a rescue loan instead of game over', () => {
+  const { ev, errors } = load();
+  start(ev, 'soft');
+  ev("ACT.launchBB({city:'mrs'});compute();S.cash=-250000;S.nextFail=S.nextEvent=1e9;dayTick()");
+  assert.equal(ev('!!S.lost'), false);
+  assert.ok(ev('S.cash') > 0, 'back in the black');
+  const l = J(ev, "S.loans.find(l=>l.bank==='gov')");
+  assert.ok(l && l.covs.length === 0 && l.term === 60 && l.pay > 0, 'a five-year state loan, no conditions');
+  assert.match(ev("document.getElementById('toasts').textContent"), /Ministry of Tubes stepped in/);
+  start(ev, 'freeze');
+  ev("ACT.launchBB({city:'mrs'});compute();S.cash=-250000;S.nextFail=S.nextEvent=1e9;dayTick()");
+  assert.equal(ev('!!S.lost'), true, 'the other presets still end the game');
+  assert.deepEqual(errors, []);
+});
+
+test('quiet notifications: on by default in Best Effort, a setting everywhere, and the NOC log keeps everything', () => {
+  const { ev, dom, errors } = load();
+  const shown = () => ev("document.getElementById('toasts').textContent");
+  ev("localStorage.removeItem('sot-prefs');PREFS={}");
+  start(ev, 'soft');
+  assert.equal(ev('quietOn()'), true);
+  ev("document.getElementById('toasts').innerHTML='';UI.tick=true;toast('Quiet news','good');toast('Bad news','bad');toast('A milestone','goal');UI.tick=false");
+  assert.doesNotMatch(shown(), /Quiet news/, 'good news from the day stays in the log');
+  assert.match(shown(), /Bad news/);
+  assert.match(shown(), /A milestone/);
+  assert.equal(ev("S.log.some(e=>/Quiet news/.test(JSON.stringify(e)))"), true, 'the NOC log has it');
+  ev("toast('You clicked','good')");
+  assert.match(shown(), /You clicked/, 'what a click says still shows');
+  start(ev, 'oncall');
+  assert.equal(ev('quietOn()'), false, 'off elsewhere by default');
+  // The setting, at 360 px.
+  dom.window.innerWidth = 360;
+  ev('UI.setOpen=true;openModal(settingsHtml())');
+  const doc = dom.window.document;
+  assert.match(doc.getElementById('modalCard').textContent, /Pop-ups/);
+  doc.querySelector('#modalCard [data-act="ncSet"][data-args*="p:quiet"]').click();
+  assert.equal(ev('quietOn()'), true, 'chosen on, on in every mode');
+  start(ev, 'soft');
+  ev("ACT.ncSet({v:'p:all'})");
+  assert.equal(ev('quietOn()'), false, 'chosen off, off even in Best Effort');
+  assert.deepEqual(errors, []);
+});
+
+})();
+
+// ─── calendar ──────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {load}=require('./harness');
+// #257: months have their real lengths, and leap years come every four years (not every hundred, but every four hundred).
+test('#257 the calendar has real months and leap years',()=>{
+ const {ev,dom,errors}=load();try{
+ ev("ACT.start({})");
+ assert.equal(ev('dateStr(0)'),'Y1 · Jan 1');
+ assert.equal(ev('dateStr(30)'),'Y1 · Jan 31','January has 31 days');
+ assert.equal(ev('dateStr(31)'),'Y1 · Feb 1');
+ assert.equal(ev('dateStr(58)'),'Y1 · Feb 28');
+ assert.equal(ev('dateStr(59)'),'Y1 · Mar 1','no 29 February in Y1');
+ assert.equal(ev('dateStr(364)'),'Y1 · Dec 31');
+ assert.equal(ev('dateStr(365)'),'Y2 · Jan 1');
+ const y4=ev('yearStart(4)');assert.equal(y4,3*365);
+ assert.equal(ev(`dateStr(${y4}+59)`),'Y4 · Feb 29','Y4 is a leap year');
+ assert.equal(ev(`dateStr(${y4}+365)`),'Y4 · Dec 31');
+ assert.equal(ev(`dateStr(${y4}+366)`),'Y5 · Jan 1');
+ assert.equal(ev('[100,200,400].map(leapY).join()'),'false,false,true');
+ // every day is one date, in order: a round trip through dayOf over 401 years
+ assert.equal(ev(`(()=>{for(let d=0;d<yearStart(402);d++){const c=cal(d);if(dayOf(c.y,c.m,c.d)!==d)return d;}return -1})()`),-1);
+ assert.equal(ev('[0,31,59,90].map(monLen).join()'),'31,28,31,30');
+ assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+test('#257 loan statements and the intern budget follow calendar months',()=>{
+ const {ev,dom}=load();try{
+ ev("ACT.start({})");
+ assert.equal(ev('monthiversary(30,58)'),true,'a loan taken on 31 January has its statement on 28 February');
+ assert.equal(ev('monthiversary(30,59)'),false);
+ assert.equal(ev('monthiversary(30,89)'),true,'and on 31 March');
+ assert.equal(ev('monthiversary(30,30)'),false,'not on the day it starts');
+ assert.equal(ev('[30,31,58,59].map(monthIdx).join()'),'0,1,1,2');
+ // an old save, mid-month in 30-day months, keeps its intern budget month
+ ev("const s=JSON.parse(JSON.stringify(S));delete s.calV;s.day=95;s.ops.mon=3;migrate(s);window.__s=s");
+ assert.equal(ev('__s.ops.mon'),ev('monthIdx(95)'));assert.equal(ev('__s.calV'),1);
+ assert.equal(ev('S.calV'),1,'new games start on the calendar');
+ }finally{dom.window.close();}
+});
+})();
+
+// ─── levels ────────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const fresh = ev => ev("ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
+// Fake a network of n POPs spread over the given regions, without building anything.
+const fake = (ev, n, regs, peak) => ev(`(()=>{const rs=${lit(regs)},pick=[];for(const r of rs){const c=CITIES.find(x=>x.reg===r&&!pick.includes(x.id));pick.push(c.id);}for(const c of CITIES){if(pick.length>=${n})break;if(!pick.includes(c.id)&&rs.includes(c.reg))pick.push(c.id);}S.pops={};for(const c of pick)S.pops[c]={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};S.stats.peak=${peak};return custLevel();})()`);
+
+test('thirteen customer levels, each harder than the last', () => {
+  const { ev, errors } = load();
+  fresh(ev);
+  assert.equal(ev('LEVELS.length'), 13);
+  assert.equal(ev('LV_REQ.length'), 13);
+  assert.equal(ev('LEVELS.every(L=>L.n&&L.req&&L.unlock&&L.q)'), true, 'every level has a name, a goal, an unlock and a joke');
+  assert.equal(ev('LV_REQ.slice(2).every((q,i)=>q.pk>LV_REQ[i+1].pk&&q.pops>LV_REQ[i+1].pops)'), true);
+  assert.equal(fake(ev, 10, ['EU', 'AM', 'AS'], 3000), 4, 'level 4 is still where it was');
+  assert.equal(fake(ev, 15, ['EU', 'AM', 'AS'], 6000), 4, 'level 5 needs a fourth continent');
+  assert.equal(fake(ev, 15, ['EU', 'AM', 'AS', 'OC'], 6000), 5);
+  assert.equal(fake(ev, 79, ['EU', 'AM', 'AS', 'OC', 'SA', 'AF'], 60000), 12, 'level 13 needs 80 POPs');
+  assert.equal(fake(ev, 80, ['EU', 'AM', 'AS', 'OC', 'SA', 'AF'], 50000), 13);
+  ev("S.lvl=8;S.pops={fra:S.pops.fra||{day:0,routers:1,rgen:0}};renderAll()");
+  assert.equal(ev("lvlItems().map(x=>x.l+':'+x.max).join()"), 'Peak traffic:21000,POPs:40,Continents:6');
+  assert.deepEqual(errors, []);
+});
+
+test('traffic eras raise the eyeball ceiling as you level up', () => {
+  const { ev, errors } = load();
+  fresh(ev);
+  const P = ev('CITY.fra.P');
+  ev('S.lvl=4');
+  assert.equal(ev("eyeP('fra')"), P);
+  ev('S.lvl=5');
+  assert.ok(Math.abs(ev("eyeP('fra')") - P * 1.15) < 1e-6, '4K everything');
+  ev('S.lvl=13');
+  assert.ok(Math.abs(ev("eyeP('fra')") / P - 1.15 * 1.15 * 1.2 * 1.25) < 1e-6);
+  // with great service, Frankfurt's eyeballs now grow past the old ceiling
+  ev("S.pops.fra.bb.d=CITY.fra.P*0.99;R.cityDem={fra:1};R.citySrv={fra:1};const t=compute;compute=()=>{};for(let i=0;i<60;i++){S.day++;dayTick();R.cityDem={fra:1};R.citySrv={fra:1};}compute=t");
+  assert.ok(ev('S.pops.fra.bb.d') > P * 1.05, `grew to ${ev('S.pops.fra.bb.d')} of ${P}`);
+  assert.deepEqual(errors, []);
+});
+
+test('old saves keep their level; nonsense levels are clamped', () => {
+  const { ev, errors } = load();
+  fresh(ev);
+  ev("S.lvl=4;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.lvl'), 4);
+  ev("S.lvl=99;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.lvl'), 13);
+  ev("UI.left='goals';UI.leftOpen=true;renderAll()");
+  assert.match(ev("document.getElementById('leftBody').textContent"), /Customer level 13 of 13/);
+  assert.match(ev("document.getElementById('leftBody').textContent"), /You are the internet/);
+  assert.deepEqual(errors, []);
+});
+
+})();
+
+// ─── lifeline-mode ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Lifeline','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;ACT.buildPop({city:'ams'});S.links.push({id:'w1',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false});compute()`);
+
+test('Lifeline keeps the home POP: no action, sheet row or button can decommission it', () => {
+  const { ev, dom, errors } = load();
+  start(ev, ['lifeline']);
+  ev("UI.decom=new Set(['fra']);ACT.decomGo()");
+  assert.equal(ev("!!S.pops.fra"), true, 'the home POP survives a direct decommission');
+  ev("ACT.decomOpen({city:'fra'})");
+  assert.equal(ev('UI.decom.size'), 0, 'opening the sheet for home selects nothing');
+  ev("ACT.decomToggle({city:'fra'})");
+  assert.equal(ev('UI.decom.size'), 0, 'the home row cannot be ticked');
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector('#modal [data-act="decomToggle"][data-args*="fra"]').disabled, true, 'the home checkbox is disabled');
+  ev("UI.decom=new Set(['fra','ams']);ACT.decomGo()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(Object.keys(S.pops).sort())')), ['fra'], 'the other POPs in the same pick still go');
+  ev("closeModal();UI.sel='fra';UI.tab='links';renderPanel()");
+  assert.equal(doc.querySelector('[data-act="decomOpen"][data-args*="fra"]'), null, 'the city panel has no decommission button for home');
+  assert.deepEqual(errors, []);
+});
+
+test('Lifeline: a POP with no live path to home serves 0%, and service returns with the path', () => {
+  const { ev, errors } = load();
+  start(ev, ['lifeline']);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {}, 'a linked POP is not cut off');
+  ev("S.links=[];compute()");
+  assert.equal(ev("R.untethered.ams"), 1);
+  assert.equal(ev("sfOf(R,'ams')"), 0);
+  assert.equal(ev("R.untethered.fra"), undefined, 'home itself is never cut off');
+  ev("S.links.push({id:'w2',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false});compute()");
+  assert.equal(ev("R.untethered.ams"), undefined);
+  ev("S.links.find(l=>l.id==='w2').cut=S.day+3;compute()");
+  assert.equal(ev("sfOf(R,'ams')"), 0, 'a cut link isolates it too');
+  ev("S.links.find(l=>l.id==='w2').cut=0;S.pops.fra.down=S.day+2;compute()");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(R.untethered)')), {}, 'a home that is itself down cuts no one off');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Lifeline, home can be decommissioned and a disconnected POP is not zeroed', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("S.links=[];compute()");
+  assert.equal(ev('R.untethered'), undefined, 'other games carry no Lifeline results at all');
+  assert.equal(ev("sfOf(R,'ams')"), 1, 'a disconnected POP is not zeroed');
+  ev("UI.decom=new Set(['fra']);ACT.decomGo()");
+  assert.equal(ev("!!S.pops.fra"), false);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── master-badge ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const MODS = ['autarky', 'lifeline', 'outcast', 'perseverance'];
+const start = (ev, home, mods) => ev(`beginGame('Master','${home}',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip()`);
+const earned = ev => ev("S.won=true;checkBadges();(S.ach||{}).master!==undefined");
+
+test('Master of the Internet: Tier 1 from Sydney with all four named modes on', () => {
+  const { ev, errors } = load();
+  assert.equal(ev("BADGES.find(b=>b.id==='master').r"), 'l', 'legendary');
+  start(ev, 'syd', MODS);
+  assert.equal(ev("(S.ach||{}).master"), undefined, 'not before Tier 1');
+  assert.equal(earned(ev), true);
+  assert.deepEqual(errors, []);
+});
+
+})();
+
+// ─── rules ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const start = (ev, o) => ev(`beginGame('Rule Testers','fra',${lit(o)});if(UI.pendGame)ACT.pitchSkip()`);
+
+test('an old save without rules loads as On-call, a sandbox save as Sandbox', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  const old = JSON.parse(ev('JSON.stringify(S)')); delete old.rules;
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(old))}))`);
+  assert.equal(ev('rulePreset()'), 'oncall');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules)')), JSON.parse(ev("JSON.stringify(makeRules('oncall'))")));
+  assert.equal(ev("rule('chaos')"), 'normal');
+  assert.equal(ev('chaosMul()'), 1);
+  old.mode = 'sandbox';
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(old))}))`);
+  assert.equal(ev('rulePreset()'), 'sandbox');
+  assert.equal(ev("rule('money')"), 'infinite');
+  assert.deepEqual(errors, []);
+});
+
+test('rules survive save and load, and junk is repaired', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', preset: 'bgp' });
+  assert.equal(ev('rulePreset()'), 'bgp');
+  ev("const t=JSON.stringify(packSave(S));S=migrate(JSON.parse(t))");
+  assert.equal(ev('rulePreset()'), 'bgp');
+  assert.equal(ev("rule('chaos')"), 'spicy');
+  ev("S.rules={preset:'freeze',chaos:'apocalypse',lead:42,market:'yes',mods:['ok',7,'<b>']};sanitize(S)");
+  assert.equal(ev('rulePreset()'), 'freeze');
+  assert.equal(ev("rule('chaos')"), 'calm', 'a bad value falls back to the preset');
+  assert.equal(ev("rule('lead')"), 'quick');
+  assert.equal(ev("rule('market')"), false);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
+  ev("S.rules={preset:'nope'};sanitize(S)");
+  assert.equal(ev('rulePreset()'), 'oncall');
+  ev("S.rules='hello';sanitize(S)");
+  assert.equal(ev('rulePreset()'), 'oncall');
+  // a scenario always runs on On-call, whatever was asked for
+  ev("beginGame('X','nyc',{scn:SCN.find(s=>s.id==='spat'),preset:'freeze'})");
+  assert.equal(ev('rulePreset()'), 'oncall');
+  assert.deepEqual(errors, []);
+});
+
+test('the title screen: four doors, four Normal presets, a chaos picker for Sandbox, at 360 px', () => {
+  const { ev, dom, errors } = load();
+  const doc = dom.window.document;
+  ev('window.innerWidth=360;showTitle()');
+  assert.equal(doc.querySelectorAll('#modal .door').length, 4);
+  assert.equal(doc.querySelectorAll('#modal .preset').length, 4);
+  const challengeOptions=doc.querySelector('#modal .add-options');
+  assert.equal(challengeOptions.open, false, 'challenge options start collapsed');
+  assert.match(challengeOptions.textContent, /Challenges \(not for your first game\)/);
+  assert.ok(challengeOptions.querySelector('summary.f'), 'the disclosure heading uses the title screen small-caps label style');
+  const challengeStyle=doc.defaultView.getComputedStyle(challengeOptions.querySelector('summary'));
+  assert.equal(challengeStyle.fontSize, '12px');
+  assert.equal(challengeStyle.fontWeight, '900');
+  assert.equal(challengeStyle.textTransform, 'uppercase');
+  assert.equal(challengeStyle.display, 'list-item', 'the native disclosure arrow remains visible');
+  assert.equal(doc.querySelectorAll('#modal .chs').length, 4);
+  assert.equal(doc.getElementById('doorSandbox').hidden, true);
+  assert.ok(doc.querySelector('.preset[data-preset=oncall].on'), 'On-call is the default');
+  doc.querySelector('.preset[data-preset=freeze]').click();
+  assert.ok(doc.querySelector('.preset[data-preset=freeze].on'));
+  challengeOptions.querySelector('summary').click();
+  assert.equal(challengeOptions.open, true);
+  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, 4);
+  doc.querySelector('[data-mode-id=autarky]').click();
+  assert.equal(doc.querySelector('[data-mode-id=autarky]').getAttribute('aria-checked'), 'true');
+  doc.querySelector('[data-mode-id=outcast]').click();
+  assert.equal(doc.querySelector('[data-mode-id=outcast]').getAttribute('aria-checked'), 'true');
+  doc.querySelector('.door[data-door=sandbox]').click();
+  assert.equal(doc.getElementById('doorSandbox').hidden, false);
+  assert.equal(doc.getElementById('doorNormal').hidden, true);
+  doc.querySelector('.chs[data-chaos=spicy]').click();
+  doc.querySelector('.door[data-door=normal]').click();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.equal(ev('rulePreset()'), 'freeze');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), ['autarky','outcast']);
+  assert.match(ev("document.getElementById('hAsn').textContent"), /Change Freeze/);
+  assert.match(ev("document.getElementById('hAsn').title"), /locked/);
+  ev('showTitle()');
+  doc.querySelector('.door[data-door=sandbox]').click();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.equal(ev('S.mode'), 'sandbox');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
+  assert.equal(ev("rule('chaos')"), 'spicy', 'the sandbox remembers the chaos it was given');
+  ev('showTitle()');
+  doc.querySelector('.door[data-door=scn]').click();
+  assert.match(doc.getElementById('modalCard').textContent, /Weekly challenge/);
+  assert.deepEqual(errors, []);
+});
+
+test('Sandbox lays its own subsea cable without being Tier 1, and passes the level gates', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'sandbox' });
+  assert.equal(ev('gatesOpen()'), true);
+  assert.equal(ev('S.won'), false);
+  assert.equal(ev('lvl()'), ev('LEVELS.length'));
+  ev("ACT.buildPop({city:'lon'});ACT.buildPop({city:'nyc'});compute()");
+  assert.equal(ev("ownCabWhy('lon','nyc')"), '');
+  ev("UI.lmode='df';UI.via=null;openLinkModal('lon','nyc');ACT.ownCab()");
+  assert.match(ev("document.getElementById('modalCard').textContent"), /frankly rude amount of money/);
+  ev('ACT.orderCable()');
+  assert.ok(ev("S.links.some(l=>l.own&&l.sub)"), 'the cable is being laid');
+  // and the normal game still says Tier 1 only
+  start(ev, { mode: 'normal' });
+  assert.match(ev("ownCabWhy('lon','nyc')"), /Tier 1/);
+  assert.equal(ev('lvl()'), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('chaos stretches spicy outages and leaves On-call ones alone', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', preset: 'bgp' });
+  ev("S.day=10;S.pops.fra.down=12;addInc({type:'crash',ref:'fra',until:12,msg:'x',cost:0})");
+  assert.equal(ev('S.inc[0].until'), 13);
+  assert.equal(ev('S.pops.fra.down'), 13, 'what it holds down lasts as long');
+  start(ev, { mode: 'normal' });
+  ev("S.day=10;S.pops.fra.down=12;addInc({type:'crash',ref:'fra',until:12,msg:'x',cost:0})");
+  assert.equal(ev('S.inc[0].until'), 12);
+  assert.deepEqual(errors, []);
+});
+
+test('quick lead times: PNIs, dark fiber and own builds arrive in days (#151)', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', preset: 'freeze' });
+  ev("S.cash=1e9;S.lvl=4;R.demTo.nfx=1e4;ACT.pni({city:'fra',net:'nfx',tier:1})");
+  const p = JSON.parse(ev("JSON.stringify(S.pni.find(x=>x.net==='nfx'))"));
+  assert.ok(p && p.ready - ev('S.day') <= 37, `PNI in days (${p && p.ready - ev('S.day')})`);
+  assert.ok(ev('dfBuildDays(500)') <= 40);
+  assert.equal(ev('leadDays(30)'), 3);
+  // On-call: as quoted
+  start(ev, { mode: 'normal' });
+  assert.equal(ev('leadDays(30)'), 30);
+  assert.equal(ev('dfBuildDays(500)'), 245);
+  assert.deepEqual(errors, []);
+});
+
+test('Change Freeze: no hardware market, no sold-out routes', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal', preset: 'freeze' });
+  ev("S.cash=1e9;ACT.buyIx({city:'fra',tier:1,signed:true})");
+  ev('S.day=2000');
+  assert.equal(ev("hwMul('rt')"), 1, 'no inflation');
+  assert.equal(ev("hwCard()"), '');
+  assert.equal(ev("[0,1,2,3,4,5,6].some(t=>CITIES.slice(0,60).some(c=>soldOut('fra',c.id,t)))"), false);
+  start(ev, { mode: 'normal' });
+  ev('S.day=2000');
+  assert.ok(ev("hwMul('rt')") > 1, 'On-call keeps the market');
+  assert.deepEqual(errors, []);
+});
+
+test('no clock: dayTick advances no days, sends no bills, and the speed buttons hide', () => {
+  const { ev, errors } = load();
+  start(ev, { mode: 'normal' });
+  ev("S.rules=makeRules('puzzle');S.mode='puzzle';const c=S.cash;window.__c=c;for(let i=0;i<50;i++)dayTick();renderHUD()");
+  assert.equal(ev('S.day'), 0);
+  assert.equal(ev('S.cash'), ev('__c'));
+  assert.equal(ev("document.getElementById('sp1').hidden"), true);
+  ev("ACT.speed({v:4})");
+  assert.notEqual(ev('UI.speed'), 4);
+  ev("window.innerWidth=360;renderTabbar()");
+  assert.equal(ev("!!document.querySelector('#tabbar [data-act=phonePlay]')"), false);
+  assert.deepEqual(errors, []);
+});
+
+})();
+
+// ─── rules-locked ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The rules follow from the mode when a save loads: an edited or imported save cannot change them (2.0).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+test('a loaded save gets the rules of its mode, whatever its rules say', () => {
+  const { ev, errors } = load();
+  ev("beginGame('T','fra',{mode:'normal'});if(UI.pendGame)ACT.pitchSkip()");
+  const base = JSON.parse(ev('JSON.stringify(packSave(S))'));
+  const loadAs = (mut) => { const s = JSON.parse(JSON.stringify(base)); mut(s); ev(`S=migrate(JSON.parse(${lit(JSON.stringify(s))}))`); return JSON.parse(ev('JSON.stringify(S.rules)')); };
+  const preset = (p, o) => JSON.parse(ev(`JSON.stringify(makeRules('${p}'${o ? ',' + lit(o) : ''}))`));
+  // Normal games keep one of the three Normal presets, with nothing changed.
+  for (const p of ['freeze', 'oncall', 'bgp']) assert.deepEqual(loadAs(s => { s.rules = { preset: p }; }), preset(p));
+  assert.deepEqual(loadAs(s => { s.rules = { preset: 'oncall', money: 'infinite', gates: 'open', chaos: 'none', lead: 'quick' }; }), preset('oncall'), 'no free money or open gates in On-call');
+  assert.deepEqual(loadAs(s => { s.rules = { preset: 'freeze', clock: false }; }), preset('freeze'), 'the clock always runs');
+  assert.deepEqual(loadAs(s => { s.rules = { preset: 'puzzle' }; }), preset('oncall'), 'no puzzle rules (clock off for ever) in a Normal game');
+  assert.deepEqual(loadAs(s => { s.rules = { preset: 'sandbox' }; }), preset('oncall'), 'no sandbox powers without the sandbox tag');
+  assert.deepEqual(loadAs(s => { delete s.rules; }), preset('oncall'), 'a save from before 2.0 is On-call');
+  // Sandboxes keep only their chaos.
+  assert.deepEqual(loadAs(s => { s.mode = 'sandbox'; s.rules = { preset: 'sandbox', chaos: 'spicy', clock: false, money: 'normal' }; }), preset('sandbox', { chaos: 'spicy' }));
+  assert.deepEqual(loadAs(s => { s.mode = 'sandbox'; s.rules = { preset: 'bgp' }; }), preset('sandbox'));
+  // Scenarios and the weekly run on On-call.
+  const scn = { id: 'pac', rules: {}, days: 1095, name: 'x', mods: [] };
+  for (const r of [{ preset: 'bgp' }, { preset: 'oncall', chaos: 'none' }, { preset: 'sandbox' }, { preset: 'freeze' }])
+    assert.deepEqual(loadAs(s => { s.mode = 'scenario'; s.scn = scn; s.rules = r; }), preset('oncall'), JSON.stringify(r));
+  assert.deepEqual(loadAs(s => { s.mode = 'scenario'; s.scn = { ...scn, id: 'weekly', key: '2026-W44' }; s.rules = { preset: 'freeze' }; }), preset('oncall'), 'the weekly too');
+  assert.deepEqual(errors, []);
+});
+
+test('a save that claims to be a puzzle loads as a Normal On-call game with the clock running', () => {
+  const { ev, errors } = load();
+  ev("beginGame('T','fra',{mode:'normal'});if(UI.pendGame)ACT.pitchSkip()");
+  const s = JSON.parse(ev('JSON.stringify(packSave(S))'));
+  s.mode = 'puzzle'; s.rules = { preset: 'puzzle' };
+  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(s))}));UI.started=true;compute()`);
+  assert.equal(ev('S.mode'), 'normal');
+  assert.equal(ev('pzOn()'), false);
+  assert.equal(ev("rule('clock')"), true);
+  ev('for(let i=0;i<3;i++)dayTick()');
+  assert.equal(ev('S.day'), 3, 'days pass');
+  ev(`UI.importing=JSON.parse(${lit(JSON.stringify(s))});ACT.importGo()`);
+  assert.equal(ev('S.mode'), 'normal');
+  assert.equal(ev('rulePreset()'), 'oncall');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── traffic-badges ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Traffic badges: the rate ladder (1 Tbps, 10 Tbps, then the old 100 Tbps and 1 Pbps) and the odometer, S.vol, the
+// petabytes carried in a game, with badges at 1 PB, 100 PB, 1 EB and 1 ZB.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = "ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()";
+
+test('every day adds a day of what was served: 1 Gbps for a day is 10.8 TB', () => {
+  const { ev, errors } = load();
+  ev(start);
+  assert.equal(ev('S.vol'), 0, 'a new game starts at zero');
+  // What a day adds, from the day's own served traffic, whatever it is.
+  const r = JSON.parse(ev('(()=>{const out=[];for(let i=0;i<20;i++){const v0=S.vol;dayTick();out.push({add:S.vol-v0,srv:R.served});}return JSON.stringify(out);})()'));
+  for (const x of r) assert.ok(Math.abs(x.add - x.srv * 0.0108) < 1e-9, `${x.add} PB for ${x.srv} Gbps`);
+  assert.ok(r.some((x) => x.srv > 0), 'some traffic flowed');
+  assert.equal(ev('fmtVol(0.0108)'), '11 TB');
+  assert.equal(ev('fmtVol(1)'), '1.0 PB');
+  assert.equal(ev('fmtVol(1500)'), '1.50 EB');
+  assert.equal(ev('fmtVol(2e6)'), '2.00 ZB');
+  assert.deepEqual(errors, []);
+});
+
+test('the ladders: each badge at its line, not before', () => {
+  const { ev, errors } = load();
+  ev(start);
+  const got = () => JSON.parse(ev("JSON.stringify(['tera','tera10','peta','petabit','vol_pb','vol_100pb','vol_eb','vol_zb'].filter(k=>S.ach&&S.ach[k]!==undefined))"));
+  const at = (served, vol) => { ev(`R.served=${served};S.vol=${vol};checkBadges()`); return got(); };
+  assert.deepEqual(at(999, 0.99), []);
+  assert.deepEqual(at(1000, 1), ['tera', 'vol_pb']);
+  assert.deepEqual(at(9999, 99.9), ['tera', 'vol_pb']);
+  assert.deepEqual(at(10000, 100), ['tera', 'tera10', 'vol_pb', 'vol_100pb']);
+  assert.deepEqual(at(10000, 1000), ['tera', 'tera10', 'vol_pb', 'vol_100pb', 'vol_eb']);
+  assert.deepEqual(at(1e6, 1e6), ['tera', 'tera10', 'peta', 'petabit', 'vol_pb', 'vol_100pb', 'vol_eb', 'vol_zb']);
+  assert.deepEqual(errors, []);
+});
+
+test('saves: kept, repaired, and an old save starts from the history it still holds', () => {
+  const { ev, errors } = load();
+  ev(start);
+  ev('S.vol=42;S.hist=[{d:1,srv:1000},{d:2,srv:2000}]');
+  const s = JSON.parse(ev('JSON.stringify(packSave(S))'));
+  const fix = (x) => JSON.parse(ev(`JSON.stringify(sanitize(JSON.parse(${JSON.stringify(JSON.stringify(x))})).vol)`));
+  assert.equal(fix(s), 42);
+  for (const bad of [-5, 'lots', null, Infinity]) assert.ok(Math.abs(fix({ ...s, vol: bad }) - 3000 * 0.0108) < 1e-9, `${bad} is rebuilt from the history`);
+  delete s.vol;
+  assert.ok(Math.abs(fix(s) - 3000 * 0.0108) < 1e-9, 'a save from before the odometer: 3,000 Gbps-days of history');
+  s.hist = [{ d: 1, srv: 'x' }, { d: 2, srv: -1 }, null];
+  assert.equal(fix(s), 0, 'junk history counts for nothing');
+  assert.deepEqual(errors, []);
+});
+})();

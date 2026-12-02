@@ -13,7 +13,7 @@ const AR_KEY='sot-architect',AR_TIER=1,AR_TIERS=[0,1,2],AR_RUN=550,AR_HOLD=650; 
 // (close a city: no POP allowed there any more), dem {city: Gbps} (what a site pulls from HQ, 10G unless set; a later
 // brief can raise it), lat [a,b,ms] (the fastest path between two sites under ms), tubes (the
 // plan: how many new tubes this brief should take; going over is allowed and costs a star), t (the brief).
-// budget: one round number for the whole run, a little above the best plan found (tests/architect.test.js), and below
+// budget: one round number for the whole run, a little above the best plan found (tests/puzzles-2.test.js), and below
 // the obvious one. Money never blocks a brief. ⭐ every brief done, ⭐ never over a brief's tubes, ⭐ within budget.
 const AR_RUNS=[
  {id:'euro',n:tr('architect.euro_run'),j:tr('architect.euro_run_joke'),hq:'ams',via:[],budget:410000,briefs:[

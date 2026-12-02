@@ -30,12 +30,12 @@ against the rule that structure costs nothing at runtime ([ADR 0002](0002-one-pa
 
 - **The game never names agent code.** Nothing in `src/game/`, `src/styles/` or `src/index.html` may refer to
   anything `src/agent/` defines: it would work in development and break for players. Every top-level name in
-  `src/agent/` starts with `api` or `API_` (the facade itself is `window.TUBES`), and `tests/build.test.js` fails on
+  `src/agent/` starts with `api` or `API_` (the facade itself is `window.TUBES`), and `tests/site.test.js` fails on
   any use of those names outside `src/agent/`.
 - **Agent code runs after the game.** Its files come after `99-loop.js`, so its top level may use anything the game
   defines, and must not assume `boot()` has or has not run yet. In practice it only defines tables and functions.
 - **Tests load the players' page by default.** So a core change that quietly leans on agent code fails the suite
-  instead of the release. `tests/pages.test.js` checks that the built page carries no agent code and still plays.
+  instead of the release. `tests/site.test.js` checks that the built page carries no agent code and still plays.
 
 ## Consequences
 
