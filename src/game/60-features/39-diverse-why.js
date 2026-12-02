@@ -6,6 +6,11 @@
 let DIVWHY=null;
 const DIVWHY_MAX=3;
 const divRiskName=l=>l.kind==='vxc'?(FAB[l.prov]?FAB[l.prov].name:l.prov):l.cable&&CAB[l.cable]?CAB[l.cable].name:l.cname||`${CITY[l.a].name} – ${CITY[l.b].name}`;
+// One risk of a link by name: a segment of a branched cable is the cable with the cities at its ends (a branching unit
+// on the seabed has no name of its own), anything else the link's own name.
+// TODO(strings): "the {city} leg of {cable}" and "the trunk of {cable}" would read better, once there are labels for them.
+function divUnitName(l,r){const g=segName(r);if(!g||g.i===null||!CAB[g.cid])return divRiskName(l);
+  const ends=[g.a,g.b].filter(c=>CITY[c]).map(c=>CITY[c].name);return CAB[g.cid].name+(ends.length?` (${ends.join(' – ')})`:'');}
 // Why a link is down, with the days left where there is an end in sight.
 function divDownTxt(l){const n=d=>Math.max(1,d-S.day),w=borderShut(l),name=esc(divRiskName(l));
   if(w)return trn('diverse_why.link_border',n(w==='gulf'?S.ev.gulf:S.ev.runet),{link:name});
@@ -21,11 +26,12 @@ function divWhyOf(a,b){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),
     for(const [u,v] of [[l.a,l.b],[l.b,l.a]]){let L=adj.get(u);if(!L)adj.set(u,L=[]);L.push([v,l]);}}
   // Breadth first in list order, as disjointOn() walks; x: one down link counted as up.
   const walk=(skip,x)=>{const prev=new Map([[a,null]]),q=[a];for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;
-      for(const [v,l] of adj.get(u)||[])if(!prev.has(v)&&(l===x||!dn.has(l))&&!(skip&&skip.has(srlgOf(l)))){prev.set(v,l);q.push(v);}}
+      for(const [v,l] of adj.get(u)||[])if(!prev.has(v)&&(l===x||!dn.has(l))&&!(skip&&srlgsOf(l).some(r=>skip.has(r)))){prev.set(v,l);q.push(v);}}
     if(!prev.has(b))return null;const p=[];for(let v=b;v!==a;){const l=prev.get(v);p.push(l);v=l.a===v?l.b:l.a;}return p;};
-  const two=x=>{const p=walk(null,x);return !!p&&!!walk(new Set(p.map(srlgOf)),x);};
+  const two=x=>{const p=walk(null,x);return !!p&&!!walk(new Set(p.flatMap(srlgsOf)),x);};
   const p1=walk(null),spof=[],seen=new Set();
-  if(p1)for(const l of p1){const r=srlgOf(l);if(seen.has(r))continue;seen.add(r);if(!walk(new Set([r])))spof.push(esc(divRiskName(l)));}
+  // Each risk of the first path that no path avoids; on a branched cable that is the shared segment, not the cable.
+  if(p1)for(const l of p1)for(const r of srlgsOf(l)){if(seen.has(r))continue;seen.add(r);if(!walk(new Set([r]))){const t=esc(divUnitName(l,r));if(!spof.includes(t))spof.push(t);}}
   const back=[],said=new Set();for(const l of down){if(back.length>=DIVWHY_MAX)break;if(!two(l))continue;const t=divDownTxt(l);if(!said.has(t)){said.add(t);back.push(t);}}
   return {path:!!p1,spof,back};}
 // The lines under the ✗ in a customer's or an offer's requirements.
