@@ -61,7 +61,7 @@ test('coastlines close on themselves; cables and waves are joined along each lin
   assert.ok(land.n > 1000, 'the coastlines went to the card');
   assert.equal(land.open, 0, 'every coastline is a closed ring');
   const r = JSON.parse(ev(`(()=>{${CHECK}const gl=GLX.gl;GLX.ckey=null;glCables(gl,[0],null,false);
-    const F=gl.calls.filter(c=>c[0]==='bufferData').pop()[2],cs=new Set();let ci=0;for(const cp of CABLE_PAIRS){cs.add(ci);ci+=cp.pts.length-1;}const cab=joins(F,F.length/LINE_STRIDE,cs);
+    const F=gl.calls.filter(c=>c[0]==='bufferData').pop()[2],cs=new Set();let ci=0;for(const cl of CAB_LINES){cs.add(ci);ci+=cl.pts.length-1;}const cab=joins(F,F.length/LINE_STRIDE,cs);
     glWaves(gl,1234,[0]);const starts=new Set();for(let i=0;i<WAVES.length;i++)starts.add(i*8);
     return JSON.stringify({cab,wav:joins(GLX.wa,WAVES.length*8,starts)});})()`));
   assert.deepEqual(r.cab.bad, [], 'cable segments are joined where one ends and the next begins');

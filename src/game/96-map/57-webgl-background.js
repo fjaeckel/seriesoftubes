@@ -104,9 +104,9 @@ function glClouds(gl,now,ks){const need=ks.length*CLOUDS.length*12;if(!need)retu
 // The cables, as drawCables() strokes them: rebuilt only when the highlighted city or the architect view changes.
 function glCables(gl,ks,selC,ar){const key=[selC,ar];
   if(!GLX.ckey||key.some((v,i)=>v!==GLX.ckey[i])){const A=[];
-    for(const cp of CABLE_PAIRS){const hot=!!selC&&(cp.a===selC||cp.b===selC);if(ar&&!hot&&!(arKind(cp.a)&&arKind(cp.b)))continue;
-      const C=CAB[cp.cid],[r,g,b]=glColor(cableCol(C)),col=[r,g,b,hot?.95:.4],s0=A.length/LINE_STRIDE;let cum=0;
-      for(let j=0;j+1<cp.pts.length;j++){const p=cp.pts[j],q=cp.pts[j+1];glSeg(A,p,q,cum,hot?3:1.6,C.age==='old'?6:0,0,col);cum+=Math.hypot(q[0]-p[0],q[1]-p[1]);}
+    for(const cl of CAB_LINES){const hot=cabHot(cl.pr,selC);if(ar&&!hot&&!cl.pr.some(p=>arKind(p[0])&&arKind(p[1])))continue;
+      const C=CAB[cl.cid],[r,g,b]=glColor(cableCol(C)),col=[r,g,b,hot?.95:.4],s0=A.length/LINE_STRIDE;let cum=0;
+      for(let j=0;j+1<cl.pts.length;j++){const p=cl.pts[j],q=cl.pts[j+1];glSeg(A,p,q,cum,hot?3:1.6,C.age==='old'?6:0,0,col);cum+=Math.hypot(q[0]-p[0],q[1]-p[1]);}
       glJoin(A,s0,A.length/LINE_STRIDE,false);}
     const F=new Float32Array(A);gl.bindBuffer(gl.ARRAY_BUFFER,GLX.cb.b);gl.bufferData(gl.ARRAY_BUFFER,F,gl.STATIC_DRAW);glMem(gl,'the cables');GLX.cn=F.length/LINE_STRIDE;GLX.ckey=key;}
   if(GLX.cn)glLines(gl,GLX.cb.v,GLX.cn,ks);}
