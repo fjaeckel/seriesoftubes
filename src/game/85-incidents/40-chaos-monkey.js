@@ -15,9 +15,11 @@ const rint=(a,n)=>a+Math.floor(Math.random()*n);
 const mkBananaCost=()=>Math.round(Math.min(1e6,Math.max(10000,(R.revMo||0)*0.25))/1000)*1000;
 const mkBananaActs=()=>modeOn('perseverance')?[]:[{l:tr('chaos_monkey.banana',{cost:fmt$(mkBananaCost())}),act:'mkBanana',args:{}}];
 const mkBonus=()=>Math.round(Math.min(2e6,Math.max(20000,(R.revMo||0)*0.5))/1000)*1000;
-// Is there another way between this tube's ends once its whole trench is gone? If not, it is a weak spot.
-function mkWeak(l){const trc=l.trench||l.id,adj={};
-  for(const x of S.links){if(x===l||(x.trench||x.id)===trc||linkDown(x))continue;(adj[x.a]||(adj[x.a]=[])).push(x.b);(adj[x.b]||(adj[x.b]=[])).push(x.a);}
+// Is there another way between this tube's ends once its trench is gone? If not, it is a weak spot. On a branched
+// cable each segment it runs over is tried on its own: one whose cut leaves no way round is enough.
+function mkWeak(l){return linkUnits(l).some(u=>mkCutOff(l,u));}
+function mkCutOff(l,u){const adj={};
+  for(const x of S.links){if(x===l||cutHits(x,u)||linkDown(x))continue;(adj[x.a]||(adj[x.a]=[])).push(x.b);(adj[x.b]||(adj[x.b]=[])).push(x.a);}
   const seen=new Set([l.a]),q=[l.a];while(q.length){const c=q.pop();if(c===l.b)return false;for(const n of adj[c]||[])if(!seen.has(n)){seen.add(n);q.push(n);}}return true;}
 function mkTick(d){runNow(mkTickRun(d));}
 // The monkey's day as a step of the day: a snip's yield is the routing that tells what it cost.
@@ -39,7 +41,7 @@ function* mkSnipRun(){if(!hsDirAsk('snip',0.5))return;// a Hyperscaler's directo
   const M=S.monkey,live=S.links.filter(l=>l.kind!=='vxc'&&!linkDown(l));if(!live.length)return;
   // Weak spots first: a sample keeps this cheap on big networks.
   const smp=live.length>40?Array.from({length:40},()=>pick(live)):live,l=pick(smp.flatMap(x=>mkWeak(x)?[x,x,x,x,x]:[x]));
-  const dur=rint(3,4),trc=l.trench||l.id,hit=S.links.filter(x=>(x.trench||x.id)===trc),A=CITY[l.a].name,B=CITY[l.b].name,before=R.served;
+  const dur=rint(3,4),trc=cutUnit(l),hit=S.links.filter(x=>cutHits(x,trc)),A=CITY[l.a].name,B=CITY[l.b].name,before=R.served;
   hit.forEach(x=>x.cut=Math.max(x.cut||0,S.day+dur));M.n++;M.c=l.a;
   addInc({type:'cut',ref:trc,until:S.day+dur,msg:tr(pick(MK_SNIPS),{a:A,b:B}),cost:Math.max(4000,Math.round(hit.reduce((a,x)=>a+x.mo,0)*0.5))},'');
   // The snip's incident, kept before the routing: the player may repair it (or another) while the worker routes.
