@@ -1,5 +1,5 @@
 /* Ports are finite. Every transit, IX, PNI, fabric and cache port, every wave and every fibre channel
-   takes a router port. 10G ports ride a breakout cable, four to a port. */
+   takes a router port, except a channel sold whole as managed waves (mwChans()). 10G ports ride a breakout cable, four to a port. */
 const PORT_SLOT=i=>i===0?0.25:1;
 // Cache boxes sit behind an aggregation switch: one router port carries as many 100G boxes as its speed holds
 // (a 3.2T port takes 32), per site (#252).
@@ -16,6 +16,12 @@ const cachePortsAdd=(c,adds)=>cachePorts(c,adds)-cachePorts(c);
 /* A dark fiber channel takes as many router ports at each end as the optic's speed needs (#256): a pluggable sits
    in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients. */
 const chPorts=(o,c,g)=>{const p=S.pops[c];return p&&OPT[o]?Math.max(1,Math.ceil(OPT[o].g/portG(g===undefined?(p.rgen||0):g)-1e-9)):1;};
+/* Managed waves sold on a fiber (mwG()) hand off to the buyer at the transponder, not on your router (#519): the channels
+   they fill whole, biggest first, take no router ports. A channel only partly sold still feeds your router.
+   Returns optic -> channels sold whole. */
+function mwChans(l){let w=mwG(l);const n=new Map(),m=new Map();if(!w)return m;for(const o of l.ch||[])n.set(o,(n.get(o)||0)+1);
+  for(const o of [...n.keys()].sort((a,b)=>optG(b,l)-optG(a,l))){const x=optG(o,l);if(x<=0)continue;const k=Math.min(n.get(o),Math.floor(w/x+1e-9));if(k>0){m.set(o,k);w-=k*x;}}
+  return m;}
 function portsUsed(c,g){return portsAt([c],g).get(c);}
 /* The router ports in use at each of the cities cs, in one pass over the network: the intern sizes every POP each day,
    and a pass per POP was a pass over every link, PNI and cache box for each. Each city's count adds the same things in
@@ -23,7 +29,8 @@ function portsUsed(c,g){return portsAt([c],g).get(c);}
 function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(c,0);box.set(c,{a:0,b:0});}
   const add=(c,v)=>{const x=u.get(c);if(x!==undefined)u.set(c,x+v);};
   for(const l of S.links){if(l.kind==='vxc')continue;for(const c of l.a===l.b?[l.a]:[l.a,l.b]){if(!u.has(c))continue;
-    if(l.kind!=='df'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g));}}
+    if(l.kind!=='df'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g));
+    if(mwG(l))for(const [o,k] of mwChans(l))add(c,-k*chPorts(o,c,g));}}
   // A puzzle's content origin (t.pz) hands off on a port of its own: it takes none of yours.
   for(const t of S.transit)if(!t.pz)add(t.city,PORT_SLOT(t.tier)*(t.n||1));
   for(const x of S.pni)add(x.city,PORT_SLOT(x.tier)*(x.n||1));
