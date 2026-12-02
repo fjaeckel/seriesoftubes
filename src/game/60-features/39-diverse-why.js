@@ -6,10 +6,10 @@
 let DIVWHY=null;
 const DIVWHY_MAX=3;
 const divRiskName=l=>l.kind==='vxc'?(FAB[l.prov]?FAB[l.prov].name:l.prov):l.cable&&CAB[l.cable]?CAB[l.cable].name:l.cname||`${CITY[l.a].name} – ${CITY[l.b].name}`;
-// One risk of a link by name: a segment of a branched cable is the cable with the cities at its ends (a branching unit
-// on the seabed has no name of its own), anything else the link's own name.
-// TODO(strings): "the {city} leg of {cable}" and "the trunk of {cable}" would read better, once there are labels for them.
+// One risk of a link by name: a branch of a branched cable as cutWhere() says it ("the Bilbao branch of ..."), a trunk
+// segment as the cable with the landings at its ends (a long trunk has many; a BU has no name), anything else the link.
 function divUnitName(l,r){const g=segName(r);if(!g||g.i===null||!CAB[g.cid])return divRiskName(l);
+  if(!cabTrunk(g.cid).seg.has(g.i))return cutWhere(r);
   const ends=[g.a,g.b].filter(c=>CITY[c]).map(c=>CITY[c].name);return CAB[g.cid].name+(ends.length?` (${ends.join(' – ')})`:'');}
 // Why a link is down, with the days left where there is an end in sight.
 function divDownTxt(l){const n=d=>Math.max(1,d-S.day),w=borderShut(l),name=esc(divRiskName(l));

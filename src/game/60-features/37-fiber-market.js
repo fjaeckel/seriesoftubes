@@ -134,7 +134,7 @@ const cmNewsText=n=>tr(CM_NEWS[n.why].t,{a:n.a?CITY[n.a].name:'',b:n.b?CITY[n.b]
 function cmShocks(d){const C=S.cm;C.sh=C.sh.filter(x=>x.until>d);
   for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
     if(i.type==='redsea'){cmNews('redsea',{sub:1},d);continue;}
-    const l=S.links.find(x=>x.id===i.ref||x.trench===i.ref);if(l)cmNews('cut',{c:hstr(String(i.id))%2?l.a:l.b,a:l.a,b:l.b},d);}
+    const l=S.links.find(x=>x.id===i.ref||cutHits(x,i.ref));if(l)cmNews('cut',{c:hstr(String(i.id))%2?l.a:l.b,a:l.a,b:l.b},d);}
   // Without dark fiber there is no market to move, and no random number is drawn (the rest of the day stays as it was).
   const rs=[...cmRoutes().values()],cs=[...new Set(rs.flatMap(r=>[r.a,r.b]))];if(!rs.length||Math.random()>=1/10)return;
   const why=pick(['dc','ai','glut','exch','merge','boom','boom','dc']),r=pick(rs),c=pick(cs);

@@ -155,11 +155,12 @@ function compute(){RW.gen++;fedNetsSync();
   const fastSP={},divMemo={},cityIds=ni=>ni.map(i=>CITIES[i].id);
   // disjointRoutes() over today's live links, on city indices: the links are listed per city once, not twice per customer.
   const LA=[];for(const l of live){const ai=CIDX[l.a],bi=CIDX[l.b];(LA[ai]||(LA[ai]=[])).push([bi,l]);(LA[bi]||(LA[bi]=[])).push([ai,l]);}
-  const srlg=l=>l.kind==='vxc'?'fab:'+l.prov:(l.trench||l.id);
+  // A link's risks: its trench, or each segment of a branched cable it runs over (65-cut-units.js).
+  const SRL=new Map();for(const l of live)SRL.set(l,srlgsOf(l));const srlgHit=(l,skip)=>{for(const r of SRL.get(l))if(skip.has(r))return true;return false;};
   const bfsI=(a,b,skip)=>{const prev=[],seen=new Uint8Array(NC),q=[a];seen[a]=1;
-    for(let h=0;h<q.length;){const u=q[h++];if(u===b)break;for(const [v,l] of LA[u]||[])if(!seen[v]&&!(skip&&skip.has(srlg(l)))){seen[v]=1;prev[v]=l;q.push(v);}}
+    for(let h=0;h<q.length;){const u=q[h++];if(u===b)break;for(const [v,l] of LA[u]||[])if(!seen[v]&&!(skip&&srlgHit(l,skip))){seen[v]=1;prev[v]=l;q.push(v);}}
     if(!seen[b])return null;const path=[];let v=b;while(v!==a){const l=prev[v];path.push(l);v=CIDX[l.a]===v?CIDX[l.b]:CIDX[l.a];}return path;};
-  const disjointI=(A,B)=>{const a=CIDX[A],b=CIDX[B],p1=bfsI(a,b,null);return !!p1&&!!bfsI(a,b,new Set(p1.map(srlg)));};
+  const disjointI=(A,B)=>{const a=CIDX[A],b=CIDX[B],p1=bfsI(a,b,null);return !!p1&&!!bfsI(a,b,new Set(p1.flatMap(l=>SRL.get(l))));};
   for(const k in edges){const e=edges[k];let ld=0;for(const l of e.links)ld+=(R.load&&R.load[l.id])||0;e.pl=ld;}
   const l2Routes=(A,B,b)=>{if(b.pin){const r=pinRoute(b.pin,edges);if(r)return [r];}const m=b.route||'normal',Ai=CIDX[A],Bi=CIDX[B];
     if(PX&&m==='fast')return pieFast(PX,fastSP,A,B,b,wLat);
