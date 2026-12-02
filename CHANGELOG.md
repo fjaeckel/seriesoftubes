@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Channels sold whole as managed waves through Lambda Bazaar no longer take up router ports: the buyer's wave hands off at the transponder, so those ports are free for your own traffic again. A channel only partly sold still uses its ports. (#519)
+
 - A Hyperscaler's regions past the 40th, and their availability zones, no longer vanish when the game is reloaded or a save is loaded. (#522)
 
 - When a Hyperscaler already runs the most edge nodes in partner networks there can be, the city panel now says so and Add a node is disabled, instead of the button doing nothing. (#521)
