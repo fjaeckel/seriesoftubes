@@ -1,9 +1,9 @@
 const CABLES=[
  {"id":"marea","name":"Marea Carey","price":0.8,"age":"new","blurb":tr('cables.hits_the_high_notes_across_the'),"pairs":[["ash","bio",[[-75.7,36.85],[-60,39.5],[-40,42.5],[-20.95,44.76],[-4.25,44],[-3.2,43.55]]]]},
- {"id":"grace","name":"Grace Hopscotch","price":0.85,"age":"new","blurb":tr('cables.hops_from_new_york_to_the'),"pairs":[["nyc","lon",[[-73.5,40.5],[-70.5,41],[-62.76,43.86],[-55,46],[-5,50],[-1,50],[-0.25,50.75]]],["nyc","bio",[[-70.5,41],[-62,44],[-53.28,45.88],[-43.34,47.11],[-33.84,47.46],[-21.48,46.73],[-4.25,44],[-3.2,43.55]]]]},
+ {"id":"grace","name":"Grace Hopscotch","price":0.85,"age":"new","blurb":tr('cables.hops_from_new_york_to_the'),"bu":{"b1":[-20,48.5]},"segs":[["nyc","b1",[[-73.5,40.5],[-70.5,41],[-62.76,43.86],[-55,46]]],["b1","lon",[[-5,50],[-1,50],[-0.25,50.75]]],["b1","bio",[[-4.25,44],[-3.2,43.55]]]],"pairs":[["nyc","lon"],["nyc","bio"]]},
  {"id":"dunant","name":"Dunno-ant","price":0.85,"age":"new","blurb":tr('cables.nobody_remembers_who_it_is_named'),"pairs":[["ash","nte",[[-75.7,36.85],[-60,39.5],[-40,43],[-20,46.5],[-5,46.4],[-2.5,46.5]]]]},
  {"id":"amitie","name":"Ami-Tea","price":0.9,"age":"new","blurb":tr('cables.a_friendly_cable_with_french_manners'),"pairs":[["nyc","lon",[[-73.5,40.5],[-70.5,41],[-62.76,43.86],[-55,46],[-5,50],[-1,50],[-0.25,50.75]]],["nyc","bod",[[-70.5,41],[-61.91,43.92],[-53.25,46],[-20,46.5],[-5,45.2],[-1.6,44.8]]]]},
- {"id":"hibx","name":"Hibernia Express-o","price":1.7,"age":"mid","blurb":tr('cables.the_straightest_line_across_the'),"pairs":[["nyc","lon",[[-68,42],[-55,46.5],[-30,51.3],[-11,51.1],[-6.2,50.9],[-4.6,51.25],[-3.1,51.3]]],["nyc","hfx",[[-70.5,41],[-65.25,43]]],["hfx","lon",[[-60,45.5],[-55,46.5],[-30,51.3],[-11,51.1],[-6.2,50.9],[-4.6,51.25],[-3.1,51.3]]]],"lat":0.9},
+ {"id":"hibx","name":"Hibernia Express-o","price":1.7,"age":"mid","blurb":tr('cables.the_straightest_line_across_the'),"segs":[["nyc","hfx",[[-70.5,41],[-65.25,43]]],["hfx","lon",[[-60,45.5],[-55,46.5],[-30,51.3],[-11,51.1],[-6.2,50.9],[-4.6,51.25],[-3.1,51.3]]]],"pairs":[["nyc","lon"],["nyc","hfx"],["hfx","lon"]],"lat":0.9},
  {"id":"tat","name":"TAT-14 Retirement Home","price":1.3,"age":"old","blurb":tr('cables.laid_last_century_cuts_often_costs'),"pairs":[["nyc","ams",[[-70.5,41],[-55,46],[-1,50]]]]},
  {"id":"ella","name":"EllaLink-ing","price":1.0,"age":"new","blurb":tr('cables.brazil_straight_to_iberia_skipping'),"pairs":[["for","mad",[[-37,-2.2],[-32,5],[-22,20],[-14,33],[-10,37.5]]],["sao","mad",[[-42.5,-24],[-38.75,-20.25],[-30,4],[-12.75,29.75],[-6.25,36],[-2.5,36],[0.75,38.75],[0.25,39.5]]],["for","lis",[[-37,-2.2],[-32,5],[-22,20],[-14,33],[-9.6,37.9]]],["for","rai",[[-37,-2.2],[-32,5],[-26,13]]],["rai","lis",[[-22,20],[-14,33],[-9.6,37.9]]]]},
  {"id":"sacs","name":"SACS-y Cable","price":1.0,"age":"mid","blurb":tr('cables.south_atlantic_cool_and_confident'),"pairs":[["for","lag",[[-36,-3],[-20,0],[0,3]]],["sao","lag",[[-46,-24],[-42,-24],[-30.51,-17.71],[-14.49,-7.05],[2,5]]],["for","lad",[[-37,-2.5],[-20,-5],[0,-8],[12.6,-9]]]]},
@@ -181,24 +181,47 @@ const CABLES=[
  {"id":"ceiba","name":"Ceiba-Siesta","price":1.3,"age":"mid","blurb":tr('cables.malabo_across_to_the_mainland_and'),"pairs":[["ssg","dla",[[9.1,3.9],[9.5,3.8]]]]}
 ];
 const CAB=Object.fromEntries(CABLES.map(c=>[c.id,c]));
-const CABLE_PAIRS=CABLES.flatMap(c=>c.pairs.map(([a,b,mid])=>{const A=CITY[a],B=CITY[b];const near=(x,ref)=>x+W*Math.round((ref-x)/W);
-  const mp=mid.map(q=>proj(q[0],q[1]));const pts=[[near(A.x,mp[0][0]),A.y]].concat(mp,[[near(B.x,mp[mp.length-1][0]),B.y]]);
-  const ll=[[A.lon,A.lat]].concat(mid,[[B.lon,B.lat]]);let L=0;for(let i=1;i<ll.length;i++)L+=hav(ll[i-1][0],ll[i-1][1],ll[i][0],ll[i][1]);
-  return {cid:c.id,a,b,pts,km:Math.round(L)};}));
+/* Branched cables: a system that is a trunk with legs split off on the seabed carries `bu` (its branching units,
+   {id:[lon,lat]}, at sea) and `segs` ([from,to,[waypoints]]: each end a city or a BU, waypoints without the ends, as in
+   pairs). A pair given without waypoints ([a,b]) follows the segments, the shortest way by km. CABLE_SEGS
+   ({cid,i,a,b,pts,ll,km}, i its index in segs) and BUS ({cid,id,ll,x,y}) list them for the map; every pair carries
+   `units`, the cut keys its traffic hangs on ('cab:'+cid+':'+i for each segment, or 'cab:'+cid on a flat cable;
+   shared arrays, never mutate), and a routed pair `segs`, its segment indices in order. See 65-cut-units.js. */
+function cabGeo(A,B,mid){const nr=(x,ref)=>x+W*Math.round((ref-x)/W),mp=mid.map(q=>proj(q[0],q[1])),n=mp.length;
+  const ax=n?nr(A.x,mp[0][0]):A.x,pts=[[ax,A.y]].concat(mp,[[nr(B.x,n?mp[n-1][0]:ax),B.y]]);
+  const ll=[A.ll].concat(mid,[B.ll]);let L=0;for(let i=1;i<ll.length;i++)L+=hav(ll[i-1][0],ll[i-1][1],ll[i][0],ll[i][1]);return {pts,ll,L};}
+const cabEnd=(c,e)=>{const C=CITY[e];if(C)return {x:C.x,y:C.y,ll:[C.lon,C.lat]};const q=c.bu&&c.bu[e];if(!q)return null;const p=proj(q[0],q[1]);return {x:p[0],y:p[1],ll:q.slice()};};
+const CABLE_SEGS=[],BUS=[];
+for(const c of CABLES)if(c.segs){for(const [id,q] of Object.entries(c.bu||{})){const p=proj(q[0],q[1]);BUS.push({cid:c.id,id,ll:q,x:p[0],y:p[1]});}
+  c.segs.forEach(([a,b,mid],i)=>{const A=cabEnd(c,a),B=cabEnd(c,b);if(!A||!B)return;const g=cabGeo(A,B,mid||[]);CABLE_SEGS.push({cid:c.id,i,a,b,pts:g.pts,ll:g.ll,km:Math.round(g.L)});});}
+// The segments from a to b on one cable, fewest km first (a few segments a cable, so a plain Dijkstra), or null.
+function cabRoute(cid,a,b){const sg=CABLE_SEGS.filter(s=>s.cid===cid),d=new Map([[a,0]]),prev=new Map(),done=new Set();if(a===b)return null;
+  for(;;){let u=null;for(const [k,v] of d)if(!done.has(k)&&(u===null||v<d.get(u)))u=k;if(u===null||u===b)break;done.add(u);
+    for(const s of sg){const v=s.a===u?s.b:s.b===u?s.a:null;if(v===null||done.has(v))continue;const w=d.get(u)+s.km;if(!(d.get(v)<=w)){d.set(v,w);prev.set(v,s);}}}
+  if(!d.has(b))return null;const out=[];for(let v=b;v!==a;){const s=prev.get(v);out.unshift(s);v=s.a===v?s.b:s.a;}return out;}
+const CABLE_PAIRS=CABLES.flatMap(c=>{const whole=['cab:'+c.id];return c.pairs.map(([a,b,mid])=>{const r=!mid&&c.segs?cabRoute(c.id,a,b):null;
+  if(!r){const g=cabGeo(cabEnd(c,a),cabEnd(c,b),mid||[]);return {cid:c.id,a,b,pts:g.pts,ll:g.ll,km:Math.round(g.L),units:whole};}
+  // Segments joined end to end: each turned to run on from where the last one ended, shifted onto the same copy of the
+  // world (a cable across the ±180° seam), and the joint point kept once.
+  const pts=[],ll=[];let at=a,km=0;
+  for(const s of r){const f=s.a===at,P=f?s.pts:s.pts.slice().reverse(),Q=f?s.ll:s.ll.slice().reverse(),dx=pts.length?W*Math.round((pts[pts.length-1][0]-P[0][0])/W):0;
+    for(let k=pts.length?1:0;k<P.length;k++)pts.push([P[k][0]+dx,P[k][1]]);ll.push(...(ll.length?Q.slice(1):Q));km+=s.km;at=f?s.b:s.a;}
+  return {cid:c.id,a,b,pts,ll,km,segs:r.map(s=>s.i),units:r.map(s=>'cab:'+c.id+':'+s.i)};});});
 // Where each city's cables come ashore (#416): the waypoint next to the city on every cable that lands there. Inland
 // hubs (Bogotá, Nairobi, Johannesburg, Khartoum, Atlanta…) have their cables land on a coast and run on overland, and
 // a cable of your own (seaPorts()) starts from those shores when no sea is close to the city itself.
-for(const c of CABLES)for(const [a,b,mid] of c.pairs)if(mid&&mid.length){(CITY[a].shore||(CITY[a].shore=[])).push(mid[0]);(CITY[b].shore||(CITY[b].shore=[])).push(mid[mid.length-1]);}
+{const sh=(e,q)=>{const C=CITY[e];if(C)(C.shore||(C.shore=[])).push(q);};
+ for(const c of CABLES)for(const [a,b,mid] of c.pairs.concat(c.segs||[]))if(mid&&mid.length){sh(a,mid[0]);sh(b,mid[mid.length-1]);}}
 function cablesOk(a,b){const ban=S&&S.ev&&S.ev.landban&&S.ev.landban.until>S.day&&[a,b].includes(S.ev.landban.city);if(ban)return [];const rl=S&&S.scn&&S.scn.rules,bp=rl&&rl.banPairs,bc=rl&&rl.banCities;return bp||bc?cablesFor(a,b).filter(c=>!(bp&&(bp.includes(c.cid+':'+c.a+'-'+c.b)||bp.includes(c.cid+':'+c.b+'-'+c.a)))&&!(bc&&(bc.includes(c.a)||bc.includes(c.b)))):cablesFor(a,b);}
 function cablesFor(a,b){return CABLE_PAIRS.filter(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a));}
 // Cables that once landed in an inland hub and now land where they really do (Bogotá's: Cartagena and Barranquilla).
 // A wave or IRU an older save holds on the old pair keeps its cable: the new pair, then overland to the old city.
 const CAB_MOVED={pccs:{bog:'ctg'},arcos:{bog:'ctg'},cfx:{bog:'ctg'},amx:{bog:'baq'}};
-function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a)));if(c)return c.a===a?c:{...c,pts:c.pts.slice().reverse()};
+function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a)));if(c)return c.a===a?c:{...c,pts:c.pts.slice().reverse(),ll:c.ll.slice().reverse(),...c.segs&&{segs:c.segs.slice().reverse()}};
   const mv=CAB_MOVED[cid];if(!mv)return null;
   for(const [from,to] of Object.entries(mv)){if(a!==from&&b!==from)continue;const o=a===from?b:a,p=cablePair(cid,o,to);if(!p)continue;
-    const F=CITY[from],near=x=>x+W*Math.round((p.pts[p.pts.length-1][0]-x)/W),ext={...p,a:o,b:from,pts:[...p.pts,[near(F.x),F.y]],km:p.km+Math.round(kmBetween(to,from))};
-    return a===o?ext:{...ext,a:from,b:o,pts:ext.pts.slice().reverse()};}
+    const F=CITY[from],near=x=>x+W*Math.round((p.pts[p.pts.length-1][0]-x)/W),ext={...p,a:o,b:from,pts:[...p.pts,[near(F.x),F.y]],ll:[...p.ll,[F.lon,F.lat]],km:p.km+Math.round(kmBetween(to,from))};
+    return a===o?ext:{...ext,a:from,b:o,pts:ext.pts.slice().reverse(),ll:ext.ll.slice().reverse()};}
   return null;}
 const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&!c.ixOnly).map(c=>c.id);
 /* City density: a small city (P under 60) does not sit within 300 km of a bigger city in the same country, unless it

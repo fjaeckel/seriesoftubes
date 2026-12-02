@@ -176,8 +176,8 @@ function seaLatencyFactor(l){if(l.seaDesign==='optimized')return 1;if(l.seaDesig
 // The low-latency survey may also follow the corridor of the fastest cable already on this route, where that is shorter
 // (only a cable that is in service: one cut by a crisis proves nothing):
 // that cable proves the path, and it keeps the fastest design as fast as the fastest cable on the map.
-function seaCorridor(a,b){const c=cablesOk(a,b).sort((x,y)=>x.km*(CAB[x.cid].lat||1)-y.km*(CAB[y.cid].lat||1))[0];if(!c)return null;const P=CAB[c.cid].pairs.find(([x,y])=>x===c.a&&y===c.b);if(!P)return null;
-  let ll=[[CITY[c.a].lon,CITY[c.a].lat],...P[2],[CITY[c.b].lon,CITY[c.b].lat]].map(q=>[seaLon(q[0]),q[1]]);if(c.a!==a)ll=ll.reverse();
+function seaCorridor(a,b){const c=cablesOk(a,b).sort((x,y)=>x.km*(CAB[x.cid].lat||1)-y.km*(CAB[y.cid].lat||1))[0];if(!c)return null;
+  let ll=c.ll.map(q=>[seaLon(q[0]),q[1]]);if(c.a!==a)ll=ll.reverse();
   const pts=[ll[0]];for(let i=1;i<ll.length;i++)pts.push(...seaGC(ll[i-1],ll[i]));return {km:seaLength(pts),pts,shore:[pts[1],pts[pts.length-2]]};}
 function seaQuote(a,b,design='standard',upgrades={}){
   const D=SEA_DESIGNS[design],routes=seaRoutes(a,b),cor=design==='express'&&routes.length?seaCorridor(a,b):null;let route=routes[Object.keys(SEA_DESIGNS).indexOf(design)];if(cor&&route&&cor.km<route.km)route=cor;
