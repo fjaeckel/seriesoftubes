@@ -132,7 +132,7 @@ function cmNews(why,x,d){const N=CM_NEWS[why],s={why,from:d,until:d+N.days,m:N.m
   const rs=cmRoutes();if([...rs.values()].some(r=>cmHits(s,r)))toast(cmNewsText(S.cm.news[0]),N.m>1?'info':'warn',[{l:tr('market.open'),act:'marketOpen',args:{}}]);}
 const cmNewsText=n=>tr(CM_NEWS[n.why].t,{a:n.a?CITY[n.a].name:'',b:n.b?CITY[n.b].name:''});
 function cmShocks(d){const C=S.cm;C.sh=C.sh.filter(x=>x.until>d);
-  for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
+  for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&i.type!=='splice'&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
     if(i.type==='redsea'){cmNews('redsea',{sub:1},d);continue;}
     const l=S.links.find(x=>x.id===i.ref||cutHits(x,i.ref));if(l)cmNews('cut',{c:hstr(String(i.id))%2?l.a:l.b,a:l.a,b:l.b},d);}
   // Without dark fiber there is no market to move, and no random number is drawn (the rest of the day stays as it was).

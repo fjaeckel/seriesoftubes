@@ -38,16 +38,25 @@ let CAB_XS=null;const cabKs=()=>spanKs(CAB_XS||(CAB_XS=(()=>{let a=0,b=W;for(con
    name. A branched cable is named once, on the segment most of its pairs share (the longest of those). */
 const CAB_LINES=CABLES.flatMap(c=>{const ps=CABLE_PAIRS.filter(p=>p.cid===c.id),out=ps.filter(p=>!p.segs).map(p=>({cid:c.id,pts:p.pts,pr:[[p.a,p.b]],lp:[[p.a,p.b]]}));
   if(!c.segs)return out;let best=null;
-  for(const s of CABLE_SEGS)if(s.cid===c.id){const pr=ps.filter(p=>p.segs&&p.segs.includes(s.i)).map(p=>[p.a,p.b]),cl={cid:c.id,pts:s.pts,pr,lp:null,km:s.km};out.push(cl);
+  for(const s of CABLE_SEGS)if(s.cid===c.id){const pr=ps.filter(p=>p.segs&&p.segs.includes(s.i)).map(p=>[p.a,p.b]),cl={cid:c.id,si:s.i,pts:s.pts,pr,lp:null,km:s.km};out.push(cl);
     if(!best||pr.length>best.pr.length||(pr.length===best.pr.length&&s.km>best.km))best=cl;}
   if(best)best.lp=ps.map(p=>[p.a,p.b]);return out;});
 // Does a line touch the selected city (one of its pairs ends there)?
 function cabHot(pr,c){if(!c)return false;for(const p of pr)if(p[0]===c||p[1]===c)return true;return false;}
+// The selected link's way over a branched cable: its segments light up and the branching units it passes show at any
+// zoom, so a wave from New York to Bilbao reads as trunk, BU, branch. {id,cid,segs,bus}, or null.
+let SEL_CAB=null;
+function selCab(){const sl=UI.sel&&UI.sel.type==='link'?UI.sel.id:null;if(!sl)return null;if(SEL_CAB&&SEL_CAB.id===sl)return SEL_CAB.v;
+  const l=S&&S.links.find(x=>x.id===sl),p=l&&l.cable&&CAB[l.cable]&&CAB[l.cable].segs?cablePair(l.cable,l.a,l.b):null;let v=null;
+  if(p&&p.segs){const ids=new Set();for(const i of p.segs){const g=CSEG.get('cab:'+l.cable+':'+i);if(g){ids.add(g.a);ids.add(g.b);}}v={cid:l.cable,segs:new Set(p.segs),bus:BUS.filter(u=>u.cid===l.cable&&ids.has(u.id))};}
+  SEL_CAB={id:sl,v};return v;}
+const cabSelHot=(cl,sc)=>!!sc&&cl.cid===sc.cid&&cl.si!==undefined&&sc.segs.has(cl.si);
+const buPath=(c,q,r)=>{c.moveTo(q[0],q[1]-r);c.lineTo(q[0]+r,q[1]);c.lineTo(q[0],q[1]+r);c.lineTo(q[0]-r,q[1]);c.closePath();};
 // Branching units show from this zoom in.
 const BU_Z=2.2;
-function drawCables(ks){const G=glOn(),z=cam.z,selC=UI.drag&&UI.drag.mode==='link'?UI.drag.from:(UI.sel&&UI.sel.type==='city'?UI.sel.id:null),cached=!!(WL.cv&&WL.key&&WL.cab)&&!G;
+function drawCables(ks){const G=glOn(),z=cam.z,selC=UI.drag&&UI.drag.mode==='link'?UI.drag.from:(UI.sel&&UI.sel.type==='city'?UI.sel.id:null),cached=!!(WL.cv&&WL.key&&WL.cab)&&!G,sc=selCab();
   // On the card the cables are drawn by glBegin(); here only their labels are left.
-  if(!selC&&z<1.7&&cached)return;if(G&&!selC&&z<1.7)return;
+  if(!selC&&!sc&&z<1.7&&cached)return;if(G&&!selC&&!sc&&z<1.7)return;
   ctx.font='800 10px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   // Labels that would sit on another, or on a segment shorter than the name, are left out (a selected city's always show).
   // Placed labels go in a 64px grid, so each check only looks at its neighbours.
@@ -55,15 +64,17 @@ function drawCables(ks){const G=glOn(),z=cam.z,selC=UI.drag&&UI.drag.mode==='lin
     if(!hot){const a=sp[0],z=sp[sp.length-1];let L=Math.hypot(z[0]-a[0],z[1]-a[1]);if(L<w*0.8)for(const q of sp)L=Math.max(L,Math.hypot(q[0]-a[0],q[1]-a[1]));if(L<w*0.8)return false;
       for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const o=LG.get(cx*8192+cy);if(o)for(const q of o)if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])return false;}}
     for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const k=cx*8192+cy;let o=LG.get(k);if(!o)LG.set(k,o=[]);o.push(b);}return true;};
-  const ar=arOn();for(const cl of CAB_LINES){const C=CAB[cl.cid],hot=cabHot(cl.pr,selC),lh=!!cl.lp&&(hot||cabHot(cl.lp,selC));if(!hot&&!lh&&cached&&z<1.7)continue;if(ar&&!hot&&!cl.pr.some(p=>arKind(p[0])&&arKind(p[1])))continue;const col=cableCol(C);
+  const ar=arOn();for(const cl of CAB_LINES){const C=CAB[cl.cid],hot=cabHot(cl.pr,selC)||cabSelHot(cl,sc),lh=!!cl.lp&&(hot||cabHot(cl.lp,selC));if(!hot&&!lh&&(cached||G)&&z<1.7)continue;if(ar&&!hot&&!cl.pr.some(p=>arKind(p[0])&&arKind(p[1])))continue;const col=cableCol(C);
     for(const k of ks){const sp=cl.pts.map(p=>toS(p[0],p[1],k));let mn=Infinity,mx=-Infinity;for(const q of sp){if(q[0]<mn)mn=q[0];if(q[0]>mx)mx=q[0];}if(mx<-20||mn>CW+20)continue;
       if(!G&&(hot||!cached)){ctx.globalAlpha=hot?0.95:0.4;ctx.strokeStyle=col;ctx.lineWidth=hot?3:1.6;ctx.lineJoin='round';ctx.setLineDash(C.age==='old'?[6,5]:[]);ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);for(let i=1;i<sp.length;i++)ctx.lineTo(sp[i][0],sp[i][1]);ctx.stroke();ctx.setLineDash([]);}
       if(cl.lp&&(lh||(z>=1.7&&!ar))&&lbOk(sp[Math.floor(sp.length/2)][0],sp[Math.floor(sp.length/2)][1]-8,labW(C.name),sp,lh)){const m=sp[Math.floor(sp.length/2)];ctx.globalAlpha=lh?1:0.75;textStamp(C.name,ctx.font,10,labW(C.name),col,'rgba(255,255,255,.85)',3,m[0],m[1]-8);}
       ctx.globalAlpha=1;}}
   // Branching units: a small plain diamond where a branch leaves the trunk, only close in (one path for all of them).
   if(z>=BU_Z&&!ar){ctx.beginPath();let n=0;for(const u of BUS)for(const k of ks){const q=toS(u.x,u.y,k);if(q[0]<-6||q[0]>CW+6||q[1]<-6||q[1]>CH+6)continue;
-      ctx.moveTo(q[0],q[1]-4);ctx.lineTo(q[0]+4,q[1]);ctx.lineTo(q[0],q[1]+4);ctx.lineTo(q[0]-4,q[1]);ctx.closePath();n++;}
-    if(n){ctx.globalAlpha=0.9;ctx.fillStyle='#fff';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.2;ctx.fill();ctx.stroke();ctx.globalAlpha=1;}}}
+      buPath(ctx,q,4);n++;}
+    if(n){ctx.globalAlpha=0.9;ctx.fillStyle='#fff';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.2;ctx.fill();ctx.stroke();ctx.globalAlpha=1;}}
+  if(sc){ctx.beginPath();let n=0;for(const u of sc.bus)for(const k of ks){const q=toS(u.x,u.y,k);if(q[0]<-8||q[0]>CW+8||q[1]<-8||q[1]>CH+8)continue;buPath(ctx,q,6);n++;}
+    if(n){ctx.globalAlpha=1;ctx.fillStyle=cableCol(CAB[sc.cid]);ctx.strokeStyle='#1E2640';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();}}}
 function bezGeom(l,at){const A=CITY[l.a],B=CITY[l.b];const i=at!==undefined?at:lineIdx(l);const key=l.id+'|b'+i;const hit=GEO.get(key);if(hit)return hit;
   const bx=A.x+wrapDx(A.x,B.x),by=B.y;const dx=bx-A.x,dy=by-A.y,len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;if(ny>0){nx=-nx;ny=-ny;}
   // Puzzles bow diverse paths well apart, so two routes never read as one.

@@ -208,7 +208,8 @@ const SEA_DETOUR=2;
 // What you get back for giving up your own subsea cable (#88): what you paid for it (design and upgrades included)
 // if no optic can light it even with both upgrades,
 // one still being laid returns most of the part not laid yet, a working one is yours for good.
-const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const c=l.paid>0?l.paid:ownCabCost(l.km);if(!subNeed(l.km))return c;
+// On your own cable system only the last route gives the cable up: the system's price (and the route's own) comes back.
+const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l);if(s&&S.links.some(x=>x!==l&&x.cs===s.id))return 0;const c=(s&&s.paid>0?s.paid:0)+(l.paid>0?l.paid:s&&s.paid>0?0:ownCabCost(l.km));if(!subNeed(l.km))return c;
   if(l.ready>S.day){const tot=Math.max(1,l.ready-(l.day||0));return Math.round(c*0.75*Math.min(1,(l.ready-S.day)/tot));}return 0;};
 // Your own subsea cable is a Tier 1 privilege, or a sandbox toy (open gates).
 // Your own subsea cable: after the Tier 1 win, from customer level CAB_LV (a big Tier 2 lays cables too, #300), or from

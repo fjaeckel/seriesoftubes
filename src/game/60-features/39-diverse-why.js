@@ -8,7 +8,7 @@ const DIVWHY_MAX=3;
 const divRiskName=l=>l.kind==='vxc'?(FAB[l.prov]?FAB[l.prov].name:l.prov):l.cable&&CAB[l.cable]?CAB[l.cable].name:l.cname||`${CITY[l.a].name} – ${CITY[l.b].name}`;
 // One risk of a link by name: a branch of a branched cable as cutWhere() says it ("the Bilbao branch of ..."), a trunk
 // segment as the cable with the landings at its ends (a long trunk has many; a BU has no name), anything else the link.
-function divUnitName(l,r){const g=segName(r);if(!g||g.i===null||!CAB[g.cid])return divRiskName(l);
+function divUnitName(l,r){const g=segName(r);if(!g&&sysSeg(r))return cutWhere(r);if(!g||g.i===null||!CAB[g.cid])return divRiskName(l);
   if(!cabTrunk(g.cid).seg.has(g.i))return cutWhere(r);
   const ends=[g.a,g.b].filter(c=>CITY[c]).map(c=>CITY[c].name);return CAB[g.cid].name+(ends.length?` (${ends.join(' – ')})`:'');}
 // Why a link is down, with the days left where there is an end in sight.

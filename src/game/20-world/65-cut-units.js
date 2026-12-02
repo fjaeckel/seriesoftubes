@@ -6,8 +6,10 @@ const CAB_PK=new Map(),CSEG=new Map();
 for(const p of CABLE_PAIRS){CAB_PK.set(p.cid+'|'+p.a+'|'+p.b,p.units);CAB_PK.set(p.cid+'|'+p.b+'|'+p.a,p.units);}
 for(const s of CABLE_SEGS)CSEG.set('cab:'+s.cid+':'+s.i,s);
 // The cut keys a link hangs on (shared arrays: never mutate). A pair moved off an inland hub (CAB_MOVED) is looked up
-// once through cablePair() and remembered.
-function linkUnits(l){if(!l.cable)return [l.trench||l.id];const k=l.cable+'|'+l.a+'|'+l.b;let u=CAB_PK.get(k);
+// once through cablePair() and remembered. A route on your own cable system (95-modals/82-own-systems.js) hangs on
+// its segments ('own:'+system+':'+i) once the system has more than one; its trench stays, so a ref to the whole cable
+// still hits every route of it.
+function linkUnits(l){if(!l.cable)return l.cs&&sysUnits(l)||[l.trench||l.id];const k=l.cable+'|'+l.a+'|'+l.b;let u=CAB_PK.get(k);
   if(!u){const p=cablePair(l.cable,l.a,l.b);u=p&&p.units||['cab:'+l.cable];CAB_PK.set(k,u);}return u;}
 // Does a cut with this ref take the link down? Its own trench or id, the whole cable, or one of its segments.
 const cutHits=(l,ref)=>ref===(l.trench||l.id)||linkUnits(l).includes(ref);

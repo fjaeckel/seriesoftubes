@@ -74,6 +74,7 @@ const API_STATE_DOC={
  demo:{type:'map',doc:'Vendor demo units on order, by "kind:id" → ready day.'},
  seatOff:{type:'map',doc:'The pending consortium-cable seat offer: landings, km, name, expiry day.'},
  monkey:{type:'map',doc:'The chaos monkey: next visit day, whether it is in your network now, days left, whether anyone noticed.'},
+ cabsys:{type:'map',doc:'Your own subsea cable systems by id: name, landings in trunk order and how each lands (e end, in in line, br on a branch), branching units (bus: p [lon,lat], c its landing or null for a stub), segments (a, b: a landing or a BU index; km; cap: fiber pairs; l: a leg). Each route is a link with cs (the system) and cg (its segments).'},
  fleet:{type:'map',doc:'Cable-ship voyages by ship id: the cut it sails to, when it arrives, splices and comes home.'},
  achP:{type:'map',doc:'Which rule set each badge was earned under (oncall, freeze, bgp), by badge id.'},
  calV:{type:'integer',doc:'Calendar save-format marker: 1 once the real calendar (28-31-day months) applies.'},

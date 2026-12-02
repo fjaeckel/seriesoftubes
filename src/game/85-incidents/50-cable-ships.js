@@ -58,7 +58,7 @@ function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);let 
   i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&SHIP_PERMIT[near.cc];i.sp=pm?rint(pm[0],pm[1]-pm[0]+1):0;shipAssign(i,l);}
 // A cut on one segment of a branched cable: where that segment lies along the link (shares t0..t1 of the drawn line,
 // as linkGeom() measures it), its length, and the city at each of its ends in the link's direction (null at a BU).
-function shipSeg(i,l){const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
+function shipSeg(i,l){if(l.cs&&!l.cable)return sysShipSeg(i,l);const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
   let at=p.a,o=0;for(let j=0;j<k;j++){const q=CSEG.get('cab:'+l.cable+':'+p.segs[j]);o+=q.pts.length-1;at=q.a===at?q.b:q.a;}
   const P=p.pts,c=[0];for(let j=1;j<P.length;j++)c.push(c[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const L=c[c.length-1]||1,e=Math.min(P.length-1,o+s.pts.length-1),to=s.a===at?s.b:s.a;
   return {t0:c[o]/L,t1:c[e]/L,km:s.km,c0:CITY[at]||null,c1:CITY[to]||null};}
@@ -83,18 +83,21 @@ function shipStatus(i){if(!shipSea(i))return '';const l=shipLink(i);if(!l)return
 /* Laying your own subsea cable: the last part of the build is a lay ship at sea, about 150 km a day. A second ship,
    booked before laying starts, works from the other end and halves that part; nothing at sea speeds up the survey,
    the permits or the cable factory. */
-const layDays=l=>Math.max(1,Math.ceil((l.km||0)/LAY_KMD)),layLen=l=>l.ship2?Math.ceil(layDays(l)/2):layDays(l),layStart=l=>l.lay?l.lay.s:l.ready-layLen(l);
+// What the ships lay: the whole cable, or on your own cable system the glass of the build under way (a branch: its leg).
+const layKm=l=>{const s=l.cs&&sysOf(l);return s&&s.bk>0?s.bk:(l.km||0);};
+const layDays=l=>Math.max(1,Math.ceil(layKm(l)/LAY_KMD)),layLen=l=>l.ship2?Math.ceil(layDays(l)/2):layDays(l),layStart=l=>l.lay?l.lay.s:l.ready-layLen(l);
 /* A delay once the ship is at sea (#322) holds it where it is: l.lay = {s: the day laying began, q: the share laid,
    t: the day it lays on}. Without it, laying is simply the last layLen() days before ready. */
 function layHold(l,shift,day){if(!layOwn(l)||!(shift>0)||l.ready<=day||day<layStart(l))return;
   l.lay={s:layStart(l),q:+layDone(l,day).toFixed(4),t:Math.max(day,l.lay?l.lay.t:day)+shift};}
 const layOwn=l=>l.kind==='df'&&l.own&&l.sub;
-const layName=(l,k=0)=>{let h=0;for(const ch of String(l.id))h=(h*31+ch.charCodeAt(0))>>>0;return LAY_SHIPS[(h+k)%LAY_SHIPS.length];};
+// one name per cable system: all its routes are laid by the same ships
+const layName=(l,k=0)=>{let h=0;for(const ch of String(l.cs||l.id))h=(h*31+ch.charCodeAt(0))>>>0;return LAY_SHIPS[(h+k)%LAY_SHIPS.length];};
 function layQuote(l){if(!layOwn(l)||l.ship2||S.day>=layStart(l)||l.ready<=S.day+1)return null;const save=Math.floor(layDays(l)/2);if(save<1)return null;return {save,cost:SHIP_MOB+save*LAY_DAY};}
 // How much of the cable is on the seabed, 0 to 1.
 /* Money hurries the survey, the permits and the factory (#258), 30 days a step, but only so far: the cable still has to
    be made, about two months plus a day for every 80 km of it, before the ships can sail and lay it. */
-const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+(l.km||0)*0.012)),prepCost=l=>Math.round((500000+(l.km||0)*60)*hwMul('build')),
+const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+layKm(l)*0.012)),prepCost=l=>Math.round((500000+layKm(l)*60)*hwMul('build')),
   prepFloor=l=>Math.max(S.day+1,(l.day||0)+prepMin(l))+layLen(l),
   prepSteps=l=>layOwn(l)&&l.ready>S.day&&S.day<layStart(l)?Math.max(0,Math.ceil((l.ready-prepFloor(l))/PREP_STEP)):0;
 const layDone=(l,T)=>l.lay?l.lay.q+(1-l.lay.q)*clamp((T-l.lay.t)/Math.max(1,l.ready-l.lay.t),0,1):clamp((T-layStart(l))/layLen(l),0,1);

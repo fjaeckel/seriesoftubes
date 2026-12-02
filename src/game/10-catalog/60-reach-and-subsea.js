@@ -15,10 +15,13 @@ const subUpgradeReady=(l,k)=>l.kind==='df'&&l.sub&&l.own&&Number.isFinite(l['sub
 const subUpgradeCost=(l,k)=>SUB_UPGRADES[k].cost+(k==='engineering'?Math.round(l.km*1000):0);
 // Pending transmission work follows the construction schedule. Keep the actual
 // shift (the last crew purchase can save fewer than 30 days) and completed work.
-function setCableReady(l,ready,day=S.day){const shift=ready-l.ready;layHold(l,shift,day);
+// The routes of one build on your own cable system (82-own-systems.js) share it all: the others follow, ships included.
+let SYS_SYNC=0;
+function setCableReady(l,ready,day=S.day){const shift=ready-l.ready,was=l.ready;layHold(l,shift,day);
   if(l.kind==='df'&&l.own&&l.sub)for(const k of Object.keys(SUB_UPGRADES)){
     const f='sub'+k;if(Number.isFinite(l[f])&&l[f]>day)l[f]=Math.max(day+1,l[f]+shift);
   }l.ready=ready;
+  if(l.cs&&!SYS_SYNC&&was>day){SYS_SYNC=1;try{for(const x of S.links)if(x!==l&&x.cs===l.cs&&x.ready===was){if(l.ship2)x.ship2=1;setCableReady(x,ready,day);}}finally{SYS_SYNC=0;}}
 }
 // Crews hurry a build on land. At sea only a cable ship does (85-incidents/50-cable-ships.js).
 const crewCost=l=>Math.round(15000+l.km*6);

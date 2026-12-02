@@ -12,12 +12,13 @@ function cabBranchCity(cid,i){const t=cabTrunk(cid);let c=null,ck=Infinity;
   for(const x of t.cs){if(x===t.from)continue;const r=cabRoute(cid,t.from,x);if(!r||!r.some(s=>s.i===i))continue;const k=r.reduce((a,s)=>a+s.km,0);if(k<ck){ck=k;c=x;}}
   return c;}
 // A cut ref (a segment, or a whole cable) in words: "the Bilbao branch of Grace Hopscotch", "the trunk of Grace
-// Hopscotch", or the cable's name. '' for a ref that names no cable (a trench, a link).
-function cutWhere(ref){const g=segName(ref);if(!g)return '';const cable=CAB[g.cid].name;if(g.i===null)return cable;
+// Hopscotch", or the cable's name. A segment of your own cable system the same way (sysWhere). '' for a ref that names
+// no cable (a trench, a link).
+function cutWhere(ref){const g=segName(ref);if(!g)return sysWhere(ref,true);const cable=CAB[g.cid].name;if(g.i===null)return cable;
   const c=cabTrunk(g.cid).seg.has(g.i)?null:cabBranchCity(g.cid,g.i);
   return c?tr('cut_where.the_city_branch_of_cable',{city:CITY[c].name,cable}):tr('cut_where.the_trunk_of_cable',{cable});}
 // The sentence a cut incident adds when it hit one segment of a branched cable; '' otherwise (the message names the rest).
-function cutNote(ref){const g=segName(ref);return g&&g.i!==null?' '+tr('cut_where.cut_location_where',{where:cutWhere(ref)}):'';}
+function cutNote(ref){const g=segName(ref);return g&&g.i!==null||!g&&sysSeg(ref)?' '+tr('cut_where.cut_location_where',{where:cutWhere(ref)}):'';}
 // Which parts of a branched cable a pair runs over, for the link panel and modal: '' on a flat cable.
 function cabViaNote(cid,a,b){const p=cid&&CAB[cid]&&CAB[cid].segs?cablePair(cid,a,b):null;if(!p||!p.segs)return '';const T=cabTrunk(cid),parts=[];
   for(const i of p.segs){const c=T.seg.has(i)?null:cabBranchCity(cid,i),s=c?tr('cut_where.the_city_branch',{city:CITY[c].name}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==s)parts.push(s);}

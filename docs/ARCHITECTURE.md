@@ -109,6 +109,10 @@ off at branching units on the seabed) also lists `bu` and `segs`, and its pairs 
 (`20-world/65-cut-units.js`): a segment of a branched cable, a whole flat cable, or a trench. Code that asks whether a
 cut hits a link uses `cutHits(l, ref)`, and code that asks what a link shares with another uses `linkUnits(l)` (or
 `srlgsOf(l)`, which adds fabric providers), never `l.trench` alone. Incidents saved with a whole-cable ref keep working.
+Your own cables are systems in `S.cabsys` (`95-modals/82-own-systems.js`): landings along a trunk, branching units, and
+segments; each route is an ordinary dark fiber link with `cs` (its system) and `cg` (its segments), and its cut units are
+its segments (`'own:'+system+':'+i`). A system of one segment, as every own cable before systems, still hangs on its
+trench, and the trench ref hits every route of the system.
 
 ## The life of a day
 
