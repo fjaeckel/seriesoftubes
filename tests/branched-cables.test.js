@@ -30,10 +30,12 @@ test('Grace Hopscotch is a trunk to a branching unit, split to London and Bilbao
   const back = J("cablePair('grace','bio','nyc')");
   assert.deepEqual(back.pts, bio.pts.slice().reverse());
   assert.deepEqual(back.segs, [2, 0]);
-  // Hibernia Express-o: New York to Halifax is a segment of its own, and New York to London runs on over it
-  assert.deepEqual(J("cablePair('hibx','nyc','lon').segs"), [0, 1]);
-  assert.deepEqual(J("cablePair('hibx','nyc','hfx').segs"), [0]);
-  assert.equal(ev("cablePair('hibx','nyc','lon').km"), ev("cablePair('hibx','nyc','hfx').km+cablePair('hibx','hfx','lon').km"));
+  // Hibernia Express-o: the trunk runs straight from New York to London, Halifax hangs off a BU on a short branch,
+  // so the express route stays the fastest across (the low-latency cable of your own competes with it)
+  assert.deepEqual(J("cablePair('hibx','nyc','lon').segs"), [0, 2]);
+  assert.deepEqual(J("cablePair('hibx','nyc','hfx').segs"), [0, 1]);
+  assert.deepEqual(J("cablePair('hibx','hfx','lon').segs"), [1, 2]);
+  assert.ok(ev("cablePair('hibx','nyc','lon').km") < ev("cablePair('hibx','nyc','hfx').km+cablePair('hibx','hfx','lon').km"));
   // a flat cable is untouched: no segments, the whole cable as its one cut unit
   assert.deepEqual(J("cablePair('marea','ash','bio').units"), ['cab:marea']);
   assert.equal(ev("cablePair('marea','ash','bio').segs"), undefined);
