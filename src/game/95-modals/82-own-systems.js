@@ -70,6 +70,15 @@ const sysFollow=(l,d)=>!!l.cs&&S.links.find(x=>x.cs===l.cs&&x.ready>d)!==l;
 function sysRecost(s){const R=S.links.filter(l=>l.cs===s.id&&Array.isArray(l.cg));if(!R.length)return;const mo=new Map(R.map(l=>[l,0]));
   s.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i)),w=g.km*OWNCAB_OM;if(on.length)for(const l of on)mo.set(l,mo.get(l)+w/on.length);else mo.set(R[0],mo.get(R[0])+w);});
   for(const l of R)l.mo=Math.round(mo.get(l));}
+// Amp huts: each segment's are powered once, their upkeep shared by the finished routes over it, as its glass is
+// (sysRecost). Map of route -> its share a month; a route of no system is not in it (it pays ampCount(l.km) as ever).
+function sysAmpMo(day){const out=new Map(),by=new Map();if(!S.cabsys)return out;
+  for(const l of S.links){if(!l.cs||!Array.isArray(l.cg)||l.ready>day)continue;const s=S.cabsys[l.cs];if(!s)continue;let a=by.get(s);if(!a)by.set(s,a=[]);a.push(l);}
+  for(const [s,R] of by)s.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));if(!on.length)return;const w=ampCount(g.km)*AMP_MO/on.length;for(const l of on)out.set(l,(out.get(l)||0)+w);});
+  for(const [l,w] of out)out.set(l,Math.round(w));return out;}
+// The amp huts along a route (on a system, every segment's it runs over) and what it pays for them a month.
+function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg))return {n:ampCount(l.km),mo:ampCount(l.km)*AMP_MO};
+  const n=l.cg.reduce((k,i)=>k+(s.segs[i]?ampCount(s.segs[i].km):0),0),m=sysAmpMo(Math.max(S.day,l.ready||0)).get(l);return {n,mo:m===undefined?n*AMP_MO:m};}
 // A system with no route left is given up.
 function sysPrune(){if(!S.cabsys)return;for(const k of Object.keys(S.cabsys))if(!S.links.some(l=>l.cs===k))delete S.cabsys[k];}
 // A one-route cable keeps its price on its link; once it grows, the system holds it.
@@ -146,7 +155,8 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
   o.days=Math.round(ownCabDays(G.pay)*D.time);
   for(const k of Object.keys(SUB_UPGRADES))if(o.up[k]){for(const r of o.routes)o.cost+=subUpgradeCost({km:r.km},k);o.days+=leadDays(SUB_UPGRADES[k].days);}
   o.pop=lands.reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0);o.km=G.km;o.segs=G.segs;o.bus=G.bus;
-  o.mo=Math.round(G.km*OWNCAB_OM)+o.routes.reduce((c,r)=>c+ampCount(r.km)*AMP_MO,0);return o;}
+  // amp huts by the segment, powered once however many routes cross it (sysAmpMo)
+  o.mo=Math.round(G.km*OWNCAB_OM)+G.segs.reduce((c,g,i)=>c+(o.routes.some(r=>r.cg.includes(i))?ampCount(g.km)*AMP_MO:0),0);return o;}
 // Lay a quoted system (the caller has checked and paid): POPs, the system, its routes. Returns the system.
 function sysLay(q,name){const P=q.plan,id=uid(),s={id,name:String(name||sysName()).slice(0,60),tr:'own:'+id,lands:[],kinds:[],bus:q.bus.map(b=>({p:b.p.slice(),c:b.c})),
     segs:q.segs.map(g=>({...g,pts:g.pts.map(p=>p.slice())})),bk:q.km,bs:q.segs.map((g,i)=>i),paid:0,design:P.design};

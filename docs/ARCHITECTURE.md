@@ -112,7 +112,8 @@ cut hits a link uses `cutHits(l, ref)`, and code that asks what a link shares wi
 Your own cables are systems in `S.cabsys` (`95-modals/82-own-systems.js`): landings along a trunk, branching units, and
 segments; each route is an ordinary dark fiber link with `cs` (its system) and `cg` (its segments), and its cut units are
 its segments (`'own:'+system+':'+i`). A system of one segment, as every own cable before systems, still hangs on its
-trench, and the trench ref hits every route of the system.
+trench, and the trench ref hits every route of the system. The planner and a route's system panel are in
+`95-modals/83-sys-planner.js`; the map strokes each segment of a system once (`96-map/54-own-systems.js`).
 
 ## The life of a day
 

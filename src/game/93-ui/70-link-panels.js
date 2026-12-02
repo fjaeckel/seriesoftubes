@@ -133,7 +133,7 @@ function layPanel(l){const d=S.day,st=layStart(l),q=layQuote(l),km=Math.round(la
   else if(!l.ship2&&d<st)h+=`<p class="note">${tr('link_panels.only_a_few_dozen_cable_ships')}</p>`;
   return h;}
 function dfPanel(l){
-  const load=R.load[l.id]||0,cap=dfCap(l),u=cap?load/cap:0,bld=l.ready>S.day,A=CITY[l.a].name,B=CITY[l.b].name,inc=S.inc.find(i=>i.ref===l.id||cutHits(l,i.ref)),amps=ampCount(l.km),sysD=DF_SYS[l.sys];
+  const load=R.load[l.id]||0,cap=dfCap(l),u=cap?load/cap:0,bld=l.ready>S.day,A=CITY[l.a].name,B=CITY[l.b].name,inc=S.inc.find(i=>i.ref===l.id||cutHits(l,i.ref)),ah=linkAmps(l),amps=ah.n,sysD=DF_SYS[l.sys];
   // Past the early game the latency is in the header, next to the length, instead of a row of its own.
   const v=pnVet(),lat=tr('common.ms_ms_one_way',{ms:linkLat(l).toFixed(1)});
   let h=`<div class="ph lph"><div><div class="eyebrow">${tr('link_panels.dark_fiber_kind_km_km',{kind:l.own?tr('link_panels.your_own_build'):tr('common.leased_iru'),km:l.km.toLocaleString()})}${v?` · ${linkLat(l).toFixed(1)} ms`:''}</div><h2>${lkEnds(l)}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll">`;
@@ -143,8 +143,10 @@ function dfPanel(l){
   h+=borderSection(l);
   h+=`<section><h3>${tr('common.capacity')}</h3><div class="kv"><span>${tr('link_panels.n_of_max_channels_lit',{n:(l.ch||[]).length,max:chMax(l)})}${soldSlots(l)?` · ${tr('link_panels.n_sold_as_alien_waves',{n:soldSlots(l)})}`:''}${mwG(l)?` · ${tr('market.g_sold_as_managed',{g:fmtCap(mwG(l))})}`:''}</span><b>${bld?'':`${fmtG(load)} / ${fmtG(cap)}`}</b></div>${bld?'':`<div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div>`}
   ${litSplit(l,load,cap)}
-  ${seatPanel(l)}${l.own&&l.sub?`<div class="kv"><span>${tr('common.cable_design')}</span><b>${tr((SEA_DESIGNS[l.seaDesign]||SEA_DESIGNS.standard).n)}</b></div>${sysViaNote(l)}`:''}
-  ${v?'':`<div class="kv"><span>${tr('common.latency')}</span><b>${lat}</b></div>`}<div class="kv"><span>${l.own?tr('link_panels.right_of_way_upkeep'):tr('common.iru_lease')} + ${tr('link_panels.n_amp_huts',{n:amps})}</span><b title="${fmt$(l.mo)} + ${fmt$(amps*AMP_MO)}">${tr('common.price_mo',{price:fmt$(l.mo+amps*AMP_MO)})}</b></div>${!bld&&!(l.ch||[]).length?`<p class="why">${tr('link_panels.this_fiber_is_dark_add_optics')}</p>`:''}</section>`;
+  ${seatPanel(l)}${l.own&&l.sub?`<div class="kv"><span>${tr('common.cable_design')}</span><b>${tr((SEA_DESIGNS[l.seaDesign]||SEA_DESIGNS.standard).n)}</b></div>`:''}
+  ${v?'':`<div class="kv"><span>${tr('common.latency')}</span><b>${lat}</b></div>`}<div class="kv"><span>${l.own?tr('link_panels.right_of_way_upkeep'):tr('common.iru_lease')} + ${tr('link_panels.n_amp_huts',{n:amps})}</span><b title="${fmt$(l.mo)} + ${fmt$(ah.mo)}">${tr('common.price_mo',{price:fmt$(l.mo+ah.mo)})}</b></div>${!bld&&!(l.ch||[]).length?`<p class="why">${tr('link_panels.this_fiber_is_dark_add_optics')}</p>`:''}</section>`;
+  // your own cable system: its landings, what this route runs over, and growing it (83-sys-planner.js)
+  h+=sysPanel(l);
   let sell='';
   // A Hyperscaler resells only its own glass, at its resale desk (38-hyper-resale.js).
   if(!bld&&hyper())sell=hsrLink(l);

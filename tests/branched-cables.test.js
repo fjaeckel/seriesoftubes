@@ -672,3 +672,136 @@ test('saves keep a system and drop a broken one; its routes become cables of the
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── planning and growing own cable systems ─────────────────────────────────────────────────────────────────────────────
+(() => {
+// The cable-system planner, a system route's link panel and its windows (95-modals/83-sys-planner.js), the map drawing
+// each segment of a system once (96-map/54-own-systems.js), and amp huts billed by the segment.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const click = (ev, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('#modalCard [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+// The planner, opened from the own-cable order between Perth and Sydney.
+function planner(ev) {
+  ev(START + "for(const c of ['per','syd'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';openLinkModal('per','syd')");
+  assert.ok(click(ev, 'sysPlan', { a: 'per', b: 'syd' }), 'the order offers the planner');
+  assert.equal(ev("!!$('modalCard').querySelector('[data-sys-plan]')"), true);
+}
+
+test('the planner: landings in trunk order, branches, routes and a spare BU, quoted as sysQuote and laid as one system', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  assert.deepEqual(J(ev, 'UI.sp.routes'), [['per', 'syd']], 'the pair it came from is lit');
+  // the city list starts with the closest to a landing, each with its distance
+  const km = J(ev, "[...$('modalCard').querySelectorAll('select[data-chg=\"spAdd\"] option')].slice(1).map(o=>Math.min(kmBetween(o.value,'per'),kmBetween(o.value,'syd')))");
+  assert.deepEqual(km, km.slice().sort((a, b) => a - b), 'closest first');
+  assert.match(ev("$('modalCard').querySelector('select[data-chg=\"spAdd\"] option:nth-child(2)').textContent"), /, [\d,.\s]+ km away$/);
+  // a new landing goes where it lengthens the trunk least
+  for (const c of ['mel', 'bne']) ev(`$('modalCard').querySelector('select[data-chg="spAdd"]').value='${c}';$('modalCard').querySelector('select[data-chg="spAdd"]').dispatchEvent(new Event('change',{bubbles:true}))`);
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd', 'bne']);
+  assert.ok(click(ev, 'spKind', { i: 1, k: 'br' }) && click(ev, 'spKind', { i: 2, k: 'br' }));
+  assert.ok(click(ev, 'spRoute', { a: 'per', b: 'mel' }) && click(ev, 'spRoute', { a: 'per', b: 'bne' }));
+  ev("ACT.spStub({v:'adl'})");
+  const plan = "{lands:UI.sp.lands,br:UI.sp.br,routes:UI.sp.routes,stubs:UI.sp.stubs,design:UI.sp.design}";
+  const q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,cost:q.cost+q.pop,segs:q.segs.length,routes:q.routes.length};})()`);
+  assert.equal(q.why, '');
+  assert.deepEqual([q.segs, q.routes], [6, 3]);
+  assert.match(ev("$('modalCard').textContent"), new RegExp(ev(`fmt$(${q.cost})`).replace(/[$.]/g, '\\$&')), 'the price shows');
+  // pairs per segment: the Perth trunk carries all three routes
+  assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:3,cap:8})")));
+  const cash = ev('S.cash');
+  assert.ok(click(ev, 'spBuild'));
+  assert.equal(ev("$('modal').hidden"), true);
+  assert.equal(ev('S.cash'), cash - q.cost);
+  const s = J(ev, 'Object.values(S.cabsys)[0]');
+  assert.deepEqual([s.lands, s.kinds, s.bus.filter((b) => !b.c).length], [['per', 'mel', 'syd', 'bne'], ['e', 'br', 'br', 'e'], 1]);
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${s.id}').map(l=>[l.a,l.b].sort().join('-')).sort()`), ['bne-per', 'mel-per', 'per-syd']);
+  // without a landing the planner refuses, and the build button with it
+  planner(ev);
+  ev("ACT.spDel({i:1})");
+  assert.equal(ev("$('modalCard').querySelector('[data-act=spBuild]').disabled"), true);
+  assert.ok(click(ev, 'spBack'));
+  assert.equal(ev("$('modalCard').querySelector('[data-act=orderCable]')!==null"), true, 'back to the simple order');
+  assert.deepEqual(errors, []);
+});
+
+test('a system route\'s panel: its system, another route lit, a branch from a spare BU, and a splice warns what goes down', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['per','mel','syd','bne','adl'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']})");
+  const id = ev('Object.keys(S.cabsys)[0]');
+  live(ev);
+  // amp huts: each segment's billed once, however many routes share it
+  const huts = ev(`S.cabsys['${id}'].segs.reduce((k,g)=>k+ampCount(g.km)*AMP_MO,0)`), perRoute = ev(`S.links.reduce((k,l)=>k+ampCount(l.km)*AMP_MO,0)`);
+  assert.ok(Math.abs(ev('R.cost.optical') - huts) <= 5, `${ev('R.cost.optical')} vs ${huts}`);
+  assert.ok(perRoute > huts * 1.5, 'routes alone would have billed the shared trunk again and again');
+  const pm = ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='per'&&l.b==='mel').id`);
+  ev(`UI.sel={type:'link',id:'${pm}'};renderPanel()`);
+  const panel = ev("$('panelBody').textContent");
+  assert.ok(panel.includes(ev(`S.cabsys['${id}'].name`)) && panel.includes(ev("tr('own_sys.city_on_a_branch',{city:'Melbourne'})")));
+  assert.ok(ev(`$('panelBody').innerHTML`).includes(ev(`sysViaNote(S.links.find(l=>l.id==='${pm}'))`)));
+  // light Melbourne to Brisbane, the one pair not lit
+  ev(`ACT.sysLightOpen({id:'${id}'})`);
+  assert.ok(click(ev, 'sysLight', { id, a: 'mel', b: 'bne' }));
+  assert.equal(ev("$('modal').hidden"), true);
+  assert.ok(ev(`S.links.some(l=>l.cs==='${id}'&&l.a==='mel'&&l.b==='bne')`));
+  // a branch to Adelaide: the spare BU by default, nothing goes down
+  ev(`ACT.sysBranchOpen({id:'${id}'});ACT.sbCity({v:'adl'})`);
+  const stub = ev(`S.cabsys['${id}'].bus.findIndex(b=>!b.c)`);
+  assert.equal(ev('UI.sb.bu'), stub);
+  assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.from_a_spare_nothing_goes_down')")));
+  // a splice instead: the window names every route it takes down and for how long
+  ev('ACT.sbBu({bu:-1})');
+  const q = J(ev, `sysBranchQuote('${id}','adl',-1,UI.sb.to)`);
+  assert.ok(q.splice && q.down.length > 0 && q.out === ev('OWNSYS_SPLICE'));
+  const why = ev("$('modalCard').querySelector('p.why').textContent");
+  for (const x of q.down) assert.ok(why.includes(ev(`(()=>{const l=S.links.find(l=>l.id==='${x}');return sysAB(l.a,l.b);})()`)), why);
+  assert.ok(why.includes(String(q.out)));
+  // back to the spare, and lay it
+  ev(`ACT.sbBu({bu:${stub}})`);
+  assert.ok(click(ev, 'sysBranch'));
+  assert.equal(ev("S.inc.filter(i=>i.type==='splice').length"), 0);
+  assert.ok(J(ev, `S.cabsys['${id}'].lands`).includes('adl'));
+  assert.deepEqual(errors, []);
+});
+
+test('the map strokes each segment of a system once, its routes keep their packets, and its BUs show (a spare one hollow)', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']})");
+  const id = ev('Object.keys(S.cabsys)[0]');
+  live(ev);
+  const M = J(ev, `(()=>{const M=mapLinks(S.day);return {sys:M.sys.map(o=>[...o.ids].length),sl:M.LG.filter((g,i)=>M.looks[i].sl).map(g=>g[0].cs)};})()`);
+  assert.equal(M.sys.length, ev(`S.cabsys['${id}'].segs.length`), 'one line per segment');
+  assert.equal(M.sl.length, 5, 'no route strokes a line of its own');
+  assert.ok(M.sl.every((x) => x === id));
+  assert.equal(Math.max(...M.sys), 3, 'the shared trunk is one line for its three routes');
+  assert.deepEqual(J(ev, 'sysBus().map(u=>u.stub).sort()'), [false, false, true]);
+  // a 2D frame close in, with a route selected: the segments go to sysDraw, the BUs to sysDrawBus
+  const pm = ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='per'&&l.b==='mel').id`);
+  const f = J(ev, `(()=>{UI.sel={type:'link',id:'${pm}'};const c=CITY.mel;cam.x=c.x;cam.y=c.y;cam.z=3;const o={};const s0=sysDraw,b0=sysDrawBus;
+    sysDraw=function(SL,ks,sc,far,busy,sel){o.n=SL.length;o.sel=sel;return s0.apply(this,arguments);};sysDrawBus=function(){o.bus=1;return b0.apply(this,arguments);};
+    try{draw(performance.now());}finally{sysDraw=s0;sysDrawBus=b0;}return o;})()`);
+  assert.deepEqual(f, { n: M.sys.length, sel: pm, bus: 1 });
+  assert.deepEqual(errors, []);
+});
+
+test('the planner fits a 360 px phone: a bottom sheet with full-width pickers and the build button kept in reach', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  ev('window.innerWidth=360;sysPlanModal()');
+  assert.ok(ev('isPhone()'));
+  ev("ACT.spAdd({v:'mel'});ACT.spKind({i:1,k:'br'})");
+  assert.equal(ev("$('modalCard').querySelector('select.pick[data-chg=spAdd]').style.width"), '100%');
+  assert.ok(ev("!!$('modalCard').querySelector('.btns.cta [data-act=spBuild]')"), 'the build button sits in the sticky footer');
+  const wide = J(ev, "[...$('modalCard').querySelectorAll('[style]')].map(e=>e.getAttribute('style')).filter(s=>/(min-)?width:\\s*(\\d+)px/.test(s)&&+s.match(/width:\\s*(\\d+)px/)[1]>300)");
+  assert.deepEqual(wide, [], 'nothing wider than the phone');
+  assert.ok(J(ev, "[...$('modalCard').querySelectorAll('[data-act=spMove],[data-act=spDel]')].every(b=>b.getAttribute('aria-label'))"), 'the sign buttons are named');
+  assert.deepEqual(errors, []);
+});
+})();
