@@ -53,7 +53,7 @@ the page players get never has it ([ADR 0004](adr/0004-dev-only-code.md)). Its t
 player's tab locks the clock and draws its badge and Settings section), the game offers `HOOKS` and the flag
 `UI.clockLocked` (`50-state.js`), empty and false in the page players get, and `runClock(dt)` (`99-loop.js`).
 
-Rules for the source (checked by `tests/build.test.js` and the assembler): files are named
+Rules for the source (checked by `tests/site.test.js` and the assembler): files are named
 `NN-lower-case.js`/`.css`, end with a newline and never close their `<script>`/`<style>`; top-level code
 may only use top-level values from earlier files; tables people add to have one entry per line, the
 id-keyed ones sorted. New features get their own file in the right folder (`edit-the-game` skill).
@@ -196,9 +196,9 @@ paths from every POP, and who reaches whom with each network's exit lists. Each 
 built from (the live graph with its weights; every exit with what it reaches and how it is preferred, RouteScript and
 the events that move routes), so most days, when only demand changes, they are reused, and any other change rebuilds
 them. Only indices are kept: exits, lists and paths are made fresh every call, because routing writes on them.
-`tests/route-cache.test.js` checks the keys, and the equivalence tests route with and without the kept tables.
+`tests/route-cache.slow.test.js` checks the keys, and the equivalence tests route with and without the kept tables.
 `scripts/route-fuzz.js` plays hundreds of random seeded games on main's page and this checkout's at once, comparing all
-of R and S after every move and day, with the kept tables and without (`tests/route-fuzz.test.js` plays a few).
+of R and S after every move and day, with the kept tables and without (`tests/route-fuzz.slow.test.js` plays a few).
 
 Each loop of `compute()` runs in a function of its own (the money is `computeMoney()`). V8 optimises a small function
 quickly and keeps it; `compute()` as one 33 KB function never stayed optimised: it ran in baseline code, boxing every
@@ -213,7 +213,7 @@ away the code it had compiled for the old ones. The core reads exits by number f
 keeps the list in the order routing tries it (`xOrder()`: by preference, then distance, a stable sort): on a day the cache
 is used, a flow's first group is where that order starts, past the exits that filled up, instead of a scan of the whole
 list, and what is left needs no sort. Auto-TE marks the pairs that have no detour (`TEF`), the answer to most of its
-asks. `tests/day-steps.test.js` and the routing equivalence tests hold all this to the same results.
+asks. `tests/day-steps.slow.test.js` and the routing equivalence tests hold all this to the same results.
 
 Served share per city (`sfOf`) drives eyeball revenue and customer mood.
 
@@ -232,7 +232,7 @@ network does not freeze the page once a day.
   last step has run. So a day sees exactly the routing it would have had in one go: same results, same random numbers.
   At a `DAY_REST`, a day that has run `RW.budget` ms (half a frame: 3 to 8, or up to 32 on a device slower than 50 frames a second) already goes on after the next frame
   (`RW.later`, `rwLater()`), so a phone gets its frames between the steps of a big network's day. Half a day is never
-  saved; nothing else starts meanwhile. `tests/day-steps.test.js` plays a second page as the worker and compares every
+  saved; nothing else starts meanwhile. `tests/day-steps.slow.test.js` plays a second page as the worker and compares every
   day with `dayTick()`.
 - **What crosses.** `R.ef` and `R.fl` are lazy getters; their pieces (`R.efp`, `R.flc`) travel instead, typed arrays
   transferred, and `efBuild()`/`flDefine()` (in `30-compute.js`) rebuild the same lazy R on the page. What crossed each
@@ -240,7 +240,7 @@ network does not freeze the page once a day.
   something reads it (`rwLIn()`). Two parts are not sent again when they would be the same: `R.egDesc` comes back as 0
   when it is the last one key for key (the page keeps `RW.desc`), and `R.efg` is not posted back while R is the worker's
   own last answer (`RW.wR`; the worker keeps it in `RW.last`). Both sides read every message in order, so they always
-  hold the same last one; `tests/day-steps.test.js` plays a second page as the worker and checks it all.
+  hold the same last one; `tests/day-steps.slow.test.js` plays a second page as the worker and checks it all.
 - **Actions mid-day.** Every `compute()` bumps `RW.gen`. If an action routed while a day was in flight, the worker's
   answer is stale: it is dropped and the day ends with the action's R.
 - **Fallbacks.** Tests (`__TUBES_TEST__`, and jsdom has no Worker), `window.__TUBES_SYNC__`, a browser without workers, a
@@ -252,7 +252,7 @@ network does not freeze the page once a day.
   `afterOff()`: `rwRouteOff()` sends the routing to the worker as a day of one routing (a day in flight goes first),
   then the rest of `after()` runs and finds the routing done (`UI.rk`). An action meanwhile routes on the page as always.
   No day is half done in that job (`RW.job.off`), so a save goes ahead without finishing it. Tests:
-  `tests/federation-catchup.test.js`.
+  `tests/federation-2.test.js`.
 - **A second worker for multiplayer.** A joined save also starts a federation worker made the same way (`rwWorker()`),
   which checks records, receipts and registry entries from relay nodes (`88-fed-worker.js`, see
   [FEDERATION-CLIENT.md](FEDERATION-CLIENT.md#workers-what-runs-where)).
@@ -273,7 +273,7 @@ network does not freeze the page once a day.
   a simplified style; parallel waves are grouped by `linkGroups()`. `mapStill()` decides whether a frame is drawn:
   when nothing changed (paused, animations off) it is not, except once a second; when only the animation clock moved
   (packets, waves, clouds, floaters) the map is ambient and drawn at most 30 times a second; anything else that moves
-  (camera, pointer, selection, the network) gets every frame (`tests/frame-pacing.test.js`).
+  (camera, pointer, selection, the network) gets every frame (`tests/frame-pacing.slow.test.js`).
 
 ## The weekly puzzle
 

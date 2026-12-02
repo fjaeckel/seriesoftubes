@@ -11,6 +11,23 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const { assemble } = require('../scripts/lib/page');
 
 const PAGE = {};
+// The pages each test opens are closed when it ends: a page keeps its own timers running (a toast waits 6.5 s), so a
+// suite file of many tests would otherwise carry every page it ever opened, and its process would wait for their timers
+// before it could end. Pages opened outside a test (at the top of a file, shared by its tests) are closed once the
+// file's last test is done. A subtest closes only its own pages, not those of the test around it. Only under
+// node --test: scripts that load pages (the perf bench, MCP) manage their own.
+const OPEN = [], MARK = [], ALL = new Set();
+const shut = (d) => { try { d.window.close(); } catch (e) { /* already closed */ } };
+if (process.env.NODE_TEST_CONTEXT) {
+  const { beforeEach, afterEach } = require('node:test');
+  let end = null;
+  beforeEach(() => { clearTimeout(end); MARK.push(OPEN.length); });
+  afterEach(() => {
+    for (const d of OPEN.splice(MARK.pop() ?? 0)) shut(d);
+    // No test started a moment after this one: the file is done (unref: it never keeps the process up by itself).
+    if (!MARK.length) end = setTimeout(() => { for (const r of ALL) { const d = r.deref(); if (d) shut(d); } ALL.clear(); }, 300).unref();
+  });
+}
 const page = (dev) => PAGE[dev] || (PAGE[dev] = assemble({ dev }).html);
 
 // The page's inline scripts, taken out of the HTML once per process and compiled once. jsdom's HTML parser is slow
@@ -110,6 +127,8 @@ function load(opts = {}) {
     try { sc.runInContext(ctx); } catch (e) { vc.emit('jsdomError', Object.assign(new Error(`Uncaught [${e}]`), { detail: e })); }
   }
   delete doc.write;
+  if (MARK.length) OPEN.push(dom);
+  if (process.env.NODE_TEST_CONTEXT) ALL.add(new WeakRef(dom));
   const ev = (src) => dom.window.eval(src);
   // Deterministic by default so a test never passes or fails by luck; pass {seed:false} to opt out.
   // (Seeded in beforeParse, so the game's own seeded-games wrapper around Math.random stays in place.)

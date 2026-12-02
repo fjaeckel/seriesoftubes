@@ -5,7 +5,7 @@
    (case, accents, look-alike letters and digits, anything between the letters), so "N.1-g g e r" is caught too.
    Two lists: what is never innocent inside a longer word, and what only counts as a word of its own ("Scunthorpe",
    "Hancock", "Penistone" and "Nazionale" are fine). Keep both sorted; folding happens once, on first use. A word that
-   folds onto an innocent one cannot be listed: "heil" folds to "hell" (i reads as l). tests/fed-names-filter.test.js
+   folds onto an innocent one cannot be listed: "heil" folds to "hell" (i reads as l). tests/federation-5.test.js
    checks every name the game itself uses. */
 const FED_BAD_IN=['arschloch','buceta','caralho','cazzo','connard','encule','faggot','fotze','fuck','hitler','hurensohn','maricon','mierda','motherf','nigga','nigger','pendejo','pornhub','putain','salope','scheisse','shit','stronzo','vaffanculo','vagina','wichser','개새끼','병신','씨발','キチガイ'];
 const FED_BAD_WORD=['ass','asshole','assholes','bitch','bitches','cabron','cock','cocks','coon','coons','cum','cunt','cunts','dick','dicks','fag','fags','foda','frocio','hoe','hoes','kike','kikes','kkk','merde','nazi','nazis','penis','porn','porno','porra','pussy','puta','putas','puto','rape','rapist','retard','retards','slut','sluts','spic','spics','tits','tranny','twat','viado','whore','whores'];

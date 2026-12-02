@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Dark mode (#80): writes src/styles/99-dark-auto.css, the dark versions of the colours the stylesheets and the game's
 // inline styles write out by hand. The variables (--paper, --ink…) switch in 98-dark.css; this covers the rest, so a new
-// rule with a light background does not stay white in dark mode. tests/dark-mode.test.js fails when the file is stale.
+// rule with a light background does not stay white in dark mode. tests/ui-1.test.js fails when the file is stale.
 //
 //   node scripts/dark-css.js            write the file
 //   node scripts/dark-css.js --check    exit 1 when it is out of date

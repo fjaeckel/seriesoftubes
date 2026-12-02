@@ -120,7 +120,7 @@ jobs:
           fi
       - name: Test the weekly puzzles against this release
         if: ${{ hashFiles('scripts/weekly-puzzle.js') != '' && (steps.weekly.outputs.same != 'true' || !(inputs.tested || needs.tests.result == 'success')) }}
-        run: npm test -- tests/weekly-puzzle.test.js tests/puzzles.test.js $(ls tests/weekly-scenario.test.js tests/weekly-architect.test.js 2>/dev/null)
+        run: npm test -- $(ls tests/weekly-puzzle*.test.js tests/puzzles*.test.js tests/weekly-scenario.test.js tests/weekly-architect.test.js 2>/dev/null)
       - name: Build site
         env:
           # Signs federation/authority.json (scripts/authority.js); without it the file is left out.

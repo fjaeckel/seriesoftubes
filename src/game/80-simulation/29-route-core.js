@@ -4,7 +4,7 @@
    where it had inlined the old one) and ran a good part of its loops unoptimised until it was compiled again. Made once,
    they stay compiled from one day to the next. compute() hands them the day's state: nodes() what floods and circuits
    carry before routing (nodeTake(), carry()), run() the rest, then run() routes every pass. The code is the same
-   code; only where it lives changed (tests/routing-reference.test.js, tests/speed.test.js, scripts/route-fuzz.js). */
+   code; only where it lives changed (tests/routing-reference.slow.test.js, tests/speed.slow.test.js, scripts/route-fuzz.js). */
 function routeCore(){
   // The day's state, set by nodes() and run(). (TR, base and eff, the ranks, are for the reference loop of the tests.)
   let NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,
@@ -248,5 +248,5 @@ function routeCore(){
       // Nothing of this day is kept: the next run() sets its own.
       E=R2=BRJ=BRX=SDi=SPi=teCache=TEF=TEE=TC=null;TSD=TSP=null;walked=[];}};
 }
-// The core in use (a test can put the plain one in its place: tests/speed.test.js).
+// The core in use (a test can put the plain one in its place: tests/speed.slow.test.js).
 let ROUTE=routeCore();

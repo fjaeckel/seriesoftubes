@@ -79,8 +79,9 @@ save and a file from the in-game menu's Export save work:
 npm run perf -- --save ~/Downloads/series-of-tubes-save.json --base-ref origin/main
 ```
 
-Routing speed-ups must also keep the two equivalence tests green: `tests/speed.test.js` (the fast
-path against the same code with its shortcuts switched off) and `tests/routing-reference.test.js`
+Routing speed-ups must also keep the two equivalence tests green (both in the slow tier, which `npm test`
+leaves out: run them with `npm test -- tests/speed.slow.test.js tests/routing-reference.slow.test.js`): `tests/speed.slow.test.js` (the fast
+path against the same code with its shortcuts switched off) and `tests/routing-reference.slow.test.js`
 (the indexed exit choice against a plain scan of every exit, across preferences, RouteScript,
 incidents and failures).
 

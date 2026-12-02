@@ -13,7 +13,7 @@ const FTTB_G=500;
 // Gangnam Style Peering: traffic, how well Seoul is served (delivered and fast) and a monthly profit.
 const GN_G=700,GN_Q=0.92;
 const brIxN=()=>CITIES.filter(c=>c.br&&S.ixp[c.id]!==undefined&&(c.id==='sao'||pathExists('sao',c.id))).length;
-// Days and cash were tuned in the 2.0.0 playtest (tests/scenarios-playtest.test.js): a reference player wins each one in
+// Days and cash were tuned in the 2.0.0 playtest (tests/scenarios-playtest.slow.test.js): a reference player wins each one in
 // roughly a fifth to a half of its days, and the obvious shortcut does not win. The 1.6T scenarios start with enough cash to
 // build the whole chain on day 0 and still last until the traffic goal.
 const SCN=[

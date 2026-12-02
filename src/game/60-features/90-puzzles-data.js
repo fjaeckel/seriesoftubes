@@ -4,7 +4,7 @@
    milliseconds one way; be:1 marks a flow best effort, which may drop when something is cut), via (suggested stepping
    stones), budget (setup + a year of monthly, 0 = no budget star to chase: it is given), and at most a twist:
    noSub (no subsea cables), ring (one ring through every POP), avoid (cities you may not build in).
-   Each pack teaches one idea; the budgets sit a little above the cheapest 3-star build found (tests/puzzles.test.js). */
+   Each pack teaches one idea; the budgets sit a little above the cheapest 3-star build found (tests/puzzles-1.test.js). */
 const PZ_PACKS=[
  {id:'hello',n:tr('puzzles.fat_pipes'),d:tr('puzzles.capacity_first_every_link_has_a'),need:0},
  {id:'rodeo',n:tr('puzzles.router_rodeo'),d:tr('puzzles.routers_have_ports_and_a_limit'),need:10},

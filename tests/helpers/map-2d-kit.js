@@ -1,4 +1,4 @@
-// The 2D map's test kit (tests/map-2d.test.js, and tests/route-fuzz.test.js, which draws the map between the moves of
+// The 2D map's test kit (tests/map-1.test.js, and tests/route-fuzz.slow.test.js, which draws the map between the moves of
 // its random games): KIT, run in a page, records frames and checks kept pictures against fresh ones and each tube's
 // look against main's formulas; problems() turns what a check returned into a list of problems.
 const { lit } = require('../../scripts/lib/js-literal');

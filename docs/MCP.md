@@ -249,14 +249,14 @@ The browser mode plays by the player's rules on top of the headless ones:
   (`30-docs.js`), the reads, the screens, dispatch and the clocks (`70-time.js`); agent mode's switch, clock and
   Settings (`75-mode.js`), the page's side of the relay (`80-relay.js`) and the clock where frames do not run
   (`85-ticker.js`). The game itself only offers `HOOKS` and `UI.clockLocked` (`src/game/50-state.js`).
-- `tests/mcp.test.js`: the protocol over stdio, a game played through the tools, determinism, saves, both clocks, and
-  what stays out of reach. `tests/mcp-http.test.js`: the HTTP transport, its checks, the token and the save directory.
-  `tests/mcp-commands.test.js`: every action classified and its arguments real, outcomes, quotes, typed text,
-  multi-step builds, confirmations, the reads and the screens. `tests/agent-api.test.js`: the facade is inert until
-  called, and the page players get has none of it. `tests/agent-relay.test.js`, `tests/agent-settings.test.js`: the
-  relay, the browser mode and its rules, and the Settings. `tests/mcp-parity.test.js`: one scripted session gives the
+- `tests/tooling.test.js`: the protocol over stdio, a game played through the tools, determinism, saves, both clocks, and
+  what stays out of reach. `tests/tooling.test.js`: the HTTP transport, its checks, the token and the save directory.
+  `tests/tooling.test.js`: every action classified and its arguments real, outcomes, quotes, typed text,
+  multi-step builds, confirmations, the reads and the screens. `tests/tooling.test.js`: the facade is inert until
+  called, and the page players get has none of it. `tests/agent-relay.slow.test.js`, `tests/tooling.test.js`: the
+  relay, the browser mode and its rules, and the Settings. `tests/tooling.test.js`: one scripted session gives the
   same outcomes headless and through the relay.
 
 The tools read the game's internals (`S`, `R`, `ACT`, `NETS`…), which are not a stable API: a refactor in `src/` can
 break a tool, and the tests are there to catch that in CI. A new action in `ACT` needs an entry in
-`src/agent/20-commands.js` (a class, or `API_DENY`), or `tests/mcp-commands.test.js` fails.
+`src/agent/20-commands.js` (a class, or `API_DENY`), or `tests/tooling.test.js` fails.

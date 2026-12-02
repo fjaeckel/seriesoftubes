@@ -1,4 +1,4 @@
-// Differential games (scripts/route-fuzz.js, tests/route-fuzz.test.js): two game pages in one process, a base page
+// Differential games (scripts/route-fuzz.js, tests/route-fuzz.slow.test.js): two game pages in one process, a base page
 // (main's) and this checkout's, play the same seeded game move for move. After every move and every day both must
 // have routed identically (all of R, R.fl, R.ef, the PNI lists), and this checkout must route the same with the
 // routing cache (RC) on and off. The whole game state S must match too, so the two games stay in lockstep.
