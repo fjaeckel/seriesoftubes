@@ -103,6 +103,13 @@ Development runs on `npm run dev` (assembles the development page on every reque
 
 Lookup tables built at load: `CITY[id]`, `NET[id]`, `CABLE`, `FAB`, `BIZ_T`, `REQS`.
 
+Cables: a flat cable in `CABLES` lists city pairs with their waypoints. A branched cable (a trunk with legs split
+off at branching units on the seabed) also lists `bu` and `segs`, and its pairs follow the segments. `CABLE_PAIRS`,
+`CABLE_SEGS` and `BUS` are built from them in `20-world/60-cables.js`. What one cut takes out is a "cut unit"
+(`20-world/65-cut-units.js`): a segment of a branched cable, a whole flat cable, or a trench. Code that asks whether a
+cut hits a link uses `cutHits(l, ref)`, and code that asks what a link shares with another uses `linkUnits(l)` (or
+`srlgsOf(l)`, which adds fabric providers), never `l.trench` alone. Incidents saved with a whole-cable ref keep working.
+
 ## The life of a day
 
 `frame()` (requestAnimationFrame) accumulates time (`runClock()`); every `DAY_MS × speed` it starts a day, inside a
@@ -285,7 +292,8 @@ Every Sunday `weekly-puzzle.yml` runs `scripts/weekly-puzzle.js`, which loads th
 theme the last three weeks did not have (region tour, ring, detour around a hub, ocean crossing, island hopping,
 latency sprint) and cities the last four weeks did not use, gives them traffic (content in the first city, eyeballs
 in the others, a circuit with a latency cap for a sprint), searches for the cheapest topology that connects them and
-the cheapest one that survives any single cut (a whole cable, or a trench), then sizes both with the game's own
+the cheapest one that survives any single cut (a whole cable, or a trench; the game itself cuts a branched cable one
+segment at a time, which is never stricter, so these references still pass), then sizes both with the game's own
 routing (`scripts/lib/puzzle-solver.js`: links and routers big enough for every flow, after any cut too, then as
 small as they go). The budget sits just above that N-1 build. Both references are judged by the game's own star
 code and must earn one and three stars, or the puzzle is thrown away. The file holds only ids, numbers and

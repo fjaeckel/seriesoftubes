@@ -5,7 +5,8 @@ const evRoute=()=>{if(EV_DEFER)EV_DEFER.n++;else compute();};
 function* eventRun(){const k={n:0};EV_DEFER=k;try{fireEvent();}finally{EV_DEFER=null;}for(let i=0;i<k.n;i++)yield;}
 /* The seas where one ship cuts several cables at once, and the box ([west,south,east,north]) the damage is in: on a
    branched cable only the segments in the box are cut (segsIn(), 65-cut-units.js), a flat cable goes whole. */
-const EV_SEAS={redsea:{cab:['twoaf','smw6','peace','aae','eig','eassy'],box:[32,12,44,30]},baltic:{cab:['clion','havf','danice'],box:[9.5,53.5,31,66]}};
+// The Red Sea box ends at Bab-el-Mandeb (43.6°E): branching units just outside it in the Gulf of Aden are not cut.
+const EV_SEAS={redsea:{cab:['twoaf','smw6','peace','aae','eig','eassy'],box:[32,12,43.6,30]},baltic:{cab:['clion','havf','danice'],box:[9.5,53.5,31,66]}};
 // The cut units in the sea that carry one of your working links, and those links.
 function seaHit(sea){const cs=[...new Set(S.links.filter(l=>l.cable&&sea.cab.includes(l.cable)&&!(l.cut>S.day)).map(l=>l.cable))];
   const us=cs.flatMap(c=>{const u=segsIn(c,sea.box);return u.length?u:['cab:'+c];}).filter(u=>S.links.some(l=>cutHits(l,u)&&!(l.cut>S.day)));

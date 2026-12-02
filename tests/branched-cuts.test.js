@@ -2,11 +2,7 @@
 // over it go down (src/game/85-incidents/*, src/game/70-rules/70-sold-out.js, units from 20-world/65-cut-units.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const { load } = require('./harness');
-const { assemble } = require('../scripts/lib/page');
 
 const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
 function setup(ev, cab = 'grace', pairs = [['nyc', 'lon'], ['nyc', 'bio']]) {
@@ -104,39 +100,25 @@ test('the chaos monkey snips one segment, and a link hanging off a cut-off branc
   assert.deepEqual(errors, []);
 });
 
-// No Red Sea cable is branched yet in this tree, so the test gives SEE-ME-WAVE 6 a branched layout of its own: a trunk
-// from Marseille through Suez and the Red Sea to a branching unit in the Gulf of Aden, then legs to Mumbai and on east
-// to Singapore. A Mumbai to Singapore wave never enters the Red Sea.
-function redSeaPage() {
-  const html = assemble({ dev: false }).html;
-  const line = html.split('\n').find((l) => l.startsWith(' {"id":"smw6"'));
-  const all = JSON.parse(line.slice(line.indexOf('"pairs":') + 8, line.lastIndexOf('}')));
-  const mid = (a, b) => all.find((p) => p[0] === a && p[1] === b)[2];
-  const ms = mid('mrs', 'sin'), mb = mid('mrs', 'bom');
-  const iB = ms.findIndex((q) => q[0] >= 51.25), iC = ms.findIndex((q) => q[0] >= 80.75);
-  const segs = [['mrs', 'b1', ms.slice(0, iB)], ['b1', 'bom', mb.filter((q) => q[0] > 51.5)], ['b1', 'b2', ms.slice(iB + 1, iC)], ['b2', 'sin', ms.slice(iC + 1)]];
-  const def = `"bu":{"b1":[51.25,12.5],"b2":[80.75,5.25]},"segs":${JSON.stringify(segs)},"pairs":[["mrs","bom"],["mrs","sin"],["bom","sin"]]},`;
-  const out = html.replace(line, line.slice(0, line.indexOf('"pairs":')) + def);
-  assert.notEqual(out, html);
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sot-redsea-')), 'index.html');
-  fs.writeFileSync(f, out);
-  return f;
-}
-
 test('a Red Sea event cuts only the Red Sea segments of a branched cable; the Baltic still cuts flat cables whole', () => {
-  const file = redSeaPage();
-  const { ev, errors } = load({ file });
-  assert.deepEqual(J(ev, "segsIn('smw6',EV_SEAS.redsea.box)"), ['cab:smw6:0'], 'only the trunk through the Red Sea');
+  // SEE-ME-WAVE 6 is branched: its trunk runs from Marseille through Suez and the Red Sea to a BU in the Gulf of Aden,
+  // where it splits for Mumbai and Singapore. A Mumbai to Singapore wave never enters the Red Sea.
+  const { ev, errors } = load();
+  const rs = J(ev, "segsIn('smw6',EV_SEAS.redsea.box)");
+  assert.ok(rs.length && rs.every((u) => /^cab:smw6:\d+$/.test(u)), 'only segments, not the whole cable');
+  assert.ok(!J(ev, "cablePair('smw6','bom','sin').units").some((u) => rs.includes(u)), 'nothing east of Bab-el-Mandeb');
+  assert.ok(J(ev, "cablePair('smw6','mrs','bom').units").some((u) => rs.includes(u)));
   setup(ev, 'smw6', [['mrs', 'bom'], ['mrs', 'sin'], ['bom', 'sin']]);
   // the event of our choosing, as tests/day-steps.test.js forces one
   ev("window.__fire=eval('('+fireEvent.toString().replace('const e=pick(opts);','const e=window.__e;')+')')");
   const fire = (e) => ev(`window.__e='${e}';__fire()`);
   fire('redsea');
-  assert.deepEqual(J(ev, "S.inc.filter(i=>i.type==='redsea').map(i=>i.ref)"), ['cab:smw6:0']);
+  const refs = J(ev, "S.inc.filter(i=>i.type==='redsea').map(i=>i.ref)");
+  assert.ok(refs.length && refs.every((u) => rs.includes(u)), 'one incident per Red Sea segment your links use');
   assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.a+'-'+l.b).sort()"), ['mrs-bom', 'mrs-sin'], 'Mumbai to Singapore stays up');
   assert.equal(ev("soldOut('bom','sin',1,'smw6')"), null);
   assert.ok(ev("!!soldOut('mrs','sin',1,'smw6')"));
-  ev("clearInc(S.inc.find(i=>i.type==='redsea'))");
+  ev("for(const i of S.inc.filter(i=>i.type==='redsea'))clearInc(i)");
   assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).length"), 0);
   // A flat cable in the Baltic goes whole, as before.
   ev("ACT.buildPop({city:'hel'});ACT.buildPop({city:'fra'});S.pops.hel.rgen=S.pops.fra.rgen=3;UI.via='clion';openLinkModal('fra','hel');ACT.buildLink({tier:1});closeModal();UI.via=null");
@@ -144,5 +126,4 @@ test('a Red Sea event cuts only the Red Sea segments of a branched cable; the Ba
   assert.deepEqual(J(ev, "S.inc.filter(i=>i.type==='redsea').map(i=>i.ref)"), ['cab:clion']);
   assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.cable)"), ['clion']);
   assert.deepEqual(errors, []);
-  fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
