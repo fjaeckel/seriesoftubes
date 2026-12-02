@@ -41,7 +41,7 @@ test('Ami-Tea comes ashore at Bordeaux and Dunno-ant at Nantes, and Dunno-ant st
   assert.deepEqual(pairs('dunant'), [['ash', 'nte']]);
   assert.deepEqual(JSON.parse(ev("JSON.stringify(CABLES.find(c=>c.id==='dunant').pairs[0][2][0])")), [-75.7, 36.85]);
   for (const id of ['amitie', 'dunant']) {
-    const wp = JSON.parse(ev(`JSON.stringify(CABLES.find(c=>c.id==='${id}').pairs.flatMap(p=>p[2].map(w=>{const q=proj(w[0],w[1]);return onLand(q[0],q[1])})))`));
+    const wp = JSON.parse(ev(`JSON.stringify((c=>c.pairs.concat(c.segs||[]).flatMap(p=>(p[2]||[]).map(w=>{const q=proj(w[0],w[1]);return onLand(q[0],q[1])})))(CABLES.find(c=>c.id==='${id}')))`));
     assert.ok(wp.every((x) => !x), `${id}: every waypoint is at sea`);
   }
   assert.equal(ev("CABLE_PAIRS.some(p=>p.cid==='dunant'&&(p.a==='par'||p.b==='par'))"), false, 'nothing lands in inland Paris any more');
