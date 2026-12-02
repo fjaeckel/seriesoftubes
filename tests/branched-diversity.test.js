@@ -61,7 +61,7 @@ test('legs of one cable that share no segment are diverse in the catalog graph t
   assert.equal(div(ev, 'lon', 'bio', ls), true, 'the festoon and the two legs share no segment');
   assert.equal(div(ev, 'nyc', 'lon', ls), false, 'both ways cross the trunk');
   // The same three links on a flat cable are one risk.
-  const flat = ls.map((l) => ({ ...l, cable: 'amitie', trench: 'cab:amitie' }));
+  const flat = ls.map((l) => ({ ...l, cable: 'tat', trench: 'cab:tat' }));
   assert.equal(div(ev, 'lon', 'bio', flat), false);
   // The catalog graph (offers ask diversityPossible()) builds its risks the same way: with only these three cities and
   // every real cable between them banned, it is the made-up cable alone.
@@ -99,13 +99,13 @@ test('a puzzle cut takes out one segment: a branched cable is not one failure, a
   const h = load(); t.after(() => h.dom.window.close());
   const { ev, errors } = h;
   const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
-  ev("ACT.start({});S.links=[" + [['nyc', 'lon', 'grace'], ['nyc', 'bio', 'grace'], ['nyc', 'lon', 'amitie']].map(([a, b, c], i) => `{id:'p${i}',a:'${a}',b:'${b}',kind:'wave',cable:'${c}',trench:'cab:${c}'}`).join(',') + "]");
-  assert.deepEqual(J('pzUnits()'), ['cab:grace:0', 'cab:grace:1', 'cab:grace:2', 'cab:amitie']);
+  ev("ACT.start({});S.links=[" + [['nyc', 'lon', 'grace'], ['nyc', 'bio', 'grace'], ['nyc', 'ams', 'tat']].map(([a, b, c], i) => `{id:'p${i}',a:'${a}',b:'${b}',kind:'wave',cable:'${c}',trench:'cab:${c}'}`).join(',') + "]");
+  assert.deepEqual(J('pzUnits()'), ['cab:grace:0', 'cab:grace:1', 'cab:grace:2', 'cab:tat']);
   const hit = (u) => J(`S.links.filter(l=>pzHit(l,'${u}')).map(l=>l.id)`);
   assert.deepEqual(hit('cab:grace:0'), ['p0', 'p1'], 'the trunk');
   assert.deepEqual(hit('cab:grace:2'), ['p1'], 'the Bilbao branch');
   assert.deepEqual(hit('cab:grace'), ['p0', 'p1'], 'a whole-cable cut (what the weekly generators count) still takes both');
-  assert.deepEqual(hit('cab:amitie'), ['p2']);
+  assert.deepEqual(hit('cab:tat'), ['p2']);
   // pzUnit() still names the cable a link is on, as the weekly generators expect.
   assert.equal(ev("pzUnit({cable:'x',a:'a',b:'b'})"), 'cab:x');
   assert.equal(ev("pzUnit(S.links[1])"), 'cab:grace');
