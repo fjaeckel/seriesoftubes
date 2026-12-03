@@ -1210,6 +1210,12 @@ test('a system lands on the coast: inland hubs are not offered or quoted, a plai
   assert.doesNotMatch(ev("sysQuote({lands:['mba','nbo'],routes:'mba-nbo'}).why"), /inland/, 'two landings: the order as before (#416)');
   const id = cable(ev, 'dar', 'mba', []);
   assert.match(ev(`sysBranchQuote('${id}','nbo').why`), /inland/);
+  // a country with no coastal city lands at the inland city that stands in for it: Cairo for Alexandria and Suez
+  for (const c of ['cai', 'scl']) assert.ok(opts.includes(c), c);
+  ev("for(const c of ['jed','jib','cai'])ACT.buildPop({city:c});ACT.sysPlan({a:'jed',b:'cai'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands').slice().sort(), ['cai', 'jed'], 'the planner keeps Cairo from the order it came from');
+  const j = cable(ev, 'jed', 'jib', []);
+  assert.equal(ev(`sysBranchQuote('${j}','cai').why`), '');
   assert.deepEqual(errors, []);
 });
 })();

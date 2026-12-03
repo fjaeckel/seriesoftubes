@@ -24,12 +24,18 @@ const OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPL
 // A system lands on the coast: open sea (a navigable grid node) within SP_COAST km of the city. Inland hubs (Nairobi,
 // Milan, Paris) have catalog cables that reach them overland; a plain cable of two landings may still backhaul there
 // (#416), a system not. A few rings of the sea grid round the city, worked out once per city.
-const SP_COAST=65,SP_COAST_C=new Map();
-function spCoast(c){let v=SP_COAST_C.get(c);if(v!==undefined)return v;const C=CITY[c],k=SEA_NAV.step*111*Math.max(0.2,Math.cos(C.lat*Math.PI/180));
+// A country with no coastal city in the game lands its cables at the inland city that stands in for it (Cairo for
+// Alexandria and Suez, Santiago for Valparaíso, Dhaka for Cox's Bazar): the one most catalog cables land at counts as coastal.
+const SP_COAST=65,SP_COAST_C=new Map(),SP_SHORE_C=new Map();
+function spCoast(c){let v=SP_COAST_C.get(c);if(v!==undefined)return v;
+  v=spShore(c);if(!v){const cc=CITY[c].cc,ls=CITIES.filter(x=>x.cc===cc&&landing(x.id));
+    if(!ls.some(x=>spShore(x.id))){const n=x=>CABLE_PAIRS.filter(q=>q.a===x||q.b===x).length;v=ls.map(x=>x.id).sort((a,b)=>n(b)-n(a)||(a<b?-1:1))[0]===c;}}
+  SP_COAST_C.set(c,v);return v;}
+function spShore(c){let v=SP_SHORE_C.get(c);if(v!==undefined)return v;const C=CITY[c],k=SEA_NAV.step*111*Math.max(0.2,Math.cos(C.lat*Math.PI/180));
   const cx=Math.round((seaLon(C.lon)+180)/SEA_NAV.step)%SEA_NAV.nx,cy=Math.round((C.lat+80)/SEA_NAV.step);v=false;seaLand(C.lon,C.lat);
   for(let r=0;r<=Math.ceil(SP_COAST/k)+1&&!v;r++)for(let dy=-r;dy<=r&&!v;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
     const x=(cx+dx+SEA_NAV.nx)%SEA_NAV.nx,y=cy+dy,id=y*SEA_NAV.nx+x;if(seaWater(x,y)&&seaNode(x,y)&&hav(C.lon,C.lat,...seaPoint(id))<=SP_COAST&&seaOpen(id)){v=true;break;}}
-  SP_COAST_C.set(c,v);return v;}
+  SP_SHORE_C.set(c,v);return v;}
 const sysInland=c=>tr('own_sys.city_lies_inland',{city:CITY[c].name});
 const sysOf=l=>l&&l.cs&&S&&S.cabsys&&S.cabsys[l.cs]||null;
 const sysKey=(id,i)=>'own:'+id+':'+i;
