@@ -1072,3 +1072,144 @@ test('the system panel fits a 360 px phone as a bottom sheet', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── a cable of one segment on the map, and alien waves on a branch ──────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+
+test('a cable of one segment keeps its tube, and gets landing dots, a tap that opens its system and its halo', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['mrs','ath'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
+  live(ev);
+  const id = ev("S.links.find(l=>l.own&&l.sub).cs");
+  const M = J(ev, `(()=>{const M=mapLinks(S.day);return {n:M.sys.length,t:M.sys.t.length,sl:M.looks.filter(x=>x.sl).length,ends:M.sys.by.get('${id}').ends.length};})()`);
+  assert.deepEqual(M, { n: 0, t: 1, sl: 0, ends: 2 }, 'its route draws its own tube, the system only adds to it');
+  // close in over the middle of its tube: dots in its colour, and a tap there opens the system
+  const col = ev(`sysCol('${id}')`);
+  const at = J(ev, `(()=>{const o=mapLinks(S.day).sys.t[0],m=polyAt(o.pts,o.cum,.5);cam.x=m[0];cam.y=m[1];cam.z=3;const x=CW/2,y=CH/2;
+    const f=[];ctx.fill=function(){f.push(ctx.fillStyle);};try{sysDrawBus(spanKs(mapLinks(S.day).xs),'',mapLinks(S.day).sys);}finally{delete ctx.fill;}return {f,tap:sysTap(x,y,hitLink(x,y))};})()`);
+  assert.ok(at.f.includes(col), 'landing dots in the system colour');
+  assert.equal(at.tap, id);
+  ev(`ACT.sysOpen({id:'${id}'})`);
+  assert.deepEqual(J(ev, 'UI.sel'), { type: 'sys', id });
+  const hal = ev('mapLinks(S.day).sys.t[0].hal');
+  const st = J(ev, "(()=>{const o=[];ctx.stroke=function(){o.push(ctx.strokeStyle);};try{draw(performance.now());}finally{delete ctx.stroke;}return o;})()");
+  assert.equal(st.filter((s) => s === hal).length, 1, 'its tube gets the system halo');
+  const gh = J(ev, `(()=>{const g0=GLX.gl,h0=GLX.hv;GLX.gl=new Proxy({},{get:(t,k)=>typeof k==='string'&&/^[A-Z_0-9]+$/.test(k)?k:()=>{}});GLX.hv={b:{}};
+    try{const ML=mapLinks(S.day),H=glHalo(ML.LG,ML.GM,ML.looks,'',ML.sys,'${id}');let own=0;for(let i=0;i<H.length;i+=LINE_STRIDE)if(H[i+7]===(LINE_SEL|LINE_OWN))own++;
+      return {own,n:ML.sys.t[0].pts.length-1};}finally{GLX.gl=g0;GLX.hv=h0;}})()`);
+  assert.equal(gh.own, gh.n, 'and on the card too');
+  assert.deepEqual(errors, []);
+});
+
+test('an alien wave on a route over a branch rides that leg: its cut takes the wave down, another branch leaves it be', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne'})");
+  live(ev);
+  const id = ev('Object.keys(S.cabsys)[0]');
+  const leg = (c) => ev(`(()=>{const s=S.cabsys['${id}'];return sysKey('${id}',s.segs.findIndex((g,i)=>g.l&&sysEnds(s,i)[0]==='${c}'));})()`);
+  const lid = ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='per'&&l.b==='mel').id`);
+  ev(`cmSell(S.links.find(l=>l.id==='${lid}'),'spec',1,1000,0);compute()`);
+  const bid = ev(`S.biz.find(b=>b.type==='wwave'&&b.link==='${lid}').id`);
+  const sf = () => ev(`bizSf(S.biz.find(b=>b.id==='${bid}'))`);
+  const cut = (ref) => ev(`addInc({type:'cut',ref:'${ref}',until:S.day+9,msg:'anchor',cost:0});for(const l of S.links)if(cutHits(l,'${ref}'))l.cut=Math.max(l.cut||0,S.day+9);compute()`);
+  assert.equal(sf(), 1);
+  // the link panel says which parts of the system the wave rides
+  ev(`UI.sel={type:'link',id:'${lid}'};renderPanel()`);
+  const note = ev("$('panelBody').textContent");
+  assert.ok(note.includes(ev("tr('cut_where.the_city_branch',{city:'Melbourne'})")) && note.includes(ev("tr('link_panels.waves_sold_ride_list',{list:'X'})").split('X')[0]), 'the panel names the Melbourne branch');
+  cut(leg('syd'));
+  assert.equal(ev(`linkDown(S.links.find(l=>l.id==='${lid}'))`), false);
+  assert.equal(sf(), 1, 'the Sydney branch does not carry it');
+  cut(leg('mel'));
+  assert.equal(ev(`linkDown(S.links.find(l=>l.id==='${lid}'))`), true);
+  assert.equal(sf(), 0, 'the Melbourne branch does');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── extending a system from an end, and systems land on the coast ───────────────────────────────────────────────────────
+(() => {
+// A city beyond an end of the trunk is reached by extending the cable from that end (82-own-systems.js sysExtFrom), and
+// the pickers and quotes of a system offer coastal cities only (spCoast).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const click = (ev, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('#modalCard [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+// A live cable of your own from a to b; returns its system id.
+function cable(ev, a, b, more) {
+  ev(START + `for(const c of ${JSON.stringify([a, b, ...more])})ACT.buildPop({city:c})`);
+  ev(`UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'${a}',b:'${b}'};UI.seaDesign='standard';ACT.orderCable()`);
+  ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+  return ev('S.links.find(l=>l.own&&l.sub).cs');
+}
+
+test('a city beyond an end is reached by extending the cable from it: new trunk, no branching unit, nothing goes down', () => {
+  const { ev, errors } = load();
+  const id = cable(ev, 'dar', 'mba', ['mgq']);
+  ev(`ACT.sysBranchOpen({id:'${id}'});ACT.sbCity({v:'mgq'})`);
+  assert.equal(ev('UI.sb.bu'), 'ext', 'the extension is the default');
+  assert.match(ev("$('modalCard').textContent"), /continues from Mombasa to Mogadishu/);
+  const q = J(ev, `sysBranchQuote('${id}','mgq','ext')`);
+  assert.deepEqual([q.why, q.ext, q.splice, q.bu$, q.down], ['', 'mba', false, 0, []]);
+  assert.deepEqual(q.lands, ['dar', 'mba', 'mgq']);
+  const cash = ev('S.cash');
+  assert.ok(click(ev, 'sysBranch'));
+  assert.equal(ev('S.cash'), cash - q.cost);
+  const s = J(ev, `S.cabsys['${id}']`);
+  assert.deepEqual([s.lands, s.kinds, s.bus], [['dar', 'mba', 'mgq'], ['e', 'in', 'e'], []]);
+  assert.ok(!s.segs[1].l && s.segs[1].a === 'mba' && s.segs[1].b === 'mgq', 'trunk, not a leg');
+  assert.equal(ev("S.inc.filter(i=>i.type==='splice').length"), 0);
+  assert.equal(ev('S.links.filter(l=>l.cut>S.day).length'), 0, 'nothing went down');
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>[l.a,l.b,l.cg])`), [['dar', 'mba', [0]], ['dar', 'mgq', [0, 1]], ['mba', 'mgq', [1]]]);
+  const r = J(ev, "S.links.find(l=>l.a==='dar'&&l.b==='mgq')");
+  assert.deepEqual([r.seaPath[0], r.seaPath[r.seaPath.length - 1]].map(p => p.map(Math.round)), [[39, -7], [45, 2]], 'drawn from Dar es Salaam to Mogadishu');
+  assert.ok(ev(`!!layQuote(S.links.find(l=>l.id==='${r.id}'))`), 'a second ship can rush it');
+  const ready = r.ready;
+  ev(`ACT.seaRush({id:'${r.id}'})`);
+  assert.ok(J(ev, `S.links.filter(l=>l.b==='mgq').every(l=>l.ready<${ready})`), 'the night shift moves both new routes');
+  assert.equal(ev(`(()=>{const o=JSON.parse(JSON.stringify(S));sanitize(o);return o.cabsys['${id}'].lands.join()})()`), 'dar,mba,mgq', 'saves keep it');
+  assert.deepEqual(errors, []);
+});
+
+test('extending from the first end keeps the new landing first; a city along the trunk still gets a branching unit', () => {
+  const { ev, errors } = load();
+  let id = cable(ev, 'mba', 'mgq', ['dar']);
+  assert.equal(ev(`sysExtFrom(S.cabsys['${id}'],'dar')`), 'mba');
+  ev(`ACT.sysBranch({id:'${id}',c:'dar',ext:true})`); // as the agent's sysBranch ext sends it
+  assert.deepEqual(J(ev, `S.cabsys['${id}'].lands`), ['dar', 'mba', 'mgq']);
+  const l2 = load();
+  id = cable(l2.ev, 'dar', 'mgq', ['mba']);
+  assert.equal(l2.ev(`sysExtFrom(S.cabsys['${id}'],'mba')`), null);
+  assert.match(l2.ev(`sysBranchQuote('${id}','mba','ext').why`), /beyond an end/);
+  l2.ev(`ACT.sysBranchOpen({id:'${id}'});ACT.sbCity({v:'mba'})`);
+  assert.equal(l2.ev('UI.sb.bu'), -1);
+  assert.equal(l2.ev(`sysBranchQuote('${id}','mba').splice`), true);
+  assert.deepEqual([errors, l2.errors], [[], []]);
+});
+
+test('a system lands on the coast: inland hubs are not offered or quoted, a plain cable may still backhaul to one', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['per','syd','mba'])ACT.buildPop({city:c})");
+  ev("ACT.sysPlan({a:'per',b:'syd'})");
+  const opts = J(ev, `[...$('modalCard').querySelectorAll('select[data-chg="spAdd"] option')].map(o=>o.value)`);
+  for (const c of ['mba', 'lon']) assert.ok(opts.includes(c), c);
+  for (const c of ['nbo', 'mil']) assert.ok(!opts.includes(c), c);
+  assert.match(ev("sysQuote({lands:['mba','nbo','per'],routes:'mba-per'}).why"), /inland/);
+  assert.doesNotMatch(ev("sysQuote({lands:['mba','nbo'],routes:'mba-nbo'}).why"), /inland/, 'two landings: the order as before (#416)');
+  const id = cable(ev, 'dar', 'mba', []);
+  assert.match(ev(`sysBranchQuote('${id}','nbo').why`), /inland/);
+  assert.deepEqual(errors, []);
+});
+})();

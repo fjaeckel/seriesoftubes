@@ -17,8 +17,20 @@
    One build at a time: the routes of a build share its ready day, its ships and its delays (setCableReady).
    Prices: the glass by the km and a landing station per landing as for any cable of your own, a ROADMaster per route,
    OWNSYS_BU for each BU laid with the trunk and OWNSYS_STUB for a stub (a BU with a capped stub of cable). Splicing a BU
-   into a live trunk later adds a ship visit, mobilisation and about a week at sea (OWNSYS_SEA days at LAY_DAY). */
-const OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPLICE=4,OWNSYS_PAIR_FEE=250000;
+   into a live trunk later adds a ship visit, mobilisation and about a week at sea (OWNSYS_SEA days at LAY_DAY).
+   A city beyond an end of the trunk (its splice point within OWNSYS_EXT_KM of that end landing) can instead have the
+   cable extended to it: new trunk from that landing, which becomes in line; no BU, no splice, no outage. */
+const OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPLICE=4,OWNSYS_PAIR_FEE=250000,OWNSYS_EXT_KM=50;
+// A system lands on the coast: open sea (a navigable grid node) within SP_COAST km of the city. Inland hubs (Nairobi,
+// Milan, Paris) have catalog cables that reach them overland; a plain cable of two landings may still backhaul there
+// (#416), a system not. A few rings of the sea grid round the city, worked out once per city.
+const SP_COAST=65,SP_COAST_C=new Map();
+function spCoast(c){let v=SP_COAST_C.get(c);if(v!==undefined)return v;const C=CITY[c],k=SEA_NAV.step*111*Math.max(0.2,Math.cos(C.lat*Math.PI/180));
+  const cx=Math.round((seaLon(C.lon)+180)/SEA_NAV.step)%SEA_NAV.nx,cy=Math.round((C.lat+80)/SEA_NAV.step);v=false;seaLand(C.lon,C.lat);
+  for(let r=0;r<=Math.ceil(SP_COAST/k)+1&&!v;r++)for(let dy=-r;dy<=r&&!v;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    const x=(cx+dx+SEA_NAV.nx)%SEA_NAV.nx,y=cy+dy,id=y*SEA_NAV.nx+x;if(seaWater(x,y)&&seaNode(x,y)&&hav(C.lon,C.lat,...seaPoint(id))<=SP_COAST&&seaOpen(id)){v=true;break;}}
+  SP_COAST_C.set(c,v);return v;}
+const sysInland=c=>tr('own_sys.city_lies_inland',{city:CITY[c].name});
 const sysOf=l=>l&&l.cs&&S&&S.cabsys&&S.cabsys[l.cs]||null;
 const sysKey=(id,i)=>'own:'+id+':'+i;
 const sysKm=(s,cg)=>cg.reduce((k,i)=>k+s.segs[i].km,0);
@@ -152,7 +164,7 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
+  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(n>2&&!spCoast(c))return no(sysInland(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
   if(n===2?!S.pops[lands[0]]:!lands.some(c=>S.pops[c]))return no(linkFromWhy(lands[0]));
   if(!routes.length)return no(tr('own_sys.light_at_least_one_route'));
   for(const [a,b] of routes){const nt=noTalk(a,b);if(nt)return no(tr(nt));}
@@ -214,46 +226,57 @@ function sysPairsQuote(lid,n=1){n=sysN(n);const l=S.links.find(x=>x.id===lid),s=
   o.spare=Math.max(0,sysSpare(s,l.cg));for(const i of l.cg)if(s.segs[i].cap-u[i]<n){o.why=sysShort(sysWhere(sysKey(s.id,i),false),name,s.segs[i].cap-u[i],s.segs[i].cap);break;}return o;}
 // Give them (checked and paid by the caller).
 function sysPairsGo(l,q){const s=sysOf(l);sysOwnPaid(s);s.paid+=q.cost;l.fp=sysFp(l)+q.n;}
+// Where a branch to ll would be spliced in: the trunk point at sea nearest it. {j: the segment, idx, p, d: km} or null.
+function sysSpliceAt(s,ll){let o=null;s.segs.forEach((g,j)=>{if(g.l)return;const i=sysAt(g.pts,ll,0,g.pts.length-1);if(i<0)return;
+  const d=hav(g.pts[i][0],g.pts[i][1],ll[0],ll[1]);if(!o||d<o.d)o={j,idx:i,p:g.pts[i].slice(),d};});return o;}
+// The end landing the cable would be extended from to reach c: the one its splice point lies within OWNSYS_EXT_KM of
+// (c lies beyond that end, so a BU there would sit just off it). null when c is better reached by a branch.
+function sysExtFrom(s,c){if(!s||!isCity(c))return null;const C=CITY[c],sp=sysSpliceAt(s,[C.lon,C.lat]);if(!sp)return null;const T=sysTrunk(s);
+  const e=[T[0],T[T.length-1]].filter(x=>typeof x==='string').map(x=>({x,d:hav(sp.p[0],sp.p[1],CITY[x].lon,CITY[x].lat)})).sort((a,b)=>a.d-b.d)[0];
+  return e&&e.d<=OWNSYS_EXT_KM?e.x:null;}
 // Apply a branch to a system (or to a copy, for a quote): a BU spliced into trunk segment j at point idx (it splits in
-// two: j keeps the side of its a, a new segment the side of its b) or a stub BU taken; then the leg. {m: the leg, n: the
-// new trunk half or -1, a0: segment j's old a}.
+// two: j keeps the side of its a, a new segment the side of its b) or a stub BU taken; then the leg. An extension
+// (bu 'ext') adds trunk from end landing ext instead, and a new first landing stays first. {m: the leg or the new trunk,
+// n: the new trunk half or -1, a0: segment j's old a}.
 function sysGraft(s,q){let bu=q.bu,n=-1,a0=null;
+  if(bu==='ext'){if(sysTrunk(s)[0]===q.ext)s.lands=[q.c,...s.lands];const m=s.segs.length;s.segs.push({a:q.ext,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:SUB_PAIRS_MAX});return {m,n,a0};}
   if(q.j>=0){const g=s.segs[q.j],P=g.pts,k1=Math.min(g.km-1,Math.max(1,seaLength(P.slice(0,q.idx+1))));bu=s.bus.length;s.bus.push({p:q.p.slice(),c:q.c});a0=g.a;
     n=s.segs.length;s.segs.push({a:bu,b:g.b,pts:P.slice(q.idx).map(p=>p.slice()),km:g.km-k1,cap:g.cap});s.segs[q.j]={...g,b:bu,pts:P.slice(0,q.idx+1).map(p=>p.slice()),km:k1};}
   else s.bus[bu]={...s.bus[bu],c:q.c};
   const m=s.segs.length;s.segs.push({a:bu,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:SUB_PAIRS_MAX,l:1});return {m,n,a0};}
-// A branch to c: from stub BU bu (no outage, the leg only) or, without one, spliced into the trunk where it passes
+// A branch to c: from stub BU bu (no outage, the leg only), by extending the cable from an end landing (bu 'ext', when
+// sysExtFrom offers it: new trunk, no BU, no outage) or, without either, spliced into the trunk where it passes
 // nearest c (the routes over that segment are down for OWNSYS_SPLICE days, and the ship visit costs more). New routes from
 // c to each landing in to (default: both trunk ends), each with n pairs: spare ones first, then where a segment is short,
 // pairs the routes over it own but do not light (the most unlit first; a lit pair is never taken). {cost, pop, bu$,
-// days, ready, km: the leg, p, j, idx, bu, splice, leg, n, routes: [{a, b, n, cg, km, ms}], take: [{lid, n}] the pairs
+// days, ready, km: the leg (or new trunk), p, j, idx, bu, ext: the landing extended from, splice, leg, n, routes: [{a, b, n, cg, km, ms}], take: [{lid, n}] the pairs
 // taken from routes, up, down: ids of the routes the splice takes down, out: its days, why}.
-function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=S.cabsys&&S.cabsys[id],o={cost:0,pop:0,bu$:0,days:0,ready:S.day,km:0,p:null,j:-1,idx:-1,bu:-1,splice:false,leg:null,n,routes:[],take:[],up:{},down:[],out:0,lands:[],near:[],why:''},no=w=>(o.why=w,o);
+function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=S.cabsys&&S.cabsys[id],o={cost:0,pop:0,bu$:0,days:0,ready:S.day,km:0,p:null,j:-1,idx:-1,bu:-1,ext:'',splice:false,leg:null,n,routes:[],take:[],up:{},down:[],out:0,lands:[],near:[],why:''},no=w=>(o.why=w,o);
   if(!s)return no(tr('own_sys.that_is_not_one_of_your'));const name=s.name||tr('common.your_cable');
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(sysBuilding(s).length)return no(tr('own_sys.a_ship_is_already_working_on',{name}));
   if(!isCity(c)||s.lands.includes(c))return no(tr('own_sys.pick_a_city_that_is_not',{name}));
   if(s.lands.length>=OWNSYS_MAX)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
+  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(!spCoast(c))return no(sysInland(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
   if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));
   const T=sysTrunk(s),ends=[T[0],T[T.length-1]],dst=[...new Set(Array.isArray(to)&&to.length?to:ends)];if(!dst.every(x=>s.lands.includes(x)))return no(tr('own_sys.pick_two_landings_of_name',{name}));
   for(const x of dst){const nt=noTalk(x,c);if(nt)return no(tr(nt));}
   const C=CITY[c],ll=[C.lon,C.lat];
-  if(bu!=null&&bu!==-1){const B=Number.isInteger(bu)&&s.bus[bu];if(!B||B.c)return no(tr('own_sys.that_branching_unit_already_has_a'));o.bu=bu;o.p=B.p.slice();}
-  else{let bd=Infinity;s.segs.forEach((g,j)=>{if(g.l)return;const i=sysAt(g.pts,ll,0,g.pts.length-1);if(i<0)return;const d=hav(g.pts[i][0],g.pts[i][1],ll[0],ll[1]);if(d<bd){bd=d;o.j=j;o.idx=i;o.p=g.pts[i].slice();}});
-    if(o.j<0)return no(tr('own_sys.no_spot_at_sea_for_a',{city:C.name}));o.splice=true;}
+  if(bu==='ext'){const e=sysExtFrom(s,c);if(!e)return no(tr('own_sys.city_is_not_beyond_an_end',{city:C.name,name}));o.bu='ext';o.ext=e;o.p=[CITY[e].lon,CITY[e].lat];}
+  else if(bu!=null&&bu!==-1){const B=Number.isInteger(bu)&&s.bus[bu];if(!B||B.c)return no(tr('own_sys.that_branching_unit_already_has_a'));o.bu=bu;o.p=B.p.slice();}
+  else{const sp=sysSpliceAt(s,ll);if(!sp)return no(tr('own_sys.no_spot_at_sea_for_a',{city:C.name}));o.j=sp.j;o.idx=sp.idx;o.p=sp.p;o.splice=true;}
   const leg=sysSurvey(o.p,c);if(!leg)return no(tr('own_cable.no_navigable_sea_route_connects'));o.leg=leg;o.km=leg.km;o.c=c;
   // the routes, on a copy of the system with the branch in place
   const X={...s,bus:s.bus.map(b=>({...b})),segs:s.segs.map(g=>({...g}))},u=sysAlloc(s),r=sysGraft(X,o);if(r.n>=0)u[r.n]=u[o.j];u[r.m]=0;const add=u.map(()=>0);
   // the landings in order once the branch is in, and the landings either side of its BU (the nearer one first)
-  o.lands=sysLands(X).lands;{const i=o.lands.indexOf(c),nb=[o.lands[i-1],o.lands[i+1]].filter(Boolean).map(x=>({c:x,km:Math.round(hav(o.p[0],o.p[1],CITY[x].lon,CITY[x].lat))})).sort((a,b)=>a.km-b.km);o.near=nb;}
+  o.lands=sysLands(X).lands;if(!o.ext){const i=o.lands.indexOf(c),nb=[o.lands[i-1],o.lands[i+1]].filter(Boolean).map(x=>({c:x,km:Math.round(hav(o.p[0],o.p[1],CITY[x].lon,CITY[x].lat))})).sort((a,b)=>a.km-b.km);o.near=nb;}
   for(const x of dst){const cg=sysPath(X,x,c),km=sysKm(X,cg),up=sysUps(km);if(!up)return no(sysTooFar(km));for(const i of cg){u[i]+=n;add[i]+=n;}for(const k in up)o.up[k]=true;
     o.routes.push({a:x,b:c,n,cg,km,ms:linkLat({a:x,b:c,kind:'df',own:true,sub:true,km,seaDesign:s.design||'standard'}),up});}
   // short somewhere: take unlit pairs from the routes over it (each route's segments on the copy: a spliced one runs over both halves)
   const R=S.links.filter(l=>l.cs===id&&Array.isArray(l.cg)).map(l=>({l,cg:r.n>=0&&l.cg.includes(o.j)?[...l.cg,r.n]:l.cg,k:0})),free=x=>sysFp(x.l)-x.k-Math.max(1,x.l.pairs|0);
   for(let i=0;i<X.segs.length;i++){let need=u[i]-X.segs[i].cap;if(need<=0)continue;
     for(const x of R.filter(x=>x.cg.includes(i)&&free(x)>0).sort((a,b)=>free(b)-free(a)||(String(a.l.id)<String(b.l.id)?-1:1))){if(need<=0)break;const t=Math.min(need,free(x));x.k+=t;need-=t;for(const j of x.cg)u[j]-=t;}}
-  for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?tr('cut_where.the_city_branch',{city:C.name}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
+  for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?o.ext?tr('cut_where.the_trunk_between_a_and_b',{a:CITY[o.ext].name,b:C.name}):tr('cut_where.the_city_branch',{city:C.name}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
   o.take=R.filter(x=>x.k>0).map(x=>({lid:x.l.id,n:x.k}));
   const hw=hwMul('build');o.bu$=o.splice?Math.round((OWNSYS_BU+SHIP_MOB+OWNSYS_SEA*LAY_DAY)*hw):0;
   o.cost=o.bu$+Math.round((OWNCAB_LAND+leg.km*OWNCAB_KM+dst.length*DF_SYS.roadm.cost)*hw)+o.routes.reduce((k,x)=>k+sysUpsCost(x.up,x.km),0);

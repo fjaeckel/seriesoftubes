@@ -3,8 +3,8 @@
    Each route is given its fiber pairs from POP to POP when it is planned or lit, so each of these picks a pair count
    too. Every price and refusal comes from sysQuote / sysLightQuote / sysBranchQuote, so the windows only show and pick.
    The whole system's panel is 85-sys-panel.js. */
-// A city a cable of yours could land in.
-const spOk=c=>landing(c)&&!cnCity(c)&&cityOn(c);
+// A city a cable system of yours could land in: on the coast (spCoast, 82-own-systems.js).
+const spOk=c=>landing(c)&&spCoast(c)&&!cnCity(c)&&cityOn(c);
 // A route's name, in landing order when the system's landings are given (routes are two-way, see sysOrd).
 const sysAB=(a,b,lands)=>{if(lands)[a,b]=sysOrd(lands,a,b);return tr('own_sys.a_b',{a:CITY[a].name,b:CITY[b].name});};
 const sysListFmt=parts=>{try{return new Intl.ListFormat(LANG,{type:'conjunction'}).format(parts);}catch(e){return parts.join(', ');}};
@@ -37,7 +37,7 @@ function sysPlanModal(){const P=UI.sp;if(!P)return;UI.pending=null;const L=P.lan
       h+=`<div class="row"><div class="grow"><div class="nm">${esc(ab)}</div>${r?`<div class="meta">${tr('own_cable.km_km_of_seabed',{km:r.km.toLocaleString()})} · ${tr('common.ms_ms_one_way',{ms:r.ms.toFixed(1)})}</div>`:''}${x?spStep('spN',{a,b},k,1,SUB_PAIRS_MAX,tr('own_sys.fewer_pairs_for_route',{route:ab}),tr('own_sys.more_pairs_for_route',{route:ab})):''}</div>${segB(tr('own_sys.light'),'spRoute',{a,b},on)}</div>`;}}
   h+=`<h4 class="sub4">${tr('own_sys.spare_branching_units')}</h4><p class="note">${tr('own_sys.spare_note',{price:fmt$(Math.round(OWNSYS_STUB*hwMul('build')))})}</p>`;
   h+=P.stubs.map((c,i)=>`<div class="row"><div class="grow"><div class="nm">${tr('own_sys.near_city',{city:nm(c)})}</div></div>${spIco('×','spStubDel',{i},false,tr('common.remove'))}</div>`).join('');
-  if(P.stubs.length<OWNSYS_MAX-n&&n>1)h+=`<div style="margin:8px 0">${spCitySel('spStub',CITIES.map(c=>c.id).filter(c=>!L.includes(c)&&!P.stubs.includes(c)&&landing(c)),tr('own_sys.add_a_spare_near'),L)}</div>`;
+  if(P.stubs.length<OWNSYS_MAX-n&&n>1)h+=`<div style="margin:8px 0">${spCitySel('spStub',CITIES.map(c=>c.id).filter(c=>!L.includes(c)&&!P.stubs.includes(c)&&landing(c)&&spCoast(c)),tr('own_sys.add_a_spare_near'),L)}</div>`;
   h+=`<h4 class="sub4">${tr('common.cable_design')}</h4><div class="btns">${Object.entries(SEA_DESIGNS).map(([v,D])=>segB(tr(D.n),'spDesign',{v},P.design===v)).join('')}</div>`;
   // each segment's pairs as the routes over it are given them (sysQuote's used), shown even when too many are asked for
   if(q.segs&&q.segs.length)h+=`<h4 class="sub4">${tr('own_sys.segments_and_fiber_pairs')}</h4>`+q.segs.map(g=>`<div class="kv"><span>${sysNode(g.a)} – ${sysNode(g.b)}</span><b${g.used>g.cap?' style="color:var(--bad)"':''}>${g.km.toLocaleString()} km · ${tr('own_sys.n_of_cap_pairs',{n:g.used|0,cap:g.cap})}</b></div>`).join('');
@@ -67,23 +67,25 @@ function sysLightModal(id){const s=S.cabsys&&S.cabsys[id];if(!s){closeModal();re
     rows.push(`<div class="row"><div class="grow"><div class="nm">${esc(sysAB(a,b))}</div>${q.why?`<div class="why">${esc(q.why)}</div>`:`<div class="meta">${tr('own_cable.km_km_of_seabed',{km:q.km.toLocaleString()})} · ${tr('common.ms_ms_one_way',{ms:ms.toFixed(1)})} · ${q.days?tr('own_sys.ready_with_the_build',{n:q.days}):tr('own_sys.lit_at_once')}</div>`}</div>${btn(tr('own_sys.light_price',{price:fmt$(c)}),'sysLight',{id,a,b,n},'pink sm',!!q.why||S.cash<c)}</div>`);}
   openModal(sysHead(tr('own_sys.light_a_route_on_name',{name:esc(s.name||tr('common.your_cable'))}))+`<p class="lead" style="margin-top:8px">${tr('own_sys.light_lead_pairs')}</p>`
     +(rows.length?`<h4 class="sub4">${tr('own_sys.fiber_pairs_for_the_new_route')}</h4>${spStep('slN',{},n,1,SUB_PAIRS_MAX,tr('own_sys.fewer_fiber_pairs'),tr('own_sys.more_fiber_pairs'))}`+rows.join(''):`<p class="note">${tr('own_sys.every_pair_is_lit')}</p>`));}
-// A branch: the city, a spare BU or a splice, the landings to light routes to, and what it costs and takes down.
+// A branch: the city, an extension from an end, a spare BU or a splice, the landings to light routes to, and what it costs and takes down.
 function sysBranchModal(){const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s){closeModal();return;}const id=s.id,name=esc(s.name||tr('common.your_cable'));
   let h=sysHead(tr('own_sys.add_a_branch_to_name',{name}))+`<p class="lead" style="margin-top:8px">${tr('own_sys.branch_lead')}</p>`;
   const cs=CITIES.map(c=>c.id).filter(c=>spOk(c)&&!s.lands.includes(c)&&c!==o.c);
   h+=`<h4 class="sub4">${tr('own_sys.branch_to')}</h4>${o.c?`<div class="kv"><span>${esc(CITY[o.c].name)}</span><b>${S.pops[o.c]?'':tr('common.new_pop')}</b></div>`:''}<div style="margin:6px 0">${spCitySel('sbCity',cs,o.c?tr('own_sys.another_city'):tr('own_sys.pick_a_city'),s.lands)}</div>`;
-  if(o.c){const C=CITY[o.c],stubs=s.bus.map((b,i)=>[b,i]).filter(([b])=>!b.c);
-    h+=`<h4 class="sub4">${tr('own_sys.branching_unit')}</h4><div class="btns">${stubs.map(([b,i],k)=>segB(tr('own_sys.spare_unit_n_km_away',{n:k+1,km:Math.round(hav(b.p[0],b.p[1],C.lon,C.lat)).toLocaleString()}),'sbBu',{bu:i},o.bu===i)).join('')}${segB(tr('own_sys.splice_one_into_the_trunk'),'sbBu',{bu:-1},o.bu===-1)}</div>`;
+  if(o.c){const C=CITY[o.c],stubs=s.bus.map((b,i)=>[b,i]).filter(([b])=>!b.c),ext=sysExtFrom(s,o.c);
+    h+=`<h4 class="sub4">${ext?tr('own_sys.how_it_joins'):tr('own_sys.branching_unit')}</h4><div class="btns">${ext?segB(esc(tr('own_sys.extend_from_city',{city:CITY[ext].name})),'sbBu',{bu:'ext'},o.bu==='ext'):''}${stubs.map(([b,i],k)=>segB(tr('own_sys.spare_unit_n_km_away',{n:k+1,km:Math.round(hav(b.p[0],b.p[1],C.lon,C.lat)).toLocaleString()}),'sbBu',{bu:i},o.bu===i)).join('')}${segB(tr('own_sys.splice_one_into_the_trunk'),'sbBu',{bu:-1},o.bu===-1)}</div>`;
     h+=`<h4 class="sub4">${tr('own_sys.light_routes_to')}</h4><div class="btns">${s.lands.map(c=>segB(esc(CITY[c].name),'sbTo',{c},o.to.includes(c))).join('')}</div>`;
     const n=Math.max(1,o.n|0);h+=`<h4 class="sub4">${tr('own_sys.fiber_pairs_for_each_new_route')}</h4>${spStep('sbN',{},n,1,SUB_PAIRS_MAX,tr('own_sys.fewer_fiber_pairs'),tr('own_sys.more_fiber_pairs'))}`;
     const q=sysBranchQuote(id,o.c,o.bu,o.to,n);
     if(q.why)h+=`<p class="why" style="margin-top:10px">${esc(q.why)}</p>`;
     else{const where=q.splice?sysWhere(sysKey(id,q.j),false):'',down=q.down.map(x=>S.links.find(l=>l.id===x)).filter(Boolean).map(l=>sysAB(l.a,l.b,s.lands));
-      const nb=q.near;if(nb.length)h+=`<p class="note">${esc(nb.length>1?tr('own_sys.bu_sits_between_a_and_b',{a:CITY[nb[1].c].name,b:CITY[nb[0].c].name,km:nb[0].km.toLocaleString()}):tr('own_sys.bu_sits_off_city',{city:CITY[nb[0].c].name,km:nb[0].km.toLocaleString()}))} ${esc(tr('own_sys.after_the_branch_list',{list:sysListFmt(q.lands.map(x=>CITY[x].name))}))}</p>`;
-      h+=`<p class="note">${esc(tr('own_sys.one_leg_then_along_the_trunk',{city:CITY[o.c].name,km:q.km.toLocaleString()}))}</p>`;
+      const nb=q.near,L=esc(tr('own_sys.after_the_branch_list',{list:sysListFmt(q.lands.map(x=>CITY[x].name))}));
+      if(q.ext)h+=`<p class="note">${esc(tr('own_sys.the_cable_continues_from_a_to_b',{a:CITY[q.ext].name,b:CITY[o.c].name,km:q.km.toLocaleString()}))} ${L}</p><p class="note">${esc(tr('own_sys.its_routes_run_along_the_trunk_to',{city:CITY[o.c].name}))}</p>`;
+      else{if(nb.length)h+=`<p class="note">${esc(nb.length>1?tr('own_sys.bu_sits_between_a_and_b',{a:CITY[nb[1].c].name,b:CITY[nb[0].c].name,km:nb[0].km.toLocaleString()}):tr('own_sys.bu_sits_off_city',{city:CITY[nb[0].c].name,km:nb[0].km.toLocaleString()}))} ${L}</p>`;
+      h+=`<p class="note">${esc(tr('own_sys.one_leg_then_along_the_trunk',{city:CITY[o.c].name,km:q.km.toLocaleString()}))}</p>`;}
       h+=q.routes.map(r=>`<div class="kv"><span>${esc(tr('own_sys.to_city',{city:CITY[r.a===o.c?r.b:r.a].name}))}</span><b>${tr('own_cable.km_km_of_seabed',{km:r.km.toLocaleString()})} · ${tr('common.ms_ms_one_way',{ms:r.ms.toFixed(1)})}</b></div>`).join('');
       for(const x of q.take){const l=S.links.find(y=>y.id===x.lid);if(l)h+=`<p class="note">${esc(trn('own_sys.takes_n_unlit_pairs_from_route',x.n,{route:sysAB(l.a,l.b,s.lands),k:sysFp(l)-x.n}))}</p>`;}
-      h+=`<div class="kv" style="margin-top:10px"><span>${tr('own_sys.the_new_leg')}</span><b>${tr('own_cable.km_km_of_seabed',{km:q.km.toLocaleString()})}</b></div><div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:q.days})}</b></div><div class="kv"><span>${tr('common.due_now')}</span><b>${fmt$(q.cost+q.pop)}</b></div>`;
-      h+=!q.splice?`<p class="note">${tr('own_sys.from_a_spare_nothing_goes_down')}</p>`:down.length?`<p class="why">${tr('own_sys.splice_cuts_where_down',{where:esc(where),n:q.out,list:esc(sysListFmt(down))})}</p>`:`<p class="note">${tr('own_sys.splice_cuts_where_nothing_down',{where:esc(where)})}</p>`;
-      h+=`<div class="btns cta" style="margin-top:10px">${btn(tr('own_sys.lay_the_branch_price',{price:fmt$(q.cost+q.pop)}),'sysBranch',{id,c:o.c,bu:o.bu,to:o.to,n},'pink big',S.cash<q.cost+q.pop)}</div>`;}}
+      h+=`<div class="kv" style="margin-top:10px"><span>${q.ext?tr('own_sys.the_new_trunk'):tr('own_sys.the_new_leg')}</span><b>${tr('own_cable.km_km_of_seabed',{km:q.km.toLocaleString()})}</b></div><div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:q.days})}</b></div><div class="kv"><span>${tr('common.due_now')}</span><b>${fmt$(q.cost+q.pop)}</b></div>`;
+      h+=q.ext?`<p class="note">${esc(tr('own_sys.extended_from_city_nothing_goes_down',{city:CITY[q.ext].name}))}</p>`:!q.splice?`<p class="note">${tr('own_sys.from_a_spare_nothing_goes_down')}</p>`:down.length?`<p class="why">${tr('own_sys.splice_cuts_where_down',{where:esc(where),n:q.out,list:esc(sysListFmt(down))})}</p>`:`<p class="note">${tr('own_sys.splice_cuts_where_nothing_down',{where:esc(where)})}</p>`;
+      h+=`<div class="btns cta" style="margin-top:10px">${btn(q.ext?tr('own_sys.extend_the_cable_price',{price:fmt$(q.cost+q.pop)}):tr('own_sys.lay_the_branch_price',{price:fmt$(q.cost+q.pop)}),'sysBranch',{id,c:o.c,bu:o.bu,to:o.to,n},'pink big',S.cash<q.cost+q.pop)}</div>`;}}
   openModal(h);}

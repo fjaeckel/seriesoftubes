@@ -98,9 +98,10 @@ function glBuild(LG,GM,looks,SL=[]){const gl=GLX.gl,N=LG.length;let ns=0,np=0,nk
   gl.bindTexture(gl.TEXTURE_2D,GLX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,GL_PTS_W,TH,0,gl.RGBA,gl.FLOAT,PT);glMem(gl,'the tubes');
   Object.assign(GLX,{nSeg:ns,nPk:nk});return {SEG,PK,PT};}
 // The selected tube's halo: its segments again, at its own depth (so later tubes still cover it), and nothing else;
-// the cable system on show (sid, sysSel()) gets one in its own colour on the rest of its segments.
+// the cable system on show (sid, sysSel()) gets one in its own colour on the rest of its segments (a one-segment
+// system's on its tube, SL.t, unless the tube is the one picked).
 function glHalo(LG,GM,looks,selId,SL=[],sid=null){const gl=GLX.gl,N=LG.length,A=[];
-  if(selId||sid)for(const o of SL){const me=!!selId&&o.ids.has(selId);if(!me&&o.sid!==sid)continue;const L=o.look,col=glColor(me?L.col:o.col),fl=me?LINE_SEL:LINE_SEL|LINE_OWN,s0=A.length/LINE_STRIDE;
+  if(selId||sid)for(const o of SL.t?SL.concat(SL.t):SL){const me=!o.t&&!!selId&&o.ids.has(selId);if(!me&&(o.sid!==sid||o.t&&selId&&o.ids.has(selId)))continue;const L=o.look,col=glColor(me?L.col:o.col),fl=me?LINE_SEL:LINE_SEL|LINE_OWN,s0=A.length/LINE_STRIDE;
     for(let j=0;j+1<o.pts.length;j++)A.push(o.pts[j][0],o.pts[j][1],o.pts[j+1][0],o.pts[j+1][1],o.cum[j]*o.len,L.w0,L.dash,fl,glSysDepth(N),col[0],col[1],col[2],0,0,0,0);
     glJoin(A,s0,A.length/LINE_STRIDE,false);}
   if(selId)for(let gi=0;gi<N;gi++){if(!LG[gi].some(x=>x.id===selId)||looks[gi].sl)continue;const L=looks[gi],{pts,cum,len}=GM[gi],dep=glDepth(gi,N),col=glColor(L.col);

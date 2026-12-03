@@ -19,8 +19,8 @@ Object.assign(ACT,{
    toast(tr('own_sys.ship_sets_sail_to_lay_name',{ship:layName({id:s.id}),name:esc(s.name),n:s.lands.length,km:q.km.toLocaleString(),d:q.days}),'goal');sfx('build');after();},
  sysLight:({id,a,b,n})=>{if(pzOn())return;const q=sysLightQuote(id,a,b,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const l=sysLightGo(id,a,b,q);closeModal();UI.sel={type:'link',id:l.id};
    toast(tr('own_sys.a_b_is_lit_on_name',{a:CITY[a].name,b:CITY[b].name,name:esc(S.cabsys[id].name)}),'good');sfx('build');after();},
- sysBranch:({id,c,bu,to,n})=>{if(pzOn())return;const q=sysBranchQuote(id,c,bu,to,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=S.cabsys[id];closeModal();UI.sel={type:'link',id:ls[0].id};
-   const v={ship:layName({id}),name:esc(s.name),city:CITY[c].name,n:q.days};toast(q.splice?tr('own_sys.ship_sails_to_splice_the_city',v):tr('own_sys.ship_sails_to_lay_the_city',v),'goal');sfx('build');after();},
+ sysBranch:({id,c,bu,ext,to,n})=>{if(pzOn())return;const q=sysBranchQuote(id,c,ext?'ext':bu,to,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=S.cabsys[id];closeModal();UI.sel={type:'link',id:ls[0].id};
+   const v={ship:layName({id}),name:esc(s.name),city:CITY[c].name,n:q.days};toast(q.ext?tr('own_sys.ship_sails_to_extend_name',{...v,from:CITY[q.ext].name}):q.splice?tr('own_sys.ship_sails_to_splice_the_city',v):tr('own_sys.ship_sails_to_lay_the_city',v),'goal');sfx('build');after();},
  // More pairs for a route of a system, from those spare all the way: a remote BU reconfiguration, no ship, no outage.
  sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
    toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
@@ -41,8 +41,8 @@ Object.assign(ACT,{
  sysLightOpen:({id})=>{if(pzOn()||!S.cabsys||!S.cabsys[id])return;sysLightModal(id);},
  sysBranchOpen:({id})=>{const s=S.cabsys&&S.cabsys[id];if(pzOn()||!s)return;const T=sysTrunk(s);UI.sb={id,c:'',bu:-1,to:[T[0],T[T.length-1]].filter(x=>typeof x==='string')};sysBranchModal();},
  sbCity:({v})=>{const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s||!isCity(v)||!spOk(v)||s.lands.includes(v))return;o.c=v;const C=CITY[v];let bd=Infinity;o.bu=-1;
-   s.bus.forEach((b,i)=>{if(b.c)return;const d=hav(b.p[0],b.p[1],C.lon,C.lat);if(d<bd){bd=d;o.bu=i;}});sysBranchModal();},
- sbBu:({bu})=>{const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s||!(bu===-1||Number.isInteger(bu)&&s.bus[bu]&&!s.bus[bu].c))return;o.bu=bu;sysBranchModal();},
+   s.bus.forEach((b,i)=>{if(b.c)return;const d=hav(b.p[0],b.p[1],C.lon,C.lat);if(d<bd){bd=d;o.bu=i;}});if(sysExtFrom(s,v))o.bu='ext';sysBranchModal();},
+ sbBu:({bu})=>{const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s||!(bu===-1||bu==='ext'&&sysExtFrom(s,o.c)||Number.isInteger(bu)&&s.bus[bu]&&!s.bus[bu].c))return;o.bu=bu;sysBranchModal();},
  sbTo:({c})=>{const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s||!s.lands.includes(c))return;o.to=o.to.includes(c)?o.to.filter(x=>x!==c):[...o.to,c];if(!o.to.length)o.to=[c];sysBranchModal();},
  orderDf:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(modeOn('autarky')&&(UI.dfSrc!=='build'||isSub(a,b)))return;if(!dfAllowed(a,b)||!linkFromOk(a)||!linkToOk(b))return;const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:kmBetween(a,b);
    const own=UI.dfSrc==='build'&&!sc,sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:'lite';if(glassLvl()<2)return;
