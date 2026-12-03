@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The project follows
 
 - Big subsea cables now split at branching units on the seabed, so a cut on one branch takes down only that landing and the rest of the system keeps running. A cut on the shared trunk still takes out every route across it, the map draws each trunk once and marks where branches split off, and cut messages and the link panel say which part of the cable is affected. About forty systems such as SEA-ME-WE, 2Africa, PEACE, WACS and APG are now branched, and some of their routes are a little shorter or longer than before.
 
+## [5.10.1] — 2026-12-03
+
+- A Hyperscaler's cloud tenants who grow unhappy while their service is fine now say why: a promise your sales desk made that the network doesn't keep yet, or the internet being only partly reachable. Before, they lost patience and left with no reason given. (#528)
+
 - Channels sold whole as managed waves through Lambda Bazaar no longer take up router ports: the buyer's wave hands off at the transponder, so those ports are free for your own traffic again. A channel only partly sold still uses its ports. (#519)
 
 - A Hyperscaler's regions past the 40th, and their availability zones, no longer vanish when the game is reloaded or a save is loaded. (#522)
