@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.10.1] — 2026-12-03
+
 - A Hyperscaler's cloud tenants who grow unhappy while their service is fine now say why: a promise your sales desk made that the network doesn't keep yet, or the internet being only partly reachable. Before, they lost patience and left with no reason given. (#528)
 
 - Channels sold whole as managed waves through Lambda Bazaar no longer take up router ports: the buyer's wave hands off at the transponder, so those ports are free for your own traffic again. A channel only partly sold still uses its ports. (#519)
