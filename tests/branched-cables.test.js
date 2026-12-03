@@ -533,27 +533,78 @@ test('a system with branches: one cable, one build, routes over its segments, an
   assert.deepEqual(errors, []);
 });
 
-test('fiber pairs are counted per segment: a full segment refuses another route or pair', () => {
+// Perth to Brisbane with Melbourne and Sydney on branches and a stub off Adelaide, its pairs given out POP to POP: the
+// trunk between the two BUs carries Perth-Sydney 4, Perth-Brisbane 2 and Melbourne-Brisbane 2, so it is full.
+function perth8(ev) {
+  ev(START + "for(const c of ['per','mel','syd','bne','adl'])ACT.buildPop({city:c})");
+  const plan = "{lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:4,per-bne:2,mel-bne:2',stubs:['adl']}";
+  const q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,routes:q.routes.map(r=>r.n),used:q.segs.map(g=>g.used),cap:q.segs.map(g=>g.cap)};})()`);
+  ev(`ACT.buildSys(${plan})`);
+  const id = ev('Object.keys(S.cabsys)[0]');
+  const R = (a, b) => ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='${a}'&&l.b==='${b}').id`);
+  return { id, R, q };
+}
+const fp = (ev, id) => ev(`S.links.find(l=>l.id==='${id}').fp`);
+
+test('fiber pairs go POP to POP: each route owns its pairs, a full segment refuses one more, and lighting one route never touches another', () => {
   const { ev, errors } = load();
-  const { id, R } = perth(ev);
+  const { id, R, q } = perth8(ev);
+  assert.equal(q.why, '');
+  assert.deepEqual(q.routes, [4, 2, 2]);
+  assert.equal(Math.max(...q.used), 8, 'the trunk between the BUs: 8 of 8');
+  assert.deepEqual([fp(ev, R('per', 'syd')), fp(ev, R('per', 'bne')), fp(ev, R('mel', 'bne'))], [4, 2, 2]);
+  assert.equal(ev(`pairsMax(S.links.find(l=>l.id==='${R('per', 'syd')}'))`), 4);
+  assert.deepEqual(J(ev, `sysAlloc(S.cabsys['${id}'])`), J(ev, `sysQuote({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:4,per-bne:2,mel-bne:2',stubs:['adl']}).segs.map(g=>g.used)`));
+  // one more pair on the full trunk is refused, in the plan and on the built system
+  const over = J(ev, "sysQuote({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:5,per-bne:2,mel-bne:2'})");
+  assert.equal(over.why, ev(`tr('own_sys.routes_over_where_want_n_pairs',{where:tr('cut_where.the_trunk_between_a_and_b',{a:'Melbourne',b:'Sydney'}),n:9,cap:8})`));
+  assert.equal(Math.max(...over.segs.map((g) => g.used)), 9, 'the plan still shows where it does not fit');
+  // Melbourne to Sydney has spare on both legs but none on the trunk between: refused
+  assert.equal(ev(`sysLightQuote('${id}','mel','syd').why`), ev(`tr('own_sys.no_free_fiber_pairs_on_where',{where:tr('cut_where.the_trunk_between_a_and_b',{a:'Melbourne',b:'Sydney'}),name:S.cabsys['${id}'].name,n:8})`));
   live(ev);
-  // Melbourne to Brisbane would cross the trunk between the BUs, which carries Perth-Sydney, Perth-Brisbane and Melbourne-Sydney.
-  ev(`S.links.find(l=>l.id==='${R('per', 'bne')}').pairs=6`);
-  assert.equal(ev(`pairsMax(S.links.find(l=>l.id==='${R('per', 'bne')}'))`), 6, 'what the others leave it');
-  const why = ev(`sysLightQuote('${id}','mel','bne').why`);
-  assert.equal(why, ev(`tr('own_sys.no_free_fiber_pairs_on_where',{where:tr('cut_where.the_trunk_between_a_and_b',{a:'Melbourne',b:'Sydney'}),name:S.cabsys['${id}'].name,n:8})`));
-  const cash = ev('S.cash'), n = ev('S.links.length');
-  ev(`ACT.sysLight({id:'${id}',a:'mel',b:'bne'})`);
-  assert.equal(ev('S.links.length'), n, 'refused');
-  assert.equal(ev('S.cash'), cash);
-  assert.match(ev(`sysLightQuote('${id}','per','mel').why`), /already lit/);
-  // one pair freed: the route lights at once, over the leg and the trunk
-  ev(`S.links.find(l=>l.id==='${R('per', 'bne')}').pairs=5`);
-  ev(`ACT.sysLight({id:'${id}',a:'mel',b:'bne'})`);
-  const l = J(ev, `S.links.find(l=>l.cs==='${id}'&&l.a==='mel'&&l.b==='bne')`);
-  assert.ok(l && l.ready <= ev('S.day'), 'lit now on finished glass');
+  // Perth-Sydney lights up to its own 4 and no further; the others keep theirs
+  const ps = `S.links.find(l=>l.id==='${R('per', 'syd')}')`, fill = `${ps}.ch=Array(chMax(${ps})).fill(${ps}.ch[0])`;
+  ev(`${ps}.pairs=3;${fill}`);
+  const cash = ev('S.cash');
+  ev(`ACT.addPair({id:'${R('per', 'syd')}'})`);
+  assert.equal(ev(`${ps}.pairs`), 4);
   assert.ok(ev('S.cash') < cash);
-  assert.equal(ev(`pairsMax(S.links.find(l=>l.id==='${R('per', 'bne')}'))`), 5);
+  ev(`ACT.addPair({id:'${R('per', 'syd')}'})`);
+  assert.equal(ev(`${ps}.pairs`), 4, 'all its pairs are lit');
+  assert.ok(ev(`pairBtn(${ps})`).includes(ev("trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',4)")));
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>pairsMax(l))`), [4, 2, 2]);
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>l.pairs)`), [4, 1, 1]);
+  assert.deepEqual(errors, []);
+});
+
+test('spare pairs go to a new route, more pairs or a branch only where they are spare all the way', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth8(ev);
+  live(ev);
+  // Sydney to Brisbane: 4 spare on the Sydney leg and the trunk to Brisbane
+  assert.match(ev(`sysLightQuote('${id}','syd','bne',5).why`), /4/);
+  ev(`ACT.sysLight({id:'${id}',a:'syd',b:'bne'})`);
+  const sb = R('syd', 'bne');
+  assert.equal(fp(ev, sb), 1);
+  // three more for it from shore: a flat fee, no ship, nothing down, nobody else's pairs move
+  assert.equal(ev(`sysPairsQuote('${sb}',4).why`), ev(`trn('own_sys.only_n_spare_on_where',3,{where:tr('cut_where.the_city_branch',{city:'Sydney'}),name:S.cabsys['${id}'].name})`));
+  const pq = J(ev, `sysPairsQuote('${sb}',3)`);
+  assert.deepEqual([pq.why, pq.spare, pq.cost], ['', 3, ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
+  const cash = ev('S.cash'), before = J(ev, `S.links.filter(l=>l.id!=='${sb}').map(l=>l.fp)`);
+  ev(`ACT.sysPairs({id:'${sb}',n:3})`);
+  assert.equal(ev('S.cash'), cash - pq.cost);
+  assert.equal(fp(ev, sb), 4);
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.id!=='${sb}').map(l=>l.fp)`), before);
+  assert.deepEqual(down(ev), []);
+  assert.match(ev(`sysPairsQuote('${R('per', 'bne')}').why`), /No free fiber pairs/, 'none spare on the full trunk');
+  // a branch from the stub off Adelaide: two spare toward Perth, none toward Brisbane over the full trunk
+  const stub = ev(`S.cabsys['${id}'].bus.findIndex(b=>!b.c)`);
+  assert.notEqual(ev(`sysBranchQuote('${id}','adl',${stub}).why`), '', 'both trunk ends: the trunk between the BUs is full');
+  assert.match(ev(`sysBranchQuote('${id}','adl',${stub},['per'],3).why`), /2/);
+  ev(`ACT.sysBranch({id:'${id}',c:'adl',bu:${stub},to:['per'],n:2})`);
+  assert.equal(fp(ev, R('per', 'adl')), 2);
+  assert.deepEqual(J(ev, `(()=>{const s=S.cabsys['${id}'],u=sysAlloc(s);return s.segs.every((g,i)=>u[i]<=g.cap);})()`), true);
+  assert.equal(ev(`sysSpare(S.cabsys['${id}'],S.links.find(l=>l.id==='${R('per', 'adl')}').cg)`), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -566,14 +617,20 @@ test('a cable of your own from an older save becomes a system of one segment and
   assert.equal(l0.km, q.km);
   assert.equal(l0.ready - l0.day, q.days);
   assert.equal(l0.paid, q.cost, 'a one-route cable keeps its price on its link');
-  assert.deepEqual([l0.cs, l0.cg, l0.trench], [l0.id, [0], 'own:' + l0.id]);
+  assert.deepEqual([l0.cs, l0.cg, l0.trench, l0.fp], [l0.id, [0], 'own:' + l0.id, 8], 'one route owns every pair');
   // the same cable as an older save has it: no system, no cs/cg
   const old = ev("(()=>{const s=JSON.parse(JSON.stringify(S));delete s.cabsys;for(const l of s.links){delete l.cs;delete l.cg;}return JSON.stringify(s);})()");
-  ev(`S=migrate(parseSave(${JSON.stringify(old)}).s)`);
+  ev(`S=migrate(parseSave(${JSON.stringify(old.replace(/,"fp":8/g, ''))}).s)`);
   const l = J(ev, 'S.links.find(l=>l.own&&l.sub)'), s = J(ev, `S.cabsys['${l0.id}']`);
-  assert.deepEqual([l.cs, l.cg, l.trench, l.km, l.ready, l.paid], [l0.id, [0], l0.trench, l0.km, l0.ready, l0.paid]);
+  assert.deepEqual([l.cs, l.cg, l.trench, l.km, l.ready, l.paid, l.fp], [l0.id, [0], l0.trench, l0.km, l0.ready, l0.paid, 8]);
+  // all 8 pairs light as on any cable of your own, and the last says the trench is full
+  live(ev);
+  ev("(()=>{const l=S.links.find(l=>l.own&&l.sub);l.pairs=8;})()");
+  assert.ok(ev('pairBtn(S.links.find(l=>l.own&&l.sub))').includes(ev("tr('action_helpers.n_fiber_pairs_lit_the_trench',{n:8})")));
   assert.deepEqual([s.lands, s.segs.length, s.segs[0].km], [['mrs', 'ath'], 1, l0.km]);
   assert.deepEqual(J(ev, 'linkUnits(S.links.find(l=>l.own&&l.sub))'), [l0.trench], 'it hangs on its trench, as before');
+  // its route owns every pair, so nothing is spare for a branch
+  assert.match(ev(`sysBranchQuote('${l0.id}','pmo').why`), /No free fiber pairs/);
   // a cut rolls no dice for where on a one-segment cable
   assert.equal(ev("(()=>{let n=0;const r=Math.random;Math.random=()=>{n++;return r();};const u=cutUnit(S.links.find(l=>l.own&&l.sub));Math.random=r;return u+'|'+n;})()"), l0.trench + '|0');
   assert.deepEqual(errors, []);
@@ -605,7 +662,8 @@ test('a branch from a stub lands with no outage; a splice downs the routes over 
 test('splicing a branch into a live cable: the routes over that segment go down for days and come back, an old whole-cable ref still hits them all', () => {
   const { ev, errors } = load();
   ev(START + "for(const c of ['mrs','ath','pmo'])ACT.buildPop({city:c})");
-  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
+  // a cable whose one route owns 4 of its 8 pairs, so a branch has spare to take
+  ev("ACT.buildSys({lands:['mrs','ath'],routes:'mrs-ath:4'})");
   const ab = J(ev, 'S.links.find(l=>l.own&&l.sub)'), id = ab.cs;
   live(ev);
   const q = J(ev, `sysBranchQuote('${id}','pmo')`);
@@ -664,6 +722,10 @@ test('saves keep a system and drop a broken one; its routes become cables of the
   assert.deepEqual(rt(''), { sys: 1, cs: 1, segs: [6] });
   // a route with a wrong segment list is set right from the glass
   assert.equal(ev(`(()=>{const s=JSON.parse(JSON.stringify(S));s.links.find(l=>l.id==='${R('per', 'syd')}').cg=[0];const m=migrate(parseSave(JSON.stringify(s)).s);return JSON.stringify(m.links.find(l=>l.id==='${R('per', 'syd')}').cg)===JSON.stringify(S.links.find(l=>l.id==='${R('per', 'syd')}').cg);})()`), true);
+  // a route with no fp owns what it lights; pairs given out past a segment's cap are taken back, never below what is lit
+  const fx = (fix) => J(ev, `(()=>{const s=JSON.parse(JSON.stringify(S));${fix};const m=migrate(parseSave(JSON.stringify(s)).s);const o=m.cabsys['${id}'];const u=o.segs.map((g,i)=>m.links.filter(l=>l.cs==='${id}'&&l.cg.includes(i)).reduce((a,l)=>a+l.fp,0));return {fp:m.links.find(l=>l.id==='${R('per', 'syd')}').fp,ok:u.every((x,i)=>x<=o.segs[i].cap)};})()`);
+  assert.deepEqual(fx(`for(const l of s.links)delete l.fp;s.links.find(l=>l.id==='${R('per', 'syd')}').pairs=3`), { fp: 3, ok: true });
+  assert.deepEqual(fx(`s.links.find(l=>l.id==='${R('per', 'syd')}').fp=8;s.links.find(l=>l.id==='${R('per', 'syd')}').pairs=2`), { fp: 6, ok: true });
   // a system that does not hold together is dropped: each route is a cable of its own again
   assert.deepEqual(rt(`s.cabsys['${id}'].segs[0].a='nowhere'`), { sys: 5, cs: 5, segs: [1, 1, 1, 1, 1] });
   assert.deepEqual(rt(`s.cabsys['${id}'].bus[0].c='lon'`).sys, 5);
@@ -747,7 +809,7 @@ test('a system route\'s panel: its system, another route lit, a branch from a sp
   assert.ok(ev(`$('panelBody').innerHTML`).includes(ev(`sysViaNote(S.links.find(l=>l.id==='${pm}'))`)));
   // light Melbourne to Brisbane, the one pair not lit
   ev(`ACT.sysLightOpen({id:'${id}'})`);
-  assert.ok(click(ev, 'sysLight', { id, a: 'mel', b: 'bne' }));
+  assert.ok(click(ev, 'sysLight', { id, a: 'mel', b: 'bne', n: 1 }));
   assert.equal(ev("$('modal').hidden"), true);
   assert.ok(ev(`S.links.some(l=>l.cs==='${id}'&&l.a==='mel'&&l.b==='bne')`));
   // a branch to Adelaide: the spare BU by default, nothing goes down
@@ -802,6 +864,196 @@ test('the planner fits a 360 px phone: a bottom sheet with full-width pickers an
   const wide = J(ev, "[...$('modalCard').querySelectorAll('[style]')].map(e=>e.getAttribute('style')).filter(s=>/(min-)?width:\\s*(\\d+)px/.test(s)&&+s.match(/width:\\s*(\\d+)px/)[1]>300)");
   assert.deepEqual(wide, [], 'nothing wider than the phone');
   assert.ok(J(ev, "[...$('modalCard').querySelectorAll('[data-act=spMove],[data-act=spDel]')].every(b=>b.getAttribute('aria-label'))"), 'the sign buttons are named');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── own cable systems on the map, like a map of the world's cables ──────────────────────────────────────────────────────
+(() => {
+// 96-map/54-own-systems.js: a colour per system, a dot at each landing, a tap close in picks the whole system, and the
+// system on show is drawn whole with its BUs and landings at any zoom.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+function perth(ev) {
+  ev(START + "for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']})");
+  ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+  return ev('Object.keys(S.cabsys)[0]');
+}
+// sysDrawBus() at zoom z over Melbourne: the colours its round dots were filled with, and how many dots.
+const dots = (ev, z) => J(ev, `(()=>{const c=CITY.mel;cam.x=c.x;cam.y=c.y;cam.z=${z};const ML=mapLinks(S.day),o={n:0,fill:[]};
+  ctx.arc=function(){o.n++;};ctx.fill=function(){o.fill.push(ctx.fillStyle);};try{sysDrawBus(spanKs(ML.xs),UI.sel&&UI.sel.type==='link'?UI.sel.id:'',ML.sys);}finally{delete ctx.arc;delete ctx.fill;}return o;})()`);
+
+test('a system on the map: its own colour, a dot at every landing close in, none far out, all of it on show when picked', () => {
+  const { ev, errors } = load();
+  const id = perth(ev);
+  assert.equal(ev('glOn()'), false, 'the 2D map');
+  const col = ev(`sysCol('${id}')`);
+  assert.equal(col, ev(`sysCol('${id}')`), 'the same colour every time');
+  assert.ok(!['#22C47A', '#FFAA1F', '#FF4D5E', '#FF4F9A'].includes(col), 'not a load colour or the pink');
+  const ends = ev(`mapLinks(S.day).sys.by.get('${id}').ends.length`);
+  assert.equal(ends, 4, 'Perth, Brisbane and the two branch landings');
+  ev('UI.sel=null');
+  const near = dots(ev, 3), far = dots(ev, 1);
+  assert.ok(near.n >= 1 && near.fill.includes(col), 'landing dots close in, in the system colour');
+  assert.ok(!far.fill.includes(col) && far.n === 0, 'nothing far out');
+  // picked, far out: the landings and the BUs (in its colour) show, and its segments get a halo in its colour
+  ev(`UI.sel={type:'sys',id:'${id}'}`);
+  const on = dots(ev, 1);
+  assert.ok(on.n >= 1 && on.fill.includes(col));
+  const hal = ev(`mapLinks(S.day).sys[0].hal`);
+  const f = J(ev, `(()=>{const c=CITY.mel;cam.x=c.x;cam.y=c.y;cam.z=1;const o={st:[]};ctx.stroke=function(){o.st.push(ctx.strokeStyle);};
+    try{draw(performance.now());}finally{delete ctx.stroke;}return o;})()`);
+  assert.equal(f.st.filter((s) => s === hal).length, ev(`S.cabsys['${id}'].segs.length`), 'every segment of it highlighted');
+  // the card's halo: the same segments, flagged for the system's colour
+  const gh = J(ev, `(()=>{const g0=GLX.gl,h0=GLX.hv;GLX.gl=new Proxy({},{get:(t,k)=>typeof k==='string'&&/^[A-Z_0-9]+$/.test(k)?k:()=>{}});GLX.hv={b:{}};
+    try{const ML=mapLinks(S.day),H=glHalo(ML.LG,ML.GM,ML.looks,'',ML.sys,'${id}'),c=glColor(sysCol('${id}')),n=H.length/LINE_STRIDE;let own=0;
+      for(let i=0;i<n;i++){const o=i*LINE_STRIDE;if(H[o+7]===(LINE_SEL|LINE_OWN)&&Math.abs(H[o+9]-c[0])<1e-6)own++;}
+      return {n,own,segs:ML.sys.reduce((k,o)=>k+o.pts.length-1,0)};}finally{GLX.gl=g0;GLX.hv=h0;}})()`);
+  assert.ok(gh.n === gh.segs && gh.own === gh.n, JSON.stringify(gh));
+  // a route picked shows its system too: its own segments in pink, the rest in the system colour
+  const pm = ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='per'&&l.b==='mel').id`);
+  ev(`UI.sel={type:'link',id:'${pm}'}`);
+  assert.equal(ev('sysSel()'), id);
+  assert.deepEqual(errors, []);
+});
+
+test('a tap on a system line close in opens the system; further out it still picks a route', () => {
+  const { ev, errors } = load();
+  const id = perth(ev);
+  // the trunk between the two BUs, which three routes share
+  const tap = (z) => ev(`(()=>{const ML=mapLinks(S.day),o=ML.sys.find(o=>o.ids.size===3),p=o.pts[Math.floor(o.pts.length/2)];cam.x=p[0];cam.y=p[1];cam.z=${z};UI.sel=null;
+    const r=cv.getBoundingClientRect(),q=toS(p[0],p[1],0);UI.drag={mode:'pan',moved:false,sx:q[0],sy:q[1]};endPtr({pointerId:1,clientX:q[0]+r.left,clientY:q[1]+r.top});return JSON.stringify(UI.sel);})()`);
+  assert.deepEqual(JSON.parse(tap(3)), { type: 'sys', id });
+  assert.equal(JSON.parse(tap(1)).type, 'link', 'far out, a route');
+  // no system panel: a route, as before
+  ev('window.__so=ACT.sysOpen;delete ACT.sysOpen');
+  assert.equal(JSON.parse(tap(3)).type, 'link');
+  ev('ACT.sysOpen=window.__so');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── own systems: fiber pairs per route, the system panel ───────────────────────────────────────────────────────────
+(() => {
+// The planner's pair steppers, the system panel (95-modals/85-sys-panel.js) and the pair counts of the windows that grow
+// a system (83-sys-planner.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+// A button by action (and exact args) in the window or the panel, clicked if it is enabled.
+const press = (ev, where, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('${where} [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;compute()");
+// Perth to Brisbane with Melbourne and Sydney on branches: Perth to Sydney 4 pairs, Perth to Brisbane 2, Melbourne to
+// Brisbane 1, so the trunk out of Perth is given 6 of its 8 and the trunk between the two BUs 7.
+function perth(ev) {
+  ev(START + "for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:4,per-bne:2,mel-bne:1'})");
+  const id = ev('Object.keys(S.cabsys)[0]');
+  return { id, R: (a, b) => ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='${a}'&&l.b==='${b}').id`) };
+}
+
+test('the planner gives each route its pairs: the stepper changes the quote, and too many for a segment are refused', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['per','syd'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';openLinkModal('per','syd')");
+  assert.ok(press(ev, '#modalCard', 'sysPlan', { a: 'per', b: 'syd' }));
+  ev("ACT.spAdd({v:'mel'});ACT.spAdd({v:'bne'});ACT.spKind({i:1,k:'br'});ACT.spKind({i:2,k:'br'});ACT.spRoute({a:'per',b:'bne'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd', 'bne']);
+  // one pair each to start; the steppers are named for screen readers
+  assert.ok(J(ev, "[...$('modalCard').querySelectorAll('[data-act=spN]')].every(b=>b.getAttribute('aria-label'))"));
+  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=spN]').length"), 4, 'a stepper on each ticked route only');
+  for (let k = 0; k < 3; k++) assert.ok(press(ev, '#modalCard', 'spN', { a: 'per', b: 'syd', d: 1 }));
+  const plan = "{lands:UI.sp.lands,br:UI.sp.br,routes:UI.sp.routes,stubs:UI.sp.stubs,design:UI.sp.design}";
+  let q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,n:q.routes.map(r=>r.n),used:q.segs.map(g=>g.used)};})()`);
+  assert.equal(q.why, '');
+  assert.deepEqual(q.n.slice().sort(), [1, 4]);
+  assert.equal(Math.max(...q.used), 5, 'the trunk out of Perth carries both routes');
+  assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:5,cap:8})")));
+  // Perth to Brisbane up to 5: 9 on a segment of 8 is refused, and the build with it
+  for (let k = 0; k < 4; k++) press(ev, '#modalCard', 'spN', { a: 'per', b: 'bne', d: 1 });
+  q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,used:q.segs.map(g=>g.used)};})()`);
+  assert.ok(q.why && Math.max(...q.used) === 9, q.why);
+  assert.ok(ev("$('modalCard').querySelector('p.why').textContent").length > 0);
+  assert.equal(ev("$('modalCard').querySelector('[data-act=spBuild]').disabled"), true);
+  // one fewer and it is laid, each route with its own pairs
+  assert.ok(press(ev, '#modalCard', 'spN', { a: 'per', b: 'bne', d: -1 }));
+  assert.ok(press(ev, '#modalCard', 'spBuild'));
+  const id = ev('Object.keys(S.cabsys)[0]');
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>[l.a,l.b].sort().join('-')+':'+l.fp).sort()`), ['bne-per:4', 'per-syd:4']);
+  assert.deepEqual(errors, []);
+});
+
+test('the system panel: landings, pairs per segment, each route POP to POP with its pairs, and more pairs from the spare', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth(ev);
+  live(ev);
+  // from a route's link panel: its pairs, and Show the system
+  const ps = R('per', 'syd');
+  ev(`selectLink('${ps}')`);
+  assert.ok(ev("$('panelBody').textContent").includes(ev(`trn('own_sys.n_pairs_m_lit',4,{m:1})`)));
+  assert.ok(press(ev, '#panelBody', 'sysOpen', { id }));
+  assert.deepEqual(J(ev, 'UI.sel'), { type: 'sys', id });
+  const P = (s) => ev(`$('panelBody').${s}`);
+  assert.equal(P(`querySelectorAll('[data-route]').length`), 3, 'one row per route');
+  assert.equal(P("querySelector('h2').textContent"), ev(`S.cabsys['${id}'].name`));
+  assert.ok(P('textContent').includes(ev("tr('own_sys.city_on_a_branch',{city:'Melbourne'})")));
+  // the trunk out of Perth: 6 given out, 2 spare
+  assert.ok(P('textContent').includes(ev("tr('own_sys.n_of_cap_pairs_n_spare',{n:6,cap:8,spare:2})")));
+  for (const l of J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>({id:l.id,fp:l.fp}))`)) {
+    const row = `querySelector('[data-route="${l.id}"]')`;
+    assert.ok(P(`${row}.textContent`).includes(ev(`trn('own_sys.n_pairs_m_lit',${l.fp},{m:1})`)));
+    assert.ok(P(`${row}.querySelector('[data-act=selLink]')`) !== null);
+  }
+  // more pairs for Perth to Brisbane: the fee, and the panel follows
+  const pb = R('per', 'bne'), q = J(ev, `sysPairsQuote('${pb}',1)`), cash = ev('S.cash');
+  assert.equal(q.why, '');
+  assert.ok(P(`querySelector('[data-route="${pb}"]').textContent`).includes(ev(`trn('own_sys.n_spare_pairs_on_its_way',${q.spare})`)));
+  assert.ok(press(ev, '#panelBody', 'sysPairs', { id: pb, n: 1 }));
+  assert.equal(ev(`S.links.find(l=>l.id==='${pb}').fp`), 3);
+  assert.equal(ev('S.cash'), cash - q.cost);
+  assert.equal(ev("UI.sel.type"), 'sys');
+  assert.ok(P('textContent').includes(ev("tr('own_sys.n_of_cap_pairs_n_spare',{n:7,cap:8,spare:1})")));
+  // Light another route and Add a branch open their windows, each with a pair stepper that the quote follows
+  assert.ok(press(ev, '#panelBody', 'sysLightOpen', { id }));
+  assert.ok(press(ev, '#modalCard', 'slN', { d: 1 }));
+  assert.equal(ev('UI.sl.n'), 2);
+  assert.ok(ev("[...$('modalCard').querySelectorAll('[data-act=sysLight]')].every(b=>JSON.parse(b.dataset.args).n===2)"));
+  ev('closeModal()');
+  assert.ok(press(ev, '#panelBody', 'sysBranchOpen', { id }));
+  ev("ACT.sbCity({v:'adl'})");
+  assert.ok(press(ev, '#modalCard', 'sbN', { d: 1 }));
+  // two pairs to each trunk end do not fit past the full trunk between the BUs, and the window says so
+  assert.equal(ev('UI.sb.n'), 2);
+  const bq = J(ev, `sysBranchQuote('${id}','adl',UI.sb.bu,UI.sb.to,2)`);
+  assert.ok(bq.why && ev("$('modalCard').querySelector('p.why').textContent") === bq.why, bq.why);
+  ev('closeModal()');
+  // a system gone (given up) leaves nothing selected
+  ev(`delete S.cabsys['${id}'];renderPanel()`);
+  assert.equal(ev('UI.sel'), null);
+  assert.equal(ev("$('panel').hidden"), true);
+  assert.deepEqual(errors, []);
+});
+
+test('the system panel fits a 360 px phone as a bottom sheet', () => {
+  const { ev, errors } = load();
+  const { id } = perth(ev);
+  live(ev);
+  ev('window.innerWidth=360;window.innerHeight=740');
+  assert.ok(ev('isPhone()'));
+  ev(`ACT.sysOpen({id:'${id}'})`);
+  assert.equal(ev("$('panel').hidden"), false);
+  assert.ok(ev(`!!$('panelBody').querySelector('.scroll[data-sys="${id}"]')`));
+  const wide = J(ev, "[...$('panelBody').querySelectorAll('[style]')].map(e=>e.getAttribute('style')).filter(s=>/width:\\s*\\d{3,}px/.test(s))");
+  assert.deepEqual(wide, [], 'nothing of a fixed width');
+  assert.ok(J(ev, "[...$('panelBody').querySelectorAll('[data-route] .btns')].every(b=>b.querySelectorAll('button').length>=2)"), 'each route keeps its buttons');
   assert.deepEqual(errors, []);
 });
 })();

@@ -8,8 +8,8 @@ Object.assign(ACT,{
  dfSrc:({v})=>{if(modeOn('autarky')&&v==='lease')return;UI.dfSrc=v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  dfSys:({v})=>{UI.dfSys=v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  orderCable:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(ownCabWhy(a,b)||!linkFromOk(a)||!linkToOk(b))return;const design=own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',up=seaUps(seaQuote(a,b,design).km);
-   // a cable of your own is a system of two landings and one route (95-modals/82-own-systems.js)
-   const q=sysQuote({lands:[a,b],routes:[[a,b]],design,up});if(q.why||!spend(q.cost+q.pop))return;
+   // a cable of your own is a system of two landings and one route that owns every pair (95-modals/82-own-systems.js)
+   const q=sysQuote({lands:[a,b],routes:[[a,b,SUB_PAIRS_MAX]],design,up});if(q.why||!spend(q.cost+q.pop))return;
    const s=sysLay(q),id=s.id,km=q.km,ship=layName({id}),days=q.days;UI.seaDesign='standard';UI.seaterminal=UI.seaengineering=false;
    S.stats.ownCab=(S.stats.ownCab||0)+1;UI.dfSrc='lease';closeModal();UI.sel={type:'link',id};
    toast(tr('fiber_and_hardware.the_ship_sets_sail_name_your',{ship,name:s.name,km:km.toLocaleString(),a:CITY[a].name,b:CITY[b].name,n:days}),'goal');sfx('build');after();},
@@ -17,10 +17,13 @@ Object.assign(ACT,{
  buildSys:({lands,br,routes,stubs,design,name})=>{if(pzOn())return;const q=sysQuote({lands,br,routes,stubs,design});if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;
    const s=sysLay(q,name);S.stats.ownCab=(S.stats.ownCab||0)+1;closeModal();UI.sel={type:'link',id:s.id};
    toast(tr('own_sys.ship_sets_sail_to_lay_name',{ship:layName({id:s.id}),name:esc(s.name),n:s.lands.length,km:q.km.toLocaleString(),d:q.days}),'goal');sfx('build');after();},
- sysLight:({id,a,b})=>{if(pzOn())return;const q=sysLightQuote(id,a,b);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const l=sysLightGo(id,a,b,q);closeModal();UI.sel={type:'link',id:l.id};
+ sysLight:({id,a,b,n})=>{if(pzOn())return;const q=sysLightQuote(id,a,b,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const l=sysLightGo(id,a,b,q);closeModal();UI.sel={type:'link',id:l.id};
    toast(tr('own_sys.a_b_is_lit_on_name',{a:CITY[a].name,b:CITY[b].name,name:esc(S.cabsys[id].name)}),'good');sfx('build');after();},
- sysBranch:({id,c,bu,to})=>{if(pzOn())return;const q=sysBranchQuote(id,c,bu,to);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=S.cabsys[id];closeModal();UI.sel={type:'link',id:ls[0].id};
+ sysBranch:({id,c,bu,to,n})=>{if(pzOn())return;const q=sysBranchQuote(id,c,bu,to,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=S.cabsys[id];closeModal();UI.sel={type:'link',id:ls[0].id};
    const v={ship:layName({id}),name:esc(s.name),city:CITY[c].name,n:q.days};toast(q.splice?tr('own_sys.ship_sails_to_splice_the_city',v):tr('own_sys.ship_sails_to_lay_the_city',v),'goal');sfx('build');after();},
+ // More pairs for a route of a system, from those spare all the way: a remote BU reconfiguration, no ship, no outage.
+ sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
+   toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
  // The planner (83-sys-planner.js): picks only change UI.sp, buildSys lays it.
  sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&spOk(c));
    UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};sysPlanModal();},

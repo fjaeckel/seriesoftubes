@@ -46,7 +46,7 @@ function drawFrame(now){
   if(G)try{glFrame(ML,lk,far,busy,now,sc);}catch(e){throw glErr(e);}
   // a Hyperscaler's traffic between regions, a glow under the tubes (87-hyper-layer.js)
   if(S.hs)hsMapGlow(ML,wideKs(),G,sc,far);
-  const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'';if(!G&&ML.sys.length)sysDraw(ML.sys,lk,sc,far,busy,selId);
+  const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'';if(!G&&ML.sys.length)sysDraw(ML.sys,lk,sc,far,busy,selId,sysSel());
   for(let gi=0;gi<LG.length;gi++){const grp=LG[gi],{l,many,up,cap,load,df,bld,cut,dark,vx,w0,col,dash,pk,sl}=ML.looks[gi],gm=GM[gi];
     const pz=pzOn(),arPz=pz&&!!S.ar,sel=(UI.sel&&UI.sel.type==='link'&&grp.some(x=>x.id===UI.sel.id))||(pz&&pzLinkHot(grp));let lab=null;
     // Only what sits at the middle of a line is still painted here when the card draws the lines.
@@ -85,7 +85,7 @@ function drawFrame(now){
       if(pz&&!cut&&!bld&&(many||arPaths(l)>1)&&(many||lineIdx(l,PI.get(edgeKey(l)))===0))AR_PILLS.push([mxx,my+(sel||!S.ar?19:0),many?tr('architect.n_in_one_trench',{n:grp.length}):'✓ '+tr('architect.n_paths',{n:arPaths(l)}),many]);
     }
   }
-  sysDrawBus(lk,selId);
+  sysDrawBus(lk,selId,ML.sys);
   // drag preview: the line under the cities, its length and price (tip) over everything, drawn last (#454)
   let tip=null;if(UI.drag&&UI.drag.mode==='link'){
     const A=CITY[UI.drag.from];let tx=UI.drag.cx,ty=UI.drag.cy;

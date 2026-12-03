@@ -32,7 +32,7 @@ function endPtr(e){
   else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){sfx('click');toast(modeOn('perseverance')?tr('chaos_monkey.tap_no_banana'):tr('chaos_monkey.tap'),'',mkBananaActs());}
   else if(!d.moved&&S){const h=pickCity(e.clientX,e.clientY);
     if(h){selectCity(h.id);renderLeft();sfx('click');}
-    else{const l=hitLink(e.clientX,e.clientY);if(l){selectLink(l);sfx('click');}else{UI.sel=null;renderPanel();renderLeft();}}}
+    else{const l=hitLink(e.clientX,e.clientY),sid=sysTap(e.clientX,e.clientY,l);if(sid){ACT.sysOpen({id:sid});sfx('click');}else if(l){selectLink(l);sfx('click');}else{UI.sel=null;renderPanel();renderLeft();}}}
   UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';renderHint();
 }
 // A cancelled pointer (scroll takeover, palm rejection, system gesture) is not a tap or a drop.

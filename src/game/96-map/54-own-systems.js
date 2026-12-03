@@ -7,30 +7,68 @@ const SYS_GEO=new WeakMap();
 function sysSegGeom(g){let o=SYS_GEO.get(g);if(o)return o;const pts=seaMapPoints(g.pts,g.a,g.b),cum=[0];let L=0;
   for(let j=1;j<pts.length;j++){L+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);cum.push(L);}for(let j=0;j<cum.length;j++)cum[j]/=L||1;
   o={pts,cum,len:L,bb:ptsBox(pts)};SYS_GEO.set(g,o);return o;}
-// Groups drawn as segments (looks[gi].sl), and the segments: [{pts,cum,len,bb,look,ids: the routes over it}].
+// Groups drawn as segments (looks[gi].sl), and the segments: [{pts,cum,len,bb,look,ids: the routes over it,sid,col,hal}];
+// .by: each system's {id,col,L: its segments,ends: [segment, 0|1] at a landing,bus: [{x,y,stub}]}.
 function sysMapLines(LG,looks){const by=new Map();
   for(let gi=0;gi<LG.length;gi++){const l=LG[gi][0],s=sysOf(l);if(!s||s.segs.length<2||!Array.isArray(l.cg))continue;looks[gi].sl=1;
     let o=by.get(s);if(!o)by.set(s,o=s.segs.map(()=>({L:[],ids:new Set()})));for(const i of l.cg)if(o[i]){o[i].L.push(looks[gi]);o[i].ids.add(l.id);}}
-  const out=[];for(const [s,o] of by)s.segs.forEach((g,i)=>out.push({...sysSegGeom(g),look:sysSegLook(o[i].L),ids:o[i].ids}));return out;}
+  const out=[],M=new Map();
+  for(const [s,o] of by){const col=sysCol(s.id),hal=sysHal(col),e={id:s.id,col,L:[],ends:[],bus:s.bus.map(b=>{const p=proj(b.p[0],b.p[1]);return {x:p[0],y:p[1],stub:!b.c};})};M.set(s.id,e);
+    s.segs.forEach((g,i)=>{const x={...sysSegGeom(g),look:sysSegLook(o[i].L),ids:o[i].ids,sid:s.id,col,hal};out.push(x);e.L.push(x);for(const [n,j] of [[g.a,0],[g.b,1]])if(typeof n==='string')e.ends.push([x,j]);});}
+  out.by=M;return out;}
+/* Each system has a colour of its own, as on a map of the world's cables, from its id: its landings, its BUs and its
+   highlight when picked. Its line keeps the load colours (and cut, dark, building) every tube on the map uses, so a
+   full trunk still turns red. None of these are a load colour or the selection's pink. */
+const SYS_COLS=['#7B61FF','#2F80ED','#0F8B8D','#B5179E','#8D6E63','#3949AB'];
+const sysCol=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return SYS_COLS[(h>>>0)%SYS_COLS.length];};
+const sysHal=c=>`rgba(${parseInt(c.slice(1,3),16)},${parseInt(c.slice(3,5),16)},${parseInt(c.slice(5,7),16)},.45)`;
+// The system on show: the one picked (UI.sel type 'sys'), or the one under the selected route. Kept per selection.
+let SEL_SYS={};
+function sysSel(){const u=UI.sel;if(!u||!S||!S.cabsys||(u.type!=='sys'&&u.type!=='link'))return null;const k=u.type+':'+u.id;
+  if(SEL_SYS.k===k&&SEL_SYS.S===S&&SEL_SYS.C===S.cabsys&&SEL_SYS.n===S.links.length)return SEL_SYS.v;
+  const l=u.type==='link'&&S.links.find(x=>x.id===u.id),v=u.type==='sys'?(S.cabsys[u.id]?u.id:null):l&&l.cs&&S.cabsys[l.cs]?l.cs:null;
+  SEL_SYS={k,S,C:S.cabsys,n:S.links.length,v};return v;}
 function sysSegLook(L){if(!L.length)return {w0:2.5,col:'#5D6788',dash:0,df:true,bld:false,dark:true};
   const live=L.filter(x=>!x.bld&&!x.cut&&!x.dark),p=live.length?live.reduce((a,x)=>x.u>a.u?x:a):L.find(x=>x.cut)||L.find(x=>x.dark)||L[0];
   return {w0:Math.max(...L.map(x=>x.w0)),col:p.col,dash:p.dash,df:true,bld:p.bld,dark:p.dark};}
-// The 2D map: casing, colour and fiber dots as drawFrame() strokes a tube, the selected route's segments with its halo.
-function sysDraw(SL,ks,sc,far,busy,selId){for(const o of SL){const P=o.pts,np=P.length,b=o.bb,w=o.look.w0*sc*(far?0.5:1),sel=!!selId&&o.ids.has(selId);
+// The 2D map: casing, colour and fiber dots as drawFrame() strokes a tube, the selected route's segments with its halo
+// and the rest of the system on show (sid) with one in its colour.
+function sysDraw(SL,ks,sc,far,busy,selId,sid){for(const o of SL){const P=o.pts,np=P.length,b=o.bb,w=o.look.w0*sc*(far?0.5:1),sel=!!selId&&o.ids.has(selId),on=!!sid&&o.sid===sid;
   if(SX.length<np){SX=new Float64Array(np*2);SY=new Float64Array(np*2);}
   for(const k of ks){if((b[2]+k*W-cam.x)*cam.z+CW/2<-40||(b[0]+k*W-cam.x)*cam.z+CW/2>CW+40||(b[3]-cam.y)*cam.z+CH/2<-40||(b[1]-cam.y)*cam.z+CH/2>CH+40)continue;
     for(let i=0;i<np;i++){SX[i]=(P[i][0]+k*W-cam.x)*cam.z+CW/2;SY[i]=(P[i][1]-cam.y)*cam.z+CH/2;}
     ctx.beginPath();ctx.moveTo(SX[0],SY[0]);for(let i=1;i<np;i++)ctx.lineTo(SX[i],SY[i]);ctx.lineCap='round';ctx.lineJoin='round';
-    if(sel){ctx.strokeStyle='rgba(255,79,154,.35)';ctx.lineWidth=w+14;ctx.stroke();}
+    if(sel||on){ctx.strokeStyle=sel?'rgba(255,79,154,.35)':o.hal;ctx.lineWidth=w+14;ctx.stroke();}
     ctx.strokeStyle='#1E2640';ctx.lineWidth=w+4;ctx.setLineDash(LDASH[o.look.dash]);ctx.stroke();ctx.strokeStyle=o.look.col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);
     if(!o.look.bld&&!o.look.dark&&!busy){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,w*0.25);ctx.setLineDash(LDASH[5]);ctx.stroke();ctx.setLineDash([]);}}}}
-// The branching units of your systems: a small diamond close in, hollow on a spare one (no branch yet); the selected
-// route's own at any zoom, larger and in the selection's pink.
-function sysDrawBus(ks,selId){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)=>q[0]<-m||q[0]>CW+m||q[1]<-m||q[1]>CH+m;
-  if(z>=BU_Z&&!arOn()){const B=sysBus();if(B.length)for(const stub of [false,true]){ctx.beginPath();let n=0;
+// Where a landing's dot goes: d px out to sea from end e (0: its first point) of segment o, on copy k of the map (the
+// city's own marker covers the end itself); at most halfway along, so a short leg's dot stays clear of its BU.
+function sysEndAt(o,e,k,d){const P=o.pts,n=P.length,at=i=>{const p=P[e?n-1-i:i];return toS(p[0],p[1],k);};d=Math.min(d,o.len*cam.z/2);let a=at(0);
+  for(let i=1;i<n;i++){const q=at(i),s=Math.hypot(q[0]-a[0],q[1]-a[1]);if(s>=d){const f=d/(s||1);return [a[0]+(q[0]-a[0])*f,a[1]+(q[1]-a[1])*f];}d-=s;a=q;}return a;}
+/* The branching units of your systems (a small diamond close in, hollow on a spare one, no branch yet) and a round dot
+   at each landing in its system's colour, both from BU_Z in. The system on show (sysSel) has its own at any zoom, its
+   BUs filled in its colour; the selected route's BUs on top, larger and in the selection's pink. SL: mapLinks().sys. */
+function sysDrawBus(ks,selId,SL){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)=>q[0]<-m||q[0]>CW+m||q[1]<-m||q[1]>CH+m,near=z>=BU_Z&&!arOn(),sid=sysSel(),M=SL&&SL.by;
+  if(near){const B=sysBus();if(B.length)for(const stub of [false,true]){ctx.beginPath();let n=0;
     for(const u of B)if(u.stub===stub)for(const k of ks){const q=toS(u.x,u.y,k);if(box(q,6))continue;buPath(ctx,q,4);n++;}
     if(n){ctx.globalAlpha=0.9;ctx.strokeStyle='#1E2640';ctx.lineWidth=1.2;if(!stub){ctx.fillStyle='#fff';ctx.fill();}ctx.stroke();ctx.globalAlpha=1;}}}
+  const e=sid&&M?M.get(sid):null;
+  if(e&&e.bus.length)for(const stub of [false,true]){ctx.beginPath();let n=0;
+    for(const u of e.bus)if(u.stub===stub)for(const k of ks){const q=toS(u.x,u.y,k);if(box(q,8))continue;buPath(ctx,q,5);n++;}
+    if(n){ctx.fillStyle=stub?'#fff':e.col;ctx.strokeStyle=stub?e.col:'#1E2640';ctx.lineWidth=stub?2:1.5;ctx.fill();ctx.stroke();}}
+  if(M&&(near||e)){const d=16*iconScale();for(const x of M.values()){const on=x===e;if(!on&&!near)continue;const r=on?4.5:3.2;ctx.beginPath();let n=0;
+    for(const [o,j] of x.ends)for(const k of ks){const q=sysEndAt(o,j,k,d);if(box(q,r+2))continue;ctx.moveTo(q[0]+r,q[1]);ctx.arc(q[0],q[1],r,0,7);n++;}
+    if(n){ctx.fillStyle=x.col;ctx.strokeStyle='#1E2640';ctx.lineWidth=1.3;ctx.fill();ctx.stroke();}}}
   const l=selId&&S.links.find(x=>x.id===selId),s=l&&sysOf(l);if(!s||!Array.isArray(l.cg))return;const at=new Set();
   for(const i of l.cg){const g=s.segs[i];if(!g)continue;for(const n of [g.a,g.b])if(typeof n==='number'&&s.bus[n])at.add(n);}if(!at.size)return;
   ctx.beginPath();let n=0;for(const i of at){const p=proj(s.bus[i].p[0],s.bus[i].p[1]);for(const k of ks){const q=toS(p[0],p[1],k);if(box(q,8))continue;buPath(ctx,q,6);n++;}}
   if(n){ctx.fillStyle='#FF4F9A';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();}}
+// The system whose line is under a tap at (x,y), within 12 px: its id, or null.
+function sysHit(x,y,ML){const SL=ML.sys;let best=null,bd=12;if(!SL.length)return null;const z=cam.z;
+  for(const o of SL){const b=o.bb,P=o.pts;for(const k of spanKs(ML.xs)){if((b[2]+k*W-cam.x)*z+CW/2<x-bd||(b[0]+k*W-cam.x)*z+CW/2>x+bd||(b[3]-cam.y)*z+CH/2<y-bd||(b[1]-cam.y)*z+CH/2>y+bd)continue;
+    let a=toS(P[0][0],P[0][1],k);for(let i=1;i<P.length;i++){const q=toS(P[i][0],P[i][1],k),d=segDist(x,y,a,q);if(d<bd){bd=d;best=o.sid;}a=q;}}}return best;}
+/* A tap close in (from BU_Z) on a system's line picks the whole system, as on a map of the world's cables: when nothing
+   else is under it, or only one of its own routes (whose line is the system's, not drawn apart). Further out a tap
+   still picks a route. The system's panel is ACT.sysOpen; without one, nothing changes. l: what hitLink() found. */
+function sysTap(x,y,l){if(!S||cam.z<BU_Z||typeof ACT.sysOpen!=='function')return null;const id=sysHit(x,y,mapLinks(S.day));if(!id||!l)return id;
+  const L=S.links.find(q=>q.id===l);return L&&L.cs===id?id:null;}
