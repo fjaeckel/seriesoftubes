@@ -20,7 +20,8 @@
    into a live trunk later adds a ship visit, mobilisation and about a week at sea (OWNSYS_SEA days at LAY_DAY).
    A city beyond an end of the trunk (its splice point within OWNSYS_EXT_KM of that end landing) can instead have the
    cable extended to it: new trunk from that landing, which becomes in line; no BU, no splice, no outage. */
-const OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPLICE=4,OWNSYS_PAIR_FEE=250000,OWNSYS_EXT_KM=50;
+// OWNSYS_PAIRS: fiber pairs in the glass of a system laid now (older glass keeps its 8, the cap stored per segment).
+const OWNSYS_PAIRS=24,OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPLICE=4,OWNSYS_PAIR_FEE=250000,OWNSYS_EXT_KM=50;
 // A system lands on the coast: open sea (a navigable grid node) within SP_COAST km of the city. Inland hubs (Nairobi,
 // Milan, Paris) have catalog cables that reach them overland; a plain cable of two landings may still backhaul there
 // (#416), a system not. A few rings of the sea grid round the city, worked out once per city.
@@ -67,7 +68,7 @@ const sysSpare=(s,cg)=>{const u=sysAlloc(s);return cg.length?Math.min(...cg.map(
 // The most pairs a route may light: its own (pairsMax, 10-catalog/50-dark-fiber.js).
 const sysPairsMax=sysFp;
 // A number of pairs asked for: 1 unless a whole number, at most a segment's.
-const sysN=n=>n==null?1:Number.isInteger(+n)&&+n>=1?Math.min(+n,SUB_PAIRS_MAX):1;
+const sysN=n=>n==null?1:Number.isInteger(+n)&&+n>=1?Math.min(+n,OWNSYS_PAIRS):1;
 // Why k spare pairs on where are not enough.
 const sysShort=(where,name,k,cap)=>k<1?tr('own_sys.no_free_fiber_pairs_on_where',{where,name,n:cap}):trn('own_sys.only_n_spare_on_where',k,{where,name});
 // A route's cut units (65-cut-units.js), one per segment, or null on a system of one segment (the trench, as ever).
@@ -157,11 +158,11 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
     const leg=sysSurvey(T[bi],lands[k]);if(!leg)return {why:tr('own_cable.no_navigable_sea_route_connects')};bus.push({i:bi,c:lands[k],leg});taken.add(bi);last=bi;}
   for(const x of P.stubs){const ll=typeof x==='string'?[CITY[x].lon,CITY[x].lat]:x,bi=sysAt(T,ll,0,T.length-1,taken);if(bi<0)return {why:tr('own_sys.no_spot_at_sea_for_a_stub')};bus.push({i:bi,c:null});taken.add(bi);}
   bus.sort((x,y)=>x.i-y.i);bus.forEach((b,k)=>nodes.push({i:b.i,n:k}));nodes.sort((x,y)=>x.i-y.i);
-  const segs=[];for(let k=0;k+1<nodes.length;k++){const u=nodes[k],v=nodes[k+1],pts=T.slice(u.i,v.i+1).map(p=>p.slice());segs.push({a:u.n,b:v.n,pts,km:seaLength(pts),cap:SUB_PAIRS_MAX,s:u.i});}
+  const segs=[];for(let k=0;k+1<nodes.length;k++){const u=nodes[k],v=nodes[k+1],pts=T.slice(u.i,v.i+1).map(p=>p.slice());segs.push({a:u.n,b:v.n,pts,km:seaLength(pts),cap:OWNSYS_PAIRS,s:u.i});}
   // each piece of trunk keeps the survey's length exactly, whatever the rounding of its parts
   for(const pc of pieces){const in_=segs.filter(g=>g.s>=pc.s&&g.s<pc.e),d=pc.km-in_.reduce((k,g)=>k+g.km,0);in_[in_.length-1].km=Math.max(1,in_[in_.length-1].km+d);}
   for(const g of segs)delete g.s;
-  bus.forEach((b,k)=>{if(b.leg)segs.push({a:k,b:b.c,pts:b.leg.pts.map(p=>p.slice()),km:b.leg.km,cap:SUB_PAIRS_MAX,l:1});});
+  bus.forEach((b,k)=>{if(b.leg)segs.push({a:k,b:b.c,pts:b.leg.pts.map(p=>p.slice()),km:b.leg.km,cap:OWNSYS_PAIRS,l:1});});
   const legs=segs.filter(g=>g.l).reduce((k,g)=>k+g.km,0);
   return {segs,bus:bus.map(b=>({p:T[b.i].slice(),c:b.c})),km:segs.reduce((k,g)=>k+g.km,0),pay:pay+legs};}
 // What a plan costs and takes. {plan, cost (without new POPs), pop (new POPs), days, km (all the glass), mo, segs, bus,
@@ -245,11 +246,11 @@ function sysExtFrom(s,c){if(!s||!isCity(c))return null;const C=CITY[c],sp=sysSpl
 // (bu 'ext') adds trunk from end landing ext instead, and a new first landing stays first. {m: the leg or the new trunk,
 // n: the new trunk half or -1, a0: segment j's old a}.
 function sysGraft(s,q){let bu=q.bu,n=-1,a0=null;
-  if(bu==='ext'){if(sysTrunk(s)[0]===q.ext)s.lands=[q.c,...s.lands];const m=s.segs.length;s.segs.push({a:q.ext,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:SUB_PAIRS_MAX});return {m,n,a0};}
+  if(bu==='ext'){if(sysTrunk(s)[0]===q.ext)s.lands=[q.c,...s.lands];const m=s.segs.length;s.segs.push({a:q.ext,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:OWNSYS_PAIRS});return {m,n,a0};}
   if(q.j>=0){const g=s.segs[q.j],P=g.pts,k1=Math.min(g.km-1,Math.max(1,seaLength(P.slice(0,q.idx+1))));bu=s.bus.length;s.bus.push({p:q.p.slice(),c:q.c});a0=g.a;
     n=s.segs.length;s.segs.push({a:bu,b:g.b,pts:P.slice(q.idx).map(p=>p.slice()),km:g.km-k1,cap:g.cap});s.segs[q.j]={...g,b:bu,pts:P.slice(0,q.idx+1).map(p=>p.slice()),km:k1};}
   else s.bus[bu]={...s.bus[bu],c:q.c};
-  const m=s.segs.length;s.segs.push({a:bu,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:SUB_PAIRS_MAX,l:1});return {m,n,a0};}
+  const m=s.segs.length;s.segs.push({a:bu,b:q.c,pts:q.leg.pts.map(p=>p.slice()),km:q.leg.km,cap:OWNSYS_PAIRS,l:1});return {m,n,a0};}
 // A branch to c: from stub BU bu (no outage, the leg only), by extending the cable from an end landing (bu 'ext', when
 // sysExtFrom offers it: new trunk, no BU, no outage) or, without either, spliced into the trunk where it passes
 // nearest c (the routes over that segment are down for OWNSYS_SPLICE days, and the ship visit costs more). New routes from
@@ -339,7 +340,7 @@ function sysClean(o,k){if(!o||typeof o!=='object'||!/^[^:]{1,40}$/.test(k))retur
   const bus=o.bus.map(b=>({p:b.p.slice(),c:b.c==null?null:b.c})),node=n=>typeof n==='number'?Number.isInteger(n)&&n>=0&&n<bus.length:isCity(n);
   if(!Array.isArray(o.segs)||!o.segs.length||o.segs.length>4*OWNSYS_MAX)return null;const segs=[];
   for(const g of o.segs){if(!g||!node(g.a)||!node(g.b)||g.a===g.b||!Array.isArray(g.pts)||g.pts.length<2||g.pts.length>2048||!g.pts.every(LL)||!(Number.isFinite(g.km)&&g.km>=1&&g.km<1e5))return null;
-    const x={a:g.a,b:g.b,pts:g.pts.map(p=>p.slice()),km:Math.round(g.km),cap:int(g.cap,1,SUB_PAIRS_MAX,SUB_PAIRS_MAX)};if(g.l)x.l=1;segs.push(x);}
+    const x={a:g.a,b:g.b,pts:g.pts.map(p=>p.slice()),km:Math.round(g.km),cap:int(g.cap,1,OWNSYS_PAIRS,SUB_PAIRS_MAX)};if(g.l)x.l=1;segs.push(x);}
   const deg=new Map(),tdeg=new Map(),add=(m,n)=>m.set(n,(m.get(n)||0)+1);for(const g of segs){add(deg,g.a);add(deg,g.b);if(!g.l){add(tdeg,g.a);add(tdeg,g.b);}}
   if(deg.size!==segs.length+1)return null;
   const s={id:k,segs,bus};{const seen=new Set([segs[0].a]),q=[segs[0].a];while(q.length){const u=q.shift();for(const g of segs){const v=g.a===u?g.b:g.b===u?g.a:undefined;if(v!==undefined&&!seen.has(v)){seen.add(v);q.push(v);}}}if(seen.size!==deg.size)return null;}
@@ -356,7 +357,7 @@ function sysClean(o,k){if(!o||typeof o!=='object'||!/^[^:]{1,40}$/.test(k))retur
     paid:Number.isFinite(o.paid)&&o.paid>=0?Math.round(o.paid):0,design:own(SEA_DESIGNS,o.design)?o.design:'standard'});
   // a branch under way: what it cost and the pairs it took (sysBrOff); sysSanitize drops them once nothing is being built
   if(Number.isFinite(o.bc)&&o.bc>0&&o.bc<1e12)s.bc=Math.round(o.bc);
-  if(s.bc&&Array.isArray(o.bt)){const bt=o.bt.filter(t=>t&&(typeof t.lid==='string'||Number.isFinite(t.lid))&&Number.isInteger(t.n)&&t.n>=1&&t.n<=SUB_PAIRS_MAX).slice(0,4*OWNSYS_MAX).map(t=>({lid:t.lid,n:t.n}));if(bt.length)s.bt=bt;}
+  if(s.bc&&Array.isArray(o.bt)){const bt=o.bt.filter(t=>t&&(typeof t.lid==='string'||Number.isFinite(t.lid))&&Number.isInteger(t.n)&&t.n>=1&&t.n<=OWNSYS_PAIRS).slice(0,4*OWNSYS_MAX).map(t=>({lid:t.lid,n:t.n}));if(bt.length)s.bt=bt;}
   return s;}
 // Every system of a save, and the links that are its routes (80-simulation/50-sanitize.js). A route whose system is gone
 // becomes a cable of its own again; every cable of your own from before systems becomes a system of two landings and one
@@ -377,7 +378,7 @@ function sysSanitize(s){const C=s.cabsys&&typeof s.cabsys==='object'&&!Array.isA
     const o=out[k];o.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));let used=on.reduce((a,l)=>a+Math.max(1,l.pairs|0),0);
       while(used>g.cap){const l=on.filter(x=>(x.pairs|0)>1).sort((x,y)=>y.pairs-x.pairs)[0];if(!l)break;l.pairs--;used--;}});
     // a route alone on its system owns the whole cable unless told otherwise; never fewer pairs than it lights
-    const lit=l=>Math.max(1,l.pairs|0);for(const l of R)l.fp=Math.max(lit(l),int(l.fp,1,SUB_PAIRS_MAX,R.length===1?Math.min(...l.cg.map(i=>o.segs[i].cap)):1));
+    const lit=l=>Math.max(1,l.pairs|0);for(const l of R)l.fp=Math.max(lit(l),int(l.fp,1,OWNSYS_PAIRS,R.length===1?Math.min(...l.cg.map(i=>o.segs[i].cap)):1));
     // more pairs given out than a segment holds: take back what the routes over it do not light, the most first
     o.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));let used=on.reduce((a,l)=>a+l.fp,0);
       while(used>g.cap){const l=on.filter(x=>x.fp>lit(x)).sort((x,y)=>y.fp-lit(y)-(x.fp-lit(x)))[0];if(!l)break;l.fp--;used--;}});}

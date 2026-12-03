@@ -15,7 +15,7 @@ function shipDij(src){const G=shipGraph(),dist=new Map(),prev=new Map(),h=[];for
   return {dist,prev};}
 const shipFree=s=>{const f=S.fleet[s.id];return !f||S.day>=f.back;};
 const shipLink=i=>S.links.find(x=>x.id===i.sl)||S.links.find(x=>cutHits(x,i.ref));
-const shipSea=i=>i.type==='cut'&&(i.ship!=null||!!i.seaq);
+const shipSea=i=>(i.type==='cut'||i.type==='bufault')&&(i.ship!=null||!!i.seaq);
 // Where on the cable the fault is (share of the way from l.a): mostly in shallow water near a shore, where anchors and
 // trawls reach the cable; sometimes out in the deep.
 function shipFaultT(l){const near=Math.min(0.45,SHIP_SHALLOW/Math.max(1,l.km||1));
