@@ -214,6 +214,18 @@ test('tenants are the only customers: cloud bundles, a compute slot each, traffi
   assert.deepEqual(errors, []);
 });
 
+test('a tenant served in full but losing patience says why: a promise the sales desk made, or the internet out of reach (#528)', () => {
+  const { ev, errors } = start();
+  ev("S.offers.push(Object.assign(hsOffer('startup',S.home,5),{id:'t1'}));ACT.accept({id:'t1'});const b=S.biz.find(b=>b.id==='t1');b.since=S.day-30;b.reqs=['gen'];compute();dayTick()");
+  const b = "S.biz.find(b=>b.id==='t1')";
+  assert.ok(ev(`bizSf(${b})>=0.95`), 'served in full');
+  assert.ok(ev(`${b}.mood<100`), 'yet the unmet promise costs happiness');
+  assert.match(ev(`bizWhy(${b}).join(' ')`), new RegExp(ev("REQS.gen.l").slice(0, 20)), 'and the row says which promise');
+  ev(`${b}.reqs=[];R.reach=0.5`);
+  assert.match(ev(`bizWhy(${b}).join(' ')`), /whole internet/, 'reach counts against tenants too, so it is named');
+  assert.deepEqual(errors, []);
+});
+
 test('saves: junk repaired, S.hs and tenants only in the charter, a round trip through parseSave and migrate', () => {
   const { ev, errors } = start();
   ev("S.offers.push(hsOffer('game',S.home,20));ACT.accept({id:S.offers[0].id});ACT.hsEdge({city:S.home});compute()");

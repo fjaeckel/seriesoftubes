@@ -3,8 +3,9 @@ const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.fiber?b.rate:b.bw*b.rat
 // The bandwidth a customer buys from you: every site of an SD-WAN, the waves of a managed wave; dark fiber and spectrum carry none of yours.
 const bizGbps=b=>{const T=BIZ_T[b.type];return b.type==='mwave'?(b.g||0)*(b.slots||1):T.fiber?0:T.sdwan&&b.sites?b.bw*b.sites.length:b.bw||0;};
 // Why a customer is unhappy, in the same terms the daily mood update uses.
-function bizWhy(b){const T=BIZ_T[b.type],out=[];if(T.event&&!eventLive(b))return out;if(capPend(b))return capWhy(b);if(T.cloud)return bizSf(b)<0.95?hsTenWhy(b):out;
-  const sf=bizSf(b);if(sf<0.95){const o=T.orbit?pieShortWhy(b):'',f=fedBlame(b,sf)?tr('customers.p_goes_to_players_not_peered',{p:pct(fedLost())}):'';out.push(cutOff(R,b)?tr('city_panel.lifeline_cut_off'):(T.fiber?tr('customers.their_fiber_is_down'):tr('customers.getting_only_p_of_the_bandwidth',{p:pct(sf)}))+(o?'. '+o:'')+(f?'. '+f:''));}
+function bizWhy(b){const T=BIZ_T[b.type],out=[];if(T.event&&!eventLive(b))return out;if(capPend(b))return capWhy(b);
+  // A cloud tenant explains its own service, then shares the reach and promises the mood check counts too (#528).
+  const sf=bizSf(b);if(T.cloud){if(sf<0.95)out.push(...hsTenWhy(b));}else if(sf<0.95){const o=T.orbit?pieShortWhy(b):'',f=fedBlame(b,sf)?tr('customers.p_goes_to_players_not_peered',{p:pct(fedLost())}):'';out.push(cutOff(R,b)?tr('city_panel.lifeline_cut_off'):(T.fiber?tr('customers.their_fiber_is_down'):tr('customers.getting_only_p_of_the_bandwidth',{p:pct(sf)}))+(o?'. '+o:'')+(f?'. '+f:''));}
   if(!(T.l2||T.fiber)&&reachSolo()<=0.99&&!scnRule('local'))out.push(tr('customers.you_cannot_reach_the_whole_internet',{p:pct(reachSolo())}));
   if(b.type==='scrub'&&!hasScrub())out.push(tr('common.needs_a_scrubbing_center'));
   {const q=b.type==='scrub'&&scrubFar(b.city);if(q)out.push(tr('customers.attacks_on_city_are_hauled_to',{city:CITY[b.city].name,to:CITY[q.to].name,ms:Math.round(q.ms)}));}
