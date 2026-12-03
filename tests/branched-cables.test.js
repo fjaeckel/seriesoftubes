@@ -597,14 +597,22 @@ test('spare pairs go to a new route, more pairs or a branch only where they are 
   assert.deepEqual(J(ev, `S.links.filter(l=>l.id!=='${sb}').map(l=>l.fp)`), before);
   assert.deepEqual(down(ev), []);
   assert.match(ev(`sysPairsQuote('${R('per', 'bne')}').why`), /No free fiber pairs/, 'none spare on the full trunk');
-  // a branch from the stub off Adelaide: two spare toward Perth, none toward Brisbane over the full trunk
+  // a branch from the stub off Adelaide to both ends: the trunk between the BUs and on to Brisbane is full, so with every
+  // pair lit it is refused, and with one of Perth-Brisbane's two unlit it takes that one and nothing lit
   const stub = ev(`S.cabsys['${id}'].bus.findIndex(b=>!b.c)`);
-  assert.notEqual(ev(`sysBranchQuote('${id}','adl',${stub}).why`), '', 'both trunk ends: the trunk between the BUs is full');
-  assert.match(ev(`sysBranchQuote('${id}','adl',${stub},['per'],3).why`), /2/);
-  ev(`ACT.sysBranch({id:'${id}',c:'adl',bu:${stub},to:['per'],n:2})`);
-  assert.equal(fp(ev, R('per', 'adl')), 2);
+  ev(`for(const l of S.links)if(l.cs==='${id}')l.pairs=l.fp`);
+  assert.match(ev(`sysBranchQuote('${id}','adl',${stub}).why`), /No free fiber pairs/);
+  ev(`S.links.find(l=>l.id==='${R('per', 'bne')}').pairs=1`);
+  const bq = J(ev, `sysBranchQuote('${id}','adl',${stub})`);
+  assert.deepEqual([bq.why, bq.take], ['', [{ lid: R('per', 'bne'), n: 1 }]]);
+  ev(`UI.sb={id:'${id}',c:'adl',bu:${stub},to:[],n:1};sysBranchModal()`);
+  assert.ok(ev("$('modalCard').textContent").includes(ev(`trn('own_sys.takes_n_unlit_pairs_from_route',1,{route:sysAB('per','bne'),k:1})`)));
+  const lit = J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>l.pairs)`);
+  ev(`ACT.sysBranch({id:'${id}',c:'adl',bu:${stub},n:1})`);
+  assert.equal(fp(ev, R('per', 'bne')), 1);
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}'&&l.a!=='adl'&&l.b!=='adl').map(l=>l.pairs)`), lit, 'no lit pair taken');
+  assert.ok(J(ev, `S.links.filter(l=>l.cs==='${id}').every(l=>l.fp>=l.pairs)`));
   assert.deepEqual(J(ev, `(()=>{const s=S.cabsys['${id}'],u=sysAlloc(s);return s.segs.every((g,i)=>u[i]<=g.cap);})()`), true);
-  assert.equal(ev(`sysSpare(S.cabsys['${id}'],S.links.find(l=>l.id==='${R('per', 'adl')}').cg)`), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -629,10 +637,16 @@ test('a cable of your own from an older save becomes a system of one segment and
   assert.ok(ev('pairBtn(S.links.find(l=>l.own&&l.sub))').includes(ev("tr('action_helpers.n_fiber_pairs_lit_the_trench',{n:8})")));
   assert.deepEqual([s.lands, s.segs.length, s.segs[0].km], [['mrs', 'ath'], 1, l0.km]);
   assert.deepEqual(J(ev, 'linkUnits(S.links.find(l=>l.own&&l.sub))'), [l0.trench], 'it hangs on its trench, as before');
-  // its route owns every pair, so nothing is spare for a branch
-  assert.match(ev(`sysBranchQuote('${l0.id}','pmo').why`), /No free fiber pairs/);
   // a cut rolls no dice for where on a one-segment cable
   assert.equal(ev("(()=>{let n=0;const r=Math.random;Math.random=()=>{n++;return r();};const u=cutUnit(S.links.find(l=>l.own&&l.sub));Math.random=r;return u+'|'+n;})()"), l0.trench + '|0');
+  // its route owns every pair: with all 8 lit a branch is refused, with 3 lit it takes an unlit one and keeps the rest
+  ev("ACT.buildPop({city:'pmo'})");
+  assert.match(ev(`sysBranchQuote('${l0.id}','pmo').why`), /No free fiber pairs/);
+  ev("S.links.find(l=>l.own&&l.sub).pairs=3");
+  const bq = J(ev, `sysBranchQuote('${l0.id}','pmo')`);
+  assert.deepEqual([bq.why, bq.take], ['', [{ lid: l0.id, n: 1 }]]);
+  ev(`ACT.sysBranch({id:'${l0.id}',c:'pmo'})`);
+  assert.deepEqual(J(ev, `(()=>{const l=S.links.find(l=>l.id==='${l0.id}');return [l.fp,l.pairs,S.links.filter(x=>x.a==='pmo'||x.b==='pmo').length];})()`), [7, 3, 2]);
   assert.deepEqual(errors, []);
 });
 
@@ -653,7 +667,7 @@ test('a branch from a stub lands with no outage; a splice downs the routes over 
   assert.deepEqual(J(ev, `S.cabsys['${id}'].lands`), ['per', 'adl', 'mel', 'syd', 'bne']);
   assert.deepEqual(down(ev), [], 'nothing went down');
   assert.equal(ev("S.inc.filter(i=>i.type==='splice').length"), 0);
-  assert.deepEqual(J(ev, `S.links.filter(l=>l.b==='adl').map(l=>l.a).sort()`), ['bne', 'per']);
+  assert.deepEqual(J(ev, `S.links.filter(l=>l.a==='adl'||l.b==='adl').map(l=>l.a==='adl'?l.b:l.a).sort()`), ['bne', 'per']);
   assert.ok(J(ev, `S.links.filter(l=>l.b==='adl').every(l=>l.ready===S.day+${q.days})`));
   assert.match(ev(`sysBranchQuote('${id}','hob').why`), /already working/, 'one build at a time');
   assert.deepEqual(errors, []);
@@ -662,8 +676,7 @@ test('a branch from a stub lands with no outage; a splice downs the routes over 
 test('splicing a branch into a live cable: the routes over that segment go down for days and come back, an old whole-cable ref still hits them all', () => {
   const { ev, errors } = load();
   ev(START + "for(const c of ['mrs','ath','pmo'])ACT.buildPop({city:c})");
-  // a cable whose one route owns 4 of its 8 pairs, so a branch has spare to take
-  ev("ACT.buildSys({lands:['mrs','ath'],routes:'mrs-ath:4'})");
+  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
   const ab = J(ev, 'S.links.find(l=>l.own&&l.sub)'), id = ab.cs;
   live(ev);
   const q = J(ev, `sysBranchQuote('${id}','pmo')`);
@@ -684,8 +697,8 @@ test('splicing a branch into a live cable: the routes over that segment go down 
   assert.equal(inc.ref, `own:${id}:0`);
   assert.equal(inc.until - ev('S.day'), 4);
   assert.deepEqual(down(ev), ['mrs-ath'], 'the route over the spliced segment is down');
-  assert.deepEqual(hits(ev, `own:${id}:2`), ['ath-pmo', 'mrs-pmo'], 'the leg carries the new routes only');
-  assert.deepEqual(hits(ev, ab.trench), ['ath-pmo', 'mrs-ath', 'mrs-pmo'], 'an old ref to the whole cable hits every route');
+  assert.deepEqual(hits(ev, `own:${id}:2`), ['mrs-pmo', 'pmo-ath'], 'the leg carries the new routes only, named in landing order');
+  assert.deepEqual(hits(ev, ab.trench), ['mrs-ath', 'mrs-pmo', 'pmo-ath'], 'an old ref to the whole cable hits every route');
   for (let d = 0; d < 4; d++) ev('dayTick()');
   assert.equal(ev("S.inc.filter(i=>i.type==='splice').length"), 0);
   assert.deepEqual(down(ev), [], 'back once the splice is done');
@@ -1027,6 +1040,8 @@ test('the system panel: landings, pairs per segment, each route POP to POP with 
   assert.equal(ev('UI.sl.n'), 2);
   assert.ok(ev("[...$('modalCard').querySelectorAll('[data-act=sysLight]')].every(b=>JSON.parse(b.dataset.args).n===2)"));
   ev('closeModal()');
+  // every pair lit, so a branch has no unlit pairs to take either
+  ev(`for(const l of S.links)if(l.cs==='${id}')l.pairs=l.fp`);
   assert.ok(press(ev, '#panelBody', 'sysBranchOpen', { id }));
   ev("ACT.sbCity({v:'adl'})");
   assert.ok(press(ev, '#modalCard', 'sbN', { d: 1 }));
