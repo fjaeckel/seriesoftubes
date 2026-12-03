@@ -1057,6 +1057,20 @@ test('the system panel: landings, pairs per segment, each route POP to POP with 
   assert.deepEqual(errors, []);
 });
 
+test('the system panel shows the build\'s progress and rushes it whole', () => {
+  const { ev, errors } = load();
+  const { id } = perth(ev);
+  const ready = () => [...new Set(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>l.ready)`))];
+  const r0 = ready();
+  ev(`ACT.sysOpen({id:'${id}'})`);
+  assert.ok(ev("!!$('panelBody').querySelector('.bar.me')"), 'with its progress bar');
+  assert.ok(press(ev, '#panelBody', 'seaRush', { id: ev(`sysBuilding(S.cabsys['${id}'])[0].id`), all: 1 }));
+  const r1 = ready();
+  assert.equal(r1.length, 1, 'every route together');
+  assert.ok(r1[0] < r0[0]);
+  assert.deepEqual(errors, []);
+});
+
 test('the system panel fits a 360 px phone as a bottom sheet', () => {
   const { ev, errors } = load();
   const { id } = perth(ev);
@@ -1083,7 +1097,7 @@ const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
 const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
 const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
 
-test('a cable of one segment keeps its tube, and gets landing dots, a tap that opens its system and its halo', () => {
+test('a cable of one segment keeps its tube, and gets landing dots, a tap that opens its route and its halo', () => {
   const { ev, errors } = load();
   ev(START + "for(const c of ['mrs','ath'])ACT.buildPop({city:c})");
   ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
@@ -1096,7 +1110,7 @@ test('a cable of one segment keeps its tube, and gets landing dots, a tap that o
   const at = J(ev, `(()=>{const o=mapLinks(S.day).sys.t[0],m=polyAt(o.pts,o.cum,.5);cam.x=m[0];cam.y=m[1];cam.z=3;const x=CW/2,y=CH/2;
     const f=[];ctx.fill=function(){f.push(ctx.fillStyle);};try{sysDrawBus(spanKs(mapLinks(S.day).xs),'',mapLinks(S.day).sys);}finally{delete ctx.fill;}return {f,tap:sysTap(x,y,hitLink(x,y))};})()`);
   assert.ok(at.f.includes(col), 'landing dots in the system colour');
-  assert.equal(at.tap, id);
+  assert.deepEqual(at.tap, { link: ev("S.links.find(l=>l.own&&l.sub).id") }, 'a plain cable opens its route (optics) straight away');
   ev(`ACT.sysOpen({id:'${id}'})`);
   assert.deepEqual(J(ev, 'UI.sel'), { type: 'sys', id });
   const hal = ev('mapLinks(S.day).sys.t[0].hal');
@@ -1216,6 +1230,130 @@ test('a system lands on the coast: inland hubs are not offered or quoted, a plai
   assert.deepEqual(J(ev, 'UI.sp.lands').slice().sort(), ['cai', 'jed'], 'the planner keeps Cairo from the order it came from');
   const j = cable(ev, 'jed', 'jib', []);
   assert.equal(ev(`sysBranchQuote('${j}','cai').why`), '');
+  assert.deepEqual(errors, []);
+});
+
+test('glass no route uses yet is drawn as a build while the ship lays it, not as finished glass', () => {
+  const { ev, errors } = load();
+  // Cairo, Jeddah in line, Djibouti, with only Jeddah to Djibouti lit: the Cairo stretch has no route over it
+  ev(START + "for(const c of ['jed','jib','cai'])ACT.buildPop({city:c});ACT.buildSys({lands:['cai','jed','jib'],routes:[['jed','jib']]})");
+  const looks = () => J(ev, `mapLinks(S.day).sys.map(o=>o.look.bld)`);
+  assert.deepEqual(looks(), [true, true], 'both stretches are being laid');
+  ev('for(const l of S.links)if(l.cs)l.ready=S.day;S.day++;compute()');
+  assert.deepEqual(looks(), [false, false], 'and both are finished glass once the build is done');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── calling off a branch under way ─────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Giving up the last route of a branch still being laid calls the branch off (82-own-systems.js sysBrOff/sysBrDrop): its
+// new glass leaves the system, its BU stays as a spare, taken pairs go back, and 75% of the unbuilt share comes back.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+const rm = (ev, id) => ev(`ACT.rmLink({id:'${id}'});ACT.rmLink({id:'${id}'})`);
+const to = (ev, c) => J(ev, `S.links.filter(l=>l.a==='${c}'||l.b==='${c}').map(l=>l.id)`);
+const view = (ev, id) => J(ev, `(()=>{const s=S.cabsys['${id}'];return {lands:s.lands,kinds:s.kinds,bus:s.bus.map(b=>b.c),segs:s.segs.length,bc:s.bc,bt:s.bt};})()`);
+// Perth to Brisbane, Melbourne and Sydney on branches, a stub off Adelaide, the trunk between the BUs full; live.
+function perth8(ev) {
+  ev(START + "for(const c of ['per','mel','syd','bne','adl'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:4,per-bne:2,mel-bne:2',stubs:['adl']})");
+  const id = ev('Object.keys(S.cabsys)[0]');
+  live(ev);
+  return id;
+}
+
+test('a branch from a spare BU called off mid-build: leg, landing and routes gone, BU spare again, pairs and 75% of the unbuilt share back', () => {
+  const { ev, errors } = load();
+  const id = perth8(ev);
+  const before = view(ev, id), others = J(ev, `S.links.map(l=>({id:l.id,fp:l.fp,cg:l.cg,ready:l.ready}))`);
+  const stub = ev(`S.cabsys['${id}'].bus.findIndex(b=>!b.c)`);
+  const q = J(ev, `sysBranchQuote('${id}','adl',${stub})`);
+  assert.equal(q.why, '');
+  assert.equal(q.take.length, 1, 'the full trunk gives up an unlit pair');
+  const pb = q.take[0].lid, fp0 = ev(`S.links.find(l=>l.id==='${pb}').fp`);
+  ev(`ACT.sysBranch({id:'${id}',c:'adl',bu:${stub}})`);
+  assert.deepEqual([ev(`S.links.find(l=>l.id==='${pb}').fp`), view(ev, id).bc, view(ev, id).bt], [fp0 - q.take[0].n, q.cost, q.take]);
+  // the saves keep what the branch cost and took while it is laid
+  assert.deepEqual(J(ev, `(()=>{const o=JSON.parse(JSON.stringify(S));sanitize(o);const s=o.cabsys['${id}'];return [s.bc,s.bt];})()`), [q.cost, q.take]);
+  const [r1, r2] = to(ev, 'adl');
+  const day0 = ev('S.day');
+  ev('S.day+=10');
+  // the system panel offers to call it off, with what comes back
+  const back = Math.round(q.cost * 0.75 * (q.ready - day0 - 10) / (q.ready - day0));
+  ev(`UI.sel={type:'sys',id:'${id}'};renderPanel()`);
+  assert.ok(ev("$('panel').textContent").includes(ev("tr('own_sys.cancel_the_branch_to_city',{city:'Adelaide'})")));
+  assert.ok(ev("$('panel').textContent").includes(ev(`fmt$(${back})`)));
+  // the first route goes as any route does; the last one calls the branch off
+  let cash = ev('S.cash');
+  rm(ev, r1);
+  assert.equal(ev('S.cash'), cash);
+  assert.equal(view(ev, id).segs, before.segs + 1, 'the leg is still there for the other route');
+  assert.equal(ev(`cabBack(S.links.find(l=>l.id==='${r2}'))`), back);
+  rm(ev, r2);
+  assert.equal(ev('S.cash'), cash + back);
+  assert.ok(back > 0.5 * q.cost * 0.75 && back < q.cost * 0.75);
+  assert.deepEqual(view(ev, id), before, 'leg and landing gone, the BU a spare again, nothing left of the build');
+  assert.deepEqual(J(ev, `S.links.map(l=>({id:l.id,fp:l.fp,cg:l.cg,ready:l.ready}))`), others, 'the pair taken is back, every other route as it was');
+  assert.ok(J(ev, `(()=>{const s=S.cabsys['${id}'],u=sysAlloc(s);return s.segs.every((g,i)=>u[i]<=g.cap);})()`));
+  // and a branch can be laid from that BU again
+  assert.equal(ev(`sysBranchQuote('${id}','adl',${stub}).why`), '');
+  // a POP decommission that takes the branch's routes calls it off too
+  ev(`ACT.sysBranch({id:'${id}',c:'adl',bu:${stub}})`);
+  cash = ev('S.cash');
+  ev("decommission(['adl'])");
+  assert.ok(ev('S.cash') > cash);
+  assert.deepEqual(view(ev, id), before);
+  assert.deepEqual(errors, []);
+});
+
+test('a spliced branch called off from the system panel leaves its BU as a spare and the trunk working', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['mrs','ath','pmo'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
+  const ab = J(ev, 'S.links.find(l=>l.own&&l.sub)'), id = ab.cs;
+  live(ev);
+  const q = J(ev, `sysBranchQuote('${id}','pmo')`);
+  assert.equal(q.splice, true);
+  ev(`ACT.sysBranch({id:'${id}',c:'pmo'})`);
+  const cash = ev('S.cash');
+  ev(`ACT.sysBranchCancel({id:'${id}'})`);
+  assert.equal(to(ev, 'pmo').length, 2, 'the first press only asks');
+  ev(`ACT.sysBranchCancel({id:'${id}'})`);
+  assert.equal(ev('S.cash'), cash + Math.round(q.cost * 0.75));
+  assert.deepEqual(to(ev, 'pmo'), []);
+  assert.deepEqual(view(ev, id), { lands: ['mrs', 'ath'], kinds: ['e', 'e'], bus: [null], segs: 2 }, 'the trunk halves and a spare BU stay');
+  assert.deepEqual(J(ev, `S.links.find(l=>l.id==='${ab.id}').cg`), [0, 1]);
+  for (let d = 0; d < 5; d++) ev('dayTick()');
+  assert.equal(ev('S.links.filter(l=>l.cut>S.day).length'), 0, 'the trunk is back once the splice is done');
+  assert.equal(ev(`sysBranchQuote('${id}','pmo',0).splice`), false, 'a later branch uses the spare BU');
+  assert.deepEqual(errors, []);
+});
+
+test('an extension called off makes the old end an end again; once built, giving its routes up refunds nothing and the glass stays', () => {
+  const { ev, errors } = load();
+  ev(START + "for(const c of ['dar','mba','mgq'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'dar',b:'mba'};UI.seaDesign='standard';ACT.orderCable()");
+  const id = ev('S.links.find(l=>l.own&&l.sub).cs');
+  live(ev);
+  ev(`ACT.sysBranch({id:'${id}',c:'mgq',ext:true})`);
+  let cash = ev('S.cash');
+  for (const r of to(ev, 'mgq')) rm(ev, r);
+  assert.ok(ev('S.cash') > cash);
+  assert.deepEqual(view(ev, id), { lands: ['dar', 'mba'], kinds: ['e', 'e'], bus: [], segs: 1 });
+  assert.equal(ev(`sysExtFrom(S.cabsys['${id}'],'mgq')`), 'mba');
+  // built to the end: removing its routes is an ordinary removal
+  ev(`ACT.sysBranch({id:'${id}',c:'mgq',ext:true})`);
+  live(ev);
+  cash = ev('S.cash');
+  for (const r of to(ev, 'mgq')) rm(ev, r);
+  assert.equal(ev('S.cash'), cash);
+  assert.deepEqual(J(ev, `[S.cabsys['${id}'].lands,S.cabsys['${id}'].segs.length]`), [['dar', 'mba', 'mgq'], 2]);
   assert.deepEqual(errors, []);
 });
 })();

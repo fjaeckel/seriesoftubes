@@ -18,7 +18,9 @@ function sysMapLines(LG,looks,GM){const by=new Map(),one=new Map();
     let o=by.get(s);if(!o)by.set(s,o=s.segs.map(()=>({L:[],ids:new Set()})));for(const i of l.cg)if(o[i]){o[i].L.push(looks[gi]);o[i].ids.add(l.id);}}
   const out=[],M=new Map(),T=[],bc=new Map(),add=e=>{M.set(e.id,e);const c=bc.get(e.col);c?c.push(e):bc.set(e.col,[e]);};
   for(const [s,o] of by){const col=sysCol(s.id),hal=sysHal(col),e={id:s.id,col,L:[],ends:[],bus:s.bus.map(b=>{const p=proj(b.p[0],b.p[1]);return {x:p[0],y:p[1],stub:!b.c};})};add(e);
-    s.segs.forEach((g,i)=>{const x={...sysSegGeom(g),look:sysSegLook(o[i].L),ids:o[i].ids,sid:s.id,col,hal};out.push(x);e.L.push(x);for(const [n,j] of [[g.a,0],[g.b,1]])if(typeof n==='string')e.ends.push([x,j]);});}
+    // Glass no route runs over yet still looks like the build it belongs to while the ship lays it, not finished dark glass.
+    const bl=o.flatMap(x=>x.L).find(x=>x.bld),bs=bl&&sysBuilding(s).length?new Set(s.bs||[]):null;
+    s.segs.forEach((g,i)=>{const x={...sysSegGeom(g),look:!o[i].L.length&&bs&&bs.has(i)?{...bl,w0:2.5,df:true}:sysSegLook(o[i].L),ids:o[i].ids,sid:s.id,col,hal};out.push(x);e.L.push(x);for(const [n,j] of [[g.a,0],[g.b,1]])if(typeof n==='string')e.ends.push([x,j]);});}
   for(const [s,o] of one){const col=sysCol(s.id),g=GM[o.gi],x={pts:g.pts,cum:g.cum,len:g.len,bb:g.box||ptsBox(g.pts),look:looks[o.gi],ids:o.ids,sid:s.id,col,hal:sysHal(col),t:1};
     T.push(x);add({id:s.id,col,L:[x],ends:[[x,0],[x,1]],bus:[]});}
   out.by=M;out.t=T;out.bc=bc;return out;}
@@ -77,9 +79,10 @@ function sysDrawBus(ks,selId,SL){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)
 // The system whose line is under a tap at (x,y), within 12 px: its id, or null.
 function sysHit(x,y,ML){const SL=ML.sys;let best=null,bd=12;if(!SL.length&&!SL.t.length)return null;const z=cam.z;
   for(const L of [SL,SL.t])for(const o of L){const b=o.bb,P=o.pts;for(const k of spanKs(ML.xs)){if((b[2]+k*W-cam.x)*z+CW/2<x-bd||(b[0]+k*W-cam.x)*z+CW/2>x+bd||(b[3]-cam.y)*z+CH/2<y-bd||(b[1]-cam.y)*z+CH/2>y+bd)continue;
-    let a=toS(P[0][0],P[0][1],k);for(let i=1;i<P.length;i++){const q=toS(P[i][0],P[i][1],k),d=segDist(x,y,a,q);if(d<bd){bd=d;best=o.sid;}a=q;}}}return best;}
+    let a=toS(P[0][0],P[0][1],k);for(let i=1;i<P.length;i++){const q=toS(P[i][0],P[i][1],k),d=segDist(x,y,a,q);if(d<bd){bd=d;best=o;}a=q;}}}return best;}
 /* A tap close in (from BU_Z) on a system's line picks the whole system, as on a map of the world's cables: when nothing
    else is under it, or only one of its own routes (whose line is the system's, not drawn apart). Further out a tap
    still picks a route. The system's panel is ACT.sysOpen; without one, nothing changes. l: what hitLink() found. */
-function sysTap(x,y,l){if(!S||cam.z<BU_Z||typeof ACT.sysOpen!=='function')return null;const id=sysHit(x,y,mapLinks(S.day));if(!id||!l)return id;
-  const L=S.links.find(q=>q.id===l);return L&&L.cs===id?id:null;}
+// A stretch only one route runs over is that route (a plain point-to-point cable): {link}, straight to its optics.
+function sysTap(x,y,l){if(!S||cam.z<BU_Z||typeof ACT.sysOpen!=='function')return null;const o=sysHit(x,y,mapLinks(S.day));if(!o)return null;
+  if(o.ids.size===1)return {link:[...o.ids][0]};if(!l)return {sys:o.sid};const L=S.links.find(q=>q.id===l);return L&&L.cs===o.sid?{sys:o.sid}:null;}

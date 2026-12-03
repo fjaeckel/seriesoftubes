@@ -21,6 +21,12 @@ Object.assign(ACT,{
    toast(tr('own_sys.a_b_is_lit_on_name',{a:CITY[a].name,b:CITY[b].name,name:esc(S.cabsys[id].name)}),'good');sfx('build');after();},
  sysBranch:({id,c,bu,ext,to,n})=>{if(pzOn())return;const q=sysBranchQuote(id,c,ext?'ext':bu,to,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=S.cabsys[id];closeModal();UI.sel={type:'link',id:ls[0].id};
    const v={ship:layName({id}),name:esc(s.name),city:CITY[c].name,n:q.days};toast(q.ext?tr('own_sys.ship_sails_to_extend_name',{...v,from:CITY[q.ext].name}):q.splice?tr('own_sys.ship_sails_to_splice_the_city',v):tr('own_sys.ship_sails_to_lay_the_city',v),'goal');sfx('build');after();},
+ // Call off the branch under way (82-own-systems.js sysBrOff): its routes go, its glass leaves the system, part of its price comes back.
+ sysBranchCancel:({id})=>{const s=S.cabsys&&S.cabsys[id];if(pzOn()||!s)return;const R=sysBrRoutes(s),lids=new Set(R.map(l=>l.id)),o=R.length&&sysBrOff(lids,s)[0];if(!o)return;
+   const k='brc:'+id;if(UI.confirm!==k){UI.confirm=k;renderPanel();return;}UI.confirm=null;
+   const n=chBack(R);S.links=S.links.filter(l=>!lids.has(l.id));prunePairMet();sysBrDrop(s);sysRecost(s);sysPrune();S.cash+=o.back;
+   if(UI.sel&&UI.sel.type==='link'&&lids.has(UI.sel.id))UI.sel=S.cabsys[id]?{type:'sys',id}:null;
+   toast(tr('own_sys.branch_to_city_is_called_off',{city:CITY[o.c].name,price:fmt$(o.back)}),'good');if(n)toast(trn('links.n_optic_back_on_the_spares_shelf',n),'good');after();},
  // More pairs for a route of a system, from those spare all the way: a remote BU reconfiguration, no ship, no outage.
  sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
    toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},

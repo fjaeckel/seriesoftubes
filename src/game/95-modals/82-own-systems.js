@@ -291,19 +291,39 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=S.cabsys&&S.cabsys[id]
   return o;}
 // Lay it (checked and paid by the caller): the BU, the leg, the new routes; on a splice the routes over the cut segment
 // learn the new half and go down while the ship works. Returns the new routes.
-function sysBranchGo(id,q){const s=S.cabsys[id];sysOwnPaid(s);const c=q.c;
-  for(const t of q.take||[]){const l=S.links.find(x=>x.id===t.lid);if(l)l.fp=Math.max(Math.max(1,l.pairs|0),sysFp(l)-t.n);}
+function sysBranchGo(id,q){const s=S.cabsys[id];sysOwnPaid(s);const c=q.c,bt=[];
+  for(const t of q.take||[]){const l=S.links.find(x=>x.id===t.lid);if(!l)continue;const f=sysFp(l);l.fp=Math.max(Math.max(1,l.pairs|0),f-t.n);if(f>l.fp)bt.push({lid:l.id,n:f-l.fp});}
   if(!S.pops[c]){S.pops[c]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(c);}
   const r=sysGraft(s,q);
   if(r.n>=0)for(const l of S.links){if(l.cs!==id||!Array.isArray(l.cg))continue;const k=l.cg.indexOf(q.j);if(k<0)continue;
     let at=l.a;for(let j=0;j<k;j++){const g=s.segs[l.cg[j]];at=g.a===at?g.b:g.a;}const cg=l.cg.slice();cg.splice(at===r.a0?k+1:k,0,r.n);l.cg=cg;}
-  sysLands(s);s.bk=q.km;s.bs=[r.m];s.paid+=q.cost;
+  sysLands(s);s.bk=q.km;s.bs=[r.m];s.paid+=q.cost;s.bc=q.cost;if(bt.length)s.bt=bt;else delete s.bt;
   const out=q.routes.map(x=>{const [a,b]=sysOrd(s.lands,x.a,c),cg=a===x.a?x.cg.slice():x.cg.slice().reverse(),l={id:uid(),a,b,kind:'df',own:true,sub:true,seaDesign:s.design||'standard',seaPath:sysPts(s,cg,a),sys:'roadm',ch:[],km:x.km,cable:null,cname:s.name,mo:0,trench:s.tr,cut:0,day:S.day,ready:q.ready,spares:false,pairs:1,fp:x.n||1,cs:id,cg};
     for(const k of Object.keys(SUB_UPGRADES))if(x.up[k])l['sub'+k]=q.ready;S.links.push(l);return l;});
   if(r.n>=0){const ref=sysKey(id,q.j),hit=S.links.filter(l=>l.ready<=S.day&&cutHits(l,ref));
     if(hit.length){const until=S.day+OWNSYS_SPLICE;for(const l of hit)l.cut=Math.max(l.cut||0,until);
       S.inc.push({id:uid(),type:'splice',ref,start:S.day,until,cost:0,msg:tr('own_sys.ship_cuts_where_to_splice_in',{ship:layName({id}),where:sysWhere(ref,true),city:CITY[c].name,n:OWNSYS_SPLICE})});}}
   sysRecost(s);return out;}
+/* Calling off a branch under way, when its last new route is given up (or the system panel's button gives them all up):
+   its new glass (a leg, or an extension's trunk) leaves the system, the last segment as sysGraft appended it, so no other
+   segment moves. Its BU stays on the seabed as a spare (a spliced one is in the trunk for good), an extension's old end is
+   an end again, the unlit pairs it took (s.bt) go back where the segments still have room, and 75% of the unbuilt share
+   of what it cost (s.bc) comes back, as for a cable called off mid-build (cabBack). */
+const sysBrSeg=s=>{if(!s||!(s.bc>0)||!Array.isArray(s.bs)||s.bs.length!==1)return -1;const m=s.bs[0];return m>0&&m===s.segs.length-1&&typeof s.segs[m].b==='string'?m:-1;};
+const sysOver=(s,m)=>S.links.filter(l=>l.cs===s.id&&Array.isArray(l.cg)&&l.cg.includes(m));
+const sysBrBack=(s,l)=>Math.round(s.bc*0.75*Math.min(1,Math.max(0,l.ready-S.day)/Math.max(1,l.ready-(l.day||0))));
+// The branch builds that giving up the routes in lids calls off (of system only, or of any): [{s, c: its landing, back}].
+// Worked out before the routes go.
+function sysBrOff(lids,only){const out=[];for(const s of only?[only]:Object.values(S.cabsys||{})){const m=sysBrSeg(s);if(m<0)continue;
+  const R=sysOver(s,m),b=R.find(l=>l.ready>S.day);if(b&&R.every(l=>lids.has(l.id)))out.push({s,c:s.segs[m].b,back:sysBrBack(s,b)});}return out;}
+// The routes of the branch under way on s (over its new glass), or [] when none is being built.
+const sysBrRoutes=s=>{const m=sysBrSeg(s),R=m<0?[]:sysOver(s,m);return R.some(l=>l.ready>S.day)?R:[];};
+// Take its glass out, once sysBrOff named it and its routes are gone (the caller pays back).
+function sysBrDrop(s){const m=sysBrSeg(s);if(m<0||sysOver(s,m).length)return;const g=s.segs[m],c=g.b,ref=sysKey(s.id,m);
+  if(typeof g.a==='number'&&s.bus[g.a])s.bus[g.a]={...s.bus[g.a],c:null};s.segs.pop();S.inc=S.inc.filter(i=>i.ref!==ref);s.lands=s.lands.filter(x=>x!==c);sysLands(s);
+  const u=sysAlloc(s);for(const t of s.bt||[]){const l=S.links.find(x=>x.id===t.lid&&x.cs===s.id);if(!l||!Array.isArray(l.cg)||!l.cg.length)continue;
+    const k=Math.max(0,Math.min(t.n,...l.cg.map(i=>s.segs[i].cap-u[i])));if(k){l.fp=sysFp(l)+k;for(const i of l.cg)u[i]+=k;}}
+  s.bs=[];s.paid=Math.max(0,s.paid-s.bc);delete s.bt;delete s.bc;sysRecost(s);}
 // The BUs of your systems, for the map: [{x, y, stub}] (projected), worked out again only when the systems change.
 let SYS_BUS={C:null,n:-1,v:[]};
 function sysBus(){const C=S&&S.cabsys||{},n=Object.values(C).reduce((k,s)=>k+s.bus.length+s.segs.length,0);
@@ -334,6 +354,9 @@ function sysClean(o,k){if(!o||typeof o!=='object'||!/^[^:]{1,40}$/.test(k))retur
   Object.assign(s,{name:typeof o.name==='string'?o.name.slice(0,60):'',tr:typeof o.tr==='string'&&o.tr&&o.tr.length<=60?o.tr:'own:'+k,
     bk:Number.isFinite(o.bk)&&o.bk>0&&o.bk<1e5?Math.round(o.bk):tot,bs:Array.isArray(o.bs)?[...new Set(o.bs.filter(i=>Number.isInteger(i)&&i>=0&&i<segs.length))]:[],
     paid:Number.isFinite(o.paid)&&o.paid>=0?Math.round(o.paid):0,design:own(SEA_DESIGNS,o.design)?o.design:'standard'});
+  // a branch under way: what it cost and the pairs it took (sysBrOff); sysSanitize drops them once nothing is being built
+  if(Number.isFinite(o.bc)&&o.bc>0&&o.bc<1e12)s.bc=Math.round(o.bc);
+  if(s.bc&&Array.isArray(o.bt)){const bt=o.bt.filter(t=>t&&(typeof t.lid==='string'||Number.isFinite(t.lid))&&Number.isInteger(t.n)&&t.n>=1&&t.n<=SUB_PAIRS_MAX).slice(0,4*OWNSYS_MAX).map(t=>({lid:t.lid,n:t.n}));if(bt.length)s.bt=bt;}
   return s;}
 // Every system of a save, and the links that are its routes (80-simulation/50-sanitize.js). A route whose system is gone
 // becomes a cable of its own again; every cable of your own from before systems becomes a system of two landings and one
@@ -349,6 +372,7 @@ function sysSanitize(s){const C=s.cabsys&&typeof s.cabsys==='object'&&!Array.isA
     out[id]={id,name:l.cname||'',tr:l.trench||l.id,lands:[l.a,l.b],kinds:['e','e'],bus:[],segs:[{a:l.a,b:l.b,pts,km,cap:SUB_PAIRS_MAX}],bk:km,bs:[0],paid:0,design:own(SEA_DESIGNS,l.seaDesign)?l.seaDesign:'standard'};
     l.trench=out[id].tr;l.cs=id;l.cg=[0];l.fp=SUB_PAIRS_MAX;}
   for(const k of Object.keys(out)){const R=s.links.filter(l=>l.cs===k);if(!R.length){delete out[k];continue;}
+    if(!R.some(l=>l.ready>s.day)){delete out[k].bc;delete out[k].bt;}else if(out[k].bt){out[k].bt=out[k].bt.filter(t=>R.some(l=>l.id===t.lid));if(!out[k].bt.length)delete out[k].bt;}
     // more pairs lit than a segment holds (a doctored save): trim the routes over it, the most pairs first
     const o=out[k];o.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));let used=on.reduce((a,l)=>a+Math.max(1,l.pairs|0),0);
       while(used>g.cap){const l=on.filter(x=>(x.pairs|0)>1).sort((x,y)=>y.pairs-x.pairs)[0];if(!l)break;l.pairs--;used--;}});

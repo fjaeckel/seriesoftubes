@@ -209,7 +209,8 @@ const SEA_DETOUR=2;
 // if no optic can light it even with both upgrades,
 // one still being laid returns most of the part not laid yet, a working one is yours for good.
 // On your own cable system only the last route gives the cable up: the system's price (and the route's own) comes back.
-const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l);if(s&&S.links.some(x=>x!==l&&x.cs===s.id))return 0;const c=(s&&s.paid>0?s.paid:0)+(l.paid>0?l.paid:s&&s.paid>0?0:ownCabCost(l.km));if(!subNeed(l.km))return c;
+// A route of a branch under way gives back only the branch's share, and only as its last route (sysBrOff).
+const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l);{const m=sysBrSeg(s);if(m>=0&&l.ready>S.day&&Array.isArray(l.cg)&&l.cg.includes(m)){const o=sysBrOff(new Set([l.id]),s)[0];return o?o.back:0;}}if(s&&S.links.some(x=>x!==l&&x.cs===s.id))return 0;const c=(s&&s.paid>0?s.paid:0)+(l.paid>0?l.paid:s&&s.paid>0?0:ownCabCost(l.km));if(!subNeed(l.km))return c;
   if(l.ready>S.day){const tot=Math.max(1,l.ready-(l.day||0));return Math.round(c*0.75*Math.min(1,(l.ready-S.day)/tot));}return 0;};
 // Your own subsea cable is a Tier 1 privilege, or a sandbox toy (open gates).
 // Your own subsea cable: after the Tier 1 win, from customer level CAB_LV (a big Tier 2 lays cables too, #300), or from
