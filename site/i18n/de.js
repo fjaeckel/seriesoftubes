@@ -7317,6 +7317,8 @@
 "title.name_your_network":"Gib deinem Netz einen Namen",
 "title.new_in_series_of_tubes_v":"Neu in Series of Tubes {v}",
 "title.one_network_one_knot_no_clock":"Ein Netz, ein Knoten zum Entwirren. Keine Uhr.",
+"title.optics_mode":"Echte Optik",
+"title.optics_mode_desc":"Faserpaare tragen, was ihr Spektrum und ihre Leistung erlauben, und Optiken reichen so weit wie heute erhältliche.",
 "title.outcast_mode":"Außenseiter",
 "title.outcast_mode_desc":"Keine Ports an öffentlichen IXes. Gründe deinen eigenen; PNIs bleiben möglich.",
 "title.perseverance_mode":"Durchhalten",

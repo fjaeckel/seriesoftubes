@@ -7315,6 +7315,8 @@
 "title.name_your_network":"Nomme ton réseau",
 "title.new_in_series_of_tubes_v":"Nouveautés de Series of Tubes {v}",
 "title.one_network_one_knot_no_clock":"Un réseau, un nœud à défaire. Pas d’horloge.",
+"title.optics_mode":"Optique réelle",
+"title.optics_mode_desc":"Les paires de fibre portent ce que leur spectre et leur puissance permettent, et les optiques atteignent ce qui se vend aujourd'hui.",
 "title.outcast_mode":"Paria",
 "title.outcast_mode_desc":"Pas de ports sur les IX publics. Crée le tien ; les PNI restent disponibles.",
 "title.perseverance_mode":"Persévérance",

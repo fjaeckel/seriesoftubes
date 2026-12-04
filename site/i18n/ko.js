@@ -7317,6 +7317,8 @@
 "title.name_your_network":"네트워크 이름 짓기",
 "title.new_in_series_of_tubes_v":"Series of Tubes {v}의 새로운 기능",
 "title.one_network_one_knot_no_clock":"네트워크 하나, 풀어야 할 매듭 하나. 시간 제한 없음.",
+"title.optics_mode":"리얼 광학",
+"title.optics_mode_desc":"광섬유 쌍은 스펙트럼과 전력이 허용하는 만큼만 실어 나르고, 광모듈은 오늘날 판매되는 제품만큼 도달합니다.",
 "title.outcast_mode":"아웃캐스트",
 "title.outcast_mode_desc":"퍼블릭 IX 포트 없음. 직접 만드세요. PNI는 계속 쓸 수 있어요.",
 "title.perseverance_mode":"인내",

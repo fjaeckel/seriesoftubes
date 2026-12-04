@@ -8,9 +8,9 @@
 // pnis: PNIs and their augments wait for the other network's team, or (instant) are up the moment they are ordered.
 const RULE_DEF={clock:true,chaos:'normal',lead:'real',market:true,money:'normal',gates:'ladder',sea:'ships',confs:true,broke:'lose',moods:'normal',pnis:'wait',mods:[]};
 // Additional options a Normal game can start with (S.rules.mods), each on its own.
-const GAME_MODS=['autarky','geopolitics','lifeline','outcast','perseverance'];
-const GAME_MOD_ICON={autarky:'🪨',geopolitics:'🗺️',lifeline:'🛟',outcast:'🚫',perseverance:'💪'};
-const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode')};
+const GAME_MODS=['autarky','geopolitics','lifeline','optics','outcast','perseverance'];
+const GAME_MOD_ICON={autarky:'🪨',geopolitics:'🗺️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪'};
+const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode')};
 const challengeModsOn=s=>!!(s&&s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.some(m=>GAME_MODS.includes(m)));
 const RULE_LATE=['sea','confs','broke','moods','pnis'];
 const RULE_OK={clock:[true,false],chaos:['none','calm','normal','spicy'],lead:['real','quick'],market:[true,false],money:['normal','infinite'],gates:['ladder','open'],sea:['ships','timer'],confs:[true,false],broke:['lose','rescue'],moods:['normal','patient'],pnis:['wait','instant']};
@@ -29,6 +29,9 @@ const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_br
 const SPICY_LONG=1.5,LEAD_QUICK=10;
 function rule(k){const r=S&&S.rules;return r&&r[k]!==undefined?r[k]:RULE_DEF[k];}
 const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes(id));
+/* Real optics mode (the optical rework, docs/optical-rework.md): fibers count spectrum in GHz and subsea power, optics reach what
+   ships today. Opt-in while it is tried out; a scenario can turn it on with rules.optics. Every rework rule asks optRw(). */
+const optRw=()=>modeOn('optics')||scnRule('optics');
 // Lifeline mode: the home POP can never be decommissioned.
 const homeKept=c=>c===S.home&&modeOn('lifeline');
 function rulePreset(){const p=S&&S.rules&&S.rules.preset;return p&&Object.prototype.hasOwnProperty.call(PRESETS,p)?p:'oncall';}

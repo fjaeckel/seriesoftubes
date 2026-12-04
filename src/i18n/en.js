@@ -7316,6 +7316,8 @@
 "title.name_your_network":"Name your network",
 "title.new_in_series_of_tubes_v":"New in Series of Tubes {v}",
 "title.one_network_one_knot_no_clock":"One network, one knot to untie. No clock.",
+"title.optics_mode":"Real optics",
+"title.optics_mode_desc":"Fiber pairs hold what their spectrum and power allow, and optics reach what ships today.",
 "title.outcast_mode":"Outcast",
 "title.outcast_mode_desc":"No public IX ports. Found your own; PNIs remain available.",
 "title.perseverance_mode":"Perseverance",

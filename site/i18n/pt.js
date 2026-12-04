@@ -7315,6 +7315,8 @@
 "title.name_your_network":"Dê um nome à sua rede",
 "title.new_in_series_of_tubes_v":"Novidades no Series of Tubes {v}",
 "title.one_network_one_knot_no_clock":"Uma rede, um nó para desatar. Sem relógio.",
+"title.optics_mode":"Óptica real",
+"title.optics_mode_desc":"Os pares de fibra levam o que o espectro e a energia permitem, e as ópticas alcançam o que se vende hoje.",
 "title.outcast_mode":"Excluído",
 "title.outcast_mode_desc":"Sem portas em IX públicos. Você pode fundar o seu; PNIs continuam disponíveis.",
 "title.perseverance_mode":"Perseverança",

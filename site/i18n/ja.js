@@ -7318,6 +7318,8 @@
 "title.name_your_network":"ネットワークに名前を付ける",
 "title.new_in_series_of_tubes_v":"Series of Tubes {v} の新機能",
 "title.one_network_one_knot_no_clock":"ネットワーク1つ、ほどく結び目1つ。時間制限なし。",
+"title.optics_mode":"リアル光学",
+"title.optics_mode_desc":"ファイバーペアはスペクトルと電力が許す分だけ運び、光モジュールは現在の製品並みの距離まで届きます。",
 "title.outcast_mode":"アウトキャスト",
 "title.outcast_mode_desc":"公開IXのポートはなし。自分でIXを設立しましょう。PNIは使えます。",
 "title.perseverance_mode":"忍耐",
