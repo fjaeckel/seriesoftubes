@@ -16,7 +16,8 @@
    trench, as every cable of your own always did, and the trench still downs every route of the system.
    One build at a time: the routes of a build share its ready day, its ships and its delays (setCableReady).
    Prices: the glass by the km and a landing station per landing as for any cable of your own, a ROADMaster per route,
-   OWNSYS_BU for each BU laid with the trunk and OWNSYS_STUB for a stub (a BU with a capped stub of cable). Splicing a BU
+   OWNSYS_PAIR_FEE for each pair a route is given beyond the 8 of a plain cable of your own (sysPairFee, the same
+   per pair as giving it more later, so there is no cheaper way round), OWNSYS_BU for each BU laid with the trunk and OWNSYS_STUB for a stub (a BU with a capped stub of cable). Splicing a BU
    into a live trunk later adds a ship visit, mobilisation and about a week at sea (OWNSYS_SEA days at LAY_DAY).
    A city beyond an end of the trunk (its splice point within OWNSYS_EXT_KM of that end landing) can instead have the
    cable extended to it: new trunk from that landing, which becomes in line; no BU, no splice, no outage. */
@@ -73,6 +74,8 @@ const sysSpare=(s,cg)=>{const u=sysAlloc(s);return cg.length?Math.min(...cg.map(
 const sysPairsMax=sysFp;
 // A number of pairs asked for: 1 unless a whole number, at most a segment's.
 const sysN=n=>n==null?1:Number.isInteger(+n)&&+n>=1?Math.min(+n,OWNSYS_PAIRS):1;
+// What a new route's n pairs cost beyond the glass: the first SUB_PAIRS_MAX come with it, the rest are paid by the pair.
+const sysPairFee=n=>Math.max(0,n-SUB_PAIRS_MAX)*Math.round(OWNSYS_PAIR_FEE*hwMul('build'));
 // Why k spare pairs on where are not enough.
 const sysShort=(where,name,k,cap)=>k<1?tr('own_sys.no_free_fiber_pairs_on_where',{where,name,n:cap}):trn('own_sys.only_n_spare_on_where',k,{where,name});
 // A route's cut units (65-cut-units.js), one per segment, or null on a system of one segment (the trench, as ever).
@@ -197,6 +200,7 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
   o.cost=Math.round(Math.round((n*OWNCAB_LAND+G.pay*OWNCAB_KM+routes.length*DF_SYS.roadm.cost+nBr*OWNSYS_BU+nSt*OWNSYS_STUB)*hwMul('build'))*D.cost);
   o.days=Math.round(ownCabDays(G.pay)*D.time)+Math.max(0,...o.routes.map(r=>geoSurveyDays(r.a,r.b)));
   for(const k of Object.keys(SUB_UPGRADES))if(o.up[k]){for(const r of o.routes)o.cost+=subUpgradeCost({km:r.km},k);o.days+=leadDays(SUB_UPGRADES[k].days);}
+  for(const r of o.routes)o.cost+=sysPairFee(r.n);
   o.pop=lands.reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0);
   // amp huts by the segment, powered once however many routes cross it (sysAmpMo)
   o.mo=Math.round(G.km*OWNCAB_OM)+G.segs.reduce((c,g,i)=>c+(o.routes.some(r=>r.cg.includes(i))?ampCount(g.km)*AMP_MO:0),0);return o;}
@@ -225,7 +229,7 @@ function sysLightQuote(id,a,b,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,pop:0,
   for(const i of cg)if(s.segs[i].cap-u[i]<n)return no(sysShort(sysWhere(sysKey(id,i),false),name,s.segs[i].cap-u[i],s.segs[i].cap));
   const km=sysKm(s,cg),up=sysUps(km);if(!up)return no(sysTooFar(km));
   const b0=sysBuilding(s)[0],ready=b0&&cg.some(i=>(s.bs||[]).includes(i))?b0.ready:S.day;
-  Object.assign(o,{cg,km,up,ready,days:ready-S.day,pop:[a,b].reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0),cost:Math.round(DF_SYS.roadm.cost*hwMul('build'))+sysUpsCost(up,km)});return o;}
+  Object.assign(o,{cg,km,up,ready,days:ready-S.day,pop:[a,b].reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0),cost:Math.round(DF_SYS.roadm.cost*hwMul('build'))+sysUpsCost(up,km)+sysPairFee(n)});return o;}
 // Light it (checked and paid by the caller). Returns the new link.
 function sysLightGo(id,a,b,q){const s=sysGet(id);[a,b]=sysOrd(s.lands,a,b);const b0=q.ready>S.day?sysBuilding(s)[0]:null;sysOwnPaid(s);
   for(const c of [a,b])if(!S.pops[c]){S.pops[c]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(c);}
@@ -295,7 +299,7 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?o.ext?tr('cut_where.the_trunk_between_a_and_b',{a:CITY[o.ext].name,b:C.name}):tr('cut_where.the_city_branch',{city:C.name}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
   o.take=R.filter(x=>x.k>0).map(x=>({lid:x.l.id,n:x.k}));
   const hw=hwMul('build');o.bu$=o.splice?Math.round((OWNSYS_BU+SHIP_MOB+OWNSYS_SEA*LAY_DAY)*hw):0;
-  o.cost=o.bu$+Math.round((OWNCAB_LAND+leg.km*OWNCAB_KM+dst.length*DF_SYS.roadm.cost)*hw)+o.routes.reduce((k,x)=>k+sysUpsCost(x.up,x.km),0);
+  o.cost=o.bu$+Math.round((OWNCAB_LAND+leg.km*OWNCAB_KM+dst.length*DF_SYS.roadm.cost)*hw)+o.routes.reduce((k,x)=>k+sysUpsCost(x.up,x.km)+sysPairFee(x.n),0);
   o.days=ownCabDays(leg.km)+(o.splice?leadDays(OWNSYS_SEA):0);o.ready=S.day+o.days;o.pop=S.pops[c]?0:popCost(c);
   if(o.splice){o.out=OWNSYS_SPLICE;o.down=S.links.filter(l=>l.cs===id&&Array.isArray(l.cg)&&l.cg.includes(o.j)).map(l=>l.id);}
   return o;}

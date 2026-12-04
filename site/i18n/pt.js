@@ -5535,7 +5535,7 @@
 "own_cable.km_km_of_seabed":"{km} km de leito marinho",
 "own_cable.lay_the_cable_price":"Lançar o cabo <small>{price}</small>",
 "own_cable.n_days":"+{n} dias",
-"own_cable.n_in_the_cable_the_first":"{n} no cabo, o primeiro aceso",
+"own_cable.n_in_the_cable_k_for":"{n} no cabo, {k} para esta rota, o primeiro aceso",
 "own_cable.no_navigable_sea_route_connects":"Nenhuma rota marítima navegável conecta estas estações de aterragem.",
 "own_cable.nobody_gives_a_foreign_network_a":"Ninguém dá licença de ancoragem a uma rede estrangeira na China continental.",
 "own_cable.replace_16_tbps_of_them_and":"Substitua 16 Tbps delas e o cabo se paga em cerca de {n} meses.",

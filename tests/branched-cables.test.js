@@ -1672,4 +1672,22 @@ test('a spliced branch called off: its BU stays bought, the rest of the unbuilt 
   assert.deepEqual(J(ev, `sysBus().map(b=>b.stub)`), [true], 'a spare BU on the map');
   assert.deepEqual(errors, []);
 });
+
+test('fiber pairs past the 8 a plain cable has are paid by the pair, the same at build as later', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth(ev);
+  live(ev);
+  const fee = ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))");
+  const plan = (k) => ev(`sysQuote({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:${k},per-bne:2,mel-bne:1'}).cost`);
+  // up to 8 come with the glass, as on a plain cable of your own; each one past that costs the fee
+  assert.equal(plan(1), plan(8));
+  assert.equal(plan(12) - plan(8), 4 * fee);
+  assert.equal(ev("sysQuote({lands:['mrs','ath'],routes:[['mrs','ath',SUB_PAIRS_MAX]]}).cost"), ev("sysQuote({lands:['mrs','ath'],routes:[['mrs','ath',1]]}).cost"), 'a plain cable costs what it did');
+  // no way round it: 12 at build cost what 8 at build and 4 more later do
+  assert.equal(plan(12) - plan(8), ev(`sysPairsQuote('${R('per', 'syd')}',4).cost`));
+  // a route lit later, and a branch, pay the same way
+  assert.equal(ev(`sysLightQuote('${id}','mel','syd',10).cost`) - ev(`sysLightQuote('${id}','mel','syd',8).cost`), 2 * fee);
+  assert.equal(ev(`sysLightQuote('${id}','mel','syd',8).cost`), ev(`sysLightQuote('${id}','mel','syd',1).cost`));
+  assert.deepEqual(errors, []);
+});
 })();

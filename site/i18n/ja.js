@@ -5538,7 +5538,7 @@
 "own_cable.km_km_of_seabed":"海底{km} km",
 "own_cable.lay_the_cable_price":"ケーブルを敷設 <small>{price}</small>",
 "own_cable.n_days":"+{n}日",
-"own_cable.n_in_the_cable_the_first":"ケーブル内に{n}ペア、最初の1ペアを点灯",
+"own_cable.n_in_the_cable_k_for":"ケーブル内に{n}ペア、このルートに{k}ペア、最初の1ペアを点灯",
 "own_cable.no_navigable_sea_route_connects":"これらの陸揚げ局を結ぶ航行可能な海路がありません。",
 "own_cable.nobody_gives_a_foreign_network_a":"中国本土で外国のネットワークに陸揚げ免許を出してくれる人はいません。",
 "own_cable.replace_16_tbps_of_them_and":"そのうち16 Tbps分を置き換えれば、ケーブルは約{n}か月で元が取れます。",

@@ -5537,7 +5537,7 @@
 "own_cable.km_km_of_seabed":"{km} km Meeresboden",
 "own_cable.lay_the_cable_price":"Kabel verlegen <small>{price}</small>",
 "own_cable.n_days":"+{n} Tage",
-"own_cable.n_in_the_cable_the_first":"{n} im Kabel, das erste beleuchtet",
+"own_cable.n_in_the_cable_k_for":"{n} im Kabel, {k} für diese Route, das erste beleuchtet",
 "own_cable.no_navigable_sea_route_connects":"Keine befahrbare Seeroute verbindet diese Landestationen.",
 "own_cable.nobody_gives_a_foreign_network_a":"Niemand gibt einem ausländischen Netz eine Anlandelizenz in Festlandchina.",
 "own_cable.replace_16_tbps_of_them_and":"Ersetze 16 Tbps davon und das Kabel hat sich in etwa {n} Monaten bezahlt gemacht.",

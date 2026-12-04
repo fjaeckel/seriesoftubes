@@ -5537,7 +5537,7 @@
 "own_cable.km_km_of_seabed":"해저 {km} km",
 "own_cable.lay_the_cable_price":"케이블 부설 <small>{price}</small>",
 "own_cable.n_days":"+{n}일",
-"own_cable.n_in_the_cable_the_first":"케이블에 {n}, 첫 번째는 켜진 상태",
+"own_cable.n_in_the_cable_k_for":"케이블에 {n}, 이 경로에 {k}, 첫 번째는 켜진 상태",
 "own_cable.no_navigable_sea_route_connects":"이 육양국들을 잇는 항행 가능한 바닷길이 없어요.",
 "own_cable.nobody_gives_a_foreign_network_a":"중국 본토에서는 아무도 외국 네트워크에 육양 허가를 내주지 않아요.",
 "own_cable.replace_16_tbps_of_them_and":"이 중 16 Tbps를 대체하면 케이블은 약 {n}개월 만에 본전을 뽑아요.",
