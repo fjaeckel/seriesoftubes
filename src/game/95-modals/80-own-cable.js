@@ -185,6 +185,7 @@ function seaQuote(a,b,design='standard',upgrades={}){
   // Higher survey and permitting costs dominate any savings from shorter glass.
   let cost=Math.round(ownCabCost(Math.max(base,km))*D.cost),days=Math.round(ownCabDays(Math.max(base,km))*D.time);
   for(const k of Object.keys(SUB_UPGRADES))if(upgrades[k]){cost+=subUpgradeCost({km},k);days+=leadDays(SUB_UPGRADES[k].days);}
+  days+=geoSurveyDays(a,b);
   const ms=linkLat({a,b,kind:'df',own:true,sub:true,km,seaDesign:design});
   return {km,cost,days,ms,pts:route?.pts,shore:route?.shore,cor:!!cor&&route===cor};
 }
@@ -219,6 +220,7 @@ function ownCabWhy(a,b){if(!seaCab(a,b))return tr('own_cable.this_route_is_on_la
   if(!cabOpen())return tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV});
   for(const c of [a,b])if(!landing(c))return tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name});
   if(cnCity(a)||cnCity(b))return tr('own_cable.nobody_gives_a_foreign_network_a');
+  {const g=geoGateCc(a,b);if(g)return tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}
   if(!seaReady(a,b))return tr('own_cable.surveying_a_sea_route');
   const routes=seaRoutes(a,b);if(!routes.length)return tr('own_cable.no_navigable_sea_route_connects');
   const km=Math.min(...routes.map(r=>r.km));
@@ -236,7 +238,7 @@ function ownCabBody(a,b,pop){const why=ownCabWhy(a,b);if(why)return `<p class="l
   <div class="kv"><span>${tr('common.route')}</span><b>${tr('own_cable.km_km_of_seabed',{km:km.toLocaleString()})}</b></div>
   <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${tr('own_cable.n_in_the_cable_the_first',{n:SUB_PAIRS_MAX})}</b></div>
   <div class="kv"><span>${tr('common.landing_stations')}</span><b>${tr('own_cable.a_and_b',{a:CITY[a].name,b:CITY[b].name})}</b></div>
-  <div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:days})}</b></div>
+  <div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:days})}</b></div>${geoSeaNote(a,b)}
   <div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(cost+pop)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
   <p class="note">${subCarrier(km)?`${tr('own_cable.a_leased_wave_wave_on_this',{wave:LT[wt].n,price:fmt$(w)})} ${pay?tr('own_cable.replace_16_tbps_of_them_and',{n:pay}):''} `:''}${tr('own_cable.cuts_still_happen_anchors_and_sharks')}</p>
   <div class="btns" style="margin-top:10px">${btn(tr('own_cable.lay_the_cable_price',{price:fmt$(cost+pop)}),'orderCable',{},'pink big',S.cash<cost+pop||lack.length>0)}${modeOn('autarky')&&isSub(a,b)?btn(tr('common.back'),'closeModal',{},'ghost'):btn(tr('common.back'),'dfSrc',{v:modeOn('autarky')?'build':'lease'},'ghost')}</div>`;}

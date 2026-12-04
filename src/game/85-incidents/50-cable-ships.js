@@ -51,7 +51,7 @@ function shipAssign(i,l){const D=shipFrom(i,l),z=shipZone(D);let best=null;
   shipQuote(i,l,D);}
 // A fresh cut on a subsea cable: roll where it is and how long the work takes, then call the club.
 function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;i.st=+shipFaultT(l).toFixed(3);i.sw=shipShallow(l,i.st)?rint(3,3):rint(6,7);
-  const near=CITY[i.st<0.5?l.a:l.b],pm=shipShallow(l,i.st)&&SHIP_PERMIT[near.cc];i.sp=pm?rint(pm[0],pm[1]-pm[0]+1):0;shipAssign(i,l);}
+  const near=CITY[i.st<0.5?l.a:l.b],pm=shipShallow(l,i.st)&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+geoPermitDays(l);shipAssign(i,l);}
 // A ship whose job went away (the cable was given up, or another ship was chartered) turns round where it is.
 function shipRecall(id){const f=S.fleet[id];if(!f||S.day>=f.done)return;const m=f.dep+SHIP_MOB_D;
   if(S.day>=f.arr){const sail=f.back-f.done;f.done=S.day;f.back=S.day+sail;f.inc=null;return;}

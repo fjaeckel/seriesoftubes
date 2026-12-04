@@ -12,7 +12,7 @@ const arpuOf=c=>CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1);
 const netMult=(n,c)=>regionMult(c)*((n&&n.far&&CITY[c]&&n.far[CITY[c].reg])||1);
 // Pairs nobody sells a circuit between, whoever builds it: two cities, or two countries (codes in capitals).
 const NO_TALK=[['kyv','mos',N_('link_modal.nobody_sells_capacity_between_kyiv')],['KP','KR',N_('link_modal.no_circuit_crosses_between_north_and')]];
-const noTalk=(a,b)=>{const A=[a,CITY[a].cc],B=[b,CITY[b].cc],t=NO_TALK.find(([x,y])=>A.includes(x)&&B.includes(y)||A.includes(y)&&B.includes(x));return t?t[2]:'';};
+const noTalk=(a,b)=>{const A=[a,CITY[a].cc],B=[b,CITY[b].cc],t=NO_TALK.find(([x,y])=>A.includes(x)&&B.includes(y)||A.includes(y)&&B.includes(x));return t?t[2]:geoNoTalk(a,b);};
 const uaePair=(a,b)=>!!CITY[a].uae&&!!CITY[b].uae;
 const rainPair=(a,b)=>!!(CITY[a].rain||CITY[b].rain);
 // Every city has a country (cc), but the border toll is Africa's: elsewhere a wave crosses borders at the plain price.
@@ -48,8 +48,8 @@ function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[
 function waveRoute(a,b,mult,border){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
   if(!via)return null;const bf=border?3*(UI.cnPrem&&(a==='hkg'||b==='hkg')?1.6:1):1;
-  if(via==='land')return {via,cabs,cab:null,km:kmBetween(a,b),sub:false,wm:mult*landMult(a,b)*waveMarket(a,b,false).m};
-  const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*waveMarket(a,b,true).m};}
+  if(via==='land')return {via,cabs,cab:null,km:kmBetween(a,b),sub:false,wm:mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m};
+  const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
 function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b);if(!cabs.length)return landMult(a,b)>1?`<p class="note">${landWhy(a,b)}</p>`:'';const wr=waveRoute(a,b,1,false);
   const opts=(sub?[]:[{v:'land',l:`${tr('common.overland')} <small>${landMult(a,b)>1?landMult(a,b)+'× · ':''}${(kmBetween(a,b)*1.3/200).toFixed(1)} ms</small>`}]).concat(cabs.map(c=>({v:c.cid,l:`${esc(CAB[c.cid].name)} <small>${CAB[c.cid].price}× · ${(c.km*(CAB[c.cid].lat||1)/200).toFixed(1)} ms${CAB[c.cid].age==='old'?' · '+tr('geography_and_latency.old_cuts_often'):''}</small>`})));
   return `<h4 class="sub4">${tr('common.route')}</h4><div class="seg">${opts.map(o=>btn(o.l,'via',{v:o.v},wr&&wr.via===o.v?'pink':'ghost')).join('')}</div>${wr&&wr.cab?`<p class="note">${esc(CAB[wr.cab].blurb)} ${tr('geography_and_latency.all_your_waves_on_one_cable')}</p>`:''}`;}
@@ -89,8 +89,8 @@ function latWarm(ms){if(!S||!S.pops)return;const t=performance.now();
 // and kept. Worked out again for every search, the land, border and distance rules were nearly all of its time.
 // A hop costs the same both ways, so a row takes what the rows before it already hold: the first search of a session
 // works out each pair once, as it always did.
-let LATR=null,LATRD=null;
-function latRow(u){const n=CITIES.length;if(!LATR){LATR=new Float64Array(n*n);LATRD=new Uint8Array(n);}const o=u*n;
+let LATR=null,LATRD=null,LATR_GEO=false;
+function latRow(u){const n=CITIES.length;if(LATR&&LATR_GEO!==geoOn())LATR=null;if(!LATR){LATR_GEO=geoOn();LATR=new Float64Array(n*n);LATRD=new Uint8Array(n);}const o=u*n;
   if(!LATRD[u]){const U=CITIES[u];for(let i=0;i<n;i++){if(i===u){LATR[o+i]=Infinity;continue;}if(LATRD[i]){LATR[o+i]=LATR[i*n+u];continue;}const V=CITIES[i],cw=LATC.get(Math.min(u,i)*4096+Math.max(u,i));
     let w=overland(U,V)&&!noTalk(U.id,V.id)?kmBetween(U.id,V.id)*1.1:Infinity;if(cw<w)w=cw;LATR[o+i]=w;}LATRD[u]=1;}
   return o;}
