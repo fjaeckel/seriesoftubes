@@ -103,11 +103,13 @@ function mwG(l){if(!S||!S.biz)return 0;if(!CM_MW||CM_MW.b!==S.biz||CM_MW.n!==S.b
 // capacity your traffic is not using). A wave rides one channel, so an 800G or 1.6T one needs an optic that big. A pair
 // is never kept back: it is glass you are not lighting.
 const cmFreeG=(l,hold=cmHoldL(l))=>dfCap0(l)-(R.load[l.id]||0)*1.05-hold/100*dfLit(l);
-const cmOptG=l=>Math.max(0,...(l.ch||[]).map(c=>optG(c,l)));
+// Real optics: a managed wave rides a transponder, never a pluggable in your router (waves sold on one before keep running).
+const cmTp=o=>!optRw()||!!OPT[o]&&OPT[o].sys==='roadm',cmTpG=l=>(l.ch||[]).reduce((a,c)=>a+(cmTp(c)?optG(c,l):0),0);
+const cmOptG=l=>Math.max(0,...(l.ch||[]).filter(cmTp).map(c=>optG(c,l)));
 function cmSpare(l,p,hold=cmHoldL(l)){
   if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*chMax(l)));
   if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
-  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(cmFreeG(l,hold)/CM_G[p]));}
+  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
 const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:CITY[l.a].name,b:CITY[l.b].name});
 // A sale: a new carrier on this fiber, or more of the same product for one that already rents here.
 function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mwave',T=BIZ_T[t],nm=()=>{const list=T.names.filter(x=>!S.usedNames.includes(x)),x=list.length?pick(list):pick(T.names);useName(x);return x;};

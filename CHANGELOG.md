@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The project follows
 - The optical team's daily optics checks no longer slow big networks with many sold alien waves: they count what each fiber has sold once per night instead of once per fiber. (#533)
 - Big networks with lots of cache boxes play faster: checking a POP's free router ports no longer counts every cache box, link and PNI in the world, so the optical team and the intern's optics orders no longer slow the days down. (#534)
 - In Real optics games, your own land fiber can be built straight or in hollow-core glass for lower latency. A straight route follows the great circle closely (1.03× its length instead of 1.1×) for 60% more digging and half again the build time; hollow-core fiber, from level 8 on routes up to 1,000 km, carries light about 47% faster for 5× the digging. The order screen shows each option's latency next to its price, and the fiber's panel shows the milliseconds saved.
+- In Real optics games, a fiber channel takes router ports for what it really hands your router. A transponder running slower on a long span, or with part of it sold as a managed wave, takes fewer ports, and a ZR+ pluggable always takes exactly one, since the optic is the port. Managed waves now sell only on transponder channels; waves already sold on pluggable channels keep running and keep their port. (#518)
 
 - Renting a wave on a branched cable shows how many branching units it crosses. Selecting the wave on the map lights up the parts of the cable it uses. (#530)
 

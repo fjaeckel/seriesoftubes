@@ -21,13 +21,19 @@ function cachePorts(c,extra=[],g){const n={a:0,b:0};for(const x of cachesAt(c))n
 function cachePortsOf(c,n,g){const p=S.pops[c],k=p?portG(g===undefined?(p.rgen||0):g):CACHE_CAP;return Math.ceil(n.a/k-1e-9)+Math.ceil(n.b/k-1e-9);}
 const cachePortsAdd=(c,adds)=>cachePorts(c,adds)-cachePorts(c);
 /* A dark fiber channel takes as many router ports at each end as the optic's speed needs (#256): a pluggable sits
-   in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients. */
-const chPorts=(o,c,g)=>{const p=S.pops[c];return p&&OPT[o]?Math.max(1,Math.ceil(OPT[o].g/portG(g===undefined?(p.rgen||0):g)-1e-9)):1;};
+   in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients.
+   Real optics (optRw(), given the fiber l): a pluggable is the port, and a transponder hands over what it runs at,
+   less sold: the Gbps of its channel sold as managed waves. */
+const chPorts=(o,c,g,l,sold=0)=>{const p=S.pops[c];if(!p||!OPT[o])return 1;const k=portG(g===undefined?(p.rgen||0):g);
+  if(l&&optRw())return OPT[o].sys!=='roadm'?1:Math.max(sold?0:1,Math.ceil((optG(o,l)-sold)/k-1e-9));return Math.max(1,Math.ceil(OPT[o].g/k-1e-9));};
 /* Managed waves sold on a fiber (mwG()) hand off to the buyer at the transponder, not on your router (#519): the channels
    they fill whole, biggest first, take no router ports. A channel only partly sold still feeds your router.
-   Returns optic -> channels sold whole. */
-function mwChans(l){let w=mwG(l);const n=new Map(),m=new Map();if(!w)return m;for(const o of l.ch||[])n.set(o,(n.get(o)||0)+1);
-  for(const o of [...n.keys()].sort((a,b)=>optG(b,l)-optG(a,l))){const x=optG(o,l);if(x<=0)continue;const k=Math.min(n.get(o),Math.floor(w/x+1e-9));if(k>0){m.set(o,k);w-=k*x;}}
+   Returns optic -> channels sold whole. Real optics: waves ride transponders only (a pluggable sold in an old save keeps
+   its port), and m.part = {o, g} is the channel partly sold and its Gbps sold. */
+function mwChans(l){let w=mwG(l);const n=new Map(),m=new Map(),rw=optRw();if(!w)return m;for(const o of l.ch||[])if(!rw||OPT[o]&&OPT[o].sys==='roadm')n.set(o,(n.get(o)||0)+1);
+  const os=[...n.keys()].sort((a,b)=>optG(b,l)-optG(a,l));
+  for(const o of os){const x=optG(o,l);if(x<=0)continue;const k=Math.min(n.get(o),Math.floor(w/x+1e-9));if(k>0){m.set(o,k);w-=k*x;}}
+  if(rw&&w>1e-9){const o=os.find(o=>optG(o,l)>0&&n.get(o)>(m.get(o)||0));if(o)m.part={o,g:w};}
   return m;}
 function portsUsed(c,g){return portsAt([c],g).get(c);}
 /* The router ports in use at each of the cities cs, in one pass over the network: the intern sizes every POP each day,
@@ -36,8 +42,8 @@ function portsUsed(c,g){return portsAt([c],g).get(c);}
 function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(c,0);box.set(c,{a:0,b:0});}
   const add=(c,v)=>{const x=u.get(c);if(x!==undefined)u.set(c,x+v);};
   for(const l of S.links){if(l.kind==='vxc')continue;for(const c of l.a===l.b?[l.a]:[l.a,l.b]){if(!u.has(c))continue;
-    if(l.kind!=='df'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g));
-    if(mwG(l))for(const [o,k] of mwChans(l))add(c,-k*chPorts(o,c,g));}}
+    if(l.kind!=='df'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g,l));
+    if(mwG(l)){const s=mwChans(l);for(const [o,k] of s)add(c,-k*chPorts(o,c,g,l));if(s.part)add(c,chPorts(s.part.o,c,g,l,s.part.g)-chPorts(s.part.o,c,g,l));}}}
   // A puzzle's content origin (t.pz) hands off on a port of its own: it takes none of yours.
   for(const t of S.transit)if(!t.pz)add(t.city,PORT_SLOT(t.tier)*(t.n||1));
   for(const x of S.pni)add(x.city,PORT_SLOT(x.tier)*(x.n||1));

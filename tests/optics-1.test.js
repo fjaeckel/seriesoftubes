@@ -389,6 +389,56 @@ test('#519 mixed optics: sold waves free the channels they fill, largest first',
 });
 })();
 
+// ─── real-optics-ports ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework, Proposal 3): a channel takes router ports for what it hands your router. A transponder
+// hands over its running rate less what is sold on it as managed waves; a ZR+ pluggable is the port. Off: as before.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const setup = (ev, mods) => {
+  ev(`beginGame('Optics','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();
+    S.cash=1e9;S.lvl=8;S.offers=[];S.biz=[];S.inc=[];for(const c of ['fra','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();`);
+  // The router ports one fiber Frankfurt-Amsterdam takes in Frankfurt, with routers of model rg and waves sold on it.
+  ev(`window.__pp=(ch,km,sold,rg)=>{S.pops.fra.rgen=S.pops.ams.rgen=rg;const u0=portsUsed('fra');
+    const l={id:'t'+uid(),a:'fra',b:'ams',kind:'df',own:true,sys:'cl',ch,km,ready:0,day:0,cut:0,mo:100,trench:'own:t',pairs:1};S.links.push(l);
+    for(const [p,n] of sold)cmSell(l,p,n,1000,0);const r=portsUsed('fra')-u0;S.links.pop();S.biz=S.biz.filter(b=>b.link!==l.id);CM_V++;return r;}`);
+};
+const pp = (ev, ch, km, sold = [], rg = 2) => ev(`__pp(${JSON.stringify(ch)},${km},${JSON.stringify(sold)},${rg})`);
+
+test('Real optics: router ports follow what a channel hands over', () => {
+  const { ev, errors } = load();
+  setup(ev, ['optics']);
+  assert.equal(ev('optRw()'), true);
+  assert.equal(pp(ev, ['tp16'], 600), 2, '1.6T at full rate, 800G router');
+  assert.equal(pp(ev, ['tp16'], 6000), 1, '1.6T running at 800G on a long span');
+  assert.equal(pp(ev, ['tp16'], 600, [['w800', 1]]), 1, '800G of a 1.6T channel sold as a managed wave');
+  assert.equal(pp(ev, ['tp16'], 600, [['w1600', 1]]), 0, '1.6T channel sold whole');
+  assert.equal(pp(ev, ['tp16', 'tp16'], 600, [['w800', 3]]), 1, 'one channel sold whole, half of the other');
+  assert.equal(pp(ev, ['zr4'], 600), 1, '400ZR+ on an 800G router');
+  assert.equal(pp(ev, ['zr8'], 600, [], 1), 1, '800ZR+ on a 400G router: the optic is the port');
+  // A wave sold on pluggables in an old save keeps running and keeps its port; no new one sells there.
+  assert.equal(pp(ev, ['zr8', 'zr8'], 600, [['w800', 1]]), 2, 'a managed wave on a ZR+ channel frees no port');
+  ev(`S.links.push({id:'z',a:'fra',b:'ams',kind:'df',own:true,sys:'cl',ch:['zr8','zr8'],km:600,ready:0,day:0,cut:0,mo:100,trench:'own:z',pairs:1});compute()`);
+  assert.equal(ev("cmSpare(S.links.find(l=>l.id==='z'),'w400',0)"), 0, 'managed waves sell on transponders only');
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics, ports are counted by the optic as before', () => {
+  const { ev, errors } = load();
+  setup(ev, []);
+  assert.equal(ev('optRw()'), false);
+  assert.equal(pp(ev, ['tp16'], 600), 2);
+  assert.equal(pp(ev, ['tp16'], 6000), 2);
+  assert.equal(pp(ev, ['tp16'], 600, [['w800', 1]]), 2);
+  assert.equal(pp(ev, ['tp16'], 600, [['w1600', 1]]), 0);
+  assert.equal(pp(ev, ['zr8'], 600, [], 1), 2);
+  assert.equal(pp(ev, ['zr8', 'zr8'], 600, [['w800', 1]]), 1);
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── manual-listing ────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // #340: alien waves you list by hand stay listed, whatever the capacity market's thresholds say. The broker's daily pass
