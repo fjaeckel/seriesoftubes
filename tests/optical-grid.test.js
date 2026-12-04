@@ -325,3 +325,33 @@ test('the Gbps express waves put on a fiber follow a line system changed the sam
   assert.equal(ev(`lpGOn(${L})`), ev('lpRate(lpIx().all[0])'));
   assert.deepEqual(errors, []);
 });
+
+test('an express wave reaches by each span\'s own line system: Raman helps on its spans, Triple Band hurts only on its', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const two = (y1, km1, y2, km2) => ev(`(()=>{S.links=S.links.filter(l=>l.id!=='s1'&&l.id!=='s2');
+    S.links.push({id:'s1',a:'fra',b:'muc',kind:'df',own:true,sys:'${y1}',sysP:['${y1}'],ch:[],km:${km1},sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:s1',pairs:1},
+      {id:'s2',a:'muc',b:'vie',kind:'df',own:true,sys:'${y2}',sysP:['${y2}'],ch:[],km:${km2},sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:s2',pairs:1});
+    return lpRateOf('tp16',S.links.slice(-2),['fra','muc','vie'],[]);})()`);
+  // 3,300 km is past the 1.2T reach on ROADMasters; a Raman Noodle on the 2,500 km span brings it within.
+  assert.equal(two('roadm', 2500, 'roadm', 800), 800);
+  assert.equal(two('raman', 2500, 'roadm', 800), 1200);
+  // Triple Band on a 100 km span costs 10% of that span's reach only, not of the whole path.
+  assert.equal(two('roadm', 2650, 'scl', 100), 1200);
+  assert.equal(two('roadm', 2650, 'scl', 1000), 800);
+  assert.deepEqual(errors, []);
+});
+
+test('a sold express wave whose fiber is gone ends its managed-wave customer with it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const f1 = fib(ev, 'fra', 'muc');
+  fib(ev, 'muc', 'vie');
+  ev("ACT.lpSell({a:'fra',b:'vie',g:400})");
+  assert.equal(ev("S.lps.length+S.biz.filter(b=>b.type==='mwave'&&b.lp).length"), 2);
+  const n0 = ev('Object.values(S.spares||{}).reduce((a,b)=>a+b,0)'), back = ev('1+S.lps[0].regen.length');
+  ev(`S.links=S.links.filter(l=>l.id!=='${f1}');lpPrune()`);
+  assert.equal(ev("S.lps.length+S.biz.filter(b=>b.type==='mwave').length"), 0);
+  assert.equal(ev('Object.values(S.spares).reduce((a,b)=>a+b,0)') - n0, back, 'its optic back on the shelf');
+  assert.deepEqual(errors, []);
+});

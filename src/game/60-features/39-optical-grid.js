@@ -33,27 +33,28 @@ const lpOn=()=>!!(S&&S.lps&&S.lps.length),lpGhzOn=l=>lpOn()?lpIx().ghz.get(l.id)
 const lpAll=()=>lpOn()?S.links.concat(lpIx().rt):S.links;
 // The same, as a hop: an optical site has no router, so a fiber ending there is no hop (compute() has no node there).
 function lpHops(){const L=lpAll(),r=S.roadm;if(!r)return L;for(const c in r)if(osOnly(c))return L.filter(l=>!osOnly(l.a)&&!osOnly(l.b));return L;}
-/* An express wave's segments, end to end and between regens: land and sea km (sea reaches SUB_REACH as far), the
-   weakest line system's reach, and alien or not. Vendors at a junction: the first segment is lit by the optic itself,
+/* An express wave's segments, end to end and between regens: land and sea km (sea reaches SUB_REACH as far), each
+   span's line-system reach factor (rx), and alien or not. Vendors at a junction: the first segment is lit by the optic itself,
    one past a regen by a card of its first line's vendor; a span on another vendor's line is alien (Proposal 6), open
    line systems and ZR+ pluggables never. */
 function lpSegs(o,fs,cs,regen){const O=OPT[o],w=O.ghz,rg=new Set(regen||[]),out=[];let s=null;
   for(let i=0;i<fs.length;i++){const f=fs[i],Y=DF_SYS[lpRide(f,w)||f.sys];
-    if(!s||rg.has(cs[i])){s={fs:[],x:1,al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
-    s.fs.push(f);if(Y.reachX)s.x=Math.min(s.x,Y.reachX);
+    if(!s||rg.has(cs[i])){s={fs:[],rx:[],al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
+    s.fs.push(f);s.rx.push(Y.reachX||1);
     if(s.card&&!s.v&&!Y.open)s.v=Y.v;if(s.v&&!Y.open&&!O.open&&Y.v!==s.v)s.al=true;}
   return out;}
 // How much of one mode's reach spans take: each at its own reach (modeReach(): sea and its cable's upgrades).
-const lpUse=(o,g,r,fs)=>{let u=0;for(const f of fs)u+=f.km/modeReach(o,g,r,f);return u;};
+// rx: each span's line-system reach factor (Raman's +25% on its own spans only, Triple Band's -10% on its own).
+const lpUse=(o,g,r,fs,rx)=>{let u=0;for(let i=0;i<fs.length;i++)u+=fs[i].km/(modeReach(o,g,r,fs[i])*(rx?rx[i]:1));return u;};
 // The rate one segment runs at: the best mode whose reach covers it.
-const lpSegG=(o,s)=>{const x=s.x*(s.al?ALIEN_X:1);for(const [g,r] of rchModes(o,true))if(lpUse(o,g,r,s.fs)<=x+1e-9)return g;return 0;};
+const lpSegG=(o,s)=>{const x=s.al?ALIEN_X:1;for(const [g,r] of rchModes(o,true))if(lpUse(o,g,r,s.fs,s.rx)<=x+1e-9)return g;return 0;};
 // Its running rate: the slowest segment's.
 function lpRateOf(o,fs,cs,regen){let g=Infinity;for(const s of lpSegs(o,fs,cs,regen))g=Math.min(g,lpSegG(o,s));return g===Infinity?0:g;}
 const lpRate=k=>lpRateOf(k.x.o,k.fs,k.cs,k.x.regen);
 // Regen cards where a full-rate segment would run out of reach (greedy, at the ROADMs along the way).
-function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0,x=1;
-  for(let i=0;i<fs.length;i++){const f=fs[i],y=DF_SYS[lpRide(f,OPT[o].ghz)||f.sys].reachX||1,x2=Math.min(x,y),v=f.km/modeReach(o,g,r,f);
-    if(i&&u&&u+v>x2+1e-9){out.push(cs[i]);u=v;x=y;}else{u+=v;x=x2;}}
+function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0;
+  for(let i=0;i<fs.length;i++){const f=fs[i],v=f.km/(modeReach(o,g,r,f)*(DF_SYS[lpRide(f,OPT[o].ghz)||f.sys].reachX||1));
+    if(i&&u&&u+v>1+1e-9){out.push(cs[i]);u=v;}else u+=v;}
   return out;}
 /* The Gbps express waves run on each fiber, for subsea power (pwrOn(): they take their share of what reaches the
    repeaters). Worked out once a day per index: a cable's upgrades come into service on a day. */
@@ -122,7 +123,9 @@ function lpAdd(q,a,b,sold){if(q.why||!spend(q.cost))return null;const x={id:uid(
 function lpPrune(){if(!lpOn())return;const X=lpIx(),biz=new Set(S.biz.map(b=>b.id)),keep=[];
   for(const x of S.lps){const k=X.by.get(x.id);const ok=k&&k.cs.slice(1,-1).every(rdmNode)&&(x.sold?biz.has(x.sold):!!S.pops[x.a]&&!!S.pops[x.b]);
     if(ok)keep.push(x);else{S.spares=S.spares||{};S.spares[x.o]=(S.spares[x.o]||0)+1+(x.regen||[]).length;}}
-  if(keep.length!==S.lps.length){S.lps=keep;LPV++;}}
+  if(keep.length!==S.lps.length){S.lps=keep;LPV++;
+    // A managed wave sold on one that is gone has nothing to ride: its customer ends with it, as lpSanitize() does on load.
+    const has=new Set(keep.map(x=>x.id)),n=S.biz.length;S.biz=S.biz.filter(b=>b.lp===undefined||has.has(b.lp)||b.type!=='mwave'||b.link);if(S.biz.length!==n)CM_V++;}}
 // Saves (sanitize()): ROADM cards and sites, and express waves whose fibers, ROADMs and ends are all there and well formed.
 // One dropped goes on the spares shelf with its regen cards; a managed wave sold on it ends with it.
 function lpSanitize(s,rw){const R0=s.roadm&&typeof s.roadm==='object'&&!Array.isArray(s.roadm)?s.roadm:{},L0=Array.isArray(s.lps)?s.lps:[];s.roadm={};s.lps=[];
