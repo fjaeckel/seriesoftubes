@@ -794,6 +794,10 @@ test('Real optics: 24 pairs per trench, kept by a save; leases stay one pair', (
   assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24);
   ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='t'));ACT.addPair({id:'t'})");
   assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24, 'the 25th is refused');
+  // the Hyperscaler's resale desk still sells no more than a classic trench holds
+  trench(ev, 2);
+  assert.equal(ev("hsrPairs(S.links.find(l=>l.id==='t'))"), ev('PAIRS_BIG') - 2);
+  trench(ev, 24);
   const kept = (s) => ev(`sanitize(${s}).links.find(l=>l.id==='t').pairs`);
   assert.equal(kept('JSON.parse(JSON.stringify(S))'), 24);
   assert.equal(kept("(s=>{s.rules.mods=[];return s;})(JSON.parse(JSON.stringify(S)))"), 4, 'a classic save clamps as ever');
