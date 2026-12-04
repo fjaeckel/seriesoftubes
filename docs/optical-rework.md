@@ -23,6 +23,19 @@ Capacity per pair falls, so late-game networks need more pairs and more line sys
 
 Building a step? Start with the agent guide at the end of this document.
 
+**As built (December 2026).** Every step is built, on top of #530, behind one switch: `optRw()`, true in a Normal game
+started with the **Real optics** challenge option, or in a scenario with `rules.optics` (the first is *Pair Pressure*:
+50 Tbps of your own glass from Dallas to Frankfurt). With it off, games, saves and balance are as before; only the
+#533 and #534 speed fixes, the #344 broker switch, the #383 fiber template and #538's route totals reach every game.
+Making the rework the default later means turning the switch on for new games; the old-save rules (grandfathering,
+reach grace) are already in place. Choices made while building that the design left open:
+
+- The subsea power cap is per *lit* pair, like spectrum, so lighting another pair is what raises it.
+- In Real optics games the Hyperscaler resale desk sells no more pairs per trench than a classic trench holds (8),
+  until a playtest retunes its IRU prices for 24-pair trenches. Leased dark fiber keeps today's amplifier prices.
+- A joined fiber runs the weakest line system of its spans on every pair. Express waves never ride rented spectrum.
+- A migration night booked for a pair is checked again on the night and called off (refunded) if it no longer fits.
+
 ## How the game models it today
 
 Capacity is counted in channel slots: a line system has a fixed number, each optic fills one, and a fiber carries the sum of its optics. The code is in `src/game/10-catalog/50-dark-fiber.js` and `60-reach-and-subsea.js`.
