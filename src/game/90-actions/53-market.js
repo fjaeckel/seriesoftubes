@@ -34,6 +34,11 @@ Object.assign(ACT,{
    if(S.cm.off[k]){delete S.cm.off[k];}else{S.cm.off[k]=1;
      if(r)for(const l of r.ls)if(l.list)for(const p of CM_P)if(cmOn(k,p))l.list[CM_L[p]]=cmHand(l,CM_L[p]);}
    cmAfter();},
+ // Every route at once (#344), fiber being built too: v 1, the broker trades on all of them; v 0, it leaves them all alone.
+ mktRouteAll:({v})=>{const on=+v===1,rs=cmRoutes();
+   for(const k of new Set(S.links.filter(l=>l.kind==='df').map(edgeKey))){if(on){delete S.cm.off[k];continue;}if(S.cm.off[k])continue;S.cm.off[k]=1;
+     const r=rs.get(k);if(r)for(const l of r.ls)if(l.list)for(const p of CM_P)if(cmOn(k,p))l.list[CM_L[p]]=cmHand(l,CM_L[p]);}
+   cmAfter();},
  /* A route's own rules: f is hold, floor or a product, v one of the allowed values, or nothing for "as everywhere".
     Rules that say nothing are not kept. */
  mktRt:({k,f,v})=>{const r=typeof k==='string'&&cmRoutes().get(k);if(!r)return;const rt=S.cm.rt||{},o={...rt[k]},un=v===''||v===null||v===undefined,was=CM_P.filter(p=>cmOn(k,p));v=+v;

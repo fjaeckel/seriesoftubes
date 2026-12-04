@@ -458,6 +458,27 @@ test('the switch turns back on, refuses a route with no fiber, and survives a re
   assert.equal(ev("S.cm.off['lon|nyc']"), 1);
   assert.deepEqual(errors, []);
 });
+
+// #344: one switch in Lambda Bazaar for every route at once, live fiber and fiber being built alike. A convenience over
+// the per-route switch, so every game has it.
+test('one switch leaves every route alone, or trades on all of them again', () => {
+  const { ev, errors } = setup();
+  ev("if(!S.pops.par)ACT.buildPop({city:'par'});S.links.push({id:'g',a:'lon',b:'par',kind:'df',own:false,sys:'roadm',ch:['zr4'],km:340,ready:0,day:0,cut:0,mo:1,trench:'g'});after()");
+  const sw = () => J(ev, "(()=>{UI.bazTab='routes';bazModal();const b=$('modalCard').querySelector('[data-act=mktRouteAll]');return b&&{on:b.getAttribute('aria-checked'),args:JSON.parse(b.dataset.args)};})()");
+  assert.deepEqual(sw(), { on: 'true', args: { v: 0 } });
+  ev("$('modalCard').querySelector('[data-act=mktRouteAll]').click()");
+  assert.deepEqual(J(ev, "[S.cm.off['lon|nyc'],S.cm.off['lon|par']]"), [1, 1]);
+  assert.deepEqual(sw(), { on: 'false', args: { v: 1 } });
+  handOver(ev);
+  assert.deepEqual(traded(ev), [null, 0], 'nothing sells on the route being built');
+  // one route back on by hand, then the switch puts every route on
+  ev("ACT.mktRoute({k:'lon|par'})");
+  assert.deepEqual(sw(), { on: 'false', args: { v: 1 } });
+  ev("ACT.mktRouteAll({v:1})");
+  assert.deepEqual(J(ev, 'Object.keys(S.cm.off)'), []);
+  ev('closeModal()');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── optic-ports ───────────────────────────────────────────────────────────────────────────────────────────────────

@@ -30,6 +30,10 @@ function bazRoutes(D,all){if(!D.rows.length)return bazEmpty();const f=UI.bazFilt
   let h=`<div class="bz-bar2"><div class="bz-cg"><span class="bz-cl">${tr('common.show')}</span>${bazChips('bazFilt',kind?[...BAZ_FILT,f]:BAZ_FILT,f,FL)}</div>`
     +`<div class="bz-cg"><span class="bz-cl">${tr('pie.gs_sort')}</span>${bazChips('bazSort',BAZ_SORT,so,{mo:tr('market.so_mo'),held:tr('market.so_held'),val:tr('common.demand'),heat:tr('market.so_heat'),name:tr('common.name')})}</div></div>`;
   h+=`<div class="bz-lg" aria-hidden="true"><span>${tr('market.lg_chips')}</span><span class="bz-ch ok">${tr('market.selling')}</span><span class="bz-ch bad">⚠ ${tr('market.f_bad')}</span><span class="bz-ch idle">${tr('market.lg_idle')}</span><span class="bz-ch off">${tr('market.not_selling')}</span></div>`;
+  // One switch for every route (#344): on while the broker trades on all of them.
+  {const ks=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),off=[...ks].filter(k=>S.cm.off[k]).length,on=!off;
+   h+=`<div class="bz-pr bz-all${on?' on':''}"><div class="bz-pn"><b>${tr('market.all_routes')}</b><div class="meta">${off?trn('market.n_of_m_left_alone',off,{m:ks.size}):trn('market.trading_on_all_n',ks.size)}</div></div>`
+     +`<button class="bz-sw${on?' on':''}" role="switch" aria-checked="${on}" data-act="mktRouteAll" data-args='{"v":${on?0:1}}' aria-label="${esc(tr('market.all_routes'))}"><span class="bz-swt">${on?tr('market.all_on'):tr('market.all_not')}</span><span class="bz-swk" aria-hidden="true"></span></button></div>`;}
   if(!rs.length)return h+`<p class="empty">${tr('market.none_match')}</p>`;
   h+=`<div class="bz-rl">${rs.slice(0,n).map(x=>bazCard(x,D,all||UI.bazOpen===x.k)).join('')}</div>`;
   if(rs.length>n)h+=`<div class="btns bz-more">${btn(trn('market.n_more_routes',Math.min(BAZ_PG,rs.length-n)),'bazMore',{},'ghost sm')}</div>`;

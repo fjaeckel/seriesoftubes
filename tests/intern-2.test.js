@@ -611,3 +611,68 @@ test('twoup answers exactly as the set of providers did', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── intern-light-pair ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (#338): with 24 pairs per trench, "Light another pair" lights the next pair of a fiber of your own whose
+// lit pairs are full and run hot, within its Above and Budget, through the same click as the pair button.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const game = (t, mods) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev(`beginGame('Pairs','fra',{mode:'normal',preset:'freeze',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+    "S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;S.lvl=6;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.inc=[];if(!S.pops.ams)ACT.buildPop({city:'ams'});" +
+    "S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:Array(64).fill('tp16'),km:450,trench:'t1',ready:0,day:0,cut:0,mo:1,pairs:1});compute();" +
+    "ACT.opsHire({id:'annie'});S.ops.floor=0;closeModal()");
+  return h;
+};
+const pairs = ev => ev("S.links.find(l=>l.id==='f').pairs");
+// The controls of the order on the Ops sheet: its switch and dials.
+const onSheet = ev => ev("[...$('modalCard').querySelectorAll('[data-args]')].filter(b=>{try{return JSON.parse(b.dataset.args).k==='pair';}catch(e){return false;}}).length");
+const hot = (ev, x) => ev(`R.load.f=dfCap(S.links.find(l=>l.id==='f'))*${x}`);
+
+test('Real optics: a full, hot fiber of your own gets its next pair, at the price of the click', t => {
+  const { ev, errors } = game(t, ['optics']);
+  assert.equal(ev("opsUse('pair')"), true);
+  ev("S.ops.on.pair=true;S.ops.p.pair={at:80}");
+  hot(ev, 0.7);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 1, 'under Above: nothing');
+  const want = ev("pairCost(S.links.find(l=>l.id==='f'))"), c0 = ev('S.cash');
+  hot(ev, 0.9);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  assert.equal(c0 - ev('S.cash'), want, 'what the pair button costs');
+  assert.match(ev('opsLine(S.ops.log[0])'), /Frankfurt–Amsterdam/);
+  // the new pair is empty, so not full: no third pair however hot
+  hot(ev, 0.99);
+  ev('S.day++;opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  // Budget: a pair costs more than the smallest budget
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='f'));S.ops.cap.pair=10000");
+  hot(ev, 0.99);
+  ev('S.day++;opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  assert.ok(S_log(ev).includes('pair'), 'the budget ran out');
+  // the order is on the sheet with its two dials, Above and Budget
+  ev("S.ops.p.pair={at:80};opsModal()");
+  assert.ok(onSheet(ev) >= 3, 'its switch, Above and Budget');
+  assert.deepEqual(errors, []);
+});
+const S_log = ev => JSON.parse(ev('JSON.stringify(S.ops.log[0].r.filter(x=>x[0]==="broke").flatMap(x=>x[2]))'));
+
+test('without Real optics the order is not offered and never runs', t => {
+  const { ev, errors } = game(t, []);
+  assert.equal(ev("opsUse('pair')"), false);
+  ev('opsModal()');
+  assert.equal(onSheet(ev), 0);
+  ev("S.ops.on.pair=true");
+  hot(ev, 0.99);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 1);
+  assert.deepEqual(errors, []);
+});
+})();
