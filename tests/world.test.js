@@ -373,6 +373,18 @@ test('five city sizes from eyeballs: megacities are rare, outposts are huts', t 
   assert.equal(ev("[1,2,3,4].every(t=>SKY_H[t]>SKY_H[t-1]&&SKY_W[t]>SKY_W[t-1]&&FAR_R[t]>FAR_R[t-1])"), true);
   assert.deepEqual(errors, []);
 });
+
+test('a city above another needs less room than one beside it: Tallinn keeps its skyline under Helsinki', t => {
+  const { ev, errors } = game(t);
+  // The same two cities, the same distance apart on screen: stacked they both fit, side by side the smaller is a dot.
+  const room = (dx, dy) => JSON.parse(ev(`JSON.stringify((()=>{const v=[{C:CITY.hel,sx:500,sy:300},{C:CITY.tll,sx:${500 + dx},sy:${300 + dy}}];cityRoom(v,1.35);return v.map(x=>x.dem);})())`));
+  assert.deepEqual(room(0, 45), [false, false], 'above each other');
+  assert.deepEqual(room(45, 0), [false, true], 'side by side');
+  // And on the map, where the city finder lands (zoom 7): both capitals drawn, Tallinn at its real spot.
+  const f = frame(ev, 7, ev('CITY.tll.x'), ev('CITY.tll.y'));
+  assert.deepEqual(['hel', 'tll'].map(id => f.find(v => v.id === id).dem), [false, false]);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── colombia-coast ────────────────────────────────────────────────────────────────────────────────────────────────

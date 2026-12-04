@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - Tallinn is back on Estonia's north coast, by the sea, and Riga on its gulf: both were drawn far too far south, with Tallinn at the Latvian border.
+- Two cities right above each other on the map, like Helsinki and Tallinn, both keep their skylines sooner as you zoom in.
 - Three more Estonian towns are on the map: Pärnu, the summer capital on the way to Riga, where you can land your own cable; Tartu, the university town; and Jõhvi, on the way to Narva.
 
 ## [5.11.1] — 2026-12-04

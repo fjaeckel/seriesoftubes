@@ -23,6 +23,8 @@ const ixQuiet=id=>!S.myIx[id]&&!hasIxAt(id),ixShown=(id,p)=>!!ixName(id)&&(p||!i
 /* Room on the map (near view only). Cities claim space in order: the selected or hovered city, your POPs, cities with
    an offer, an outage or a part in the puzzle, then the biggest. A city whose skyline would sit on one already placed
    becomes a small dot (v.dem): still there and still tappable, just quiet. */
+// A skyline is wider than it is tall: a city above or below another needs less room than one beside it.
+const CROOM_Y=1.25;
 function cityRoom(vis,sc){
   const sel=UI.sel&&UI.sel.type==='city'?UI.sel.id:null,pz=pzOn();
   const pr=v=>{const id=v.C.id;return id===sel||UI.hover===id?0:S.pops[id]?1:CM.off.has(id)||CM.inc.has(id)||(pz&&pzKind(id)&&pzKind(id)!=='off')?2:3;};
@@ -30,7 +32,7 @@ function cityRoom(vis,sc){
   const ord=vis.slice().sort((a,b)=>a.pr-b.pr||b.C.P-a.C.P),cell=64,grid=new Map(),at=(i,j)=>i*8192+j;
   for(const v of ord){const t=cTier(v.C.id),p=S.pops[v.C.id],r=(p?22:(SKY_W[t]/2+3+(ixShown(v.C.id,p)?7:0))*CSC[t])*sc;v.r=r;v.dem=false;
     const i0=Math.floor(v.sx/cell),j0=Math.floor(v.sy/cell);let clash=false;
-    if(v.pr>2)for(let i=i0-2;i<=i0+2&&!clash;i++)for(let j=j0-2;j<=j0+2&&!clash;j++){const L=grid.get(at(i,j));if(L)for(const q of L)if(Math.hypot(q.sx-v.sx,q.sy-v.sy)<q.r+r){clash=true;break;}}
+    if(v.pr>2)for(let i=i0-2;i<=i0+2&&!clash;i++)for(let j=j0-2;j<=j0+2&&!clash;j++){const L=grid.get(at(i,j));if(L)for(const q of L)if(Math.hypot(q.sx-v.sx,(q.sy-v.sy)*CROOM_Y)<q.r+r){clash=true;break;}}
     if(clash){v.dem=true;continue;}
     const k=at(i0,j0);let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(v);}
 }
