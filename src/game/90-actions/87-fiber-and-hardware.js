@@ -56,7 +56,7 @@ Object.assign(ACT,{
  orderDf:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(modeOn('autarky')&&(UI.dfSrc!=='build'||isSub(a,b)))return;if(!dfAllowed(a,b)||!linkFromOk(a)||!linkToOk(b))return;const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:kmBetween(a,b);
    const own=UI.dfSrc==='build'&&!sc,sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:'lite';if(glassLvl()<2)return;
    const st=own&&!!UI.dfStr&&optRw(),hc=own&&!!UI.dfHc&&hcOk(km);
-   const up=(own?Math.round(digCost(km)*dfDigX(st,hc)):0)+sysCost(sys)+ampCount(km)*AMP_COST+(S.pops[b]?0:popCost(b));if(!spend(up))return;
+   const up=(own?Math.round(digCost(km)*dfDigX(st,hc)):0)+sysCost(sys)+ampCount(km)*ampUp(own)+(S.pops[b]?0:popCost(b));if(!spend(up))return;
    if(!S.pops[b]){S.pops[b]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(b);}
    const sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),id=uid();
    const l={id,a,b,kind:'df',own,sys,ch:[],km,sub:!!sc,cable:sc?sc.cid:null,mo:own?Math.round(km*0.15):dfLeaseMo(km),trench:sc?'cab:'+sc.cid:id,cut:0,day:S.day,ready:S.day+(own?dfBuildDays(km,st):leadDays(IRU_DAYS)),spares:false};if(st)l.straight=true;if(hc)l.hc=true;UI.dfStr=UI.dfHc=false;

@@ -663,7 +663,7 @@ const btns = (ev, act) => JSON.parse(ev(`JSON.stringify([...document.querySelect
 test('Real optics: straight builds and hollow core cut the latency of your own land fiber, at a price', () => {
   const { ev, errors } = load();
   start(ev, ['optics']);
-  const base = ev("sysCost('roadm')+ampCount(kmBetween('fra','ams'))*AMP_COST"), dig = ev("digCost(kmBetween('fra','ams'))");
+  const base = ev("sysCost('roadm')+ampCount(kmBetween('fra','ams'))*ampUp(true)"), dig = ev("digCost(kmBetween('fra','ams'))");
   const days = ev("dfBuildDays(kmBetween('fra','ams'))");
   const std = order(ev, 'ams', false, false);
   assert.ok(Math.abs(std.lat - std.km * 1.1 / 200) < 1e-9);
@@ -731,5 +731,89 @@ test('without Real optics nothing is offered and nothing changes', () => {
   assert.deepEqual([l.straight, l.hc], [false, false]);
   assert.ok(Math.abs(l.lat - l.km * 1.1 / 200) < 1e-9);
   assert.deepEqual(errors, []);
+});
+})();
+
+// ─── cheap-glass ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 4): 24 pairs in your own trench, its huts billed once per route and
+// shared by its pairs (sysAmpMo, as #530 bills subsea segments), $12k amplifiers, and a bulk optics contract at PAIRS_LV.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Glassy','per',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=10;S.inc=[];S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['mel','syd','bne','adl'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+const trench = (ev, pairs) => ev(`S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'t',a:'syd',b:'mel',kind:'df',own:true,sys:'roadm',ch:[],km:850,ready:0,day:0,cut:0,mo:1,trench:'own:t',pairs:${pairs}});compute();R.cost.optical`);
+
+test('Real optics: a four-pair trench pays its huts once, and a new pair only its amplifiers', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const amps = ev('ampCount(850)');
+  assert.equal(amps, 8);
+  assert.equal(trench(ev, 1), amps * 600);
+  assert.equal(trench(ev, 4), amps * 600, 'four pairs share one chain of huts');
+  assert.equal(ev("linkAmps(S.links.find(l=>l.id==='t')).mo"), amps * 600);
+  assert.equal(ev("pairCost(S.links.find(l=>l.id==='t'))"), ev("DF_SYS.roadm.cost") + amps * 12000);
+  // lighting the fifth pair costs its ROADM and amplifiers once, and nothing more a month
+  const c0 = ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');return S.cash;})(S.links.find(l=>l.id==='t'))");
+  ev("ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 5);
+  assert.equal(c0 - ev('S.cash'), ev("DF_SYS.roadm.cost") + amps * 12000);
+  ev('compute()');
+  assert.equal(ev('R.cost.optical'), amps * 600);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: 24 pairs per trench, kept by a save; leases stay one pair', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  trench(ev, 23);
+  assert.equal(ev("pairsMax(S.links.find(l=>l.id==='t'))"), 24);
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='t'));ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24);
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='t'));ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24, 'the 25th is refused');
+  const kept = (s) => ev(`sanitize(${s}).links.find(l=>l.id==='t').pairs`);
+  assert.equal(kept('JSON.parse(JSON.stringify(S))'), 24);
+  assert.equal(kept("(s=>{s.rules.mods=[];return s;})(JSON.parse(JSON.stringify(S)))"), 4, 'a classic save clamps as ever');
+  // a leased pair has no pair button and stays one pair
+  ev("S.links.push({id:'iru',a:'syd',b:'bne',kind:'df',own:false,sys:'roadm',ch:[],km:750,ready:0,day:0,cut:0,mo:1,trench:'iru'});ACT.addPair({id:'iru'})");
+  assert.equal(ev("pairBtn(S.links.find(l=>l.id==='iru'))"), '');
+  assert.equal(ev("S.links.find(l=>l.id==='iru').pairs"), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: from PAIRS_LV every optic is 15% cheaper, and the level says so', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const base = ev("S.lvl=PAIRS_LV-1;OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')");
+  assert.equal(ev('optCost("tp16")'), Math.round(base));
+  ev('S.lvl=PAIRS_LV');
+  assert.equal(ev('optCost("tp16")'), Math.round(ev("OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')") * 0.85));
+  assert.equal(ev("pairsMax({kind:'df',own:true,sys:'roadm',pairs:1})"), 24);
+  assert.equal(ev('lvInfo(PAIRS_LV-1).unlock'), ev("tr('businesses.the_ai_agent_era_bulk_optics')"));
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics pairs, hut bills, optics prices and own subsea cables are as before', () => {
+  const sys = "ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']});S.day=Math.max(...S.links.map(l=>l.ready))+1;";
+  const subsea = (ev) => JSON.parse(ev(`(()=>{${sys}const m=sysAmpMo(S.day);return JSON.stringify(S.links.filter(l=>l.cs).map(l=>m.get(l)));})()`));
+  const on = load();
+  start(on.ev, ['optics']);
+  const withRw = subsea(on.ev);
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.ok(withRw.length === 5 && withRw.every((m) => m > 0));
+  assert.deepEqual(subsea(ev), withRw, 'Real optics leaves subsea huts alone');
+  const amps = ev('ampCount(850)');
+  assert.equal(trench(ev, 4), amps * 300 * 4, 'each pair its own chain, as ever');
+  assert.equal(ev("sysAmpMo(S.day).has(S.links.find(l=>l.id==='t'))"), false);
+  assert.equal(ev("pairCost(S.links.find(l=>l.id==='t'))"), ev("DF_SYS.roadm.cost") + amps * 8000);
+  assert.equal(ev("S.lvl=PAIRS_LV-1;pairsMax(S.links.find(l=>l.id==='t'))"), 4);
+  assert.equal(ev("S.lvl=PAIRS_LV;pairsMax(S.links.find(l=>l.id==='t'))"), 8);
+  assert.equal(ev('optCost("tp16")'), Math.round(ev("OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')")));
+  assert.equal(ev('lvInfo(PAIRS_LV-1).unlock'), ev("tr('businesses.the_ai_agent_era_eyeballs_want')"));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(on.errors, []);
 });
 })();
