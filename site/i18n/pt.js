@@ -417,7 +417,6 @@
 "broker.n_waves_left":{"one":"{n} onda ainda à venda","other":"{n} ondas ainda à venda"},
 "broker.no_market":"No momento ninguém quer mais capacidade entre estas duas cidades. O anúncio espera até que queiram.",
 "broker.progress":"Seus próprios cabos chegam a {c} de {n} continentes · as operadoras pagam {mo} de {m} por mês.",
-"broker.seat_regen_note":"Num cabo de consórcio, seus sites de regeneração ficam nas estações de aterragem pelo caminho.",
 "broker.sold":"<b>Seu corretor vendeu capacidade.</b><br>{name} aluga {what} por {price}/mês.",
 "broker.unlist":"Tirar do mercado",
 "broker.win_as_a_cable_broker":"Vença como corretor de cabos.",

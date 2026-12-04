@@ -418,7 +418,6 @@
 "broker.n_waves_left":{"one":"{n} wave left to sell","other":"{n} waves left to sell"},
 "broker.no_market":"Nobody wants more capacity between these two cities right now. A listing waits until they do.",
 "broker.progress":"Your own cables land on {c} of {n} continents · carriers pay you {mo} of {m} a month.",
-"broker.seat_regen_note":"On a consortium cable, your regen sites sit in the landing stations along the way.",
 "broker.sold":"<b>Your broker sold capacity.</b><br>{name} rents {what} for {price}/mo.",
 "broker.unlist":"Take it off the market",
 "broker.win_as_a_cable_broker":"Win as a Cable broker.",

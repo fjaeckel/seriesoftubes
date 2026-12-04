@@ -419,7 +419,6 @@
 "broker.n_waves_left":{"one":"팔 수 있는 파장 {n}개 남음","other":"팔 수 있는 파장 {n}개 남음"},
 "broker.no_market":"지금은 이 두 도시 사이에 용량을 더 원하는 곳이 없어요. 등록해 두면 수요가 생길 때까지 기다려요.",
 "broker.progress":"자체 케이블 육양 {c}/{n}개 대륙 · 통신사 지불액 월 {mo}/{m}",
-"broker.seat_regen_note":"컨소시엄 케이블에서는 재생 중계소가 경로상의 육양국 안에 있어요.",
 "broker.sold":"<b>브로커가 용량을 팔았어요.</b><br>{name}에서 {what}을(를) {price}/월에 임대해요.",
 "broker.unlist":"판매 중단",
 "broker.win_as_a_cable_broker":"케이블 브로커로 승리하세요.",

@@ -417,7 +417,6 @@
 "broker.n_waves_left":{"one":"{n} longueur d’onde à vendre","other":"{n} longueurs d’onde à vendre"},
 "broker.no_market":"Personne ne veut plus de capacité entre ces deux villes pour l’instant. Une annonce attend qu’ils en veuillent.",
 "broker.progress":"Tes propres câbles atterrissent sur {c} continents sur {n} · les opérateurs te paient {mo} sur {m} par mois.",
-"broker.seat_regen_note":"Sur un câble de consortium, tes sites de régénération sont dans les stations d’atterrissement le long du trajet.",
 "broker.sold":"<b>Ton courtier a vendu de la capacité.</b><br>{name} loue {what} pour {price}/mois.",
 "broker.unlist":"Retirer du marché",
 "broker.win_as_a_cable_broker":"Gagne en courtier en câbles.",

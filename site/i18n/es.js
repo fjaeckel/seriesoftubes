@@ -417,7 +417,6 @@
 "broker.n_waves_left":{"one":"queda {n} onda por vender","other":"quedan {n} ondas por vender"},
 "broker.no_market":"Ahora mismo nadie quiere más capacidad entre estas dos ciudades. Una oferta espera hasta que la quieran.",
 "broker.progress":"Tus propios cables llegan a {c} de {n} continentes · los operadores te pagan {mo} de {m} al mes.",
-"broker.seat_regen_note":"En un cable de consorcio, tus sitios de regeneración están en las estaciones de amarre del camino.",
 "broker.sold":"<b>Tu bróker vendió capacidad.</b><br>{name} alquila {what} por {price}/mes.",
 "broker.unlist":"Retirar del mercado",
 "broker.win_as_a_cable_broker":"Gana como bróker de cables.",

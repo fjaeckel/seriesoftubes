@@ -419,7 +419,6 @@
 "broker.n_waves_left":{"one":"{n} Welle noch zu verkaufen","other":"{n} Wellen noch zu verkaufen"},
 "broker.no_market":"Zwischen diesen beiden Städten will gerade niemand mehr Kapazität. Ein Angebot wartet, bis es so weit ist.",
 "broker.progress":"Deine eigenen Kabel landen auf {c} von {n} Kontinenten · Carrier zahlen dir {mo} von {m} im Monat.",
-"broker.seat_regen_note":"Auf einem Konsortialkabel stehen deine Regen-Standorte in den Landestationen unterwegs.",
 "broker.sold":"<b>Dein Broker hat Kapazität verkauft.</b><br>{name} mietet {what} für {price}/Monat.",
 "broker.unlist":"Vom Markt nehmen",
 "broker.win_as_a_cable_broker":"Gewinne als Kabelmakler.",

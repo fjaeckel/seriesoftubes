@@ -417,7 +417,6 @@
 "broker.n_waves_left":{"one":"{n} onda ancora da vendere","other":"{n} onde ancora da vendere"},
 "broker.no_market":"Al momento nessuno vuole altra capacità tra queste due città. Un'offerta aspetta finché la vorranno.",
 "broker.progress":"I tuoi cavi approdano su {c} di {n} continenti · gli operatori ti pagano {mo} di {m} al mese.",
-"broker.seat_regen_note":"Su un cavo di consorzio, i tuoi siti di rigenerazione stanno nelle stazioni di approdo lungo il percorso.",
 "broker.sold":"<b>Il tuo broker ha venduto capacità.</b><br>{name} affitta {what} per {price}/mese.",
 "broker.unlist":"Togli dal mercato",
 "broker.win_as_a_cable_broker":"Vinci come broker di cavi.",

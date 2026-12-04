@@ -420,7 +420,6 @@
 "broker.n_waves_left":{"one":"販売できる波長あと{n}本","other":"販売できる波長あと{n}本"},
 "broker.no_market":"今のところ、この2都市間でさらに容量を求める人はいません。出品は需要が出るまで待機します。",
 "broker.progress":"自前のケーブルが{n}大陸中{c}大陸に陸揚げ · キャリアからの支払い 月{m}中{mo}。",
-"broker.seat_regen_note":"コンソーシアムケーブルでは、再生中継局は途中の陸揚げ局に置かれます。",
 "broker.sold":"<b>ブローカーが容量を販売しました。</b><br>{name}が{what}を{price}/月で借ります。",
 "broker.unlist":"出品を取り下げる",
 "broker.win_as_a_cable_broker":"ケーブルブローカーとして勝利。",
