@@ -48,7 +48,7 @@ const srlgsOf=l=>l.kind==='vxc'?['fab:'+l.prov]:linkUnits(l);
 function riskIds(){const rk=new Map(),cb=new Map(),o={n:0,mu:null},one=s=>{let r=rk.get(s);if(r===undefined)rk.set(s,r=o.n++);return r;};
   o.of=us=>{if(us.length===1)return one(us[0]);const k=us.join('|');let r=cb.get(k);if(r===undefined){const m=us.map(one);cb.set(k,r=o.n++);(o.mu||(o.mu=[]))[r]=m;}return r;};
   return o;}
-function divGraph(live){if(!live){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c);live=S.links.filter(l=>!linkDown(l)&&ok(l.a)&&ok(l.b));}
+function divGraph(live){if(!live){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c);live=lpAll().filter(l=>!linkDown(l)&&ok(l.a)&&ok(l.b));}
   const ix=new Map(),rs=riskIds(),adj=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=adj.length);adj.push([]);}return i;};
   for(const l of live){const r=rs.of(srlgsOf(l)),u=id(l.a),v=id(l.b);adj[u].push(v,r);adj[v].push(u,r);}return {ix,adj,mu:rs.mu};}
 function divOn(g,a,b){if(a===b)return true;const i=g.ix.get(a),j=g.ix.get(b);return i!==undefined&&j!==undefined&&disjointOn(g.adj,i,j,g.mu);}
@@ -105,7 +105,7 @@ const linkIds=()=>{const m=new Map();for(const l of S.links)if(!m.has(l.id))m.se
 function fiberUse(){const sold=new Map(),dfp=new Map(),pairs=new Set();
   for(const b of S.biz){if(b.type==='wwave')sold.set(b.link,(sold.get(b.link)||0)+(b.slots||0));else if(b.type==='dfpair')dfp.set(b.link,(dfp.get(b.link)||0)+1);else if(b.type==='pairs'||b.type==='capfib')pairs.add(b.link);}
   return {sold,dfp,pairs};}
-function fiberOk(b,ids){const l=ids?ids.get(b.link):S.links.find(x=>x.id===b.link);if(!l)return false;if(b.type==='dfpair'||b.type==='pairs'||b.type==='capfib')return l.ready<=S.day&&!(l.cut>S.day);return l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day)&&(b.type!=='mwave'||dfLit(l)>=mwG(l)||!!(l.pDown&&l.pDown.mnt&&l.pDown.until>S.day));}
+function fiberOk(b,ids){if(b.lp!==undefined){const k=lpOn()&&lpIx().by.get(b.lp);return !!k&&!lpDown(k);}const l=ids?ids.get(b.link):S.links.find(x=>x.id===b.link);if(!l)return false;if(b.type==='dfpair'||b.type==='pairs'||b.type==='capfib')return l.ready<=S.day&&!(l.cut>S.day);return l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day)&&(b.type!=='mwave'||dfLit(l)>=mwG(l)||!!(l.pDown&&l.pDown.mnt&&l.pDown.until>S.day));}
 function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='wwave'&&b.link===l.id).reduce((a,b)=>a+(b.slots||0),0);}
 // Spare capacity other carriers can rent on a dark fiber (#51): free channels for alien waves, and on your own build
 // a spare pair in the trench. Random offers and broker listings follow the same rules and the same prices.
@@ -125,7 +125,7 @@ const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-s
   /* Subsea power (pwrOn(), subPairCap()): what your optics would carry, the power a sold 75 GHz block takes (the pair's
      power spread over its spectrum) and what is left. An optic that would only add stranded capacity does not fit:
      the last one in may cross the cap, none after it (pwrFit). Over from before: a whole optic or more stranded. */
-  pwrSum=l=>{let g=0,o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optG(c,l):0;}g+=x;}return g;},
+  pwrSum=l=>{let g=0,o=null,x=0;for(const k of lpsOn(l))g+=lpRate(k);for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optG(c,l):0;}g+=x;}return g;},
   pwrBlk=l=>subPairCap(l)*WW_GHZ/sysGhz(l),pwrFree=(l,u)=>pwrMax(l)-pwrSum(l)-soldSlots(l,u)*pwrBlk(l),
   pwrFit=(l,o,u)=>{if(!pwrOn(l))return Infinity;const f=pwrFree(l,u),g=optG(o,l);return f<=0?0:g>0?Math.ceil(f/g):Infinity;},
   pwrFull=(l,u)=>pwrOn(l)&&pwrFree(l,u)<=0,

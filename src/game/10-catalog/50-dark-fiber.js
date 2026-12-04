@@ -34,7 +34,8 @@ const WW_GHZ=75,sysGhz=l=>DF_SYS[l.sys].ghz,optGhz=(o,l)=>OPT[o].ghz,
   sysWmax=l=>{if(!(l.sysP&&optRw()))return DF_SYS[l.sys].wmax||Infinity;let w=0;for(const y of l.sysP)w=Math.max(w,DF_SYS[y].wmax||Infinity);return w;},
   ghzMax=l=>{if(!(l.sysP&&optRw()))return sysGhz(l)*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1);let g=0;for(const y of l.sysP)g+=DF_SYS[y].ghz;return g;},
   // What a fiber's optics take, over its runs of one optic as dfLit() adds them up.
-  ghzUsed=l=>{let w=0,o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optGhz(c,l):0;}w+=x;}return w;};
+  // Express waves through the fiber (39-optical-grid.js) take their width too.
+  ghzUsed=l=>{let w=lpGhzOn(l),o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optGhz(c,l):0;}w+=x;}return w;};
 const OPT={
  zr4:{n:'Ackackia 400ZR+',v:'ackackia',open:1,ghz:75,g:400,cost:12000,reach:1500,modes:[[400,1500],[200,3000]],rg:1,lvl:2,sys:'lite',blurb:tr('dark_fiber.coherent_pluggable_in_the_router_no')},
  zr8:{n:'Sizzle 800ZR+',v:'sizzle',open:1,ghz:150,g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
@@ -58,6 +59,8 @@ const mixedLine=l=>{if(sysMix(l))return sysPack(l).G.some(([o,y])=>alien(o,l,y))
 const pDown=l=>l.pDown&&l.pDown.until>S.day?l.pDown.p:-1,
   sysMix=l=>{const P=l.sysP;if(!P||!optRw())return false;if(pDown(l)>=0)return true;for(let i=1;i<P.length;i++)if(P[i]!==P[0])return true;return false;};
 function sysPack(l,down=pDown(l),ys=l.sysP||[l.sys]){const P=ys.map((y,i)=>({y,w:DF_SYS[y].wmax||Infinity,room:i===down?0:DF_SYS[y].ghz,n:0})),G=[];let lost=0;
+  // Express waves through it first, on the first ROADM pair with room (39-optical-grid.js).
+  for(const k of lpsOn(l)){const w=OPT[k.x.o].ghz,q=P.find(q=>lpSysOk(q.y)&&w<=q.w&&q.room>=w);if(q)q.room-=w;}
   const put=(o,n)=>{if(!OPT[o])return;const w=optGhz(o,l);for(const q of P){if(!n)break;if(w>q.w||q.room<w)continue;const k=Math.min(n,Math.floor(q.room/w));q.room-=k*w;q.n+=k;n-=k;G.push([o,q.y,k]);}
     if(n){lost+=n;if(down<0)G.push([o,P[0].y,n]);}};
   let o=null,n=0;for(const c of l.ch||[]){if(c!==o){if(o)put(o,n);o=c;n=0;}n++;}if(o)put(o,n);return {P,G,lost};}

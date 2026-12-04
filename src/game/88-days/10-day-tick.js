@@ -53,6 +53,8 @@ function* dayPreRun(){
     ntc('inc',where?tr('day_tick.resolved_what_where_is_back_to',{what:incTitle(i.type),where:esc(where)}):tr('day_tick.resolved_what',{what:incTitle(i.type)}),'good',[],o);}
   // Real optics: line-system migrations booked a week ago (39-line-systems.js, #537).
   if(optRw())mntDay(d);
+  // Express waves whose buyer left (39-optical-grid.js): their optics go back on the shelf.
+  if(optRw())lpPrune();
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
   for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1),P=eyeP(c);

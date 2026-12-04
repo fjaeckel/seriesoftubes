@@ -33,7 +33,10 @@ function jnWhy(x,y){const ok=l=>l&&l.kind==='df'&&l.own&&!l.sub&&!l.cable&&!l.se
     if(S.biz.some(c=>c.link===l.id))return tr('joins.why_customers',v);}
   // One line system end to end: one with a span limit (Metro Gnome, no huts) must reach the joined spans too.
   {const w=jnWeak(x,y),km=spanKm({km:x.km+y.km,regen:Math.min(REGEN_MAX,(x.regen|0)+(y.regen|0))});if(!sysSpanOk(w,km))return tr('line_systems.spans_km_at_most',{sys:DF_SYS[w].n,max:DF_SYS[w].maxSpan,km:km.toLocaleString()});}
-  if(jnLeaves(x).length+jnLeaves(y).length>JN_MAX)return tr('joins.why_too_many',{n:JN_MAX});return '';}
+  if(jnLeaves(x).length+jnLeaves(y).length>JN_MAX)return tr('joins.why_too_many',{n:JN_MAX});
+  // Express waves (39-optical-grid.js) ride on only if they run from one span straight onto the other, on a ROADM.
+  for(const k of [...lpsOn(x),...lpsOn(y)]){const i=k.fs.indexOf(x),j=k.fs.indexOf(y);if(i<0||j<0||Math.abs(i-j)!==1||!lpSysOk(jnWeak(x,y)))return tr('optical_grid.join_express',{city:CITY[b].name});}
+  return '';}
 // Your other fibers that meet this one at either end, for its panel: [{l, b (the POP), why}].
 const jnCands=l=>S.links.filter(x=>x!==l&&(x.a===l.a||x.b===l.a||x.a===l.b||x.b===l.b)).map(x=>{const why=jnWhy(l,x);return why===null?null:{l:x,b:x.a===l.a||x.b===l.a?l.a:l.b,why};}).filter(Boolean);
 // The fiber x and y make: weaker line system and pair count, the optics lit on both spans end to end (the rest to the

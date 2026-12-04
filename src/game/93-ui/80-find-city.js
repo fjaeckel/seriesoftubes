@@ -111,7 +111,7 @@ const findFit=()=>{const v=window.visualViewport;if(v)$('modal').style.setProper
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('modal').hidden&&$('modal').className==='find')findFit();});
 /* The same box picks where a new link from one of your POPs goes (#343): on a crowded phone map, dragging from a POP
    to a city far away is fiddly, so you type the other end and get the link window the drag would have opened. */
-function findOpen(from){if(!S||!UI.started)return;from=from&&S.pops[from]?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
+function findOpen(from){if(!S||!UI.started)return;from=from&&(S.pops[from]||osOn(from))?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
   const title=from?tr('find.link_from_city',{city:CITY[from].name}):tr('find.find_anything');findFit();
   openModal(`<div class="findtop"><div style="display:flex;align-items:center"><h2>${from?'🔗':'🔍'} ${esc(title)}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><input class="t" id="findIn" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(from?tr('find.city_country_or_exchange'):tr('find.city_network_customer_link'))}" aria-label="${esc(title)}" aria-controls="findList"></div>
     <div id="findList" class="findlist" role="list">${findRows('',from)}</div>${from?`<p class="meta" style="margin:8px 0 0">${tr('find.pick_where_the_link_goes')}</p>`:isPhone()?'':`<p class="meta" style="margin:8px 0 0">${tr('find.press_slash_or_ctrl_k')}</p>`}`,'find');

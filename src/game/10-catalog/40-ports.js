@@ -53,7 +53,7 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);
   else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site==='b'?'b':'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
-  for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g));
+  for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));
   return u;}
 function portsMax(c,g,rt){const p=S.pops[c];if(!p)return 0;return RG[g===undefined?(p.rgen||0):g].ports*(rt||p.routers||1);}
 function portGate(c,add){if(!S.pops[c]||add<=0)return true;const u=portsUsed(c),m=portsMax(c);if(u+add<=m+1e-9)return true;

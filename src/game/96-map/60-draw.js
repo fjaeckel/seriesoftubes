@@ -85,6 +85,8 @@ function drawFrame(now){
       if(pz&&!cut&&!bld&&(many||arPaths(l)>1)&&(many||lineIdx(l,PI.get(edgeKey(l)))===0))AR_PILLS.push([mxx,my+(sel||!S.ar?19:0),many?tr('architect.n_in_one_trench',{n:grp.length}):'✓ '+tr('architect.n_paths',{n:arPaths(l)}),many]);
     }
   }
+  // express waves along their spans (39-optical-grid.js)
+  lpDraw(ML,lk,sc,far);
   sysDrawBus(lk,selId,ML.sys);
   // drag preview: the line under the cities, its length and price (tip) over everything, drawn last (#454)
   let tip=null;if(UI.drag&&UI.drag.mode==='link'){
@@ -127,6 +129,7 @@ function drawFrame(now){
   if(S.hs)hsMapRings(ks,now);
   if(pzOn()){for(let i=vis.length-1;i>=0;i--)pzDrawCity(vis[i],csc,now);pzDrawMarks(ks,now);}else for(let i=vis.length-1;i>=0;i--){const v=vis[i];drawCity(v.C,v.sx,v.sy,csc,now,v.ly,v.dem);}
   if(S.hs)hsMapBadges(ks,csc,farL);
+  if(S.roadm)lpDrawSites(ks);
   // cable ships at sea (88-cable-ships.js), over the city labels so a ship leaving port stays in sight
   drawShips(wideKs(),now);
   // Architect runs: what the tubes between two cities are (one trench, or separate paths), above the cities.

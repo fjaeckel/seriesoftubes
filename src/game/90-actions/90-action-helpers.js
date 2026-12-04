@@ -5,7 +5,7 @@ function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind
 function routeJoin(a,b){const ts=landTrenches(a,b),r=UI.route||'';if(r==='same')return ts[0]||null;if(r.startsWith('t:'))return ts.find(t=>t.k===r.slice(2))||null;return null;}
 function pairLinks(a,b){return S.links.filter(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));}
 // A city pair's metric goes with its last link, so a new link between the same cities starts on normal.
-function prunePairMet(){const m=S.pairMet;if(!m)return;const k=new Set(S.links.map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
+function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set(lpAll().map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
 // Short, busy subsea routes (London–Amsterdam, London–Paris) sell dark fiber pairs too.
 function subDfCable(a,b){return cablesOk(a,b).filter(c=>CAB[c.cid].df).sort((x,y)=>x.km-y.km)[0]||null;}
 // Mainland China sells foreign networks waves, never glass: only the state carriers own fiber there.
@@ -15,8 +15,9 @@ function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);if(cnCity(a)||cnC
   return tr('lease_swaps.nobody_lets_you_dig_on_this');}
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}
 // A link starts at one of your POPs. The map only drags one from a POP, but a typed order (the agent API) names both ends.
-function linkFromWhy(a){return S.pops[a]?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
-function linkFromOk(a){const w=linkFromWhy(a);if(w){toast(w,'bad');sfx('err');}return !w;}
+// Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js).
+function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
+function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('err');}return !w;}
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
 function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad');sfx('err');return false;}
 // A retired small city (off: true) takes no new POP; the nearest open city in its country stands in for it.
@@ -41,7 +42,7 @@ function pairBtn(l){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)r
   // Real optics: the next pair's line system is chosen from the menu under it (pairRows()).
   if(optRw()&&!l.sub){const o=UI.pairSys&&UI.pairSys.id===l.id&&UI.pairSys.p===n;return btn(tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(pairCost(l,pSys(l,n-1)))}),'pairSysOpen',{id:l.id,p:n},o?'pink sm':'ghost sm',!dfFull(l));}
   const full=dfFull(l),c=pairCost(l);return btn(l.sub||optRw()?tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(c)}):tr('action_helpers.light_fiber_pair_n_price_mo',{n:n+1,price:fmt$(c),mo:fmt$(ampCount(l.km)*AMP_MO)}),'addPair',{id:l.id},full?'pink sm':'ghost sm',!full||S.cash<c);}
-function chWhy(l,o,u){const O=OPT[o];if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(optRw()?optGhz(o,l)>sysWmax(l):O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');const y=optRw()?sysFor(l,o):undefined;if(!optMode(o,l,y)){const mx=optModes(o,l,y).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
+function chWhy(l,o,u){const O=OPT[o];{const c=[l.a,l.b].find(c=>!S.pops[c]&&osOn(c));if(c)return tr('optical_grid.no_router_at_site',{city:CITY[c].name});}if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(optRw()?optGhz(o,l)>sysWmax(l):O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');const y=optRw()?sysFor(l,o):undefined;if(!optMode(o,l,y)){const mx=optModes(o,l,y).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
     // Terminals and engineering only stretch the long-haul transponders: where they cannot help this optic, say what reaches instead.
     if(!optMode(o,withSubUps(l))){const alt=Object.keys(OPT).filter(x=>optOk(x)&&(OPT[x].sys!=='roadm'||isRdm(l.sys))&&optMode(x,withSubUps(l))).map(x=>OPT[x].n);if(alt.length)return tr('action_helpers.upgrades_cannot_stretch_this_optic',{...v,optics:alt.join(', ')});}
     return tr('action_helpers.this_channel_reaches_max_km_on',v);}return tr('action_helpers.too_far_even_at_its_slowest',{span:spanKm(l).toLocaleString(),max:mx.toLocaleString()});}

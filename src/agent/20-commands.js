@@ -271,6 +271,14 @@ const API_CMD={
  unjoinDf:{args:[['id','entityId']],watch:['links','spares'],
   quote:a=>{const l=S.links.find(x=>x.id===a.id);return l&&l.spans?{setup:jnSplit(l).cost}:{};},
   doc:'Real optics only: split a joined fiber back into its two spans, each with the joined fiber\'s optics (the second set from the spares shelf, else bought). Needs a POP at the join and no customers on it.'},
+ rdmCard:{args:[['city','cityId']],watch:['roadm'],quote:a=>({setup:RDM_CARD}),doc:'Real optics: add a degree card to the ROADM at a POP or optical site: one more fiber its express waves can pass between (2 come with it, 8 at most).'},
+ osBuild:{args:[['city','cityId']],watch:['roadm'],quote:a=>({setup:osCost(a.city),monthly:osMo(a.city)}),doc:'Real optics (level 3+): build an optical site in a city with no POP: a hut and a ROADM, no router, no broadband, no peering. Dark fiber can end there and start from there, and express waves pass through it.'},
+ osRm:{args:[['city','cityId']],confirm:'double',watch:['roadm'],doc:'Close an optical site; refused while any fiber still ends there.'},
+ lpBuild:{args:[['a','cityId'],['b','cityId'],['o','opticId'],['i','integer',false]],watch:['lps'],
+  quote:a=>{const q=lpOffer(a.a,a.b,a.o,[])[a.i|0];return q?{setup:q.cost,blocked:[q.why].filter(Boolean)}:{blocked:[tr('optical_grid.no_path')]};},
+  doc:'Real optics: light an express wave from POP a to POP b with optic o, over ROADM fiber through other POPs or optical sites with no router in between: its width of spectrum on every span, router ports only at a and b, regen cards placed where the reach needs them. i picks one of the offered paths (0 shortest, then fewest regens, then most diverse; see lps and the planner, lpPlan).'},
+ lpRm:{args:[['id','string']],confirm:'double',watch:['lps'],doc:'Take down an express wave (an id from lps); its optic and regen cards go back on the spares shelf. A sold one ends with its customer.'},
+ lpSell:{args:[['a','cityId'],['b','cityId'],['g','integer']],watch:['lps','biz'],doc:'Real optics, Lambda Bazaar: sell a managed wave of g Gbps (400, 800 or 1600) between two cities with no direct fiber, as an express wave through your ROADMs on the cheapest optic that runs it: spectrum on every span, no router ports.'},
  spares:{args:[['id','entityId']],watch:['links.#id'],
   doc:'Toggle keeping spare optics on site for this span, so a card failure is fixed in hours instead of days.'},
 /* ---------- hardware ---------- */
@@ -674,6 +682,8 @@ const API_CMD={
 
 const API_VIEW={
  modeToggle:{args:[['id','string']],doc:'Toggle an additional Normal-game option on the title screen.'},
+ lpPlan:{args:[['a','cityId']],doc:'Open the express-wave planner from a POP: pick the far end (lpTo) and the optic (lpOpt); it offers up to three paths, and a via POP tapped (lpAvoid) is routed around.'},
+ selLp:{args:[['id','string']],doc:'Select an express wave (an id from lps) and open its panel: its path span by span, rate, load and latency.'},
  pairSysOpen:{args:[['id','entityId'],['p','integer']],doc:'Open (or fold) the menu of line systems under fiber pair p of a fiber (p = the pairs lit: the next pair).'},
  fpNet:{args:[['key','string'],['at','string',false],['deal','string',false],['rv','boolean',false]],doc:'Open a player network\'s sheet: its published terms, its requests waiting for your answer, your deals with it and what you can ask for, with what is missing. With at (a city) and deal (port or cofound) that request comes first, picked at that city. Opened from the Multimode sheet it has a Back to it; with rv as well (a requester in its list, then Next) it also offers the next network whose requests wait.'},
  fpBack:{args:[],doc:'Back from a player network\'s sheet opened from the Multimode sheet to that sheet, scrolled where it was.'},
@@ -856,6 +866,9 @@ const API_VIEW={
 };
 
 const API_BOUND={
+ lpTo:{command:'lpBuild',arg:'b'},
+ lpOpt:{command:'lpBuild',arg:'o'},
+ lpAvoid:{command:'lpBuild',note:'routes the planner around a POP; lpBuild takes the shortest paths'},
  fpEdit:{command:'fpTermsSave',note:'drafts one field of Your terms; fpTermsSet publishes terms in one go'},
  fpPick:{command:'fpReq',note:'picks an option in a player\'s sheet; pass them to fpReq itself'},
  pieRename:{command:'pieName',note:'the typed company name'},

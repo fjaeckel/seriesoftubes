@@ -99,6 +99,8 @@ const API_STATE_DOC={
  scn:{type:'map',doc:'The running scenario: id, rules, day limit, done/failed, and the day of the next scripted attack (nextDdos).'},
  dk:{type:'map',doc:'De-Kicks state: per-exchange multipliers, add-ons, retention, the live quote (q) and the remembered one (lastQ).'},
  grace:{type:'map',doc:'Courtesy transit after a merger wave, until a day.'},
+ lps:{type:'array',doc:'Real optics only (else empty): express waves, one optic over several of your dark fibers joined by ROADMs: id, a and b (the ends), path (fiber ids from a to b), o (the optic), regen (cities with an OEO regen card), sold (the managed-wave customer it was sold to, if any). In routing each is a link between a and b.'},
+ roadm:{type:'map',doc:'Real optics only (else empty): ROADMs by city: d (degree cards added, on top of the 2 a ROADM has), s (1: an optical site, a hut and a ROADM without a router), f (a degree card dead until this day).'},
  reachGrace:{type:'number',doc:'Real optics only: until this day, fibers bought before the save first loaded with today\'s optical reach keep the old reach (0: none; absent without Real optics).'},
  merged:{type:'map',doc:'Networks merged into others this game.'},
  tut:{type:'map',doc:'Tutorial progress.'},
