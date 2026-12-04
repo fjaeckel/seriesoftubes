@@ -1515,3 +1515,41 @@ test('without Real optics nothing is offered for rent', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── pair-pressure ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The Pair Pressure scenario plays with Real optics, its own cable open and quick lead times, and its goal is a max flow
+// over your own lit glass: parallel routes add up, the thinnest stretch caps each, express waves on it count once, and
+// leased glass and rented spectrum count for nothing.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('Pair Pressure: Real optics, and Tbps on your own glass from Dallas to Frankfurt', () => {
+  const { ev, errors } = load();
+  ev("ACT.startScn({id:'pp',sure:1});if(UI.pendGame)ACT.pitchSkip();closeModal()");
+  assert.ok(ev('optRw()&&cabOpen()'), 'Real optics on, your own cable open');
+  assert.equal(ev("S.rules.preset+' '+rule('lead')"), 'oncall real', 'M4: On-call underneath');
+  assert.equal(ev('leadDays(100)'), 10, 'quick lead times');
+  const fib = (id, a, b, n, own = true) => ev(`S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:${own},sys:'roadm',ch:Array(${n}).fill('tp16'),km:kmBetween('${a}','${b}'),trench:'${id}',cut:0,day:0,ready:0,pairs:2});compute()`);
+  const cap = (id) => ev(`dfCap(S.links.find(l=>l.id==='${id}'))`);
+  fib('d1', 'dal', 'nyc', 40); fib('t1', 'nyc', 'fra', 10);
+  assert.equal(ev('ppFlow()'), Math.min(cap('d1'), cap('t1')), 'the thinnest stretch caps a route');
+  fib('d2', 'dal', 'chi', 10); fib('t2', 'chi', 'fra', 20);
+  assert.equal(ev('ppFlow()'), Math.min(cap('d1'), cap('t1')) + Math.min(cap('d2'), cap('t2')), 'parallel routes add up');
+  const f = ev('ppFlow()');
+  assert.ok(f > ev('Math.min(dfCap(S.links.find(l=>l.id==="d1")),dfCap(S.links.find(l=>l.id==="t1")))') && f < ev('PP_G'));
+  fib('x', 'nyc', 'fra', 50, false);
+  assert.equal(ev('ppFlow()'), f, 'a leased fiber does not count');
+  ev("S.links.push({id:'sp',a:'nyc',b:'fra',kind:'spec',host:'x',sys:'roadm',blocks:40,term:1,ch:Array(10).fill('tp16'),km:6000,own:false,trench:'sp',cut:0,day:0,ready:0});compute()");
+  assert.equal(ev('ppFlow()'), f, 'rented spectrum does not count');
+  // Express waves: one over your own fibers adds what it runs at (its spectrum is out of theirs); one over a lease does not.
+  ev("S.cash=1e9;for(const c of ['dal','chi','nyc','fra'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();S.lps.push({id:'w1',a:'dal',b:'fra',path:['d2','t2'],o:'tp16',regen:[]},{id:'w2',a:'dal',b:'fra',path:['d1','x'],o:'tp16',regen:[]});LPV++;compute()");
+  const w = ev("lpRate(lpIx().by.get('w1'))");
+  assert.ok(w > 0 && !ev("linkDown(lpIx().by.get('w1'))"));
+  assert.equal(ev('ppFlow()'), f + w, 'an express wave on your own glass counts once');
+  assert.equal(ev("SCN.find(x=>x.id==='pp').ok()"), f + w >= ev('PP_G'));
+  assert.equal(ev('scnProg().items.length'), 1);
+  assert.deepEqual(errors, []);
+});
+})();

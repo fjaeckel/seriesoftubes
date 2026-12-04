@@ -11,6 +11,10 @@
 //   ['scrub', c, tier]  a scrubbing center                    ['pnis']  a PNI with every unreached network that takes one
 //   ['pni', c, net, tier]  one PNI with that network there   ['last', c]  transit there only as a last resort
 //   ['loans']  take every loan the banks offer, from now on (the cheese plans)
+// Glass of your own (Real optics scenarios):
+//   ['dig', a, b, sys]  your own land fiber            ['cable', a, b, design, terminal]  your own subsea cable
+//   ['regen', a, b, n]  n regen sites on it            ['light', a, b, optic, n]  n channels of that optic, lighting
+//   more pairs as each fills and routers (1.6T, then more of them) as ports run out; waits until the glass is ready
 const { lit } = require('./js-literal');
 const REF = String.raw`(()=>{
 const Q=window.__ref={log:[]};
@@ -35,6 +39,21 @@ Q.pnis=(tier=0)=>{for(const n of NETS.filter(n=>!R.reachable[n.id]).sort((a,b)=>
 Q.pni=(c,net,tier=0)=>{if(!S.pni.some(p=>p.city===c&&p.net===net))ACT.pni({city:c,net,tier});closeModal();return S.pni.some(p=>p.city===c&&p.net===net);};
 Q.scrub=(c,tier=0)=>{ACT.buildScrub({city:c,tier});return true;};
 Q.loans=()=>{Q.loan=true;return true;};
+Q.df=(a,b)=>S.links.find(l=>l.kind==='df'&&l.own&&(l.a===a&&l.b===b||l.a===b&&l.b===a));
+Q.glass=(a,b,f)=>{Q.pop(a);if(!S.pops[a])return false;if(Q.df(a,b))return true;const m=UI.lmode;UI.via=null;UI.route=null;openLinkModal(a,b);f();closeModal();UI.lmode=m;UI.dfSrc='lease';return !!Q.df(a,b);};
+Q.dig=(a,b,sys='roadm')=>Q.glass(a,b,()=>{UI.lmode='df';UI.dfSrc='build';UI.dfSys=sys;ACT.orderDf();});
+Q.cable=(a,b,design='standard',term=false)=>Q.glass(a,b,()=>{ACT.ownCab();UI.seaDesign=design;UI.seaterminal=!!term;ACT.orderCable();});
+Q.regen=(a,b,n)=>{const l=Q.df(a,b);if(!l)return false;while((l.regen|0)<n){const r=l.regen|0;if(!Q.can(REGEN_COST))return null;ACT.regen({id:l.id,d:1});if((l.regen|0)===r)return null;}return true;};
+// Room for need more ports at c: a 1.6T router first, then more of them.
+Q.room=(c,need)=>{const p=S.pops[c],g=mainRG(3);if(!p)return false;
+  if(RG[p.rgen||0].cls<3){if(!Q.can(swapCost(c,g)))return false;ACT.upRouter({city:c,g});if((p.rgen||0)!==g)return false;}
+  for(let k=0;k<RMAX&&portsUsed(c)+need>portsMax(c)+1e-9;k++){const r=p.routers||1;if(r>=RMAX||!Q.can(routerCost(p.rgen||0,r)))return false;ACT.addRouter({city:c});if((p.routers||1)===r)return false;}return true;};
+Q.light=(a,b,o,n)=>{const l=Q.df(a,b);if(!l)return false;if(l.ready>S.day)return null;
+  for(let k=0;k<512;k++){if((l.ch||[]).filter(x=>x===o).length>=n)return true;
+    if(dfFull(l)){const np=Math.max(1,l.pairs|0);if(np>=pairsMax(l))return true;if(!Q.can(pairCost(l)))return null;ACT.addPair({id:l.id});if(Math.max(1,l.pairs|0)===np)return null;continue;}
+    for(const c of [l.a,l.b])if(!Q.room(c,chPorts(o,c,undefined,l)))return null;
+    if(!Q.can(chCost(l,o)))return null;const m=(l.ch||[]).length;ACT.addCh({id:l.id,o});if((l.ch||[]).length===m)return null;}
+  return null;};
 Q.served=g=>R.served>=g||null;
 Q.wait=d=>S.day>=d||null;
 // Before an event: transit for the event on top of the usual peak, and routers that can take it.
@@ -43,7 +62,7 @@ Q.prep=(c,g)=>{const need=(S.stats.peak||R.served||0)*1.2+g*1.15,cap=()=>S.trans
     if(t.tier<PORT.length-1&&PORT[t.tier+1].g>=need/4&&portOk(c,t.tier+1))ACT.buyTransit({city:c,net:t.net,tier:t.tier+1});else ACT.lagT({id:t.id,d:1});
     if(cap()===c0){if(t.tier<PORT.length-1&&!portOk(c,t.tier+1))ACT.upRouter({city:c});else break;}}
   for(let k=0;k<4;k++){const p=S.pops[c];if(!p||(p.routers||1)>=RMAX)break;const r0=p.routers||1;ACT.addRouter({city:c});if((p.routers||1)===r0)break;}return true;};
-Q.est={pop:c=>S.pops[c]?0:popCost(c),bb:c=>(S.pops[c]?0:popCost(c))+bbCost(c),tr:()=>20000,pni:()=>20000,ix:()=>25000,hire:()=>0,scrub:(c,t)=>SCRUB_TIERS[t||0].cost,
+Q.est={pop:c=>S.pops[c]?0:popCost(c),dig:(a,b)=>dfBuildCost(kmBetween(a,b))+DF_SYS.cl.cost+ampCount(kmBetween(a,b))*AMP_RW,cable:(a,b,d,t)=>seaQuote(a,b,d||'standard',{terminal:!!t}).cost+50000,bb:c=>(S.pops[c]?0:popCost(c))+bbCost(c),tr:()=>20000,pni:()=>20000,ix:()=>25000,hire:()=>0,scrub:(c,t)=>SCRUB_TIERS[t||0].cost,
   link:(a,b,t)=>(S.pops[a]?0:popCost(a))+(S.pops[b]?0:popCost(b))+waveMo(kmBetween(a,b),isSub(a,b),t)*2+20000};
 Q.upkeep=()=>{
   for(const l of S.links){if(l.kind!=='wave'||l.tier>=LT.length-1||linkDown(l)||(R.load[l.id]||0)<LT[l.tier].g*0.75)continue;

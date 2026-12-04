@@ -12,6 +12,16 @@ const AU_BB=['syd','mel','bne','adl','per'],auExits=()=>new Set(S.links.filter(l
 const FTTB_G=500;
 // Gangnam Style Peering: traffic, how well Seoul is served (delivered and fast) and a monthly profit.
 const GN_G=700,GN_Q=0.92;
+/* Pair Pressure: Gbps your own lit glass (fiber you dug, cables you laid) carries between Dallas and Frankfurt, as a max
+   flow: parallel routes add up and the thinnest stretch of each caps it. Leased waves, IRUs and rented spectrum (spec)
+   don't count. An express wave counts as a link of its own when every fiber it rides is yours: its spectrum and power are
+   already out of those fibers' dfCap, so nothing counts twice. A joined fiber is one link. A wave sold to a customer is theirs. */
+const PP_G=50000,PP_CASH=60000000;
+function ppFlow(a='dal',b='fra'){const C=new Map(),k=(u,v)=>u+'|'+v,adj={};
+  for(const l of lpAll()){if(l.kind==='lp'?!l.fs.every(f=>f.own):l.kind!=='df'||!l.own)continue;if(linkDown(l))continue;const g=l.kind==='lp'?lpRate(l):dfCap(l);if(g<=0)continue;for(const [u,v] of [[l.a,l.b],[l.b,l.a]]){C.set(k(u,v),(C.get(k(u,v))||0)+g);(adj[u]=adj[u]||new Set()).add(v);}}
+  let f=0;for(;;){const pr={[a]:a},q=[a];while(q.length&&!pr[b]){const u=q.shift();for(const v of adj[u]||[])if(!pr[v]&&C.get(k(u,v))>1e-9){pr[v]=u;q.push(v);}}
+    if(!pr[b])return f;let m=Infinity;for(let v=b;v!==a;v=pr[v])m=Math.min(m,C.get(k(pr[v],v)));
+    for(let v=b;v!==a;v=pr[v]){C.set(k(pr[v],v),C.get(k(pr[v],v))-m);C.set(k(v,pr[v]),(C.get(k(v,pr[v]))||0)+m);}f+=m;}}
 const brIxN=()=>CITIES.filter(c=>c.br&&S.ixp[c.id]!==undefined&&(c.id==='sao'||pathExists('sao',c.id))).length;
 // Days and cash were tuned in the 2.0.0 playtest (tests/scenarios-playtest.slow.test.js): a reference player wins each one in
 // roughly a fifth to a half of its days, and the obvious shortcut does not win. The 1.6T scenarios start with enough cash to
@@ -36,6 +46,10 @@ const SCN=[
  {id:'baltic',n:tr('common.anchors_away'),city:'tll',cash:500000,days:365,rules:{anchors:3,noTransitIn:['tll']},d:tr('scenarios.tallinn_nobody_sells_transit_anchors'),goal:tr('scenarios.90_days_in_a_row_with'),ok:()=>(S.stats.clean||0)>=90},
  {id:'pac',n:tr('common.stepping_stones'),city:'hnl',cash:5000000,days:240,rules:{},setup:()=>{S.lvl=Math.max(S.lvl||1,4);},d:tr('scenarios.honolulu_in_the_middle_of_the'),goal:tr('scenarios.a_path_from_los_angeles_to'),ok:()=>fastPath('lax','syd',1600)&&pathExists('lax','tok')&&R.served>=150},
  {id:'atl',n:tr('scenarios.mid_atlantic_accent'),city:'pdl',cash:5000000,days:240,rules:{},setup:()=>{S.lvl=Math.max(S.lvl||1,4);},d:tr('scenarios.ponta_delgada_azores_lisbon_lagos'),goal:tr('scenarios.1_6t_on_every_hop_from'),ok:()=>fastPath('mia','mad',1600)&&fastPath('lis','lag',1600)&&R.served>=100},
+ // Real optics (docs/optical-rework.md): a pair carries what its spectrum and repeater power allow, so the goal needs more
+ // pairs than one, on the cable and on land. Lead times are quick (rules.quick): a year's wait for glass is not the puzzle;
+ // cables opens your own subsea cable without level 9.
+ {id:'pp',n:tr('scenarios.pair_pressure'),city:'nyc',cash:PP_CASH,days:240,rules:{optics:true,cables:true,quick:true},setup:()=>{S.lvl=Math.max(S.lvl||1,6);},d:tr('scenarios.pair_pressure_d',{t:PP_G/1000}),goal:tr('scenarios.pair_pressure_goal',{t:PP_G/1000}),ok:()=>ppFlow()>=PP_G},
 ];
 const WEEK_CITIES=['fra','ams','lon','nyc','ash','sjc','sin','tok','syd','sao','jnb','bom','waw','ist','scl','hkg'];
 const WEEK_MODS=[{id:'pricey',n:tr('scenarios.transit_costs_30_more')},{id:'chaos',n:tr('scenarios.twice_the_failures')},{id:'poor',n:tr('scenarios.start_with_only_100k')},{id:'boom',n:tr('scenarios.eyeballs_grow_50_faster')},{id:'dk',n:tr('scenarios.every_ix_is_run_by_de')},{id:'sharks',n:tr('scenarios.shark_season_subsea_cuts_twice_as')}];

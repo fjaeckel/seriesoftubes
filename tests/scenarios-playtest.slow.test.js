@@ -46,6 +46,11 @@ const PLAY = {
   // The win day swings with the seed (34 to 58 over five seeds in 2.5.0), so the floor sits below that spread.
   atl: { ref: [['bb', 'pdl'], ['tr', 'pdl', 1], ...home('mia'), ...home('mad'), ...home('lis'), HIRE, ['link', 'mia', 'bda', 4, 'sol'], ['link', 'bda', 'pdl', 4, 'sol'], ['pop', 'bio'], ['link', 'pdl', 'bio', 4, 'sol'], ['link', 'bio', 'mad', 4], ['served', 90], ['link', 'lis', 'tci', 4, 'ace'], ['link', 'tci', 'lag', 4, 'twoaf'], ['bb', 'lag']],
     win: [30, 120], cheese: [['bb', 'pdl'], ['tr', 'pdl', 1], ...home('mia'), ...home('mad'), ...home('lis'), ['link', 'mia', 'mad', 3, 'col3'], ['link', 'lis', 'lag', 3, 'equi'], ['loans']], by: null },
+  // Real optics: the cable's pairs are capped by spectrum and power (21.6 Tbps each at 800G a carrier), so 50 Tbps takes a
+  // third pair; Knockia transponders lose nothing across the sea, and 1.2T without a regen is cheaper per Tbps on land.
+  // The shortcut lights one pair on the cable and stops there.
+  pp: { ref: [...home('nyc'), ['cable', 'nyc', 'bod'], ['dig', 'nyc', 'dal'], ['dig', 'bod', 'fra'], HIRE, ['light', 'nyc', 'bod', 'tp16k', 63], ['light', 'nyc', 'dal', 'tp16', 42], ['light', 'bod', 'fra', 'tp16', 32]],
+    win: [55, 120], cheese: [...home('nyc'), ['cable', 'nyc', 'bod'], ['dig', 'nyc', 'dal'], ['dig', 'bod', 'fra'], ['loans'], ['light', 'nyc', 'bod', 'tp16', 27], ['light', 'nyc', 'dal', 'tp16', 42], ['light', 'bod', 'fra', 'tp16', 32]], by: null },
 };
 
 test('C1 played: every scenario has a reference strategy and a shortcut that fails', () => {
