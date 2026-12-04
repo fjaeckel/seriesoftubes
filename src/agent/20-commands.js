@@ -262,6 +262,9 @@ const API_CMD={
  regen:{args:[['id','entityId'],['d','step']],watch:['links.#id'],
   quote:a=>{const l=S.links.find(x=>x.id===a.id);return l&&a.d>0?{setup:REGEN_COST+Math.round((l.ch||[]).reduce((x,c)=>x+optCost(c),0)*REGEN_CH)}:{setup:0};},
   doc:'Add or remove a regeneration site on a terrestrial span, up to REGEN_MAX. Removing is refused if the optics then cannot reach.'},
+ fibTpl:{args:[['id','entityId']],watch:['fibTpl'],
+  doc:'Make this dark fiber the template for new fibers (#383): every fiber you order from now on starts on its line system, with as many of the optic it runs most of as it has (when they fit and you can pay) and its spares kit.'},
+ fibTplClear:{args:[],watch:['fibTpl'],doc:'Drop the template for new fibers: orders start bare again.'},
  spares:{args:[['id','entityId']],watch:['links.#id'],
   doc:'Toggle keeping spare optics on site for this span, so a card failure is fixed in hours instead of days.'},
 /* ---------- hardware ---------- */

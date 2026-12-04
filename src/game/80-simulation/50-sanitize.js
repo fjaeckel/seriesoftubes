@@ -145,6 +145,8 @@ function sanitize(s){
     const d=l.pDown,m=l.mnt,ix=p=>Number.isInteger(p)&&p>=0&&p<n;
     if(d!==undefined){if(d&&typeof d==='object'&&ix(d.p)&&Number.isFinite(d.until)&&d.until>s.day){l.pDown={p:d.p,until:Math.min(Math.round(d.until),s.day+3)};if(d.mnt)l.pDown.mnt=1;}else delete l.pDown;}
     if(m!==undefined){if(m&&typeof m==='object'&&ix(m.p)&&own(DF_SYS,m.y)&&Number.isFinite(m.day))l.mnt={p:m.p,y:m.y,day:Math.max(s.day,Math.min(Math.round(m.day),s.day+MNT_NOTICE))};else delete l.mnt;}}}
+  // The template for new fibers (#383): a line system and optic of this game, or none.
+  {const t=s.fibTpl;s.fibTpl=t&&typeof t==='object'&&own(DF_SYS,t.sys)&&(!DF_SYS[t.sys].rw||rw0)?{sys:t.sys,o:own(OPT,t.o)?t.o:'',n:own(OPT,t.o)?int(t.n,0,TPL_MAX,0):0,spares:t.spares===true}:null;}
   specSanitize(s);lcSanitize(s);
   cmFix(s);
   optxFix(s);

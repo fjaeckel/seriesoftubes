@@ -9,7 +9,7 @@ function dfModalBody(a,b,km,pop){
   if(landX(a,b)&&cnCity(a)===cnCity(b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.nobody_sells_one_fiber_pair_across')}</p>`+sea;
   if(!dfAllowed(a,b))return `<p class="lead" style="margin-top:10px">${esc(dfNoWhy(a,b))}</p>`+sea;
   if(glassLvl()<2)return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.dark_fiber_unlocks_at_customer_level')}</p>`+sea;
-  const src=modeOn('autarky')?'build':UI.dfSrc==='build'&&!sc?'build':'lease',sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:'lite',amps=ampCount(km);
+  const src=modeOn('autarky')?'build':UI.dfSrc==='build'&&!sc?'build':'lease',sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:tplSys(),amps=ampCount(km);
   // Real optics: a fiber of your own can be built straight, in hollow-core glass, or both; each shows its latency.
   const rw=optRw(),lo=rw&&src==='build'&&!sc,st=lo&&!!UI.dfStr,hc=lo&&!!UI.dfHc&&hcOk(km),lat=o=>{const v=linkLat({kind:'df',km,...o});return (v<10?v.toFixed(2):v.toFixed(1))+' ms';};
   const up=(src==='build'?Math.round(digCost(km)*dfDigX(st,hc)):0)+sysCost(sys)+amps*ampUp(src==='build'&&!sc)*sysHx(sys)+pop,hut=(src==='build'&&!sc&&rw?HUT_MO:AMP_MO)*sysHx(sys),mo=(src==='build'?Math.round(km*0.15):dfLeaseMo(km))+amps*hut;
@@ -19,7 +19,7 @@ function dfModalBody(a,b,km,pop){
   ${src==='build'?`<p class="note">${tr('fiber_modals.your_own_trench_almost_no_rent')}</p>`:''}${lo?dfLowLat(km,st,hc,lat):''}
   <h4 class="sub4">${tr('common.line_system')}</h4><div class="seg${rw?' sysm':''}">${Object.keys(DF_SYS).filter(sysOk).map(k=>{const sp=!sysSpanOk(k,km);return btn(`${DF_SYS[k].n} <small>${!techOk('sys',k,DF_SYS[k].lvl)?tr('fiber_modals.level_n',{n:DF_SYS[k].lvl}):sp?tr('fiber_modals.up_to_km',{km:DF_SYS[k].maxSpan.toLocaleString()}):fmt$(sysCost(k))}${rw&&!sp?` · ${DF_SYS[k].ghz.toLocaleString()} GHz${DF_SYS[k].reachX&&DF_SYS[k].reachX!==1?' · '+tr('line_systems.reach_x',{p:(DF_SYS[k].reachX>1?'+':'−')+pct(Math.abs(DF_SYS[k].reachX-1))}):''}`:''}</small>`,'dfSys',{v:k},sys===k?'pink':'ghost',!techOk('sys',k,DF_SYS[k].lvl)||sp);}).join('')}</div>${Object.keys(DF_SYS).filter(sysOk).filter(k=>!techOk('sys',k,DF_SYS[k].lvl)&&demoCan(DF_SYS[k].lvl)).map(k=>`<div class="btns">${demoBtn('sys',k,DF_SYS[k].lvl,'','ghost sm')} <small class="meta">${DF_SYS[k].n}</small></div>`).join('')}
   <p class="note">${esc(DF_SYS[sys].blurb)} ${trn('fiber_modals.plus_n_in_line_amplifier_price',amps,{price:fmt$(ampUp(src==='build'&&!sc)),mo:fmt$(hut)})}${src==='build'&&!sc&&rw?` ${tr('fiber_modals.your_trench_holds_n_pairs_huts',{n:PAIRS_RW})}`:''}</p>${km>reachOn(rchModes('tp16',optRw())[0][1],!!sc)?`<p class="note">${tr('fiber_modals.km_km_is_longer_than_any',{km:km.toLocaleString()})}</p>`:''}
-  <div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(up)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
+  ${tplNote()}<div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(up)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
   <p class="note">${tr('fiber_modals.for_comparison_a_leased_1_6t',{price:fmt$(w)})}</p>
   <div class="btns" style="margin-top:10px">${btn(`${src==='build'?tr('common.start_construction'):tr('fiber_modals.sign_the_iru')} <small>${fmt$(up)}</small>`,'orderDf',{},'pink big',S.cash<up||!sysSpanOk(sys,km))}</div>`;
 }

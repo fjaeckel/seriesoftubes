@@ -1226,3 +1226,34 @@ test('without Real optics the line systems are the three they were', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── fiber-template ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #383: one of your fibers as the template for new ones: line system, optics and spares kit, in every game.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a fiber template gives every new fiber its line system, optics and spares kit (#383)', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Tpl','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=LEVELS.length;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','par','lon'])ACT.buildPop({city:c});for(const c of ['fra','ams','par','lon']){S.pops[c].rgen=13;S.pops[c].routers=8;}closeModal()");
+  assert.equal(ev('S.fibTpl'), null, 'none in a new game');
+  ev("S.links.push({id:'t',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:['tp16','tp16','tp16','zr4'],km:400,ready:0,day:0,cut:0,mo:1,trench:'t',spares:true});compute()");
+  ev("ACT.fibTpl({id:'t'})");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.fibTpl)')), { sys: 'roadm', o: 'tp16', n: 3, spares: true });
+  ev("UI.dfSys=undefined;UI.pending={a:'fra',b:'par'};UI.lmode='df';UI.dfSrc='build';ACT.orderDf()");
+  assert.deepEqual(JSON.parse(ev("(l=>JSON.stringify([l.sys,l.ch,l.spares]))(S.links.at(-1))")), ['roadm', ['tp16', 'tp16', 'tp16'], true]);
+  // Kept in the save, repaired when broken, none in an old save.
+  ev("S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.fibTpl.o'), 'tp16');
+  ev("const s=JSON.parse(JSON.stringify(S));s.fibTpl={sys:'nope'};S=migrate(s)");
+  assert.equal(ev('S.fibTpl'), null);
+  ev("const s=JSON.parse(JSON.stringify(S));delete s.fibTpl;S=migrate(s)");
+  assert.equal(ev('S.fibTpl'), null);
+  // Cleared: orders start bare again.
+  ev("ACT.fibTpl({id:'t'});ACT.fibTplClear();UI.dfSys='roadm';UI.pending={a:'fra',b:'par'};UI.lmode='df';UI.dfSrc='lease';ACT.orderDf()");
+  assert.equal(ev("S.links.filter(l=>l.kind==='df').length"), 3);
+  assert.deepEqual(JSON.parse(ev("(l=>JSON.stringify([l.ch,l.spares]))(S.links.at(-1))")), [[], false]);
+  assert.deepEqual(errors, []);
+});
+})();
