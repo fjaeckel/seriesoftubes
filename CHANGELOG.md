@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Tallinn is back on Estonia's north coast, by the sea, and Riga on its gulf: both were drawn far too far south, with Tallinn at the Latvian border.
+
 ## [5.11.1] — 2026-12-04
 
 - With Geopolitics on, the dark fiber window now says why fiber is not for sale: a state gateway, or a closed border, instead of always blaming the Chinese border.

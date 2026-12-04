@@ -173,7 +173,7 @@ test('no circuit of any kind between North and South Korea, and still none betwe
 (() => {
 // Every UN member's capital is a city on the map (Vatican City is served from Rome, five kilometres away). Each region's
 // list grows as its capitals arrive; a capital is there when a city of that country sits within 25 km of it, or carries
-// its name (Tallinn is drawn south of its real spot so it does not sit on Helsinki).
+// its name.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
