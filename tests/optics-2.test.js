@@ -1257,3 +1257,120 @@ test('a fiber template gives every new fiber its line system, optics and spares 
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── fiber-joins ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 5a, Proposal 8 "Joins", #58): two of your fibers that meet at a POP joined into one
+// longer fiber, and back (20-world/67-fiber-joins.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Joins','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];S.inc=[];S.spares={};for(const c of ['ams','lon'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c of ['fra','ams','lon']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+// fra–ams on a C+L system with two pairs, ams–lon on a ROADMaster with one: 900 km each, so a 1.6T runs at full rate on
+// either and drops a mode over the joined 1,800 km.
+const fibers = ev => ev("S.links.push({id:'f1',a:'fra',b:'ams',kind:'df',own:true,sys:'cl',pairs:2,ch:['tp16','tp16','tp16','tp16','zr8','zr8'],km:900,sub:false,cable:null,ready:0,day:0,cut:0,mo:100,trench:'f1'}," +
+  "{id:'f2',a:'lon',b:'ams',kind:'df',own:true,sys:'roadm',pairs:1,ch:['tp16','tp16','tp16'],km:900,sub:false,cable:null,ready:0,day:0,cut:0,mo:200,trench:'f2'});compute()");
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+
+test('Real optics: two fibers joined at a POP are one fiber end to end, and unjoin back', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  const lat = ev(`linkLat(${L('f1')})+linkLat(${L('f2')})`), ams = ev("portsUsed('ams')"), fra = ev("portsUsed('fra')"), lon = ev("portsUsed('lon')");
+  assert.equal(ev(`optG('tp16',${L('f1')})`), 1600);
+  // the panel offers the join at Amsterdam, at 360 px too
+  ev("window.innerWidth=360;window.innerHeight=740;UI.sel={type:'link',id:'f1'};renderAll()");
+  assert.ok(ev('isPhone()'));
+  assert.ok(ev(`[...document.querySelectorAll('#panelBody [data-act="joinDf"]')].some(b=>JSON.parse(b.dataset.args).to==='f2'&&!b.disabled)`), 'a join button for ams–lon');
+  ev('window.innerWidth=1280;window.innerHeight=800');
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  const j = "S.links.find(x=>x.spans)";
+  assert.equal(ev(`S.links.some(x=>x.id==='f1'||x.id==='f2')`), false, 'the two fibers are now one');
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify([${j}.a,${j}.b,${j}.km,${j}.sys,${j}.pairs|0])`)), ['fra', 'lon', 1800, 'roadm', 1], 'the weaker span: its line system and pairs');
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${j}.ch)`)), ['tp16', 'tp16', 'tp16'], 'only optics lit on both spans run end to end');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 4, zr8: 2 }, 'the rest go on the shelf');
+  assert.equal(ev(`optG('tp16',${j})`), 1200, 'the 1.6T re-modes on the joined length');
+  assert.equal(ev(`dfLit(${j})`), 3 * 1200);
+  assert.ok(Math.abs(ev(`linkLat(${j})`) - lat) < 1e-9, 'latency is the sum of both spans');
+  // ports only at the two ends: Amsterdam's routers no longer see it
+  assert.equal(ev("portsUsed('ams')"), ams - 7 * ev("chPorts('tp16','ams')") - 2 * ev("chPorts('zr8','ams')"), 'every channel at the join is gone');
+  assert.ok(ev("portsUsed('fra')") < fra && ev("portsUsed('lon')") === lon, 'the ends keep only the channels that run through');
+  // a cut on either span takes it down, and lands on one of them
+  for (const tr of ['f1', 'f2']) assert.equal(ev(`cutHits(${j},'${tr}')`), true);
+  assert.ok(['f1', 'f2'].includes(ev(`cutUnit(${j})`)));
+  ev(`S.inc.push({id:'c1',type:'cut',ref:'f2',until:S.day+5,msg:'x',cost:0});for(const x of S.links)if(cutHits(x,'f2'))x.cut=S.day+5;compute()`);
+  assert.equal(ev(`linkDown(${j})`), true);
+  assert.ok(ev("cutNote('f2')").includes('London'), 'the cut names its span');
+  // a save keeps the join
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.equal(ev(`${j}.spans.map(s=>s.id).join()`), 'f1,f2');
+  // unjoin: both fibers back with the joined optics, the second set from the shelf; the open cut follows its span
+  ev(`ACT.unjoinDf({id:${j}.id})`);
+  assert.equal(ev('S.links.some(x=>x.spans)'), false);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(['f1','f2'].map(id=>{const l=S.links.find(x=>x.id===id);return [l.a,l.b,l.km,l.sys,l.pairs,l.ch.length,l.cut>S.day];}))`)),
+    [['fra', 'ams', 900, 'cl', 2, 3, false], ['lon', 'ams', 900, 'roadm', 1, 3, true]]);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 1, zr8: 2 });
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: no join with customers on a fiber; sanitize drops a join whose spans are gone', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  ev("S.biz.push({id:'b1',type:'wwave',link:'f2',city:'lon',city2:'ams',slots:1,rate:1000,name:'X',bw:1,reqs:[]})");
+  assert.ok(ev(`jnWhy(${L('f1')},${L('f2')})`).length > 0, 'customers ride ams–lon');
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  assert.equal(ev('S.links.some(x=>x.spans)'), false);
+  ev("S.biz=[];ACT.joinDf({id:'f1',to:'f2'})");
+  const j = "S.links.find(x=>x.spans)";
+  assert.ok(ev(`!!${j}`));
+  // spans with a broken chain: the joined fiber goes, its optics to the shelf, nothing new appears
+  ev(`${j}.spans[1].b='par';S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`S.links.filter(x=>x.kind==='df').length`), 0, 'no fiber made up from a broken join');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 7, zr8: 2 }, 'its three optics are on the shelf');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a join runs the weakest line system on every pair, Metro Gnome only within its span; unjoin restores each pair', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  const push = (id, a, b, km, sysP, o = {}) => ev(`S.links.push(Object.assign({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'${sysP[0]}',sysP:${JSON.stringify(sysP)},pairs:${sysP.length},ch:[],km:${km},sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'${id}'},${JSON.stringify(o)}));compute()`);
+  push('x', 'fra', 'ams', 900, ['scl', 'roadm'], { ch: ['tp16', 'tp16'] });
+  push('y', 'lon', 'ams', 900, ['cl', 'cl', 'cl'], { ch: ['tp16'] });
+  ev("S.links.find(l=>l.id==='x').pDown={p:1,until:S.day+1}");
+  assert.equal(ev(`jnWhy(${L('x')},${L('y')})`), ev("tr('joins.why_maint',{a:'Frankfurt',b:'Amsterdam'})"), 'not while a pair is down');
+  ev("delete S.links.find(l=>l.id==='x').pDown;S.links.find(l=>l.id==='y').mnt={day:S.day+7,p:0}");
+  assert.ok(ev(`jnWhy(${L('x')},${L('y')})`).length > 0, 'nor with a maintenance night booked');
+  ev("delete S.links.find(l=>l.id==='y').mnt;ACT.joinDf({id:'x',to:'y'})");
+  const j = 'S.links.find(x=>x.spans)';
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify([${j}.sys,${j}.pairs,${j}.sysP,${j}.ch])`)), ['roadm', 2, ['roadm', 'roadm'], ['tp16']], 'the weakest system on the smaller count of pairs');
+  ev(`ACT.unjoinDf({id:${j}.id})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(['x','y'].map(id=>{const l=S.links.find(z=>z.id===id);return [l.sysP,l.pairs,l.ch];}))`)),
+    [[['scl', 'roadm'], 2, ['tp16']], [['cl', 'cl', 'cl'], 3, ['tp16']]], 'each span gets its own line systems back');
+  // Metro Gnome has no huts: 120 km per optical span, the joined length counted
+  push('m1', 'fra', 'par', 100, ['metro']);
+  push('m2', 'par', 'lon', 100, ['roadm']);
+  assert.match(ev(`jnWhy(${L('m1')},${L('m2')})`), /120/);
+  ev("S.links.find(l=>l.id==='m2').regen=1;ACT.joinDf({id:'m1',to:'m2'})");
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(S.links.filter(x=>x.spans).map(x=>[x.sysP,x.regen]))`)), [[['metro'], 1]], 'a regen site at the join keeps its spans short');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics no join is offered', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  fibers(ev);
+  assert.equal(ev(`jnCands(${L('f1')}).length`), 0);
+  ev("UI.sel={type:'link',id:'f1'};renderAll()");
+  assert.equal(ev(`document.querySelectorAll('#panelBody [data-act="joinDf"]').length`), 0);
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(S.links.filter(x=>x.kind==='df').map(x=>x.id))`)), ['f1', 'f2']);
+  assert.deepEqual(errors, []);
+});
+})();

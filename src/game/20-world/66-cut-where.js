@@ -22,7 +22,7 @@ function cutWhere(ref){const g=segName(ref);if(!g)return sysWhere(ref,true);cons
 function cabApart(cid,i){const t=cabTrunk(cid),s=CABLE_SEGS.find(x=>x.cid===cid&&x.i===i);if(!s||t.seg.has(i)||!t.from||cabRoute(cid,t.from,CITY[s.a]?s.a:s.b))return null;
   return CITY[s.a]&&CITY[s.b]?{a:CITY[s.a].name,b:CITY[s.b].name}:null;}
 // The sentence a cut incident adds when it hit one segment of a branched cable; '' otherwise (the message names the rest).
-function cutNote(ref){const g=segName(ref);return g&&g.i!==null||!g&&sysSeg(ref)?' '+tr('cut_where.cut_location_where',{where:cutWhere(ref)}):'';}
+function cutNote(ref){const g=segName(ref);return g&&g.i!==null||!g&&sysSeg(ref)?' '+tr('cut_where.cut_location_where',{where:cutWhere(ref)}):jnCutNote(ref);}
 // Which parts of a branched cable a pair runs over, for the link panel and modal: '' on a flat cable.
 function cabViaNote(cid,a,b){const p=cid&&CAB[cid]&&CAB[cid].segs?cablePair(cid,a,b):null;if(!p||!p.segs)return '';const T=cabTrunk(cid),parts=[];
   for(const i of p.segs){const c=T.seg.has(i)?null:cabBranchCity(cid,i),x=!c&&cabApart(cid,i),s=c?tr('cut_where.the_city_branch',{city:CITY[c].name}):x?tr('cut_where.the_a_b_section',x):tr('cut_where.the_trunk');if(parts[parts.length-1]!==s)parts.push(s);}

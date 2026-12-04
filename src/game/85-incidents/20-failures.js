@@ -158,7 +158,7 @@ function remainUntil(pred){let u=0;for(const x of S.inc)if(pred(x))u=Math.max(u,
 // What one cut takes out (65-cut-units.js): on a branched cable one segment the link runs over, picked by its length
 // (a long trunk is cut more often than a short branch); otherwise the link's trench, as always. Flat cables roll no dice.
 // A route on your own cable system picks one of its segments the same way.
-function cutUnit(l){const su=l.cs&&sysUnits(l);if(su){const s=sysOf(l);let r=Math.random()*sysKm(s,l.cg);for(let k=0;k<su.length;k++)if((r-=s.segs[l.cg[k]].km)<0)return su[k];return su[su.length-1];}
+function cutUnit(l){if(l.spans)return jnCutUnit(l);const su=l.cs&&sysUnits(l);if(su){const s=sysOf(l);let r=Math.random()*sysKm(s,l.cg);for(let k=0;k<su.length;k++)if((r-=s.segs[l.cg[k]].km)<0)return su[k];return su[su.length-1];}
   const us=linkUnits(l).filter(u=>CSEG.has(u));if(!us.length)return l.trench||l.id;if(us.length===1)return us[0];
   let r=Math.random()*us.reduce((a,u)=>a+CSEG.get(u).km,0);for(const u of us)if((r-=CSEG.get(u).km)<0)return u;return us[us.length-1];}
 // Until when other incidents still hold this link cut (a cut on any of its units, or one on the link itself).

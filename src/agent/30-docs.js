@@ -21,7 +21,7 @@ const API_STATE_DOC={
  auV:{type:'integer',doc:'Australia content level gate.'},
  seen:{type:'array',doc:'Network ids the deals panel has already shown. Vestigial: written by newGame, read nowhere.'},
  pops:{type:'map',doc:'Your POPs by city id: day opened, broadband (bb), ad boost, downtime, routers, generator, second site.'},
- links:{type:'array',doc:'Your links: waves, dark fiber (df), own cables and fabric circuits (vxc), each with an entity id.'},
+ links:{type:'array',doc:'Your links: waves, dark fiber (df), own cables and fabric circuits (vxc), each with an entity id. In Real optics games a joined fiber keeps the fibers it was made of in spans (each without optics).'},
  transit:{type:'array',doc:'Transit ports: city, net, tier, LAG members, port history for 95th-percentile billing.'},
  ixp:{type:'map',doc:'IX ports by exchange city; tier per port (may exceed 1 with LAG members in ixn).'},
  rs:{type:'map',doc:'Route-server sessions by exchange city.'},

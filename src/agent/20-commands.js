@@ -265,6 +265,12 @@ const API_CMD={
  fibTpl:{args:[['id','entityId']],watch:['fibTpl'],
   doc:'Make this dark fiber the template for new fibers (#383): every fiber you order from now on starts on its line system, with as many of the optic it runs most of as it has (when they fit and you can pay) and its spares kit.'},
  fibTplClear:{args:[],watch:['fibTpl'],doc:'Drop the template for new fibers: orders start bare again.'},
+ joinDf:{args:[['id','entityId'],['to','entityId']],watch:['links','spares'],
+  quote:a=>{const w=jnWhy(S.links.find(x=>x.id===a.id),S.links.find(x=>x.id===a.to));return {setup:0,blocked:[w===null?'not two of your land fibers that meet at one POP':w].filter(Boolean)};},
+  doc:'Real optics only: join two of your own land fibers that meet at a POP into one longer fiber (one line system end to end, the weaker span\'s system and pairs, nothing drops at the join, reach and latency over the whole length). Optics lit on both spans run end to end; the rest go on the spares shelf. No customers on either fiber.'},
+ unjoinDf:{args:[['id','entityId']],watch:['links','spares'],
+  quote:a=>{const l=S.links.find(x=>x.id===a.id);return l&&l.spans?{setup:jnSplit(l).cost}:{};},
+  doc:'Real optics only: split a joined fiber back into its two spans, each with the joined fiber\'s optics (the second set from the spares shelf, else bought). Needs a POP at the join and no customers on it.'},
  spares:{args:[['id','entityId']],watch:['links.#id'],
   doc:'Toggle keeping spare optics on site for this span, so a card failure is fixed in hours instead of days.'},
 /* ---------- hardware ---------- */

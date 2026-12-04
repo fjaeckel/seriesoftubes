@@ -9,7 +9,7 @@ for(const s of CABLE_SEGS)CSEG.set('cab:'+s.cid+':'+s.i,s);
 // once through cablePair() and remembered. A route on your own cable system (95-modals/82-own-systems.js) hangs on
 // its segments ('own:'+system+':'+i) once the system has more than one; its trench stays, so a ref to the whole cable
 // still hits every route of it.
-function linkUnits(l){if(!l.cable)return l.cs&&sysUnits(l)||[l.trench||l.id];const k=l.cable+'|'+l.a+'|'+l.b;let u=CAB_PK.get(k);
+function linkUnits(l){if(!l.cable)return l.spans?jnUnits(l):l.cs&&sysUnits(l)||[l.trench||l.id];const k=l.cable+'|'+l.a+'|'+l.b;let u=CAB_PK.get(k);
   if(!u){const p=cablePair(l.cable,l.a,l.b);u=p&&p.units||['cab:'+l.cable];CAB_PK.set(k,u);}return u;}
 // Does a cut with this ref take the link down? Its own trench or id, the whole cable, or one of its segments.
 const cutHits=(l,ref)=>ref===(l.trench||l.id)||linkUnits(l).includes(ref);
