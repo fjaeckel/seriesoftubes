@@ -107,7 +107,7 @@ const cmFreeG=(l,hold=cmHoldL(l))=>dfCap0(l)-(R.load[l.id]||0)*1.05-hold/100*dfL
 const cmTp=o=>!optRw()||!!OPT[o]&&OPT[o].sys==='roadm',cmTpG=l=>(l.ch||[]).reduce((a,c)=>a+(cmTp(c)?optG(c,l):0),0);
 const cmOptG=l=>Math.max(0,...(l.ch||[]).filter(cmTp).map(c=>optG(c,l)));
 function cmSpare(l,p,hold=cmHoldL(l)){
-  if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*chMax(l)));
+  if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*wwMax(l)));
   if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
   return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
 const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:CITY[l.a].name,b:CITY[l.b].name});
@@ -160,9 +160,11 @@ function cmDay(d=S.day){if(hyper())return; // a Hyperscaler resells its own glas
       const D=cmDem(r,p,d),room=Math.round(D-s[p]);if(room<1)continue;
       const ls=r.ls.filter(l=>l.list&&l.list[lk]>0&&cmCan(l,p)>0).sort((x,y)=>linkLat(x)-linkLat(y));if(!ls.length)continue;
       if(Math.random()>=Math.min(0.35,0.06+0.25*room/Math.max(1,D))*(p==='iru'?0.08:1)*(p==='spec'?1:Math.sqrt(r.lp)))continue;
-      const l=ls[0];let n=p==='iru'?1:Math.max(1,Math.min(l.list[lk],cmCan(l,p),room,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
+      // Real optics: spectrum sells in blocks wide enough for an optic that reaches (#535), or not at all.
+      const l=ls[0],lo=p==='spec'?wwLo(l):1,top=Math.min(l.list[lk],cmCan(l,p),room);let n=p==='iru'?1:Math.max(lo,Math.min(top,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
+      if(n>top)continue;
       // Never below your floor: fewer units, or none.
-      while(n>0&&cmIdx(r,p,s[p],n-1,d)*100<cmFloor(r.k,p))n--;if(!n)continue;
+      while(n>=lo&&cmIdx(r,p,s[p],n-1,d)*100<cmFloor(r.k,p))n--;if(n<lo)continue;
       const cut=cmCut()*mkt(),L=cmList(r,p);let rate=0;for(let i=0;i<n;i++)rate+=L*cmIdx(r,p,s[p],i,d);
       const up=p==='iru'?Math.round(cmUpList(r)*cmIdx(r,p,s[p],0,d)*cut):0;
       cmSell(l,p,n,Math.round(rate*cut),up);s[p]+=n;l.list[lk]-=n;

@@ -1,8 +1,8 @@
 // dark fiber & optical gear
 const DF_SYS={
- lite:{n:'Rainbow-in-a-Box DWDM',max:16,cost:25000,lvl:2,blurb:tr('dark_fiber.fixed_mux_plus_amplifiers_up_to')},
- roadm:{n:'ROADMaster 9000',max:64,cost:60000,lvl:3,blurb:tr('dark_fiber.full_c_band_remotely_reconfigurable')},
- cl:{n:'ROADMaster 9000 C+L',max:128,cost:140000,lvl:6,blurb:tr('dark_fiber.lights_the_l_band_as_well')},
+ lite:{n:'Rainbow-in-a-Box DWDM',max:16,ghz:1200,wmax:150,cost:25000,lvl:2,blurb:tr('dark_fiber.fixed_mux_plus_amplifiers_up_to')},
+ roadm:{n:'ROADMaster 9000',max:64,ghz:4800,cost:60000,lvl:3,blurb:tr('dark_fiber.full_c_band_remotely_reconfigurable')},
+ cl:{n:'ROADMaster 9000 C+L',max:128,ghz:9600,cost:140000,lvl:6,blurb:tr('dark_fiber.lights_the_l_band_as_well')},
 };
 const AMP_EVERY=100, AMP_COST=8000, AMP_MO=300;
 /* Real optics (docs/optical-rework.md Proposal 4): glass is cheap, lighting is dear. Your own trench holds 24 pairs;
@@ -14,11 +14,19 @@ const HUT_MO=600,AMP_RW=12000,PAIRS_RW=24,OPT_BULK=0.85,ampUp=own=>own&&optRw()?
 const isRdm=y=>y==='roadm'||y==='cl';
 const PAIRS_MAX=4,PAIRS_BIG=8,PAIRS_LV=12,SUB_PAIRS_MAX=8,SUB_PAIR_UP=1500000,pairsMax=l=>l.seat?Math.max(1,l.pairs|0):l.cs?sysPairsMax(l):l.sub?SUB_PAIRS_MAX:optRw()?PAIRS_RW:glassLvl()>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,chMax=l=>DF_SYS[l.sys].max*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
   pairCost=l=>DF_SYS[isRdm(l.sys)?l.sys:'roadm'].cost+(l.sub?SUB_PAIR_UP:ampCount(l.km)*ampUp(l.own));
+/* Real optics (optRw()): a pair has a spectrum budget (ghz) instead of channel slots, and each optic takes its width of it
+   at any speed it runs (the baud rate stays when the modulation drops). The fixed mux passes optics up to wmax wide.
+   Read through these helpers only, so vendors and a line system per pair can extend them. Alien waves are sold in
+   WW_GHZ blocks: a stored slot is one block. */
+const WW_GHZ=75,sysGhz=l=>DF_SYS[l.sys].ghz,sysWmax=l=>DF_SYS[l.sys].wmax||Infinity,optGhz=(o,l)=>OPT[o].ghz,
+  ghzMax=l=>sysGhz(l)*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
+  // What a fiber's optics take, over its runs of one optic as dfLit() adds them up.
+  ghzUsed=l=>{let w=0,o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optGhz(c,l):0;}w+=x;}return w;};
 const OPT={
- zr4:{n:'Ackackia 400ZR+',g:400,cost:12000,reach:1500,modes:[[400,1500],[200,3000]],rg:1,lvl:2,sys:'lite',blurb:tr('dark_fiber.coherent_pluggable_in_the_router_no')},
- zr8:{n:'Sizzle 800ZR+',g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
- tp16:{n:'Sienna WaveMagic 1.6T',g:1600,cost:70000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.big_shelf_big_reach_big_invoice')},
- tp32:{n:'Sienna WaveMagic 3.2T',g:3200,cost:130000,reach:1500,modes:[[3200,1500],[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:4,lvl:8,sys:'roadm',blurb:tr('dark_fiber.twice_the_wavemagic_full_speed_only')},
+ zr4:{n:'Ackackia 400ZR+',ghz:75,g:400,cost:12000,reach:1500,modes:[[400,1500],[200,3000]],rg:1,lvl:2,sys:'lite',blurb:tr('dark_fiber.coherent_pluggable_in_the_router_no')},
+ zr8:{n:'Sizzle 800ZR+',ghz:150,g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
+ tp16:{n:'Sienna WaveMagic 1.6T',ghz:175,g:1600,cost:70000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.big_shelf_big_reach_big_invoice')},
+ tp32:{n:'Sienna WaveMagic 3.2T',ghz:300,g:3200,cost:130000,reach:1500,modes:[[3200,1500],[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:4,lvl:8,sys:'roadm',blurb:tr('dark_fiber.twice_the_wavemagic_full_speed_only')},
 };
 // A leased fiber pair, per month. Dear enough that it pays off at a couple of 400G waves, as dark fiber does (#203);
 // a lease already signed keeps its price (l.mo).

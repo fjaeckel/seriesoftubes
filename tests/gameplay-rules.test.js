@@ -190,6 +190,27 @@ test('W7: branched cables are a real graph: known ends, BUs at sea, every pair r
   fail('W7', J("CABLE_SEGS.filter(s=>!CABLE_PAIRS.some(p=>p.cid===s.cid&&p.segs&&p.segs.includes(s.i))).map(s=>s.cid+':'+s.i+' '+s.a+'-'+s.b)"), `every segment carries some pair; drop it or add the pair; ${fix}`);
 });
 
+test('W8: a pair never carries more than its spectrum allows (Real optics games)', () => {
+  fail('W8', J("Object.keys(DF_SYS).filter(k=>!(DF_SYS[k].ghz>0)).concat(Object.keys(OPT).filter(k=>!(OPT[k].ghz>0)))"), 'every line system has a GHz budget per pair and every optic a width (ghz in 50-dark-fiber.js)');
+  fail('W8', J("Object.keys(OPT).filter(o=>OPT[o].ghz>WW_GHZ*4)"), 'an alien wave of four blocks must fit any optic a buyer brings');
+  const g = load();
+  g.ev("beginGame('W8','fra',{mode:'normal',preset:'oncall',rules:{mods:['optics']}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e10;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+  // Every line system, one and two pairs, short and long: optics added every way a player can, alien waves sold in between.
+  const GJ = x => JSON.parse(g.ev(`JSON.stringify(${x})`));
+  const bad = GJ(`(()=>{const bad=[],ks=Object.keys(OPT);let i=0;
+    for(const sys of Object.keys(DF_SYS))for(const pairs of [1,2])for(const km of [400,2500]){const id='w8'+(i++);
+      S.links.push({id,a:'fra',b:'ams',kind:'df',own:true,sys,ch:[],km,ready:0,day:0,cut:0,mo:1,trench:'own:'+id,pairs});compute();const l=S.links.at(-1);
+      for(let step=0;step<400;step++){const o=ks[step%ks.length];
+        if(step%7===3){if(freeCh(l)>0){const f=fiberOffer('wwave',l,()=>'W8 '+step);S.offers.push(f);ACT.accept({id:f.id});}}
+        else if(step%5===1)ACT.setChCount({id,o,n:(l.ch||[]).filter(k=>k===o).length+1+step%9});else ACT.addCh({id,o});
+        if(ghzUsed(l)+soldGhz(l)>ghzMax(l)){bad.push(sys+' ×'+pairs+' '+km+' km: '+ghzUsed(l)+'+'+soldGhz(l)+' GHz of '+ghzMax(l));break;}
+        if((l.ch||[]).some(k=>optGhz(k,l)>sysWmax(l))){bad.push(sys+' takes an optic wider than it passes');break;}}}
+    return bad;})()`);
+  fail('W8', bad, 'chWhy(), setChCount() and the alien wave sales must refuse what no longer fits (ghzFree() in 60-requirements.js)');
+  assert.ok(GJ("S.links.filter(l=>l.id.startsWith('w8')).every(l=>l.ch.length>0)&&S.biz.some(b=>b.type==='wwave')"), 'W8: the check lit optics and sold waves');
+  assert.deepEqual(g.errors, []);
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {

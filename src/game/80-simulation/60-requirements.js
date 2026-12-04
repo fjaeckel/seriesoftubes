@@ -109,9 +109,25 @@ function fiberOk(b,ids){const l=ids?ids.get(b.link):S.links.find(x=>x.id===b.lin
 function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='wwave'&&b.link===l.id).reduce((a,b)=>a+(b.slots||0),0);}
 // Spare capacity other carriers can rent on a dark fiber (#51): free channels for alien waves, and on your own build
 // a spare pair in the trench. Random offers and broker listings follow the same rules and the same prices.
-const freeCh=(l,u)=>chMax(l)-(l.ch||[]).length-soldSlots(l,u),pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
+// In Real optics games (optRw()) free channels are free 75 GHz blocks, and only where an optic of the wave's width
+// reaches (#535): a buyer's transponders follow the same physics as yours.
+const freeCh=(l,u)=>{if(!optRw())return chMax(l)-(l.ch||[]).length-soldSlots(l,u);const n=Math.max(0,Math.floor(ghzFree(l,u)/WW_GHZ));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
+// Real optics: the spectrum a fiber has left after its optics and the alien waves sold on it (each stored slot one
+// WW_GHZ block), and how many more of optic o fit. Over budget (an old fiber from before the rule): it keeps everything
+// and takes nothing new until it fits. Worked out when asked, never saved.
+const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-soldGhz(l,u),
+  ghzFit=(l,o,u)=>optGhz(o,l)>sysWmax(l)?0:Math.max(0,Math.floor(ghzFree(l,u)/optGhz(o,l))),
+  dfOver=(l,u)=>optRw()&&l.kind==='df'&&ghzFree(l,u)<0,
+  // The fewest blocks an alien wave needs for an optic that reaches on this fiber (Infinity: none reaches).
+  wwLo=l=>{if(!optRw())return 1;let m=Infinity;for(const o in OPT)if(optGhz(o,l)<=sysWmax(l)&&optG(o,l)>0)m=Math.min(m,Math.ceil(optGhz(o,l)/WW_GHZ));return m;},
+  // Alien waves a fiber could hold at most: channels, or blocks of its spectrum.
+  wwMax=l=>optRw()?Math.floor(ghzMax(l)/WW_GHZ):chMax(l),
+  // Room for your own optics: free channels, or free spectrum in the narrowest optic's width.
+  dfRoom=(l,u)=>optRw()?Math.floor(ghzFree(l,u)/WW_GHZ):freeCh(l,u),
+  // A pair is full when nothing more fits: no more channels, or in Real optics none more of the optics it carries.
+  dfFull=(l,u)=>{if(!optRw())return freeCh(l,u)<=0;const f=ghzFree(l,u);let w=Infinity;for(const o of new Set(l.ch||[]))if(OPT[o])w=Math.min(w,optGhz(o,l));return f<(w===Infinity?WW_GHZ:w);};
 const wwWhat=(l,n)=>trn('requirements.n_400g_alien_wave_on_your',n,{a:CITY[l.a].name,b:CITY[l.b].name});
 function fiberOffer(t,l,nm,cut=1){
-  if(t==='wwave'){const slots=1+Math.floor(Math.random()*Math.min(4,freeCh(l)));
+  if(t==='wwave'){const lo=wwLo(l),slots=lo+Math.floor(Math.random()*(Math.min(4,freeCh(l))-lo+1));
     return {id:uid(),city:l.a,city2:l.b,link:l.id,slots,what:wwWhat(l,slots),name:nm(),type:t,bw:1,rate:wwRate(l,slots,cut),reqs:[],exp:S.day+30};}
   return {id:uid(),city:l.a,city2:l.b,link:l.id,what:tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}),name:nm(),type:t,bw:1,rate:Math.round(dfLeaseMo(l.km)*0.9*cut),reqs:[],exp:S.day+30};}

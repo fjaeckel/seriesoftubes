@@ -838,3 +838,99 @@ test('without Real optics pairs, hut bills, optics prices and own subsea cables 
   assert.deepEqual(on.errors, []);
 });
 })();
+
+// ─── spectrum ──────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 2b, Proposal 1): a pair has a spectrum budget in GHz and each optic takes its width,
+// alien waves 75 GHz a block. Classic games keep their channel slots.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Spectrum','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e9;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){S.pops[c].rgen=13;S.pops[c].routers=4;}");
+const fiber = (ev, id, sys, km = 400, ch = '[]') => ev(`S.links.push({id:'${id}',a:'fra',b:'ams',kind:'df',own:true,sys:'${sys}',ch:${ch},km:${km},ready:0,day:0,cut:0,mo:1,trench:'own:${id}',pairs:1});compute()`);
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+const wave = (link, slots) => `S.biz.push({id:'w${link}',type:'wwave',link:'${link}',slots:${slots},rate:1000,name:'W',city:'fra',city2:'ams',bw:1,reqs:[],mood:80,since:0,day:0,what:'x'});`;
+
+test('Real optics: a pair never takes more than its GHz, alien waves counted 75 GHz a block', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'f', 'roadm');
+  assert.equal(ev(`ghzFit(${L('f')},'tp16')`), 27, '4,800 GHz holds 27 × 175 GHz');
+  ev("ACT.setChCount({id:'f',o:'tp16',n:28})");
+  assert.equal(ev(`${L('f')}.ch.length`), 0, 'asking for one too many is refused');
+  ev("ACT.setChCount({id:'f',o:'tp16',n:27})");
+  assert.equal(ev(`${L('f')}.ch.length`), 27);
+  ev("ACT.addCh({id:'f',o:'tp16'})");
+  assert.equal(ev(`${L('f')}.ch.length`), 27, 'addCh refuses an optic that no longer fits');
+  assert.equal(ev(`ghzFit(${L('f')},'zr4')`), 1, 'the 75 GHz left takes one 400ZR+');
+  ev(wave('f', 1));
+  assert.equal(ev(`ghzFit(${L('f')},'zr4')+freeCh(${L('f')})`), 0, 'a block sold as an alien wave takes it');
+  ev("ACT.addCh({id:'f',o:'zr4'})");
+  assert.equal(ev(`ghzUsed(${L('f')})+soldGhz(${L('f')})`), 4800);
+  assert.equal(ev(`dfOver(${L('f')})`), false);
+  ev("ACT.addPair({id:'f'})");
+  assert.equal(ev(`ghzMax(${L('f')})`), 9600, 'a full pair lets you light the next one');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: the fixed mux refuses a 175 GHz transponder and takes 800ZR+', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'm', 'lite');
+  assert.match(ev(`chWhy(${L('m')},'tp16')`), /ROADMaster/);
+  assert.equal(ev(`ghzFit(${L('m')},'tp16')`), 0);
+  ev("ACT.setChCount({id:'m',o:'zr8',n:8})");
+  assert.equal(ev(`${L('m')}.ch.length`), 8, '8 × 800ZR+ fill 1,200 GHz');
+  ev("ACT.addCh({id:'m',o:'zr4'})");
+  assert.equal(ev(`${L('m')}.ch.length`), 8);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an old fiber with 64 × 1.6T on a ROADMaster loads over budget with every channel', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'o', 'roadm', 400, "Array(64).fill('tp16')");
+  ev(`${wave('o', 2)}S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`${L('o')}.ch.length`), 64, 'nothing goes dark');
+  assert.equal(ev(`dfLit(${L('o')})`), 64 * 1600);
+  assert.equal(ev("S.biz.filter(b=>b.type==='wwave').length"), 1, 'its sold wave stays');
+  assert.equal(ev(`dfOver(${L('o')})`), true);
+  ev("ACT.addCh({id:'o',o:'zr4'});ACT.rmCh({id:'o',o:'tp16'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 63, 'adds are refused, removing still works');
+  ev("ACT.addCh({id:'o',o:'tp16'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 63, 'what was removed comes back only if it fits');
+  assert.equal(ev(`freeCh(${L('o')})`), 0, 'nothing more sells');
+  ev(`UI.sel={t:'link',id:'o'};renderAll()`);
+  assert.ok(ev(`document.body.textContent.includes(tr('action_helpers.over_budget_since_the_optical_rework'))`));
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: alien spectrum only sells in blocks an optic that reaches can use (#535)', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'n', 'roadm', 400); fiber(ev, 'l', 'roadm', 5000); fiber(ev, 'x', 'lite', 5000);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(['n','l','x'].map(i=>wwLo(S.links.find(x=>x.id===i))))")), [1, 3, null], 'only transponders reach 5,000 km, and none on a fixed mux');
+  assert.equal(ev(`freeCh(${L('x')})`), 0);
+  for (let i = 0; i < 20; i++) assert.ok(ev(`fiberOffer('wwave',${L('l')},()=>'B').slots`) >= 3, 'a wave on the long fiber is wide enough for a 1.6T');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics, a fiber still holds channel slots', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  fiber(ev, 'c', 'roadm');
+  ev("ACT.setChCount({id:'c',o:'tp16',n:64})");
+  assert.equal(ev(`${L('c')}.ch.length`), 64);
+  assert.equal(ev(`dfLit(${L('c')})`), 64 * 1600);
+  assert.equal(ev(`freeCh(${L('c')})+dfOver(${L('c')})`), 0);
+  assert.match(ev(`chWhy(${L('c')},'zr4')`), /64 channels/);
+  assert.deepEqual(errors, []);
+});
+})();

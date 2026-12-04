@@ -620,12 +620,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
+// The fiber starts full: 27 × 1.6T fill a ROADMaster pair's 4,800 GHz (step 2b).
 const game = (t, mods) => {
   const h = load();
   t.after(() => h.dom.window.close());
   h.ev(`beginGame('Pairs','fra',{mode:'normal',preset:'freeze',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
     "S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;S.lvl=6;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.inc=[];if(!S.pops.ams)ACT.buildPop({city:'ams'});" +
-    "S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:Array(64).fill('tp16'),km:450,trench:'t1',ready:0,day:0,cut:0,mo:1,pairs:1});compute();" +
+    "S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:Array(27).fill('tp16'),km:450,trench:'t1',ready:0,day:0,cut:0,mo:1,pairs:1});compute();" +
     "ACT.opsHire({id:'annie'});S.ops.floor=0;closeModal()");
   return h;
 };
