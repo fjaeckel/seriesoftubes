@@ -3015,6 +3015,7 @@
 "geopolitics.city_ir":"Iran talks to its neighbours, the Gulf, Russia and China, and nobody else.",
 "geopolitics.city_kp":"North Korea talks to China and Russia, and nobody else.",
 "geopolitics.city_shutdowns":"{country}'s government orders internet shutdowns, so a POP here goes dark now and then.",
+"geopolitics.df_gate":"The state owns all the glass in {country}: nobody sells you dark fiber there. Lease a wave instead.",
 "geopolitics.frozen_af_pk":"Pakistan closed every crossing with Afghanistan in October 2025 after border clashes, and it has stayed shut. Nothing runs across it.",
 "geopolitics.frozen_am_tr":"Armenia and Turkey have kept their border shut since 1993. Armenia reaches the world through Georgia and Iran instead.",
 "geopolitics.frozen_bd_in":"Bangladesh cancelled the bandwidth transit to India's northeast in 2024, and India stopped buying bandwidth from Bangladesh in 2025. The northeast is served from Chennai instead.",

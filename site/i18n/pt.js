@@ -3014,6 +3014,7 @@
 "geopolitics.city_ir":"O Irã conversa com seus vizinhos, o Golfo, a Rússia e a China, e com mais ninguém.",
 "geopolitics.city_kp":"A Coreia do Norte conversa com a China e a Rússia, e com mais ninguém.",
 "geopolitics.city_shutdowns":"O governo de {country} ordena apagões de internet, então um POP aqui fica no escuro de vez em quando.",
+"geopolitics.df_gate":"Em {country} toda a fibra é do Estado: ninguém vende dark fiber para você lá. Alugue uma wave.",
 "geopolitics.frozen_af_pk":"O Paquistão fechou todas as passagens com o Afeganistão em outubro de 2025 após confrontos na fronteira, e elas continuam fechadas. Nada atravessa.",
 "geopolitics.frozen_am_tr":"A Armênia e a Turquia mantêm a fronteira fechada desde 1993. A Armênia chega ao mundo pela Geórgia e pelo Irã.",
 "geopolitics.frozen_bd_in":"Bangladesh cancelou em 2024 o trânsito de banda para o nordeste da Índia, e a Índia parou de comprar banda de Bangladesh em 2025. O nordeste é atendido a partir de Chennai.",

@@ -3014,6 +3014,7 @@
 "geopolitics.city_ir":"L’Iran parla con i suoi vicini, il Golfo, la Russia e la Cina, e con nessun altro.",
 "geopolitics.city_kp":"La Corea del Nord parla con Cina e Russia, e con nessun altro.",
 "geopolitics.city_shutdowns":"Il governo di {country} ordina blackout di internet, quindi un POP qui ogni tanto si spegne.",
+"geopolitics.df_gate":"In {country} tutta la fibra è dello Stato: nessuno ti vende dark fiber lì. Noleggia una wave.",
 "geopolitics.frozen_af_pk":"Il Pakistan ha chiuso ogni valico con l’Afghanistan nell’ottobre 2025 dopo scontri al confine, e sono rimasti chiusi. Non passa niente.",
 "geopolitics.frozen_am_tr":"Armenia e Turchia tengono il confine chiuso dal 1993. L’Armenia raggiunge il mondo passando per la Georgia e l’Iran.",
 "geopolitics.frozen_bd_in":"Il Bangladesh ha cancellato nel 2024 il transito di banda verso il nord-est dell’India, e l’India ha smesso di comprarne nel 2025. Il nord-est è servito da Chennai.",

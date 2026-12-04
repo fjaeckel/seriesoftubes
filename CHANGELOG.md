@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- With Geopolitics on, the dark fiber window now says why fiber is not for sale: a state gateway, or a closed border, instead of always blaming the Chinese border.
+
 ## [5.11.0] — 2026-12-04
 
 - New challenge option, Geopolitics: build on the map as diplomats draw it. India and Pakistan, India and Bangladesh, Thailand and Cambodia, Cuba and the US, Armenia and Turkey, Algeria and Morocco, Turkey and Cyprus or Israel, and Israel and the 29 countries that do not recognise it never connect, sanctions leave Iran only its neighbours, the Gulf, Russia and China, and a few more borders stay shut, so traffic goes the long way round; state gateways in Cambodia, Iran, Cuba, Egypt and others sell every border crossing at their own price, and nobody sells dark fiber there; the US refuses your own cables to countries it calls adversaries; surveys and repairs wait for permits in the South China Sea, off Cyprus and, for months, in the Red Sea; Iran can cut everything through the Strait of Hormuz; Niger keeps its border with Benin shut; sanctions add paperwork between Russia or Belarus and the EU, the US, the UK, Japan and the other countries that sanction them; landlocked countries pay their neighbours to reach the sea; governments that order internet shutdowns switch your POPs off for days; and anchors drag more often in the Baltic, the Red Sea and the Taiwan Strait. Reach Tier 1 with it on for a new badge.

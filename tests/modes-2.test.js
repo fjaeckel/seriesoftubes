@@ -213,6 +213,8 @@ test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in 
   assert.equal(ev("waveRoute('sgn','pnh',1,false).wm/" + plain).toFixed(6), (2).toFixed(6), 'Cambodia\'s national gateway doubles the wave price');
   assert.equal(plainDf, true);
   assert.equal(ev("dfAllowed('sgn','pnh')"), false, 'no dark fiber crosses a gatekeeper\'s border');
+  assert.equal(ev("dfNoWhy('bkk','nyt')"), ev("tr('geopolitics.df_gate',{country:ccName('MM')})"), 'and the fiber window names the gatekeeper, not China');
+  assert.equal(ev("dfNoWhy('bkk','pnh')"), ev("tr('geopolitics.frozen_kh_th')"), 'a frozen border gives its own reason');
   assert.ok(ev("ownCabWhy('mia','ccs')"), 'Washington refuses a new US landing in Venezuela');
   assert.ok(ev("geoSurveyDays('sin','mnl')>0&&geoSurveyDays('ath','nic')>0&&geoSurveyDays('lis','nyc')===0"), 'surveys wait in the South China Sea and off Cyprus, nowhere else');
   assert.ok(ev("geoPermitDays({a:'sin',b:'mnl',sub:true})") >= 8, 'a cut there waits days for permits');

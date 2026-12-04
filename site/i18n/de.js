@@ -3016,6 +3016,7 @@
 "geopolitics.city_ir":"Der Iran spricht mit seinen Nachbarn, dem Golf, Russland und China, sonst mit niemandem.",
 "geopolitics.city_kp":"Nordkorea spricht mit China und Russland, sonst mit niemandem.",
 "geopolitics.city_shutdowns":"Die Regierung von {country} ordnet Internetsperren an, also geht ein POP hier ab und zu dunkel.",
+"geopolitics.df_gate":"In {country} gehört alle Glasfaser dem Staat: Niemand verkauft dir dort Dark Fiber. Miete stattdessen eine Wave.",
 "geopolitics.frozen_af_pk":"Pakistan hat nach Grenzgefechten im Oktober 2025 jeden Übergang nach Afghanistan geschlossen, und sie sind zu geblieben. Darüber läuft nichts.",
 "geopolitics.frozen_am_tr":"Armenien und die Türkei halten ihre Grenze seit 1993 geschlossen. Armenien erreicht die Welt stattdessen über Georgien und den Iran.",
 "geopolitics.frozen_bd_in":"Bangladesch hat 2024 den Bandbreiten-Transit in Indiens Nordosten gestrichen, und Indien kauft seit 2025 keine Bandbreite mehr aus Bangladesch. Der Nordosten wird stattdessen aus Chennai versorgt.",
