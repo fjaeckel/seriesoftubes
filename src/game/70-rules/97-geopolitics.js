@@ -19,22 +19,33 @@ const GEO_FROZEN=[
  ['AM','TR',N_('geopolitics.frozen_am_tr')],
  ['BD','IN',N_('geopolitics.frozen_bd_in')],
  ['CU','US',N_('geopolitics.frozen_cu_us')],
+ ['CY','TR',N_('geopolitics.frozen_cy_tr')],
  ['DZ','MA',N_('geopolitics.frozen_dz_ma')],
  ['HK','US',N_('geopolitics.frozen_hk_us')],
  ['IL','IR',N_('geopolitics.frozen_il_neighbours')],
  ['IL','LB',N_('geopolitics.frozen_il_neighbours')],
  ['IL','SA',N_('geopolitics.frozen_il_sa')],
  ['IL','SY',N_('geopolitics.frozen_il_neighbours')],
+ ['IL','TR',N_('geopolitics.frozen_il_tr')],
  ['IN','PK',N_('geopolitics.frozen_in_pk')],
  ['IR','US',N_('geopolitics.frozen_ir_us')],
  ['KH','TH',N_('geopolitics.frozen_kh_th')],
  ['RU','UA',N_('geopolitics.frozen_ru_ua')],
 ];
-// North Korea talks to China Unicom over the Yalu and to a Russian railway fiber over the Friendship Bridge, and nobody else.
-const GEO_ONLY={KP:['CN','RU']};
+// The 29 UN members that do not recognise Israel (2026): no circuit runs between them and Israel, whoever is asked.
+const GEO_IL_NO=['AF','BD','BN','CU','DJ','DZ','ID','IQ','IR','KM','KP','KW','LB','LY','ML','MR','MV','MY','NE','OM','PK','QA','SA','SD','SO','SY','TN','VE','YE'];
+/* Countries only a short list will deal with. North Korea: China Unicom over the Yalu and a Russian railway fiber over the
+   Friendship Bridge. Iran: US secondary sanctions keep almost every carrier away, so the state gateway buys from its
+   neighbours (Turkey, Armenia, Azerbaijan, Iraq, Turkmenistan, Afghanistan, Pakistan), the Gulf cables that land at Bandar
+   Abbas and Jask, the Iran–Oman leg of the Europe–Persia gateway, and Russian transit. */
+const GEO_ONLY={
+ IR:{ok:['AE','AF','AM','AZ','CN','IQ','KW','OM','PK','QA','RU','SA','TM','TR'],why:N_('geopolitics.frozen_ir_sanctions'),city:N_('geopolitics.city_ir')},
+ KP:{ok:['CN','RU'],why:N_('geopolitics.frozen_kp'),city:N_('geopolitics.city_kp')},
+};
 // Gatekeepers: how many times the usual price the state gateway asks for a circuit across its border.
 const GEO_GATE={AF:2,BY:2,CU:3,DJ:2,EG:2,ER:3,ET:2,IR:2.5,KH:2,KP:3,MM:2,SY:2.5,TM:3,VE:2};
-const GEO_SANCTION=2,GEO_SANCTIONED=['BY','RU'];
+// Russia and Belarus, and the countries that sanction them: the EU, and the rest of the G7 and its friends.
+const GEO_SANCTION=2,GEO_SANCTIONED=['BY','RU'],GEO_WEST=['AU','CA','CH','GB','IS','JP','NO','NZ','US'];
 const GEO_LOCKED_X=1.5,GEO_LOCKED=['AF','AM','BO','BT','KG','KZ','LA','MN','NP','PY','TJ','TM','UZ'];
 // Where governments order shutdowns most (Access Now, #KeepItOn 2025), and how long one lasts here.
 const GEO_SHUT=['AF','BD','CU','ET','IN','IQ','IR','MM','PK','RU','SD','SY','TM','VE'],GEO_SHUT_DAYS=[2,5];
@@ -48,12 +59,15 @@ const geoOn=()=>modeOn('geopolitics');
 const geoCc=c=>CITY[c]&&CITY[c].cc;
 // The label of a frozen border between two cities, or ''.
 function geoFrozen(a,b){const A=geoCc(a),B=geoCc(b);if(!A||!B||A===B)return '';
-  for(const [x,o] of Object.entries(GEO_ONLY))if((A===x&&!o.includes(B))||(B===x&&!o.includes(A)))return N_('geopolitics.frozen_kp');
-  const t=GEO_FROZEN.find(([x,y])=>(A===x&&B===y)||(A===y&&B===x));return t?t[2]:'';}
+  const t=GEO_FROZEN.find(([x,y])=>(A===x&&B===y)||(A===y&&B===x));if(t)return t[2];
+  if((A==='IL'&&GEO_IL_NO.includes(B))||(B==='IL'&&GEO_IL_NO.includes(A)))return N_('geopolitics.frozen_il_unrecognised');
+  for(const [x,o] of Object.entries(GEO_ONLY))if((A===x&&!o.ok.includes(B))||(B===x&&!o.ok.includes(A)))return o.why;
+  return '';}
 const geoNoTalk=(a,b)=>geoOn()?geoFrozen(a,b):'';
 // The gatekeeper country a new circuit between two cities must buy from (the dearer one if both are), or null.
 function geoGateCc(a,b){if(!geoOn())return null;const A=geoCc(a),B=geoCc(b);if(!A||!B||A===B)return null;const ga=GEO_GATE[A]||0,gb=GEO_GATE[B]||0;return ga||gb?(ga>=gb?A:B):null;}
-const geoSanctioned=(a,b)=>{const A=geoCc(a),B=geoCc(b);return A!==B&&(GEO_SANCTIONED.includes(A)&&HS_EU.includes(B)||GEO_SANCTIONED.includes(B)&&HS_EU.includes(A));};
+const geoWest=c=>HS_EU.includes(c)||GEO_WEST.includes(c);
+const geoSanctioned=(a,b)=>{const A=geoCc(a),B=geoCc(b);return A!==B&&(GEO_SANCTIONED.includes(A)&&geoWest(B)||GEO_SANCTIONED.includes(B)&&geoWest(A));};
 // Landlocked: only overland, only across a border, and the dearer end counts once.
 const geoLocked=(a,b)=>{const A=geoCc(a),B=geoCc(b);return A!==B&&!isSub(a,b)&&(GEO_LOCKED.includes(A)||GEO_LOCKED.includes(B));};
 // Nobody sells dark fiber that starts or ends in a gatekeeper country: the state owns the glass.
@@ -73,15 +87,17 @@ function geoMult(a,b){if(!geoOn()||!CITY[a]||!CITY[b])return 1;const g=geoGateCc
 // Why, in one note for the link modal.
 function geoWhy(a,b){if(!geoOn())return '';const r=[],g=geoGateCc(a,b);
   if(g)r.push(tr('geopolitics.gate_note',{country:esc(ccName(g)),m:GEO_GATE[g]}));
-  if(geoSanctioned(a,b))r.push(tr('geopolitics.sanction_note',{m:GEO_SANCTION}));
+  if(geoSanctioned(a,b))r.push(tr('geopolitics.sanction_west_note',{m:GEO_SANCTION}));
   if(geoLocked(a,b)){const L=GEO_LOCKED.includes(geoCc(a))?geoCc(a):geoCc(b);r.push(tr('geopolitics.locked_note',{country:esc(ccName(L)),m:GEO_LOCKED_X}));}
   return r.join(' ');}
 // A city's place in the world, for its panel: who guards the border, whether the plug gets pulled.
 function geoCityNote(c){if(!geoOn()||!CITY[c])return '';const cc=CITY[c].cc,r=[],n=esc(ccName(cc));
-  if(GEO_ONLY[cc])r.push(tr('geopolitics.city_kp'));else if(GEO_GATE[cc])r.push(tr('geopolitics.city_gate',{country:n,m:GEO_GATE[cc]}));
+  if(GEO_ONLY[cc])r.push(tr(GEO_ONLY[cc].city));if(GEO_GATE[cc])r.push(tr('geopolitics.city_gate',{country:n,m:GEO_GATE[cc]}));
   if(GEO_GATE[cc])r.push(tr('geopolitics.city_gate_df'));
-  const fz=[...new Set(GEO_FROZEN.filter(([x,y])=>x===cc||y===cc).map(([x,y])=>x===cc?y:x))];
-  if(fz.length)r.push(tr('geopolitics.city_frozen',{list:fz.map(x=>esc(ccName(x))).join(', ')}));
+  if(cc==='IL')r.push(tr('geopolitics.city_il',{n:GEO_IL_NO.length}));
+  // Named partners only: Israel's long list is summed up above, and an allow-list says it all already.
+  const fz=new Set(GEO_FROZEN.filter(([x,y])=>x===cc||y===cc).map(([x,y])=>x===cc?y:x));if(cc==='IL')GEO_IL_NO.forEach(x=>fz.delete(x));else if(GEO_IL_NO.includes(cc))fz.add('IL');
+  if(fz.size)r.push(tr('geopolitics.city_frozen',{list:[...fz].map(x=>esc(ccName(x))).sort().join(', ')}));
   if(GEO_SHUT.includes(cc))r.push(tr('geopolitics.city_shutdowns',{country:n}));
   return r.length?`<p class="why">🗺️ ${r.join(' ')}</p>`:'';}
 /* World events the mode adds to the day's draw (fireEvent): shutdowns where you have a POP in a country that orders them,

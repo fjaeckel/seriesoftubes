@@ -201,6 +201,13 @@ test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in 
   assert.equal(ev("tr(noTalk('del','isb'))"), ev("tr('geopolitics.frozen_in_pk')"), 'India–Pakistan is frozen, with its reason');
   assert.ok(ev("['hav|mia','hkg|lax','fnj|tok','dac|del','bkk|pnh','kbl|isb'].every(p=>!!noTalk(...p.split('|')))"), 'Cuba–US, Hong Kong–US, North Korea, India–Bangladesh, Thailand–Cambodia and Afghanistan–Pakistan are frozen too');
   assert.equal(ev("noTalk('del','bom')"), '', 'a country still talks to itself');
+  const why = (a, b) => ev(`noTalk('${a}','${b}')`);
+  assert.equal(why('jer', 'jkt'), 'geopolitics.frozen_il_unrecognised', 'Israel has no circuits to countries that do not recognise it');
+  assert.ok(why('jer', 'ist') && why('nic', 'ist'), 'nor to Turkey, which has none to Cyprus either');
+  assert.equal(why('jer', 'fra'), '');
+  assert.equal(why('thr', 'fra'), 'geopolitics.frozen_ir_sanctions', 'sanctions keep Europe away from Iran');
+  assert.equal(why('thr', 'ist') + why('thr', 'gyd') + why('thr', 'mos'), '', 'its neighbours and Russia still sell to it');
+  assert.equal(ev("geoMult('mos','tok')"), 2, 'sanctions paperwork reaches Japan too');
   ev("ACT.buildPop({city:'del'});UI.pending={a:'del',b:'isb'};ACT.buildLink({tier:0})");
   assert.equal(ev("S.links.some(l=>[l.a,l.b].includes('isb'))"), false, 'no wave is built across a frozen border');
   assert.equal(ev("waveRoute('sgn','pnh',1,false).wm/" + plain).toFixed(6), (2).toFixed(6), 'Cambodia\'s national gateway doubles the wave price');
