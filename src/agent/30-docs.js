@@ -98,6 +98,7 @@ const API_STATE_DOC={
  scn:{type:'map',doc:'The running scenario: id, rules, day limit, done/failed, and the day of the next scripted attack (nextDdos).'},
  dk:{type:'map',doc:'De-Kicks state: per-exchange multipliers, add-ons, retention, the live quote (q) and the remembered one (lastQ).'},
  grace:{type:'map',doc:'Courtesy transit after a merger wave, until a day.'},
+ reachGrace:{type:'number',doc:'Real optics only: until this day, fibers bought before the save first loaded with today\'s optical reach keep the old reach (0: none; absent without Real optics).'},
  merged:{type:'map',doc:'Networks merged into others this game.'},
  tut:{type:'map',doc:'Tutorial progress.'},
  conf:{type:'map',doc:'The conference glow: region and until when; sp when you sponsored.'},

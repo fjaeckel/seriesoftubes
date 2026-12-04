@@ -32,6 +32,9 @@ function* dayPreRun(){
   if(!S.phpDone&&d>45&&Math.random()<1/400)catDo('world',elephant);
   if(R&&R.teMoved)S.stats.teMax=Math.max(S.stats.teMax||0,R.teMoved);
   {const t1=!!S.won&&isTier1();if(S.t1Now&&!t1)ntc('goal',tr('day_tick.you_are_no_longer_tier_1',{why:t1Why()}),'bad');S.t1Now=t1;}
+  // Real optics: the day after a save first loads with the new reach, one notice if any fiber will run slower when its grace ends.
+  if(optRw()&&d===S.reachGrace-REACH_GRACE+1){const sl=S.links.filter(l=>l.kind==='df'&&rchOld(l)&&(l.ch||[]).some(c=>optG(c,{...l,id:0})<optG(c,l)));
+    if(sl.length)ntc('build',trn('day_tick.old_reach_grace',sl.length,{d:S.reachGrace-d,day:dateStr(S.reachGrace)}),'bad',[{l:tr('common.open'),act:'selLink',args:{id:sl[0].id}}]);}
   if(S.grace&&S.grace.until===d){ntc('peer',tr('day_tick.the_courtesy_route_has_ended_new'),'bad',[{l:tr('common.open_noc'),act:'leftTab',args:{t:'noc'}}]);}
   catDo('inc',()=>{if(R)ddosTrack(ddosAll(S,false).filter(a=>a.until>=d));ddosExpire();ddosTick();});
   // What the Great Firewall drops is not your outage: it alone kept Anchors Away's 99.5% out of reach (playtest).

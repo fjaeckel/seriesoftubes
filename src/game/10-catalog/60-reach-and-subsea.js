@@ -8,6 +8,16 @@ const spanKm=l=>Math.ceil(l.km/((l.regen|0)+1));
    cable and its landing stations, and a seat's pairs go end to end in the cable's own design. Optics reach about half as far again as on land, and the same physics caps
    every wave on a cable, leased or your own: transatlantic gets 1.6T, transpacific 800G. */
 const SUB_REACH=1.5,reachOn=(r,sub)=>sub?Math.round(r*SUB_REACH):r;
+/* Real optics (optRw(), docs/optical-rework.md Proposal 5): reach closer to what ships. Full rate reaches about half as far
+   and every optic gains a middle mode, so speed falls off in steps. Land figures: subsea keeps ×1.5 and its upgrades, so
+   ~6,000 km of Atlantic runs 800G per carrier, 1.2T with Premium submarine terminals. An optic without a row reaches
+   like the one of its rate and kind. OPT[*].modes stays the classic table. */
+const REACH_RW={zr4:[[400,800],[300,1500],[200,3000]],zr8:[[800,600],[600,1200],[400,2000],[200,3600]],tp16:[[1600,1500],[1200,3000],[800,5500],[400,12000]],tp32:[[3200,600],[1600,1500],[1200,3000],[800,5500],[400,12000]]};
+/* A fiber bought before its save first ran with the new table keeps the classic one until S.reachGrace (that load's day
+   + 90; 0 for a game that began with it, sanitize()): time to add regens before capacity drops. Asked of a real fiber
+   (an id); a quote for one not yet bought gets the new table. */
+const REACH_GRACE=90,rchOld=l=>S.reachGrace>S.day&&!!l.id&&!(l.day>S.reachGrace-REACH_GRACE),rchNew=l=>optRw()&&!rchOld(l);
+const rchModes=(o,nw)=>nw&&(REACH_RW[o]||REACH_RW[Object.keys(REACH_RW).find(k=>OPT[k].g===OPT[o].g&&OPT[k].sys===OPT[o].sys)])||OPT[o].modes||[[OPT[o].g,OPT[o].reach]];
 const SUB_MAXKM=()=>subReach(1,1);
 // Upgrades improve long-haul modes, not the nominal 1.6T/3.2T rate.
 const SUB_UPGRADES={terminal:{n:N_('reach_and_subsea.premium_submarine_terminals'),cost:5000000,days:30},engineering:{n:N_('common.optical_engineering'),cost:12000000,days:180}};
@@ -36,7 +46,7 @@ function repairSubUpgradeDates(l,day){if(l.kind!=='df'||!l.own||!l.sub)return;
     if(Number.isFinite(l[f])&&l[f]>Math.max(day,l.ready)+U.days)l[f]=l.ready+U.days;
   }
 }
-function optModes(o,l){return (OPT[o].modes||[[OPT[o].g,OPT[o].reach]]).map(([g,r])=>{
+function optModes(o,l){return rchModes(o,rchNew(l)).map(([g,r])=>{
   let reach=reachOn(r,l.sub);
   if(l.sub&&['tp16','tp32'].includes(o)&&g<=1200){
     if(subUpgradeReady(l,'terminal'))reach=Math.max(reach,({1200:9000,800:13500,400:20000})[g]||reach);
@@ -48,25 +58,26 @@ function optMode(o,l){const km=spanKm(l);for(const [g,r] of optModes(o,l))if(km<
 const withSubUps=l=>({...l,subterminal:0,subengineering:0});
 // The longest subsea span any optic lights with these upgrades in service, and the cheapest upgrades a length needs
 // (null: nothing can light it). The length limit, the order screen and refunds all use these, so they agree.
-const SUBR=[],subReach=(t,e)=>SUBR[(t?1:0)+(e?2:0)]??(SUBR[(t?1:0)+(e?2:0)]=Math.max(...Object.keys(OPT).flatMap(o=>optModes(o,{kind:'df',own:true,sub:true,subterminal:t?0:undefined,subengineering:e?0:undefined}).map(m=>m[1])))),
+const SUBR=[],subReach=(t,e)=>SUBR[(t?1:0)+(e?2:0)+(optRw()?4:0)]??(SUBR[(t?1:0)+(e?2:0)+(optRw()?4:0)]=Math.max(...Object.keys(OPT).flatMap(o=>optModes(o,{kind:'df',own:true,sub:true,subterminal:t?0:undefined,subengineering:e?0:undefined}).map(m=>m[1])))),
   subNeed=km=>km<=subReach(0,0)?[]:km<=subReach(1,0)?['terminal']:km<=subReach(0,1)?['engineering']:km<=subReach(1,1)?['terminal','engineering']:null;
 // Upgrades a cable of this length still needs on top of the chosen ones; ['design'] when nothing can light it.
 const seaLack=(km,up)=>{const n=subNeed(km);return n?n.filter(k=>!up[k]):['design'];};
 const submarineRate=l=>Math.max(0,...Object.keys(OPT).filter(o=>OPT[o].lvl<=glassLvl()&&(OPT[o].sys!=='roadm'||isRdm(l.sys||'roadm'))).map(o=>optG(o,l)));
 // The fastest single carrier any optic can run over this much subsea cable.
-const subCarrier=km=>Math.max(0,...Object.values(OPT).map(O=>{const m=(O.modes||[[O.g,O.reach]]).find(([,r])=>km<=reachOn(r,true));return m?m[0]:0;}));
-// A big leased wave is several carriers (6.4T = 4×1.6T), so each carrier has to make it across on its own.
-const waveCar=i=>LT[i].car||LT[i].g;
-function subWaveWhy(i,km,sub){if(!sub)return '';const c=subCarrier(km);return waveCar(i)>c?tr('common.km_km_of_cable_carries_at',{km:Math.round(km).toLocaleString(),g:fmtCap(c)}):'';}
+const subCarrier=km=>Math.max(0,...Object.keys(OPT).map(o=>{const m=rchModes(o,optRw()).find(([,r])=>km<=reachOn(r,true));return m?m[0]:0;}));
+// A big leased wave is several carriers (6.4T = 4×1.6T), so each carrier has to make it across on its own. With Real optics
+// the seller fits the carriers to the route (km): 6.4T across the Atlantic is 8 × 800G, refused only where none gets across.
+const waveCar=(i,km)=>{const c=LT[i].car||LT[i].g;return km&&optRw()?Math.min(c,subCarrier(km)||c):c;};
+function subWaveWhy(i,km,sub){if(!sub)return '';const c=subCarrier(km);return (optRw()?!c:waveCar(i)>c)?tr('common.km_km_of_cable_carries_at',{km:Math.round(km).toLocaleString(),g:fmtCap(c)}):'';}
 const subMaxTier=km=>{let t=0;LT.forEach((T,i)=>{if(!subWaveWhy(i,km,true))t=i;});return t;};
 // What an optic carries depends only on the optic, the span length and subsea or not; the map and compute() ask a lot.
 // Cached per optic, span and cable state: subsea, and which submarine upgrades are in service (#78).
-const OPTG={};const optG=(o,l)=>{const km=spanKm(l),fl=l.sub?1+(subUpgradeReady(l,'terminal')?2:0)+(subUpgradeReady(l,'engineering')?4:0):0,c=OPTG[o]||(OPTG[o]=[]),m=c[fl]||(c[fl]=new Map());let g=m.get(km);if(g===undefined){const x=optMode(o,l);m.set(km,g=x?x.g:0);}return g;};
+const OPTG={};const optG=(o,l)=>{const km=spanKm(l),fl=(l.sub?1+(subUpgradeReady(l,'terminal')?2:0)+(subUpgradeReady(l,'engineering')?4:0):0)+(rchNew(l)?8:0),c=OPTG[o]||(OPTG[o]=[]),m=c[fl]||(c[fl]=new Map());let g=m.get(km);if(g===undefined){const x=optMode(o,l);m.set(km,g=x?x.g:0);}return g;};
 // Whether upgrade k changes what any optic carries on a subsea cable this long (#198). has: the other upgrade is
 // already in; otherwise k also counts when it only helps together with the other one.
 const subOther=k=>k==='terminal'?'engineering':'terminal',subHelps=(km,k,has)=>{const j=subOther(k),c=(on,o)=>({kind:'df',own:true,sub:true,km,['sub'+k]:on?0:undefined,['sub'+j]:o?0:undefined});
   return (has?[1]:[0,1]).some(o=>Object.keys(OPT).some(x=>optG(x,c(1,o))!==optG(x,c(0,o))));};
-const regenNeed=(o,l)=>Math.max(0,Math.ceil(l.km/reachOn(OPT[o].reach,l.sub))-1);
+const regenNeed=(o,l)=>Math.max(0,Math.ceil(l.km/optModes(o,l)[0][1])-1);
 // The map asks for every fiber's capacity several times per frame (width, colour, label, up or down), each time over
 // all its channels. Nothing changes while a frame is drawn, so draw() keeps the answers in DFC for that frame.
 let DFC=null;
