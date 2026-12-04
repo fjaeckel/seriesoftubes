@@ -202,6 +202,26 @@ test('#322 a held lay ship survives a save, and bad saved values are repaired', 
 });
 })();
 
+// ─── landing-towns ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Cables land where they really do: Israel's at Tel Aviv, Iran's at Bandar Abbas. A wave an older save holds on a cable
+// that used to land in Jerusalem keeps its cable (CAB_MOVED): the new landing, then overland.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('Tel Aviv and Bandar Abbas are landing towns, and old Jerusalem waves keep their cable', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.ok(ev("cablesFor('nic','tlv').length>=2&&cablesFor('nic','jer').length===0"), 'Cyprus cables come ashore at Tel Aviv');
+  assert.ok(ev("['dxb','fuj','mct'].every(c=>cablesFor('bnd',c).length>0)"), 'Bandar Abbas has the Gulf cables and the line to Oman');
+  ev("const o=JSON.parse(JSON.stringify(S));o.pops.nic=o.pops.nic||JSON.parse(JSON.stringify(o.pops[o.home]));o.pops.jer=o.pops.jer||JSON.parse(JSON.stringify(o.pops[o.home]));o.links.push({id:'old',a:'nic',b:'jer',kind:'wave',tier:1,cable:'medn',km:400,ready:0,day:0,cut:0,mo:100});window.__m=migrate(o)");
+  assert.equal(ev("__m.links.find(l=>l.id==='old').cable"), 'medn', 'the old wave keeps its cable');
+  assert.ok(ev("cablePair('medn','nic','jer').km") > ev("cablePair('medn','nic','tlv').km"), 'and runs on overland from Tel Aviv');
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── own-cable-landing ─────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // #305, #308: your own subsea cable lands on the city's dot, also where the map nudges a city off its exact spot.
@@ -267,14 +287,15 @@ test('#484 a cable may join landing stations the sea lies between, on one landma
   try {
     ev("ACT.start({});S.cash=1e12;S.lvl=13;S.won=true;for(const g of GOALS)S.done[g.id]=0");
     const why = (a, b) => ev(`ownCabWhy('${a}','${b}')`);
-    // The issue's routes, which used to be "on land": each now has a sea route and may be laid.
-    for (const [a, b] of [['jer', 'ath'], ['bey', 'ath'], ['ist', 'cai'], ['ist', 'ath'], ['cai', 'sin']]) {
+    // The issue's routes, which used to be "on land": each now has a sea route and may be laid (Israel's from Tel Aviv,
+    // where its cables land since Jerusalem stopped standing in for it).
+    for (const [a, b] of [['tlv', 'ath'], ['bey', 'ath'], ['ist', 'cai'], ['ist', 'ath'], ['cai', 'sin']]) {
       assert.equal(ev(`isSub('${a}','${b}')`), false, `${a}–${b} shares a landmass`);
       assert.equal(why(a, b), '', `${a}–${b}: ${why(a, b)}`);
       assert.ok(ev(`ownCabKm('${a}','${b}')`) < 2 * ev(`kmBetween('${a}','${b}')`), `${a}–${b} goes by a sensible sea route`);
     }
     // Those that already worked still do.
-    for (const [a, b] of [['jer', 'mla'], ['jib', 'sin'], ['mrs', 'bcn']]) assert.equal(why(a, b), '', `${a}–${b}`);
+    for (const [a, b] of [['tlv', 'mla'], ['jib', 'sin'], ['mrs', 'bcn']]) assert.equal(why(a, b), '', `${a}–${b}`);
     // Two inland hubs, or a coast with land in between, still dig fiber.
     for (const [a, b] of [['fra', 'par'], ['mrs', 'ham'], ['lis', 'bio'], ['mad', 'bcn']]) {
       assert.equal(ev(`seaCab('${a}','${b}')`), false, `${a}–${b}`);
@@ -287,11 +308,11 @@ test('#484 a cable may join landing stations the sea lies between, on one landma
     const p = JSON.parse(ev("JSON.stringify(seaRoutes('ist','cai')[0].pts)"));
     assert.ok(p.some(([lon, lat]) => lon > 23 && lon < 28 && lat > 35 && lat < 40), 'through the Aegean');
     // The link window offers it: Jerusalem to Athens shows the own-cable button and the cable can be ordered.
-    ev("for(const city of ['jer','ath'])if(!S.pops[city])ACT.buildPop({city});UI.lmode='df';UI.dfSrc='build';openLinkModal('jer','ath')");
+    ev("for(const city of ['tlv','ath'])if(!S.pops[city])ACT.buildPop({city});UI.lmode='df';UI.dfSrc='build';openLinkModal('tlv','ath')");
     assert.match(ev("$('modalCard').innerHTML"), /Lay your own subsea cable/);
-    ev("UI.dfSrc='cable';UI.pending={a:'jer',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
+    ev("UI.dfSrc='cable';UI.pending={a:'tlv',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
     const l = JSON.parse(ev('JSON.stringify(S.links.at(-1))'));
-    assert.deepEqual([l.a, l.b, l.own, l.sub], ['jer', 'ath', true, true]);
+    assert.deepEqual([l.a, l.b, l.own, l.sub], ['tlv', 'ath', true, true]);
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }
 });

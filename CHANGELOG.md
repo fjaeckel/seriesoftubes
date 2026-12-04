@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Tel Aviv and Bandar Abbas are on the map. Israel's cables from Cyprus now land at Tel Aviv, home of Israel's exchange and data centres; Bandar Abbas lands Iran's Gulf cables and a new line to Muscat. Waves that older saves hold on the Jerusalem landing keep working, carried on overland from Tel Aviv.
+
 - Iran's fixed incumbent now buys transit from its Gulf neighbour instead of a US backbone, which sanctions would never allow.
 
 - The spares shelf can now sell all spares of one optic at once: next to Sell one, Sell all shows how many you have and what they fetch on eBuy together.

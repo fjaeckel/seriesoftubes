@@ -204,7 +204,7 @@ function seaBetween(a,b){const k=a<b?a+'|'+b:b+'|'+a;if(SEA_SHARES.has(k))return
   for(let i=1;i<n&&w<need&&d<=n-1-need;i++){const t=i/n;if(seaLand(A.lon+seaLon(B.lon-A.lon)*t,A.lat+(B.lat-A.lat)*t))d++;else w++;}const v=w>=need;SEA_SHARES.set(k,v);return v;}
 const seaCab=(a,b)=>isSub(a,b)||landing(a)&&landing(b)&&(cablesFor(a,b).length>0||seaBetween(a,b));
 // The longest sea route, as a multiple of the straight line, worth laying where fiber could go over land instead:
-// Jerusalem to Athens across the sea, yes; Marseille to Hamburg round Spain, no. A route a real cable takes is always fine.
+// Tel Aviv to Athens across the sea, yes; Marseille to Hamburg round Spain, no. A route a real cable takes is always fine.
 const SEA_DETOUR=2;
 // What you get back for giving up your own subsea cable (#88): what you paid for it (design and upgrades included)
 // if no optic can light it even with both upgrades,
