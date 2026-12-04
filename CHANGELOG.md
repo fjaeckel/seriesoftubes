@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.11.0] — 2026-12-04
+
+- New challenge option, Geopolitics: build on the map as diplomats draw it. India and Pakistan, India and Bangladesh, Thailand and Cambodia, Cuba and the US, Armenia and Turkey, Algeria and Morocco, Turkey and Cyprus or Israel, and Israel and the 29 countries that do not recognise it never connect, sanctions leave Iran only its neighbours, the Gulf, Russia and China, and a few more borders stay shut, so traffic goes the long way round; state gateways in Cambodia, Iran, Cuba, Egypt and others sell every border crossing at their own price, and nobody sells dark fiber there; the US refuses your own cables to countries it calls adversaries; surveys and repairs wait for permits in the South China Sea, off Cyprus and, for months, in the Red Sea; Iran can cut everything through the Strait of Hormuz; Niger keeps its border with Benin shut; sanctions add paperwork between Russia or Belarus and the EU, the US, the UK, Japan and the other countries that sanction them; landlocked countries pay their neighbours to reach the sea; governments that order internet shutdowns switch your POPs off for days; and anchors drag more often in the Baltic, the Red Sea and the Taiwan Strait. Reach Tier 1 with it on for a new badge.
+
 - Tel Aviv and Bandar Abbas are on the map. Israel's cables from Cyprus now land at Tel Aviv, home of Israel's exchange and data centres; Bandar Abbas lands Iran's Gulf cables and a new line to Muscat. Waves that older saves hold on the Jerusalem landing keep working, carried on overland from Tel Aviv.
 
 - Iran's fixed incumbent now buys transit from its Gulf neighbour instead of a US backbone, which sanctions would never allow.
@@ -13,8 +17,6 @@ All notable changes to this project are documented here. The project follows
 - The spares shelf can now sell all spares of one optic at once: next to Sell one, Sell all shows how many you have and what they fetch on eBuy together.
 
 - Consortium seats no longer offer regen sites: like your own subsea cable, a seat's fiber pairs run end to end with no regeneration in the middle of the ocean, so long seats are lit with long-haul optics. In older saves, regen sites on seats are removed, and any optic that can't reach the whole way without them goes back to your spares shelf.
-
-- New challenge option, Geopolitics: build on the map as diplomats draw it. India and Pakistan, India and Bangladesh, Thailand and Cambodia, Cuba and the US, Armenia and Turkey, Algeria and Morocco, Turkey and Cyprus or Israel, and Israel and the 29 countries that do not recognise it never connect, sanctions leave Iran only its neighbours, the Gulf, Russia and China, and a few more borders stay shut, so traffic goes the long way round; state gateways in Cambodia, Iran, Cuba, Egypt and others sell every border crossing at their own price, and nobody sells dark fiber there; the US refuses your own cables to countries it calls adversaries; surveys and repairs wait for permits in the South China Sea, off Cyprus and, for months, in the Red Sea; Iran can cut everything through the Strait of Hormuz; Niger keeps its border with Benin shut; sanctions add paperwork between Russia or Belarus and the EU, the US, the UK, Japan and the other countries that sanction them; landlocked countries pay their neighbours to reach the sea; governments that order internet shutdowns switch your POPs off for days; and anchors drag more often in the Baltic, the Red Sea and the Taiwan Strait. Reach Tier 1 with it on for a new badge.
 
 - A broken condition on a Ballooney Brothers loan no longer starts surprise monthly payments: the penalty is added to the balloon due at the end, as the bank screen says. Saves already paying such a loan stop paying monthly. (#531)
 
