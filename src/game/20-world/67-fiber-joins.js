@@ -51,12 +51,16 @@ function jnMake(x,y){const b=x.a===y.a||x.a===y.b?x.a:x.b,a=jnOther(x,b),c=jnOth
   // jnKeep() keeps each span's own ids; the spans carry no optics while joined.
   const back=(x.ch||[]).length+(y.ch||[]).length-l.ch.length;return {l,back};}
 // Unjoining: each span comes back as it was (its own line systems and pairs) with the joined fiber's optics, as many as
-// its spectrum holds. Optics short come from the shelf or are bought, any left over go on it: {ls, cost, used:{optic:±n}, mid}.
-function jnSplit(l){const [s0,s1]=l.spans,mid=jnOther(s0,l.a),used={};let cost=0;
-  const ls=[s0,s1].map(s=>{const q=Object.assign({},s,{ch:(l.ch||[]).slice()});while(q.ch.length&&(ghzUsed(q)>ghzMax(q)||q.ch.some(o=>optGhz(o,q)>sysWmax(q))))q.ch.pop();return q;});
+// its spectrum holds after the express waves through it (they ride on, over both spans, lpUnjoin()). Optics short come
+// from the shelf or are bought, any left over go on it: {ls, cost, used:{optic:±n}, mid, why: '' or why it cannot}.
+function jnSplit(l){const [s0,s1]=l.spans,mid=jnOther(s0,l.a),used={},xs=lpsOn(l);let cost=0,why='',xw=0;for(const k of xs)xw+=OPT[k.x.o].ghz;
+  const ls=[s0,s1].map(s=>{const q=Object.assign({},s,{ch:(l.ch||[]).slice()});while(q.ch.length&&(ghzUsed(q)+xw>ghzMax(q)||q.ch.some(o=>optGhz(o,q)>sysWmax(q))))q.ch.pop();
+    let r=0;for(const y of sysYs(q))if(lpSysOk(y))r+=DF_SYS[y].ghz;if(!why&&(xw>r||xs.some(k=>!lpRide(q,OPT[k.x.o].ghz))))why=tr('joins.why_express_room',{a:CITY[q.a].name,b:CITY[q.b].name});return q;});
+  // The join POP's ROADM passes them from one span to the other: two more degrees in use there, if it has them.
+  if(!why&&xs.length){const t=new Set((lpIx().thru.get(mid)||new Map()).keys());t.add(s0.id);t.add(s1.id);if(t.size>rdmDeg(mid))why=tr('optical_grid.no_degree_in',{city:CITY[mid].name,n:rdmDeg(mid)});}
   const need={};for(const q of ls)for(const o of q.ch)need[o]=(need[o]|0)+1;for(const o of l.ch||[])need[o]=(need[o]|0)-1;
   for(const o in need){const d=need[o];if(d<=0){if(d)used[o]=d;continue;}const sp=Math.min(d,spareN(o));if(sp)used[o]=sp;cost+=(d-sp)*optCost(o);}
-  return {ls,cost,used,mid};}
+  return {ls,cost,used,mid,why};}
 // The sentence a cut adds when it lands on one span of a joined fiber: which span.
 function jnCutNote(ref){if(!optRw()||!S)return '';for(const l of S.links)if(l.spans)for(const [s,f,t] of jnHops(l,l.a))if(ref===(s.trench||s.id))return ' '+tr('joins.cut_on_span',{a:CITY[f].name,b:CITY[t].name});return '';}
 // A cut on a joined fiber lands on one of its spans, the longer more often.

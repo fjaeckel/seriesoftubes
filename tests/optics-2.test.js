@@ -1208,6 +1208,29 @@ test('Real optics: migrating a pair moves its waves to a pair with room, else bo
   assert.deepEqual(errors, []);
 });
 
+test('Real optics: while a migration is booked nothing goes in that would not fit after it, and one that no longer fits is called off', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'f', { pairs: 2, sysP: ['roadm', 'roadm'], ch: Array(79).fill('zr4') });
+  ev("S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  const L = "S.links.find(l=>l.id==='f')";
+  // Pair 2 onto Rainbow-in-a-Box: 4,800 + 1,200 GHz, exactly what is lit and sold. A night, booked.
+  ev("ACT.pairSys({id:'f',p:1,y:'lite'})");
+  assert.equal(ev(`${L}.mnt.y`), 'lite');
+  assert.equal(ev(`ghzMax(${L})`), 6000);
+  assert.equal(ev(`chWhy(${L},'zr4')`), ev(`tr('line_systems.booked_no_room',{n:2,sys:DF_SYS.lite.n,date:dateStr(${L}.mnt.day)})`));
+  ev("ACT.setChCount({id:'f',o:'zr4',n:127})");
+  assert.equal(ev(`${L}.ch.length`), 79, 'nothing more goes in');
+  // Whatever got in anyway (here by hand): on the night the move no longer fits, so it is called off and paid back.
+  ev(`${L}.ch.push('zr4','zr4')`);
+  const back = ev(`pairSysCost(${L},1,'lite')`), c0 = ev('S.cash');
+  ev("S.day+=7;mntDay(S.day);compute()");
+  assert.deepEqual(J(ev, `(l=>[l.sysP,!!l.mnt,!!l.pDown])(${L})`), [['roadm', 'roadm'], false, false]);
+  assert.equal(ev('S.cash') - c0, back, 'its price back, no credit to pay');
+  assert.ok(ev(`ghzUsed(${L})+soldGhz(${L})<=ghzMax(${L})`));
+  assert.deepEqual(errors, []);
+});
+
 test('without Real optics the line systems are the three they were', () => {
   const { ev, errors } = load();
   start(ev, []);

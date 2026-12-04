@@ -59,8 +59,9 @@ function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0,x=1;
    repeaters). Worked out once a day per index: a cable's upgrades come into service on a day. */
 // Rented spectrum carries no express wave (lpGraph()), so it never shares power with one.
 function lpGOn(l){if(!lpOn()||l.kind==='spec')return 0;const X=lpIx();if(X.gd!==S.day){X.gd=S.day;X.gb=new Map();for(const k of X.all){const r=lpRate(k);for(const f of k.fs)X.gb.set(f.id,(X.gb.get(f.id)||0)+r);}}return X.gb.get(l.id)||0;}
-// Down: a span cut, building or with its amplifiers out, a border shut, or a ROADM on the way gone or with a dead card.
-function lpDown(k){for(const f of k.fs)if(f.cut>S.day||f.ready>S.day||f.eqDown>S.day||borderShut(f))return true;
+// Down: a span cut, building or with its amplifiers out, a border shut, a ROADM on the way gone or with a dead card, or
+// the pair it rides dark (a migration night, a Raman connector) with no room for it on another ROADM pair (sysPack()).
+function lpDown(k){for(const f of k.fs)if(f.cut>S.day||f.ready>S.day||f.eqDown>S.day||borderShut(f)||pDown(f)>=0&&sysPack(f).xd.some(z=>z.x.id===k.x.id))return true;
   for(let i=1;i<k.cs.length-1;i++)if(!rdmNode(k.cs[i])||rdmFail(k.cs[i]))return true;return false;}
 // Latency (Proposal 10): the spans' glass; routing adds its 0.05 ms per hop only at the ends, where a router handles it.
 const lpLat=k=>{let t=0;for(const f of k.fs)t+=linkLat(f);return t;};
@@ -102,11 +103,14 @@ function lpWhy(o,fs,cs,g,sold){const O=OPT[o],w=O.ghz,a=cs[0],b=cs[cs.length-1];
   if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(!g)return tr('optical_grid.too_far');
   for(const f of fs)if(!lpRide(f,w))return tr('optical_grid.no_roadm_on',{a:CITY[f.a].name,b:CITY[f.b].name});
   for(const f of fs)if(ghzFree(f)<w)return tr('optical_grid.no_spectrum_on',{a:CITY[f.a].name,b:CITY[f.b].name,w});
+  for(const f of fs){const m=mntWhy(f,null,w);if(m)return m;}
   // Subsea power: its Gbps must fit what is left on every span that counts it (no stranded wave: it runs whole or not).
   for(const f of fs)if(pwrOn(f)&&pwrFree(f)<g)return tr('optical_grid.no_power_on',{a:CITY[f.a].name,b:CITY[f.b].name,g:fmtCap(g)});
   for(let i=1;i<cs.length-1;i++){const c=cs[i];if(!rdmNode(c))return tr('optical_grid.no_roadm_in',{city:CITY[c].name});
     const t=new Set((lpIx().thru.get(c)||new Map()).keys());t.add(fs[i-1].id);t.add(fs[i].id);if(t.size>rdmDeg(c))return tr('optical_grid.no_degree_in',{city:CITY[c].name,n:rdmDeg(c)});}
-  if(!sold){for(const c of [a,b])if(!S.pops[c])return tr('optical_grid.end_needs_pop',{city:CITY[c].name});
+  // Sold or routed, it is handed over in a POP at each end: an optical site has no router and no customer.
+  for(const c of [a,b])if(!S.pops[c])return sold?tr('optical_grid.sold_end_needs_pop',{city:CITY[c].name}):tr('optical_grid.end_needs_pop',{city:CITY[c].name});
+  if(!sold){for(const c of [a,b])if(RG[S.pops[c].rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});
     const need=k=>OPT[o].sys!=='roadm'?1:Math.max(1,Math.ceil(g/portG(S.pops[k].rgen||0)-1e-9));for(const c of [a,b])if(portsUsed(c)+need(c)>portsMax(c))return tr('optical_grid.no_ports_in',{city:CITY[c].name});}
   return '';}
 // Optics an express wave could use: unlocked, and of the vendors and widths this game sells.
@@ -120,17 +124,23 @@ function lpPrune(){if(!lpOn())return;const X=lpIx(),biz=new Set(S.biz.map(b=>b.i
     if(ok)keep.push(x);else{S.spares=S.spares||{};S.spares[x.o]=(S.spares[x.o]||0)+1+(x.regen||[]).length;}}
   if(keep.length!==S.lps.length){S.lps=keep;LPV++;}}
 // Saves (sanitize()): ROADM cards and sites, and express waves whose fibers, ROADMs and ends are all there and well formed.
-function lpSanitize(s,rw){const R0=s.roadm&&typeof s.roadm==='object'&&!Array.isArray(s.roadm)?s.roadm:{},L0=Array.isArray(s.lps)?s.lps:[];s.roadm={};s.lps=[];if(!rw)return;
+// One dropped goes on the spares shelf with its regen cards; a managed wave sold on it ends with it.
+function lpSanitize(s,rw){const R0=s.roadm&&typeof s.roadm==='object'&&!Array.isArray(s.roadm)?s.roadm:{},L0=Array.isArray(s.lps)?s.lps:[];s.roadm={};s.lps=[];
+  const drop=x=>{if(!x||typeof x!=='object'||!own(OPT,x.o))return;if(!s.spares||typeof s.spares!=='object')s.spares={};
+    s.spares[x.o]=Math.min(999,(s.spares[x.o]|0)+1+(Array.isArray(x.regen)?Math.min(x.regen.length,LP_HOPS):0));};
+  const end=()=>{const has=new Set(s.lps.map(x=>x.id));s.biz=s.biz.filter(b=>b.lp===undefined||typeof b.lp==='string'&&has.has(b.lp)||b.type!=='mwave'||b.link);
+    for(const b of s.biz)if(b.lp!==undefined&&!(typeof b.lp==='string'&&has.has(b.lp)))delete b.lp;};
+  if(!rw){L0.forEach(drop);end();return;}
   for(const c of Object.keys(R0).slice(0,2000)){const r=R0[c];if(!isCity(c)||!r||typeof r!=='object')continue;const o={};const d=int(r.d,0,RDM_DEG_MAX-RDM_DEG,0);if(d)o.d=d;
     if(r.s===1||r.s===true)o.s=1;if(Number.isFinite(r.f)&&r.f>s.day)o.f=Math.min(Math.round(r.f),s.day+5);if(o.d||o.s||o.f)s.roadm[c]=o;}
   const ids=new Map(s.links.map(l=>[l.id,l])),node=c=>!!s.pops[c]||!!(s.roadm[c]&&s.roadm[c].s),seen=new Set(),buy=new Set(s.biz.filter(b=>b.type==='mwave').map(b=>b.id));
-  for(const x of L0){if(s.lps.length>=LP_MAX)break;if(!x||typeof x!=='object'||!own(OPT,x.o)||!isCity(x.a)||!isCity(x.b)||x.a===x.b||!Array.isArray(x.path)||!x.path.length||x.path.length>LP_HOPS)continue;
-    const id=String(x.id==null?'':x.id).slice(0,40);if(!id||seen.has(id))continue;const sold=typeof x.sold==='string'&&buy.has(x.sold)?x.sold:null;if(x.sold!=null&&!sold)continue;
+  for(const x of L0){if(s.lps.length>=LP_MAX){drop(x);continue;}if(!x||typeof x!=='object'||!own(OPT,x.o)||!isCity(x.a)||!isCity(x.b)||x.a===x.b||!Array.isArray(x.path)||!x.path.length||x.path.length>LP_HOPS){drop(x);continue;}
+    const id=String(x.id==null?'':x.id).slice(0,40);if(!id||seen.has(id))continue;const sold=typeof x.sold==='string'&&buy.has(x.sold)?x.sold:null;if(x.sold!=null&&!sold){drop(x);continue;}
     let c=x.a,ok=node(c);const cs=[c],path=[];for(const fid of x.path){const f=ids.get(fid);if(!f||f.kind!=='df'||f.a!==c&&f.b!==c||!lpRide(f,OPT[x.o].ghz)){ok=false;break;}c=f.a===c?f.b:f.a;if(cs.includes(c)||!node(c)){ok=false;break;}cs.push(c);path.push(f.id);}
-    if(!ok||c!==x.b||!sold&&(!s.pops[x.a]||!s.pops[x.b]))continue;
+    if(!ok||c!==x.b||!s.pops[x.a]||!s.pops[x.b]){drop(x);continue;}
     const via=new Set(cs.slice(1,-1)),o={id,a:x.a,b:x.b,path,o:x.o,regen:Array.isArray(x.regen)?[...new Set(x.regen.filter(r=>via.has(r)))]:[]};if(sold)o.sold=sold;seen.add(id);s.lps.push(o);}
-  // A managed wave sold on an express path keeps it; one whose path is gone has nothing to ride.
-  const has=new Set(s.lps.map(x=>x.id));for(const b of s.biz)if(b.lp!==undefined&&!(typeof b.lp==='string'&&has.has(b.lp)))delete b.lp;}
+  // A managed wave sold on an express path keeps it; one whose path is gone has nothing to ride, and ends.
+  end();}
 /* ---------- the map ---------- */
 // Thin lines along each express wave's spans, over the fibers; the one selected with the selection's halo, as #530
 // lights a route's segments. Optical sites: a small diamond under the city.

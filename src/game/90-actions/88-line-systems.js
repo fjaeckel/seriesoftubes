@@ -1,7 +1,7 @@
 // A line system per fiber pair (Real optics, 60-features/39-line-systems.js): light a pair on one, or move a lit pair.
 function pairAdd(l,n,y){const why=pairSysWhy(l,n,y);if(why){toast(why,'bad');sfx('err');return;}
   if(!dfFull(l)){toast(tr('fiber_and_hardware.fill_this_pair_first_ghz',{free:ghzFree(l).toLocaleString()}),'bad');sfx('err');return;}
-  if(!spend(pairCost(l,y)))return;sysPOf(l).push(y);l.pairs=n+1;UI.pairSys=null;
+  if(!spend(pairCost(l,y)))return;sysPOf(l).push(y);l.pairs=n+1;LPV++;UI.pairSys=null;
   toast(tr('fiber_and_hardware.fiber_pair_n_is_lit_ghz',{n:n+1,a:CITY[l.a].name,b:CITY[l.b].name,g:DF_SYS[y].ghz.toLocaleString()}),'good');sfx('build');after();}
 Object.assign(ACT,{
  // The menu of line systems under one pair of a fiber (p: the pairs lit, for the next pair); again to fold it.

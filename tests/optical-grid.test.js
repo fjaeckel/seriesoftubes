@@ -4,11 +4,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-const start = (ev, mods) => ev(`beginGame('Glass','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['muc','vie','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c in S.pops)S.pops[c].routers=4`);
+const start = (ev, mods) => ev(`beginGame('Glass','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['muc','vie','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c in S.pops){S.pops[c].routers=4;S.pops[c].rgen=mainRG(4);}`);
 // Your own ROADMaster fiber a–b, built and in service; lit with n 400ZR+ when asked (so it routes on its own).
 const fib = (ev, a, b, n = 0) => ev(`(()=>{UI.lmode='df';UI.dfSrc='build';UI.dfSys='roadm';UI.pending={a:'${a}',b:'${b}'};const k=S.links.length;ACT.orderDf({});const l=S.links[k];l.ready=S.day;for(let i=0;i<${n};i++)ACT.addCh({id:l.id,o:'zr4'});return l.id;})()`);
 // The planner from a to b with optic o: light path i.
 const express = (ev, a, b, o, i = 0) => ev(`ACT.lpPlan({a:'${a}'});ACT.lpTo({v:'${b}'});ACT.lpOpt({v:'${o}'});ACT.lpBuild({i:${i}});S.lps.length?S.lps.at(-1).id:null`);
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 
 test('an express wave takes its spectrum on every span and router ports only at its two ends', () => {
   const { ev, errors } = load();
@@ -226,5 +227,101 @@ test('an express wave on a subsea span reaches as far as the cable\'s upgrades l
   ev(`${L}.subterminal=0`);
   assert.equal(ev(k), ev(`optG('tp16',${L})`));
   assert.ok(ev(k) > 800, 'Premium submarine terminals stretch it past 800G');
+  assert.deepEqual(errors, []);
+});
+
+test('unjoining leaves room on every span for the express waves through it, and needs the degrees at the join', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const f1 = fib(ev, 'fra', 'muc'), f2 = fib(ev, 'muc', 'vie');
+  ev(`ACT.joinDf({id:'${f1}',to:'${f2}'})`);
+  const j = ev("S.links.find(l=>l.spans).id");
+  // The joined pair grows into C+L, an express wave rides it on to Amsterdam, and optics fill the rest.
+  ev(`ACT.pairSys({id:'${j}',p:0,y:'cl'})`);
+  fib(ev, 'vie', 'ams');
+  assert.ok(express(ev, 'fra', 'ams', 'tp16'));
+  ev(`ACT.setChCount({id:'${j}',o:'tp16',n:ghzFit(S.links.find(l=>l.id==='${j}'),'tp16')})`);
+  // Another express wave passes through Munich on fibers of its own: its ROADM's two degrees are in use.
+  ev("ACT.buildPop({city:'zrh'});closeModal();S.pops.zrh.routers=4;S.pops.zrh.rgen=mainRG(4)");
+  fib(ev, 'zrh', 'muc');
+  fib(ev, 'muc', 'vie');
+  assert.ok(express(ev, 'zrh', 'vie', 'tp16'));
+  assert.deepEqual([ev("rdmUsed('muc')"), ev("rdmDeg('muc')")], [2, 2]);
+  const why = ev(`jnSplit(S.links.find(l=>l.id==='${j}')).why`);
+  assert.equal(why, ev("tr('optical_grid.no_degree_in',{city:CITY.muc.name,n:2})"));
+  ev(`ACT.unjoinDf({id:'${j}'})`);
+  assert.ok(ev(`S.links.some(l=>l.id==='${j}')`), 'refused');
+  ev("ACT.rdmCard({city:'muc'});ACT.rdmCard({city:'muc'})");
+  ev(`ACT.unjoinDf({id:'${j}'})`);
+  assert.ok(!ev(`S.links.some(l=>l.id==='${j}')`), 'unjoined with four degrees');
+  assert.equal(ev("rdmUsed('muc')"), 4);
+  assert.deepEqual(J(ev, "S.links.filter(l=>l.kind==='df'&&ghzUsed(l)>ghzMax(l)).map(l=>l.a+'-'+l.b)"), [], 'no span over its spectrum');
+  ev('compute()');
+  assert.ok(ev('lpIx().all.every(k=>!linkDown(k))'));
+  assert.deepEqual(errors, []);
+});
+
+test('a pair carrying an express wave keeps a ROADM; dark, it takes the wave down; a broken one goes to the shelf', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const f1 = fib(ev, 'fra', 'muc'), f2 = fib(ev, 'muc', 'vie');
+  assert.ok(express(ev, 'fra', 'vie', 'tp16'));
+  const F = `S.links.find(l=>l.id==='${f1}')`;
+  assert.equal(ev(`pairSysWhy(${F},0,'lite')`), ev("tr('line_systems.express_needs_roadm')"));
+  ev(`ACT.pairSys({id:'${f1}',p:0,y:'lite'})`);
+  assert.deepEqual(J(ev, `${F}.sysP`), ['roadm']);
+  // Its only pair dark for a night (a migration, a Raman connector): the wave is down with it.
+  ev(`${F}.pDown={p:0,until:S.day+1};compute()`);
+  assert.equal(ev('linkDown(lpIx().all[0])'), true);
+  ev(`delete ${F}.pDown;compute()`);
+  assert.equal(ev('linkDown(lpIx().all[0])'), false);
+  // A save where the pair lost its ROADM anyway: both waves, the routed one and a sold one, go; optics to the shelf,
+  // and the managed-wave customer ends with its wave.
+  ev("ACT.lpSell({a:'fra',b:'vie',g:400})");
+  assert.equal(ev('S.lps.length'), 2);
+  ev(`const s=JSON.parse(JSON.stringify(S)),l=s.links.find(l=>l.id==='${f1}');l.sys='lite';l.sysP=['lite'];window.__n=Object.values(s.spares||{}).reduce((a,b)=>a+b,0);window.__t=migrate(s)`);
+  assert.equal(ev('__t.lps.length'), 0);
+  assert.equal(ev('Object.values(__t.spares).reduce((a,b)=>a+b,0)-__n'), ev('S.lps.reduce((a,x)=>a+1+x.regen.length,0)'));
+  assert.equal(ev("__t.biz.filter(b=>b.type==='mwave').length"), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('an express wave needs routers that take its optic at both ends, and keeps them', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fib(ev, 'fra', 'muc');
+  fib(ev, 'muc', 'vie');
+  ev("S.pops.fra.rgen=0");
+  assert.equal(ev("lpOffer('fra','vie','tp32',[])[0].why"), ev("tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(OPT.tp32.rg)].pn,city:CITY.fra.name})"));
+  assert.equal(express(ev, 'fra', 'vie', 'tp32'), null);
+  ev("closeModal();for(const c of ['fra','vie'])S.pops[c].rgen=mainRG(4)");
+  assert.ok(express(ev, 'fra', 'vie', 'tp32'));
+  assert.equal(ev("modelFits('fra',0)"), ev("tr('ports.a_fibre_here_uses_optics_this')"), 'no swap to routers that cannot take it');
+  assert.deepEqual(errors, []);
+});
+
+test('a managed wave is only sold between two POPs, never to an optical site', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  ev("ACT.osBuild({city:'stg'})");
+  fib(ev, 'fra', 'muc');
+  fib(ev, 'muc', 'stg');
+  assert.equal(ev("lpOffer('fra','stg','tp16',[],true)[0].why"), ev("tr('optical_grid.sold_end_needs_pop',{city:CITY.stg.name})"));
+  ev("ACT.lpSell({a:'fra',b:'stg',g:400})");
+  assert.equal(ev("S.lps.length+S.biz.filter(b=>b.type==='mwave').length"), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('the Gbps express waves put on a fiber follow a line system changed the same day', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  ev("S.links.push({id:'long',a:'fra',b:'vie',kind:'df',own:true,sys:'roadm',sysP:['roadm'],ch:[],km:2800,sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:long',pairs:1});compute()");
+  assert.ok(express(ev, 'fra', 'vie', 'tp16'));
+  const L = "S.links.find(l=>l.id==='long')";
+  const g0 = ev(`lpGOn(${L})`);
+  assert.equal(g0, ev('lpRate(lpIx().all[0])'));
+  ev("ACT.pairSys({id:'long',p:0,y:'scl'})");
+  assert.ok(ev('lpRate(lpIx().all[0])') < g0, 'Triple Band reaches less far');
+  assert.equal(ev(`lpGOn(${L})`), ev('lpRate(lpIx().all[0])'));
   assert.deepEqual(errors, []);
 });
