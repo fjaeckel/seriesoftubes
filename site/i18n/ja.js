@@ -366,6 +366,7 @@
 "banks.our_logo_goes_on_every_router":"所有するすべてのルーターに当行のロゴを貼ること。",
 "banks.pays_out_in_tubecoin_value_may":"TubeCoinで支払います。価値は変動することがあります。かなり。",
 "banks.peer_at_the_spatzle_ix_in":"シュトゥットガルトのSpätzle-IXでピアリングすること。地元のパケットには地元のお金を。",
+"banks.penalty_from_bank_added_to_balloon":"<b>{bank}からのペナルティ：{fee}</b><br>最後に支払う額に加算され、{price}になりました。毎月の支払いは引き続きありません。",
 "banks.penalty_from_bank_fee_added_to":"<b>{bank}からのペナルティ：{fee}</b><br>借入額に加算されました。毎月の返済額は{pay}になりました。",
 "banks.pizza_for_the_whole_noc_after":"インシデントのたびにNOC全員にピザを：1回{price}。",
 "banks.pluto_which_is_not_even_a":"冥王星（もう惑星ですらない）",

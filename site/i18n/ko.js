@@ -365,6 +365,7 @@
 "banks.our_logo_goes_on_every_router":"가진 모든 라우터에 우리 로고를 붙여요.",
 "banks.pays_out_in_tubecoin_value_may":"TubeCoin으로 지급. 가치는 변동될 수 있어요. 아주 많이.",
 "banks.peer_at_the_spatzle_ix_in":"슈투트가르트의 Spätzle-IX에서 피어링하세요. 지역 패킷엔 지역 돈.",
+"banks.penalty_from_bank_added_to_balloon":"<b>{bank} 벌금: {fee}</b><br>마지막에 갚을 금액에 더해져서 이제 {price}예요. 매달 낼 돈은 여전히 없어요.",
 "banks.penalty_from_bank_fee_added_to":"<b>{bank} 벌금: {fee}</b><br>갚을 금액에 더해졌어요. 이제 월 상환액은 {pay}예요.",
 "banks.pizza_for_the_whole_noc_after":"인시던트가 끝날 때마다 NOC 전원에게 피자: 회당 {price}.",
 "banks.pluto_which_is_not_even_a":"행성도 아닌 명왕성",

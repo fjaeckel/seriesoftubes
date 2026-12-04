@@ -115,7 +115,11 @@ function loanTick(d){
     if(l.breach===1)toast(tr('banks.bank_is_unhappy_you_broke_a',{bank:esc(B.name),cond:esc(covLabel(broken[0],l))}),'bad',[{l:tr('common.open_bank'),act:'bank',args:{}}]);
     if(l.breach===10||(l.breach>10&&(l.breach-10)%30===0)){
       if(B.equity){l.share=+(l.share+0.02).toFixed(3);toast(tr('banks.bank_are_circling_they_now_take',{bank:esc(B.name),pct:pct(l.share)}),'bad');}
-      else{const fee=Math.round(l.bal*0.05);l.bal+=fee;l.pay=Math.round(annuity(l.bal,l.apr,Math.max(1,l.left)));S.loanStrikes=(S.loanStrikes||0)+1;toast(tr('banks.penalty_from_bank_fee_added_to',{bank:esc(B.name),fee:fmt$(fee),pay:fmt$(l.pay)}),'bad');if(B.pie)pieEximBreach(l,broken);}
+      // A balloon or transit loan has no monthly payment (#531): the fee only grows what is due at the end.
+      else{const fee=Math.round(l.bal*0.05),lump=l.model==='balloon'||l.model==='transit';l.bal+=fee;S.loanStrikes=(S.loanStrikes||0)+1;
+        if(lump)toast(tr('banks.penalty_from_bank_added_to_balloon',{bank:esc(B.name),fee:fmt$(fee),price:fmt$(l.bal)}),'bad');
+        else{l.pay=Math.round(annuity(l.bal,l.apr,Math.max(1,l.left)));toast(tr('banks.penalty_from_bank_fee_added_to',{bank:esc(B.name),fee:fmt$(fee),pay:fmt$(l.pay)}),'bad');}
+        if(B.pie)pieEximBreach(l,broken);}
       sfx('err');}}
   /* A balloon is due all at once, and with it the bankruptcy check the same evening: the bank writes about two months,
      one month and a week ahead, with what it will take and whether that would sink you. A statement with left===1 is

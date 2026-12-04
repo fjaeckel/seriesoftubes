@@ -363,6 +363,7 @@
 "banks.our_logo_goes_on_every_router":"Nosso logo vai em todo router que você tiver.",
 "banks.pays_out_in_tubecoin_value_may":"Paga em TubeCoin. O valor pode variar. Muito.",
 "banks.peer_at_the_spatzle_ix_in":"Faça peering no Spätzle-IX em Stuttgart. Dinheiro local para pacotes locais.",
+"banks.penalty_from_bank_added_to_balloon":"<b>Multa de {bank}: {fee}</b><br>Somada ao que você deve no final, agora {price}. Continua sem nada para pagar por mês.",
 "banks.penalty_from_bank_fee_added_to":"<b>Multa de {bank}: {fee}</b><br>Somada ao que você deve. Sua parcela mensal agora é {pay}.",
 "banks.pizza_for_the_whole_noc_after":"Pizza para o NOC inteiro depois de cada incidente: {price} por vez.",
 "banks.pluto_which_is_not_even_a":"Plutão, que nem planeta é",

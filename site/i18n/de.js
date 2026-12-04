@@ -365,6 +365,7 @@
 "banks.our_logo_goes_on_every_router":"Unser Logo kommt auf jeden Router, den du besitzt.",
 "banks.pays_out_in_tubecoin_value_may":"Zahlt in TubeCoin aus. Der Wert kann schwanken. Stark.",
 "banks.peer_at_the_spatzle_ix_in":"Peere am Spätzle-IX in Stuttgart. Lokales Geld für lokale Pakete.",
+"banks.penalty_from_bank_added_to_balloon":"<b>Vertragsstrafe von {bank}: {fee}</b><br>Wird auf das aufgeschlagen, was am Ende fällig ist, jetzt {price}. Monatlich zahlst du weiterhin nichts.",
 "banks.penalty_from_bank_fee_added_to":"<b>Vertragsstrafe von {bank}: {fee}</b><br>Wird auf deine Schulden aufgeschlagen. Deine Monatsrate beträgt jetzt {pay}.",
 "banks.pizza_for_the_whole_noc_after":"Pizza für das ganze NOC nach jeder Störung: je {price}.",
 "banks.pluto_which_is_not_even_a":"Pluto, der nicht mal ein Planet ist",

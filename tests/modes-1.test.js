@@ -132,6 +132,25 @@ test('a balloon is announced two months, one month and a week ahead, with what i
   assert.deepEqual(errors, []);
 });
 
+test('a penalty on a balloon grows the balloon and never starts monthly payments (#531)', () => {
+  const { ev, errors } = load({ seed: 3 });
+  ev("ACT.start({});S.rules=makeRules('freeze');S.cash=1e7;S.nextFail=S.nextEvent=1e9;S.loans=[];S.loanOffers=[{id:'bl',bank:'balloon',amount:500000,exp:S.day+20,covs:['oddpops'],apr:0.12,term:24,pay:0,model:'balloon'}];ACT.takeLoan({id:'bl'})");
+  ev("ACT.buildPop({city:'ams'})");
+  assert.equal(ev('COVS.oddpops.ok()'), false, 'the condition is broken');
+  const bal0 = ev("S.loans.find(l=>l.id==='bl').bal");
+  for (let i = 0; i < 26; i++) ev('dayTick();closeModal()');
+  const l = JSON.parse(ev("JSON.stringify(S.loans.find(l=>l.id==='bl'))"));
+  assert.equal(l.breach >= 10, true, 'the penalty came');
+  assert.ok(l.bal > bal0, 'the fee is added to what is owed');
+  assert.equal(l.pay, 0, 'still nothing to pay each month');
+  ev('compute()');
+  assert.equal(ev('R.cost.loans'), 0, 'no loan payments in the costs');
+  // A save from before the fix carries a monthly payment on its balloon: it loads without one.
+  ev("const o=JSON.parse(JSON.stringify(S));o.loans.find(l=>l.id==='bl').pay=31337;S=migrate(o)");
+  assert.equal(ev("S.loans.find(l=>l.id==='bl').pay"), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('a young cloud\'s lost data costs at most a month of its revenue', () => {
   const { ev, errors } = load({ seed: 3 });
   ev("ACT.start({});ACT.charter({k:'hyper'});S.cash=5e6;compute()");
