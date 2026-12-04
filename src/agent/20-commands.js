@@ -203,7 +203,7 @@ const API_CMD={
  orderDf:{args:[['a','cityId'],['b','cityId'],['source','dfSource'],['system','systemId'],['straight','boolean',false],['hollowCore','boolean',false]],
   bindsUI:['pending','dfSrc','dfSys','dfStr','dfHc'],bind:a=>{UI.pending={a:a.a,b:a.b};UI.dfSrc=a.source;UI.dfSys=a.system;UI.dfStr=!!a.straight;UI.dfHc=!!a.hollowCore;},
   quote:a=>{const A=a.a,B=a.b,sc=isSub(A,B)?subDfCable(A,B):null,km=sc?sc.km:kmBetween(A,B);
-   const building=a.source==='build'&&glassLvl()>=3&&!sc,sys=DF_SYS[a.system]&&DF_SYS[a.system].lvl<=glassLvl()?a.system:'lite';
+   const building=a.source==='build'&&glassLvl()>=3&&!sc,sys=DF_SYS[a.system]&&sysOk(a.system)&&DF_SYS[a.system].lvl<=glassLvl()?a.system:'lite';
    const amps=ampCount(km),blocked=[],st=building&&!!a.straight&&optRw(),hc=building&&!!a.hollowCore&&hcOk(km);
    if(!S.pops[A])blocked.push(linkFromWhy(A));
    if(isSub(A,B)&&!sc)blocked.push(tr('fiber_modals.nobody_sells_dark_fiber_on_a'));
@@ -211,7 +211,7 @@ const API_CMD={
    else if(landX(A,B)&&cnCity(A)===cnCity(B))blocked.push(tr('fiber_modals.nobody_sells_one_fiber_pair_across'));
    else if(!dfAllowed(A,B))blocked.push(dfNoWhy(A,B));
    if(glassLvl()<2)blocked.push(tr('fiber_modals.dark_fiber_unlocks_at_customer_level'));
-   return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*ampUp(building)+(S.pops[B]?0:popCost(B)),
+   return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*ampUp(building)*sysHx(sys)+(S.pops[B]?0:popCost(B)),
      monthly:(building?Math.round(km*0.15):dfLeaseMo(km))+amps*(building&&optRw()?HUT_MO:AMP_MO),days:building?dfBuildDays(km,st):30,blocked};},
   doc:'Get dark fiber from one of your POPs (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is none. Then light it with a line system. In Real optics games your own land fiber can be built straight (1.03x great circle instead of 1.1x, 60% dearer to dig, half again the time) and, from level 8 up to 1,000 km, in hollow core (0.68x the latency, 5x the digging).'},
  orderCable:{args:[['a','cityId'],['b','cityId'],['design','designId',false],['terminal','boolean',false],['engineering','boolean',false]],
@@ -250,9 +250,12 @@ const API_CMD={
   doc:'Light one channel on a dark-fiber span with a given optic; uses a spare from the shelf if you have one.'},
  rmCh:{args:[['id','entityId'],['o','opticId']],watch:['links.#id'],
   doc:'Unplug a channel; the optic goes on the spares shelf.'},
- addPair:{args:[['id','entityId']],watch:['links.#id'],
-  quote:a=>{const l=S.links.find(x=>x.id===a.id);return l?{setup:pairCost(l)}:{};},
-  doc:'Light another fiber pair on your own cable. ROADM system, finished construction, current pair full.'},
+ addPair:{args:[['id','entityId'],['sys','systemId',false]],watch:['links.#id'],
+  quote:a=>{const l=S.links.find(x=>x.id===a.id);if(!l)return {};const y=optRw()&&!l.sub?a.sys||pSys(l,pN(l)-1):null;return y?{setup:pairCost(l,y),blocked:[pairSysWhy(l,pN(l),y)].filter(Boolean)}:{setup:pairCost(l)};},
+  doc:'Light another fiber pair on your own cable. ROADM system, finished construction, current pair full. In Real optics games each pair runs its own line system: sys (default: the one the last pair runs).'},
+ pairSys:{args:[['id','entityId'],['p','integer'],['y','systemId']],watch:['links.#id'],
+  quote:a=>{const l=S.links.find(x=>x.id===a.id);return l&&Number.isInteger(a.p)&&a.p<pN(l)?{setup:pairSysCost(l,a.p,a.y),blocked:[pairSysWhy(l,a.p,a.y)].filter(Boolean)}:{};},
+  doc:'Real optics: move fiber pair p (0 = the first) of a land fiber onto line system y. Hitless where what it carries fits on the other pairs, and from ROADMaster 9000 to C+L; otherwise that pair is dark for a night, booked 7 days ahead with a day\'s credit when customers\' waves ride the fiber.'},
  upSys:{args:[['id','entityId']],watch:['links.#id'],
   quote:a=>{const l=S.links.find(x=>x.id===a.id);return l?{setup:sysUpCost(l)}:{};},
   doc:'Upgrade the line system: Rainbow to ROADMaster to C+L. Every channel goes down for a day.'},
@@ -662,6 +665,7 @@ const API_CMD={
 
 const API_VIEW={
  modeToggle:{args:[['id','string']],doc:'Toggle an additional Normal-game option on the title screen.'},
+ pairSysOpen:{args:[['id','entityId'],['p','integer']],doc:'Open (or fold) the menu of line systems under fiber pair p of a fiber (p = the pairs lit: the next pair).'},
  fpNet:{args:[['key','string'],['at','string',false],['deal','string',false],['rv','boolean',false]],doc:'Open a player network\'s sheet: its published terms, its requests waiting for your answer, your deals with it and what you can ask for, with what is missing. With at (a city) and deal (port or cofound) that request comes first, picked at that city. Opened from the Multimode sheet it has a Back to it; with rv as well (a requester in its list, then Next) it also offers the next network whose requests wait.'},
  fpBack:{args:[],doc:'Back from a player network\'s sheet opened from the Multimode sheet to that sheet, scrolled where it was.'},
  fpTerms:{args:[],doc:'Open Your terms: peering policy, conditions, rate card and request handling.'},

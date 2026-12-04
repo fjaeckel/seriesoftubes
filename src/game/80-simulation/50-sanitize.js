@@ -137,7 +137,14 @@ function sanitize(s){
   {const rw=s.mode==='normal'&&s.rules.mods.includes('optics')||!!(s.scn&&typeof s.scn==='object'&&s.scn.rules&&s.scn.rules.optics);
    // Reach (60-reach-and-subsea.js): the first load with the new table gives the fibers already bought 90 days; none without the mode.
    if(!rw)delete s.reachGrace;else s.reachGrace=Number.isFinite(s.reachGrace)&&s.reachGrace>=0?int(s.reachGrace,0,s.day+REACH_GRACE,0):s.day+REACH_GRACE;
-   for(const l of s.links){const ok=rw&&l.kind==='df'&&l.own&&!l.sub;if(l.straight!==undefined&&!(ok&&l.straight===true))delete l.straight;if(l.hc!==undefined&&!(ok&&l.hc===true&&l.km<=HC.km))delete l.hc;}}
+   for(const l of s.links){const ok=rw&&l.kind==='df'&&l.own&&!l.sub;if(l.straight!==undefined&&!(ok&&l.straight===true))delete l.straight;if(l.hc!==undefined&&!(ok&&l.hc===true&&l.km<=HC.km))delete l.hc;}
+   // A line system per pair (39-line-systems.js): every pair of a land fiber gets one from l.sys, an unknown one becomes
+   // the ROADMaster; pair 0 is l.sys. Without the mode, one line system per fiber as ever.
+   for(const l of s.links){if(l.kind!=='df'||!rw||l.sub){if(l.kind==='df'&&DF_SYS[l.sys].rw)l.sys='roadm';delete l.sysP;delete l.pDown;delete l.mnt;continue;}
+    const n=l.own?Math.max(1,l.pairs|0):1,P=Array.isArray(l.sysP)?l.sysP:[];l.sysP=Array.from({length:n},(_,i)=>P[i]===undefined?l.sys:own(DF_SYS,P[i])?P[i]:'roadm');l.sys=l.sysP[0];
+    const d=l.pDown,m=l.mnt,ix=p=>Number.isInteger(p)&&p>=0&&p<n;
+    if(d!==undefined){if(d&&typeof d==='object'&&ix(d.p)&&Number.isFinite(d.until)&&d.until>s.day){l.pDown={p:d.p,until:Math.min(Math.round(d.until),s.day+3)};if(d.mnt)l.pDown.mnt=1;}else delete l.pDown;}
+    if(m!==undefined){if(m&&typeof m==='object'&&ix(m.p)&&own(DF_SYS,m.y)&&Number.isFinite(m.day))l.mnt={p:m.p,y:m.y,day:Math.max(s.day,Math.min(Math.round(m.day),s.day+MNT_NOTICE))};else delete l.mnt;}}}
   specSanitize(s);lcSanitize(s);
   cmFix(s);
   optxFix(s);

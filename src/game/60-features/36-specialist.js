@@ -36,7 +36,7 @@ const DEMO_MUL=1.6,DEMO_DAYS=14;
 function demoItem(k,id){return k==='rg'?RG[+id]||null:k==='sys'?(own(DF_SYS,id)?DF_SYS[id]:null):k==='opt'?(own(OPT,id)?OPT[id]:null):null;}
 const demoAt=(k,id)=>{const d=S&&S.demo&&S.demo[k+':'+id];return d===undefined?null:d;};
 const demoCan=L=>!gatesOpen()&&L===lvl()+1;
-function techOk(k,id,L){if(k==='opt'&&OPT[id]&&!optOk(id))return false;if(L<=(k==='rg'?(rgGlass(+id)?LEVELS.length:lvl()):k==='sys'||k==='opt'?glassLvl():lvl()))return true;const d=demoAt(k,id);return demoCan(L)&&d!==null&&d<=S.day;}
+function techOk(k,id,L){if(k==='opt'&&OPT[id]&&!optOk(id)||k==='sys'&&DF_SYS[id]&&!sysOk(id))return false;if(L<=(k==='rg'?(rgGlass(+id)?LEVELS.length:lvl()):k==='sys'||k==='opt'?glassLvl():lvl()))return true;const d=demoAt(k,id);return demoCan(L)&&d!==null&&d<=S.day;}
 const techMul=L=>L>glassLvl()?DEMO_MUL:1;
 function demoBtn(k,id,L,lock,cls){const d=demoAt(k,id);if(!demoCan(L))return btn(lock,'demoAsk',{k,id},cls,true);
   if(d!==null&&d>S.day)return btn(tr('specialist.demo_unit_ships_in_n_days',{n:d-S.day}),'demoAsk',{k,id},cls,true);

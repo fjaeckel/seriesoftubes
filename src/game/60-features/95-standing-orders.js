@@ -273,8 +273,17 @@ const OPS_RUN={
    const rs=S.cm?cmRoutes():null,sold=rs&&cmSold(rs),press=(l,w)=>!!rs&&cmPress(l,rs,sold,w);
    const ls=S.links.filter(l=>l.kind==='df'&&!l.seat&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)).sort((a,b)=>u(b)-u(a));
    for(const l of ls){
+     // Real optics: one pair at a time up the ladder, as a migration (39-line-systems.js): hitless where its channels move
+     // to another pair or C grows into C+L; otherwise a night, booked a week ahead where customers' waves ride it (#537).
+     if(optRw()&&!l.sub){const P=sysYs(l),p=P.findIndex(y=>SYS_RANK[y]!==undefined&&SYS_RANK[y]<(goal==='next'?2:SYS_RANK[goal]));
+       if(p>=0&&(goal!=='next'||full(l)&&(hot(l)||press(l,false)))&&!l.mnt&&pDown(l)<0&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()&&!(OPTUP_NO.get(l.id)>S.day)){
+         const to=P[p]==='lite'?'roadm':'cl',cost=pairSysCost(l,p,to);
+         if(!pairSysWhy(l,p,to)&&X.can('optup',cost)){tries++;let ok=true;
+           if(migPlan(l,p,to)==='night')ok=mntRiders(l).length?opsAround(l):yield* opsDark(l,X);
+           if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+           else if(X.pay('optup',()=>{ACT.pairSys({id:l.id,p,y:to});return sysYs(l)[p]===to||!!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+(l.mnt?' '+dateStr(l.mnt.day):''));yield;continue;}}}}
      // The line system: one step at a time up to the chosen one, or the next one where the fiber is full and hot.
-     const want=goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
+     const want=optRw()&&!l.sub?null:goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
      if(want&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
        if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const ok=yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
          if(ok){const s0=l.sys,top=goal==='next'?to:goal;
@@ -379,14 +388,16 @@ function opsAround(l){const adj={};for(const x of S.links){if(x===l||linkDown(x)
 // is the yardstick (routed again first if this shift already changed the network). Both routings are steps the day
 // answers (OPS_ROUTE, then {dark}: opsDarkTrial(), in play in the route worker).
 const OPS_ROUTE={route:true};
-function* opsDark(l,X){if(S.biz.some(b=>b.link===l.id)||!opsAround(l))return false;if(X.dirty){yield OPS_ROUTE;X.dirty=false;}
+// Real optics: only customers whose waves ride its spectrum hold it up, not dark pairs sold whole (#537).
+const opsRides=l=>S.biz.some(b=>b.link===l.id&&(!optRw()||b.type==='wwave'||b.type==='mwave'));
+function* opsDark(l,X){if(opsRides(l)||!opsAround(l))return false;if(X.dirty){yield OPS_ROUTE;X.dirty=false;}
   return !!(yield {dark:l.id,s0:R.served,L0:R.l2||{}});}
 // The test itself, on the game it is given: R is put back after.
 function opsDarkTrial(y){const l=S.links.find(x=>x.id===y.dark);if(!l)return false;const R0=R,e0=l.eqDown,s0=y.s0,L0=y.L0;
   try{l.eqDown=S.day+1;compute();return R.served>=s0-1e-6*Math.max(1,s0)&&Object.keys(L0).every(id=>(R.l2[id]||0)>=L0[id]-1e-6);}
   finally{if(e0===undefined)delete l.eqDown;else l.eqDown=e0;R=R0;}}
 // The same test overtaken by an action: its checks, and today's routing as the yardstick, as the game is now.
-function opsDarkAgain(y){const l=S.links.find(x=>x.id===y.dark);if(!l||S.biz.some(b=>b.link===l.id)||!opsAround(l))return false;
+function opsDarkAgain(y){const l=S.links.find(x=>x.id===y.dark);if(!l||opsRides(l)||!opsAround(l))return false;
   return opsDarkTrial({dark:l.id,s0:R.served,L0:R.l2||{}});}
 // A wave can carry a promise: diverse paths, no subsea, a latency budget. Try the network without it first.
 function opsDecomSafe(l){const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);if(!bz.length)return true;

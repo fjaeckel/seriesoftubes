@@ -1,9 +1,19 @@
 // dark fiber & optical gear
 const DF_SYS={
  lite:{n:'Rainbow-in-a-Box DWDM',v:'generic',open:1,max:16,ghz:1200,wmax:150,cost:25000,lvl:2,blurb:tr('dark_fiber.fixed_mux_plus_amplifiers_up_to')},
+ metro:{n:'Metro Gnome DCI',v:'knockia',rw:1,max:64,ghz:4800,maxSpan:120,hutX:0,cost:15000,lvl:2,blurb:tr('dark_fiber.metro_gnome_blurb')},
  roadm:{n:'ROADMaster 9000',v:'sienna',max:64,ghz:4800,cost:60000,lvl:3,blurb:tr('dark_fiber.full_c_band_remotely_reconfigurable')},
+ open:{n:'Open Sesame OLS',v:'knockia',open:1,rw:1,max:64,ghz:4800,reachX:0.95,cost:50000,lvl:3,blurb:tr('dark_fiber.open_sesame_blurb')},
+ raman:{n:'Raman Noodle',v:'sienna',rw:1,max:64,ghz:4800,reachX:1.25,hutX:2,cost:110000,lvl:5,blurb:tr('dark_fiber.raman_noodle_blurb')},
  cl:{n:'ROADMaster 9000 C+L',v:'sienna',max:128,ghz:9600,cost:140000,lvl:6,blurb:tr('dark_fiber.lights_the_l_band_as_well')},
+ scl:{n:'ROADMaster Triple Band',v:'sienna',rw:1,max:192,ghz:14400,reachX:0.9,cost:300000,lvl:9,blurb:tr('dark_fiber.triple_band_blurb')},
 };
+/* A menu of line systems (Real optics, docs/optical-rework.md Proposal 7): rw ones are offered only there. reachX scales
+   every optic's reach on it, maxSpan caps an optical span (no huts: Metro Gnome), hutX what its amplifiers and huts
+   cost (0: none, 2: Raman pumps). Open Sesame (open) is alien to nobody, and alien waves sold on it fetch WW_OPEN more.
+   One line system per pair: l.sysP, one id per lit pair (pair 0 is l.sys, which classic games and older code read). */
+const WW_OPEN=1.2,sysOk=k=>!!DF_SYS[k]&&(!DF_SYS[k].rw||optRw()),sysHx=y=>optRw()&&DF_SYS[y]&&DF_SYS[y].hutX!=null?DF_SYS[y].hutX:1,
+  sysSpanOk=(y,km)=>!(optRw()&&DF_SYS[y]&&km>DF_SYS[y].maxSpan),pSys=(l,p)=>l.sysP&&l.sysP[p]||l.sys;
 const AMP_EVERY=100, AMP_COST=8000, AMP_MO=300;
 /* Real optics (docs/optical-rework.md Proposal 4): glass is cheap, lighting is dear. Your own trench holds 24 pairs;
    its huts cost HUT_MO a month per 100 km once, shared by every pair lit in it (sysAmpMo), and each pair's amplifiers
@@ -11,15 +21,18 @@ const AMP_EVERY=100, AMP_COST=8000, AMP_MO=300;
 const HUT_MO=600,AMP_RW=12000,PAIRS_RW=24,OPT_BULK=0.85,ampUp=own=>own&&optRw()?AMP_RW:AMP_COST;
 /* Your own trench holds more than one fiber pair (#35). Once a ROADMaster is full you can light the next pair:
    another ROADMaster and another chain of amplifiers, 64 more channels. Regen huts are shared. */
-const isRdm=y=>y==='roadm'||y==='cl';
+const isRdm=y=>y==='roadm'||y==='cl'||!!DF_SYS[y]&&!!DF_SYS[y].rw;
 const PAIRS_MAX=4,PAIRS_BIG=8,PAIRS_LV=12,SUB_PAIRS_MAX=8,SUB_PAIR_UP=1500000,pairsMax=l=>l.seat?Math.max(1,l.pairs|0):l.cs?sysPairsMax(l):l.sub?SUB_PAIRS_MAX:optRw()?PAIRS_RW:glassLvl()>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,chMax=l=>DF_SYS[l.sys].max*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
-  pairCost=l=>DF_SYS[isRdm(l.sys)?l.sys:'roadm'].cost+(l.sub?SUB_PAIR_UP:ampCount(l.km)*ampUp(l.own));
+  pairCost=(l,y)=>DF_SYS[y||(isRdm(l.sys)?l.sys:'roadm')].cost+(l.sub?SUB_PAIR_UP:ampCount(l.km)*ampUp(l.own)*(y?sysHx(y):1));
 /* Real optics (optRw()): a pair has a spectrum budget (ghz) instead of channel slots, and each optic takes its width of it
    at any speed it runs (the baud rate stays when the modulation drops). The fixed mux passes optics up to wmax wide.
    Read through these helpers only, so vendors and a line system per pair can extend them. Alien waves are sold in
    WW_GHZ blocks: a stored slot is one block. */
-const WW_GHZ=75,sysGhz=l=>DF_SYS[l.sys].ghz,sysWmax=l=>DF_SYS[l.sys].wmax||Infinity,optGhz=(o,l)=>OPT[o].ghz,
-  ghzMax=l=>sysGhz(l)*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
+const WW_GHZ=75,sysGhz=l=>DF_SYS[l.sys].ghz,optGhz=(o,l)=>OPT[o].ghz,
+  // Pairs with a line system each (l.sysP, Real optics), or the pairs of one system as before.
+  pN=l=>l.sysP&&optRw()?l.sysP.length:isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1,
+  sysWmax=l=>{if(!(l.sysP&&optRw()))return DF_SYS[l.sys].wmax||Infinity;let w=0;for(const y of l.sysP)w=Math.max(w,DF_SYS[y].wmax||Infinity);return w;},
+  ghzMax=l=>{if(!(l.sysP&&optRw()))return sysGhz(l)*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1);let g=0;for(const y of l.sysP)g+=DF_SYS[y].ghz;return g;},
   // What a fiber's optics take, over its runs of one optic as dfLit() adds them up.
   ghzUsed=l=>{let w=0,o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optGhz(c,l):0;}w+=x;}return w;};
 const OPT={
@@ -33,9 +46,25 @@ const OPT={
    an alien wave and loses ALIEN_X of every mode's reach; open-standard ZR+ pluggables and the passive fixed mux (open)
    never. rw: offered only in Real optics games. Nothing is saved: the vendor follows from what is installed. */
 const ALIEN_X=0.85,OPT_V={ackackia:'Ackackia',knockia:'Knockia',sienna:'Sienna',sizzle:'Sizzle'};
-const optOk=o=>!OPT[o].rw||optRw(),alien=(o,l)=>{const O=OPT[o],Y=DF_SYS[l.sys];return !!Y&&!O.open&&!Y.open&&O.v!==Y.v&&optRw();};
+const optOk=o=>!OPT[o].rw||optRw(),alien=(o,l,y)=>{const O=OPT[o],Y=DF_SYS[y||l.sys];return !!Y&&!O.open&&!Y.open&&O.v!==Y.v&&optRw();};
 // A lit fiber carrying at least one alien wave: the channels come in runs of one optic, so one check per run.
-const mixedLine=l=>{let o=null;for(const c of l.ch||[])if(c!==o){o=c;if(alien(c,l))return true;}return false;};
+const mixedLine=l=>{if(sysMix(l))return sysPack(l).G.some(([o,y])=>alien(o,l,y));let o=null;for(const c of l.ch||[])if(c!==o){o=c;if(alien(c,l))return true;}return false;};
+/* A fiber whose pairs run different line systems, or with one pair down (a migration night, a Raman connector): its
+   channels packed onto its pairs in order, each run of one optic onto the first pairs that pass it and have room. G: one
+   [optic, system, count] per piece; P: each pair's system, width it passes and spectrum left. Channels that fit nowhere
+   ride pair 0 (an old fiber over budget keeps them), except while a pair is down: those were on it and are dark.
+   lost: how many fit nowhere.
+   A fiber of one system on every pair needs none of this: dfLit() and the rest read l.sys as ever. */
+const pDown=l=>l.pDown&&l.pDown.until>S.day?l.pDown.p:-1,
+  sysMix=l=>{const P=l.sysP;if(!P||!optRw())return false;if(pDown(l)>=0)return true;for(let i=1;i<P.length;i++)if(P[i]!==P[0])return true;return false;};
+function sysPack(l,down=pDown(l),ys=l.sysP||[l.sys]){const P=ys.map((y,i)=>({y,w:DF_SYS[y].wmax||Infinity,room:i===down?0:DF_SYS[y].ghz,n:0})),G=[];let lost=0;
+  const put=(o,n)=>{if(!OPT[o])return;const w=optGhz(o,l);for(const q of P){if(!n)break;if(w>q.w||q.room<w)continue;const k=Math.min(n,Math.floor(q.room/w));q.room-=k*w;q.n+=k;n-=k;G.push([o,q.y,k]);}
+    if(n){lost+=n;if(down<0)G.push([o,P[0].y,n]);}};
+  let o=null,n=0;for(const c of l.ch||[]){if(c!==o){if(o)put(o,n);o=c;n=0;}n++;}if(o)put(o,n);return {P,G,lost};}
+// Huts per pair (Real optics): none for a fiber of Metro Gnomes only, double where a Raman pair pumps.
+const hutX=l=>{if(!optRw())return 1;let x=0;for(let p=0;p<pN(l);p++)x=Math.max(x,sysHx(pSys(l,p)));return x;};
+// Alien waves sold on Open Sesame fetch WW_OPEN more: by the share of the fiber's spectrum on it.
+const wwOpenX=l=>{if(!optRw())return 1;let o=0,t=0;for(let p=0;p<pN(l);p++){const y=pSys(l,p),g=DF_SYS[y].ghz;t+=g;if(y==='open')o+=g;}return t?1+(WW_OPEN-1)*o/t:1;};
 // A leased fiber pair, per month. Dear enough that it pays off at a couple of 400G waves, as dark fiber does (#203);
 // a lease already signed keeps its price (l.mo).
 const dfLeaseMo=km=>Math.round(600+km*1.5);

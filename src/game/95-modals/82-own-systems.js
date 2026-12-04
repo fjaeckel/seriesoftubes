@@ -114,12 +114,12 @@ function sysRecost(s){const R=S.links.filter(l=>l.cs===s.id&&Array.isArray(l.cg)
 // Real optics: your own land trench is a system of one segment and the pairs lit in it are its routes, so its huts
 // (HUT_MO per 100 km) are paid once: n pairs pay a share of 1/n each, one chain in all, however many are lit.
 function sysAmpMo(day){const out=new Map(),by=new Map(),rw=optRw();if(!S.cabsys&&!rw)return out;
-  for(const l of S.links){if(rw&&l.kind==='df'&&l.own&&!l.sub&&!l.cs&&!(l.ready>day)){out.set(l,ampCount(l.km)*HUT_MO);continue;}
+  for(const l of S.links){if(rw&&l.kind==='df'&&l.own&&!l.sub&&!l.cs&&!(l.ready>day)){out.set(l,ampCount(l.km)*HUT_MO*hutX(l));continue;}
    if(!l.cs||!Array.isArray(l.cg)||l.ready>day)continue;const s=sysGet(l.cs);if(!s)continue;let a=by.get(s);if(!a)by.set(s,a=[]);a.push(l);}
   for(const [s,R] of by)s.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));if(!on.length)return;const w=ampCount(g.km)*AMP_MO/on.length;for(const l of on)out.set(l,(out.get(l)||0)+w);});
   for(const [l,w] of out)out.set(l,Math.round(w));return out;}
 // The amp huts along a route (on a system, every segment's it runs over) and what it pays for them a month.
-function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg))return {n:ampCount(l.km),mo:ampCount(l.km)*(l.own&&!l.sub&&optRw()?HUT_MO:AMP_MO)};
+function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg)){const x=l.sub?1:hutX(l);return {n:x?ampCount(l.km):0,mo:ampCount(l.km)*(l.own&&!l.sub&&optRw()?HUT_MO:AMP_MO)*x};}
   const n=l.cg.reduce((k,i)=>k+(s.segs[i]?ampCount(s.segs[i].km):0),0),m=sysAmpMo(Math.max(S.day,l.ready||0)).get(l);return {n,mo:m===undefined?n*AMP_MO:m};}
 // A system with no route left is given up.
 function sysPrune(){if(!S.cabsys)return;for(const k of Object.keys(S.cabsys))if(!S.links.some(l=>l.cs===k)){delete S.cabsys[k];SYS_V++;}}

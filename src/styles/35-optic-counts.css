@@ -12,3 +12,6 @@
 .ochg .op{order:3}
 .optic-count .b{order:4}
 .optic-count .b[hidden]{display:none}
+/* The menu of line systems (Real optics): seven choices, two to a row on a phone, never wider than the sheet. */
+.seg.sysm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:4px 0 8px}
+.seg.sysm .b{min-width:0;overflow-wrap:anywhere}

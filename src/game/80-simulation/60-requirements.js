@@ -105,7 +105,7 @@ const linkIds=()=>{const m=new Map();for(const l of S.links)if(!m.has(l.id))m.se
 function fiberUse(){const sold=new Map(),dfp=new Map(),pairs=new Set();
   for(const b of S.biz){if(b.type==='wwave')sold.set(b.link,(sold.get(b.link)||0)+(b.slots||0));else if(b.type==='dfpair')dfp.set(b.link,(dfp.get(b.link)||0)+1);else if(b.type==='pairs'||b.type==='capfib')pairs.add(b.link);}
   return {sold,dfp,pairs};}
-function fiberOk(b,ids){const l=ids?ids.get(b.link):S.links.find(x=>x.id===b.link);if(!l)return false;if(b.type==='dfpair'||b.type==='pairs'||b.type==='capfib')return l.ready<=S.day&&!(l.cut>S.day);return l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day)&&(b.type!=='mwave'||dfLit(l)>=mwG(l));}
+function fiberOk(b,ids){const l=ids?ids.get(b.link):S.links.find(x=>x.id===b.link);if(!l)return false;if(b.type==='dfpair'||b.type==='pairs'||b.type==='capfib')return l.ready<=S.day&&!(l.cut>S.day);return l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day)&&(b.type!=='mwave'||dfLit(l)>=mwG(l)||!!(l.pDown&&l.pDown.mnt&&l.pDown.until>S.day));}
 function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='wwave'&&b.link===l.id).reduce((a,b)=>a+(b.slots||0),0);}
 // Spare capacity other carriers can rent on a dark fiber (#51): free channels for alien waves, and on your own build
 // a spare pair in the trench. Random offers and broker listings follow the same rules and the same prices.
@@ -116,7 +116,11 @@ const freeCh=(l,u)=>{if(!optRw())return chMax(l)-(l.ch||[]).length-soldSlots(l,u
 // WW_GHZ block), and how many more of optic o fit. Over budget (an old fiber from before the rule): it keeps everything
 // and takes nothing new until it fits. Worked out when asked, never saved.
 const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-soldGhz(l,u),
-  ghzFit=(l,o,u)=>optGhz(o,l)>sysWmax(l)?0:Math.max(0,Math.min(Math.floor(ghzFree(l,u)/optGhz(o,l)),pwrFit(l,o,u))),
+  ghzFit=(l,o,u)=>{const w=optGhz(o,l);if(w>sysWmax(l))return 0;const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/w),pwrFit(l,o,u)));if(!(l.sysP&&sysMix(l)))return n;
+    // Pairs of different line systems: what fits on each pair that passes it, never more than the spectrum left.
+    let k=0;for(const q of sysPack(l).P)if(w<=q.w)k+=Math.floor(q.room/w);return Math.min(n,k);},
+  // The line system the next optic o would ride: the first pair that passes it and has room (l.sys on one system).
+  sysFor=(l,o)=>{if(!(l.sysP&&sysMix(l)))return l.sys;const w=optGhz(o,l);for(const q of sysPack(l).P)if(w<=q.w&&q.room>=w)return q.y;return l.sys;},
   dfOver=(l,u)=>optRw()&&l.kind==='df'&&(ghzFree(l,u)<0||pwrOver(l,u)),
   /* Subsea power (pwrOn(), subPairCap()): what your optics would carry, the power a sold 75 GHz block takes (the pair's
      power spread over its spectrum) and what is left. An optic that would only add stranded capacity does not fit:

@@ -252,6 +252,21 @@ test('no way around, or a customer on the fiber: no swap; bigger optics instead,
   assert.deepEqual(errors, []);
 });
 
+test('Real optics: with a customer on the fiber, the line system moves on a maintenance night booked a week ahead (#537)', t => {
+  const { ev, errors } = game(t, "S.mode='normal';S.rules.mods=['optics'];S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  order(ev, { at: 80, swap: false });
+  heat(ev);
+  const c0 = ev('S.cash');
+  ev('opsDay(S.day)');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.links[0].mnt)')), { p: 0, y: 'roadm', day: ev('S.day') + 7 }, 'booked, not done');
+  assert.equal(fiber(ev).sys, 'lite');
+  assert.equal(c0 - ev('S.cash'), ev("sysCost('roadm')"), 'the price of the click');
+  ev('S.day+=7;mntDay(S.day);compute()');
+  assert.equal(fiber(ev).sys, 'roadm');
+  assert.ok(ev("fiberOk(S.biz.find(b=>b.id==='cw'))"), 'the customer knew: no outage counted against it');
+  assert.deepEqual(errors, []);
+});
+
 // #347: buyers on the capacity market the fiber cannot serve count like your own traffic running hot. Here your traffic
 // fills 75% (under the order's 80%), and with a quarter kept back the broker has no 100G or 400G wave left to sell.
 const market = "for(const p of CM_W)S.cm.p[p]={on:true,min:CM_MIN[p][0],floor:CM_FLOOR[0]};R.load.f=dfCap(S.links[0])*0.75";

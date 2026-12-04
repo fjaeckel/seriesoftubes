@@ -194,8 +194,8 @@ test('W8: a pair never carries more than its spectrum allows (Real optics games)
   fail('W8', J("Object.keys(DF_SYS).filter(k=>!(DF_SYS[k].ghz>0)).concat(Object.keys(OPT).filter(k=>!(OPT[k].ghz>0)))"), 'every line system has a GHz budget per pair and every optic a width (ghz in 50-dark-fiber.js)');
   fail('W8', J("Object.keys(OPT).filter(o=>OPT[o].ghz>WW_GHZ*4)"), 'an alien wave of four blocks must fit any optic a buyer brings');
   const g = load();
-  g.ev("beginGame('W8','fra',{mode:'normal',preset:'oncall',rules:{mods:['optics']}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e10;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
-  // Every line system, one and two pairs, short and long: optics added every way a player can, alien waves sold in between.
+  g.ev("beginGame('W8','fra',{mode:'normal',preset:'oncall',rules:{mods:['optics']}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e10;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){S.pops[c].rgen=13;S.pops[c].routers=RMAX;}");
+  // Every line system, one and two pairs (seven of them since the menu of line systems: routers enough for all), short and long: optics added every way a player can, alien waves sold in between.
   const GJ = x => JSON.parse(g.ev(`JSON.stringify(${x})`));
   const bad = GJ(`(()=>{const bad=[],ks=Object.keys(OPT);let i=0;
     for(const sys of Object.keys(DF_SYS))for(const pairs of [1,2])for(const km of [400,2500]){const id='w8'+(i++);
