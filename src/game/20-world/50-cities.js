@@ -431,6 +431,10 @@ const CITIES=[
  {id:'got',name:'Gothenburg',x:0,y:0,land:'eu',reg:'EU',cc:'SE',P:120,ix:'Feske-IX',dc:'Fish Church Colo',note:tr('cities.swedens_west_coast_where_the_fibre')},
  {id:'mmx',name:'Malmö',x:0,y:0,land:'eu',reg:'EU',cc:'SE',P:70,ix:'Haj-IX',dc:'Turning Torso Racks',note:tr('cities.across_the_oresund_from_copenhagen')},
  {id:'hpa',name:'Haparanda',x:0,y:0,land:'eu',reg:'EU',cc:'SE',P:5,ix:'',dc:'Border Twin Racks',note:tr('cities.on_the_finnish_border_twinned_with')},
+ // Estonia beyond Tallinn: Pärnu on the way to Riga, Tartu the university town, Jõhvi on the way to Narva
+ {id:'prn',name:'Pärnu',x:0,y:0,land:'eu',reg:'EU',cc:'EE',P:8,beach:true,ix:'',dc:'Mud Bath Racks',note:tr('cities.estonias_summer_capital_a_beach')},
+ {id:'trt',name:'Tartu',x:0,y:0,land:'eu',reg:'EU',cc:'EE',P:15,ix:'',dc:'Kissing Students Colo',note:tr('cities.estonias_university_town_where_the')},
+ {id:'jhv',name:'Jõhvi',x:0,y:0,land:'eu',reg:'EU',cc:'EE',P:2,ix:'',dc:'Oil Shale Server Shed',note:tr('cities.oil_shale_country_in_estonias')},
  // Data-center campus towns: power, land and fiber, few people (37-hyper-sites.js).
  {id:'abi',name:'Abilene',x:0,y:0,land:'am',reg:'AM',cc:'US',P:12,ix:'',dc:'Stargazer Ranch',campus:true,note:tr('cities.west_texas_plains_cheap_land_and')},
  {id:'bdm',name:'Boardman',x:0,y:0,land:'am',reg:'AM',cc:'US',P:1,ix:'',dc:'Morrow County Server Ranch',campus:true,note:tr('cities.a_farming_town_on_the_columbia')},
