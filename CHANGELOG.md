@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.11.1] — 2026-12-04
+
 - With Geopolitics on, the dark fiber window now says why fiber is not for sale: a state gateway, or a closed border, instead of always blaming the Chinese border.
 
 ## [5.11.0] — 2026-12-04
