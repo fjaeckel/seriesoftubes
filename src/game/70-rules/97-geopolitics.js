@@ -8,7 +8,8 @@
    - Landlocked: Central Asia, Mongolia, the Himalaya, Laos, Bolivia and Paraguay pay their neighbours' backbones to reach the sea.
      (Africa's border toll applies in every game, see borderPair().)
    - Shutdowns: governments that pull the plug most often (#KeepItOn 2025: Myanmar, India, Pakistan…) do it to your POPs too.
-   - Contested waters: anchors in the Baltic, the Red Sea and the Taiwan Strait drag more often; Beijing sits on permits
+   - Contested waters: anchors in the Baltic, the Red Sea and the Taiwan Strait drag more often; Red Sea repairs wait months
+     for Yemen's permits; Iran cuts what runs through Hormuz; Beijing sits on permits
      for work in the South China Sea and the Turkish navy turns survey ships away off Cyprus, so repairs and your own cables
      there wait; Washington presumes "no" to a new cable landing in a country it calls a foreign adversary (FCC, 2025).
    - State glass: in a gatekeeper country the state owns the fiber, so nobody sells you dark fiber there at all.
@@ -18,6 +19,7 @@ const GEO_FROZEN=[
  ['AF','PK',N_('geopolitics.frozen_af_pk')],
  ['AM','TR',N_('geopolitics.frozen_am_tr')],
  ['BD','IN',N_('geopolitics.frozen_bd_in')],
+ ['BJ','NE',N_('geopolitics.frozen_bj_ne')],
  ['CU','US',N_('geopolitics.frozen_cu_us')],
  ['CY','TR',N_('geopolitics.frozen_cy_tr')],
  ['DZ','MA',N_('geopolitics.frozen_dz_ma')],
@@ -53,6 +55,12 @@ const GEO_SHUT=['AF','BD','CU','ET','IN','IQ','IR','MM','PK','RU','SD','SY','TM'
 // countries crosses waters Beijing claims; repair backlogs of 8 to 40 days) and Cyprus (Turkey's continental shelf claim).
 const GEO_SCS=['BN','CN','HK','KH','MY','PH','SG','TH','TW','VN'],GEO_SCS_DAYS=[8,40],GEO_SCS_SURVEY=60;
 const GEO_EMED=['CY'],GEO_EMED_DAYS=[7,21],GEO_EMED_SURVEY=90;
+/* Waters judged by where a cable actually runs (its waypoints, lon/lat boxes), not by who it connects. The Red Sea: since
+   the Rubymar's anchor cut three cables in 2024, a repair off Yemen waits for permits from two governments that do not
+   speak to each other (months, not days), and the Houthis keep new cables away. Hormuz: Iran's Revolutionary Guards call
+   the Gulf's cables Iranian and threaten to cut them and block the repair (2026). */
+const GEO_RED_BOX=[32.3,12.4,43.6,29.9],GEO_RED_DAYS=[20,60],GEO_RED_SURVEY=75;
+const GEO_HORMUZ_BOX=[55.9,25.9,57.0,26.9],GEO_HORMUZ_DAYS=[30,60];
 // Washington's list (FCC 2025): a new US cable landing there is presumed denied.
 const GEO_US=['AS','GU','MP','PR','US','VI'],GEO_FOE=['CN','CU','HK','IR','KP','RU','VE'];
 const geoOn=()=>modeOn('geopolitics');
@@ -74,11 +82,21 @@ const geoLocked=(a,b)=>{const A=geoCc(a),B=geoCc(b);return A!==B&&!isSub(a,b)&&(
 const geoDfNo=(a,b)=>geoOn()&&!!(GEO_GATE[geoCc(a)]||GEO_GATE[geoCc(b)]);
 // Which contested waters a subsea pair lies in: 'scs', 'emed' or ''.
 function geoWaters(a,b){const A=geoCc(a),B=geoCc(b);if(!A||!B||A===B)return '';if(GEO_EMED.includes(A)||GEO_EMED.includes(B))return 'emed';return GEO_SCS.includes(A)&&GEO_SCS.includes(B)?'scs':'';}
+// Where a subsea link runs, in lon/lat: its cable's waypoints, or the sea route of your own cable.
+function geoPath(a,b,cid){if(cid){const c=CABLES.find(x=>x.id===cid),p=c&&c.pairs.find(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+    if(p)return [[CITY[p[0]].lon,CITY[p[0]].lat],...(p[2]||[]),[CITY[p[1]].lon,CITY[p[1]].lat]];}
+  const r=typeof seaRoutes==='function'&&isSub(a,b)?seaRoutes(a,b)[0]:null;return r?r.pts:null;}
+// Does a path pass through a box [lon0,lat0,lon1,lat1]? Segments are sampled, so a cable passing between two
+// waypoints counts.
+function geoThrough(pts,[x0,y0,x1,y1]){if(!pts)return false;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/0.25));
+  for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true;}}return false;}
+// Which contested waters a subsea link (or a planned cable) lies in, the Red Sea first: it waits longest.
+function geoSea(a,b,cid){const p=geoPath(a,b,cid);return geoThrough(p,GEO_RED_BOX)?'red':geoWaters(a,b);}
 // Extra days a repair ship waits for permits on a cut subsea link (added to the usual shallow-water permit).
-function geoPermitDays(l){if(!geoOn()||!l||!l.sub)return 0;const w=geoWaters(l.a,l.b),r=w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
+function geoPermitDays(l){if(!geoOn()||!l||!l.sub)return 0;const w=geoSea(l.a,l.b,l.cable),r=w==='red'?GEO_RED_DAYS:w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
 // Extra days your own cable's survey and permits take there.
-function geoSurveyDays(a,b){if(!geoOn())return 0;const w=geoWaters(a,b);return w==='scs'?leadDays(GEO_SCS_SURVEY):w==='emed'?leadDays(GEO_EMED_SURVEY):0;}
-function geoSeaNote(a,b){const n=geoSurveyDays(a,b);if(!n)return '';return `<p class="why">🗺️ ${geoWaters(a,b)==='scs'?tr('geopolitics.survey_scs',{n}):tr('geopolitics.survey_emed',{n})}</p>`;}
+function geoSurveyDays(a,b){if(!geoOn())return 0;const w=geoSea(a,b);return w==='red'?leadDays(GEO_RED_SURVEY):w==='scs'?leadDays(GEO_SCS_SURVEY):w==='emed'?leadDays(GEO_EMED_SURVEY):0;}
+function geoSeaNote(a,b){const n=geoSurveyDays(a,b);if(!n)return '';const w=geoSea(a,b);return `<p class="why">🗺️ ${w==='red'?tr('geopolitics.survey_red',{n}):w==='scs'?tr('geopolitics.survey_scs',{n}):tr('geopolitics.survey_emed',{n})}</p>`;}
 // Why your own cable may not land at all: Washington says no to a new landing in a foreign adversary's country.
 function geoOwnCabWhy(a,b){if(!geoOn())return '';const A=geoCc(a),B=geoCc(b);const foe=GEO_US.includes(A)&&GEO_FOE.includes(B)?B:GEO_US.includes(B)&&GEO_FOE.includes(A)?A:null;
   return foe?tr('geopolitics.own_cable_fcc',{country:ccName(foe)}):'';}
@@ -102,7 +120,7 @@ function geoCityNote(c){if(!geoOn()||!CITY[c])return '';const cc=CITY[c].cc,r=[]
   return r.length?`<p class="why">🗺️ ${r.join(' ')}</p>`:'';}
 /* World events the mode adds to the day's draw (fireEvent): shutdowns where you have a POP in a country that orders them,
    and more anchors in contested waters. Like every event, none before day 50 (F1). */
-function geoEvents(){if(!geoOn())return [];const o=['baltic','redsea'];if(geoShutPops().length)o.push('geoshut','geoshut');if(geoStraitLinks().length)o.push('strait');return o;}
+function geoEvents(){if(!geoOn())return [];const o=['baltic','redsea'];if(geoShutPops().length)o.push('geoshut','geoshut');if(geoStraitLinks().length)o.push('strait');if(geoHormuzLinks().length)o.push('hormuz');return o;}
 const geoShutPops=()=>Object.keys(S.pops).filter(c=>c!==S.home&&GEO_SHUT.includes(geoCc(c))&&!(S.pops[c].down>S.day));
 let GEO_TW=null;const geoTwCables=()=>GEO_TW||(GEO_TW=new Set(CABLE_PAIRS.filter(p=>geoCc(p.a)==='TW'||geoCc(p.b)==='TW').map(p=>p.cid)));
 const geoStraitLinks=()=>S.links.filter(l=>l.cable&&geoTwCables().has(l.cable)&&!(l.cut>S.day));
@@ -112,3 +130,8 @@ function geoShutdown(){const ps=geoShutPops();if(!ps.length)return;const c=pick(
 function geoStrait(){const hit=geoStraitLinks();if(!hit.length)return;const dur=20+Math.floor(Math.random()*21),en=N_('geopolitics.strait_inc');
   for(const tk of new Set(hit.map(l=>l.trench||l.id))){S.links.filter(l=>(l.trench||l.id)===tk).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:tk,until:S.day+dur,msg:tr(en),cost:0},en);}
   toast(tr('geopolitics.strait_toast',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();}
+// Hormuz: everything you run through the Strait is cut at once, and the repair waits on Tehran.
+const geoHormuzLinks=()=>S.links.filter(l=>l.sub&&!(l.cut>S.day)&&!(l.ready>S.day)&&geoThrough(geoPath(l.a,l.b,l.cable),GEO_HORMUZ_BOX));
+function geoHormuz(){const hit=geoHormuzLinks();if(!hit.length)return;const [lo,hi]=GEO_HORMUZ_DAYS,dur=lo+Math.floor(Math.random()*(hi-lo+1)),en=N_('geopolitics.hormuz_inc');
+  for(const tk of new Set(hit.map(l=>l.trench||l.id))){S.links.filter(l=>(l.trench||l.id)===tk).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:tk,until:S.day+dur,msg:tr(en),cost:0},en);}
+  toast(tr('geopolitics.hormuz_toast',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();}

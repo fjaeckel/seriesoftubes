@@ -216,7 +216,14 @@ test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in 
   assert.ok(ev("ownCabWhy('mia','ccs')"), 'Washington refuses a new US landing in Venezuela');
   assert.ok(ev("geoSurveyDays('sin','mnl')>0&&geoSurveyDays('ath','nic')>0&&geoSurveyDays('lis','nyc')===0"), 'surveys wait in the South China Sea and off Cyprus, nowhere else');
   assert.ok(ev("geoPermitDays({a:'sin',b:'mnl',sub:true})") >= 8, 'a cut there waits days for permits');
+  assert.ok(ev("geoPermitDays({a:'jed',b:'jib',sub:true,cable:'smw5'})") >= 20 && ev("geoSurveyDays('jed','jib')") > 0, 'the Red Sea waits for Yemen');
+  assert.equal(ev("geoSea('jib','mct','aae')"), '', 'the Gulf of Aden is not the Red Sea');
+  assert.ok(!!ev("noTalk('nim','pto')"), 'Niger keeps its border with Benin shut');
   assert.match(ev("geoCityNote('pnh')"), /🗺️/, 'the city panel says who guards the border');
+  // Hormuz: what runs through the Strait goes down at once, for weeks; what goes round does not.
+  ev("S.day=100;for(const c of ['doh','fuj','bom'])ACT.buildPop({city:c});S.links.push({id:'hz',a:'doh',b:'fuj',kind:'wave',tier:1,cable:'aae',sub:true,km:600,ready:0,day:0,cut:0,mo:1,trench:'hz'},{id:'ok',a:'fuj',b:'bom',kind:'wave',tier:1,cable:'flag',sub:true,km:2000,ready:0,day:0,cut:0,mo:1,trench:'ok'});geoHormuz()");
+  assert.ok(ev("S.links.find(l=>l.id==='hz').cut") >= 130, 'Doha–Fujairah is cut for at least 30 days');
+  assert.equal(ev("S.links.find(l=>l.id==='ok').cut"), 0, 'Fujairah–Mumbai never enters the Strait');
   assert.deepEqual(errors, []);
 });
 
