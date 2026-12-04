@@ -1010,3 +1010,95 @@ test('without Real optics there are no vendors on the line', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── subsea-power ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 6, Proposal 2): a subsea pair of your own carries at most what its repeaters' power
+// allows, by the length of the whole route (subPairCap()), and an optic that would only add stranded capacity is refused.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Power','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'nyc'});for(const c of ['fra','nyc']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+// A subsea cable of your own, 2,000 km: a 1.6T transponder runs at full rate, and 28 Tbps of power fills before 4,800 GHz does.
+const cable = (ev, id, km = 2000) => ev(`S.links.push({id:'${id}',a:'fra',b:'nyc',kind:'df',own:true,sub:true,seaDesign:'standard',sys:'roadm',ch:[],km:${km},cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:${id}',pairs:1});compute()`);
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+
+test('Real optics: Perth–Sydney on a branched system gets the power cap of its whole sea path', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  ev("for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c});ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']})");
+  const r = JSON.parse(ev("JSON.stringify((l=>({km:l.km,sea:sysKm(sysOf(l),l.cg),first:sysOf(l).segs[l.cg[0]].km,n:l.cg.length,cap:subPairCap(l)}))(S.links.find(l=>l.cs&&l.a==='per'&&l.b==='syd')))"));
+  assert.ok(r.n > 2 && r.km === r.sea, 'the route crosses trunk and leg, its length all of them');
+  assert.equal(r.cap, Math.round(ev(`subPwrKm(${r.km})`)), 'the cap of the whole path');
+  assert.ok(r.cap < ev(`subPwrKm(${r.first})`), 'less than the Perth trunk segment alone would allow');
+  assert.ok(r.cap > 24000 && r.cap < 28000, 'between 3,000 and 6,000 km the cap falls in a straight line');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an optic past the power limit is refused, upgrades and another pair raise the cap', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  cable(ev, 's');
+  assert.deepEqual([+ev(`optG('tp16',${L('s')})`), +ev(`subPairCap(${L('s')})`)], [1600, 28000]);
+  assert.equal(ev(`ghzFit(${L('s')},'tp16')`), 18, 'power, not spectrum (27), sets how many more fit');
+  ev("ACT.setChCount({id:'s',o:'tp16',n:19})");
+  assert.equal(ev(`${L('s')}.ch.length`), 0, 'asking for one past the power limit is refused');
+  ev("ACT.setChCount({id:'s',o:'tp16',n:18})");
+  assert.equal(ev(`dfLit(${L('s')})`), 28000, '18 × 1.6T light 28.8T, the pair carries 28T');
+  assert.equal(ev(`chWhy(${L('s')},'zr4')`), ev("tr('action_helpers.pair_at_its_power_limit')"));
+  ev("ACT.addCh({id:'s',o:'tp16'})");
+  assert.equal(ev(`${L('s')}.ch.length`), 18, 'adding past the limit is refused');
+  assert.ok(ev(`ghzFree(${L('s')})`) >= 75 && ev(`freeCh(${L('s')})`) === 0 && ev(`cmSpare(${L('s')},'spec')`) === 0, 'free spectrum without power sells nothing');
+  assert.equal(ev(`dfOver(${L('s')})`), false, 'the last optic in may cross the cap');
+  ev(`UI.sel={t:'link',id:'s'};renderAll()`);
+  assert.ok(ev(`document.body.textContent.includes(tr('link_panels.repeater_power_up_to_t_a_pair',{t:'28T'}))`), 'the panel shows the cap');
+  // Premium submarine terminals: +10%; Optical engineering +20% more.
+  ev(`${L('s')}.subterminal=0;compute()`);
+  assert.equal(ev(`subPairCap(${L('s')})`), 30800);
+  assert.equal(ev(`dfLit(${L('s')})`), 28800, 'the stranded 0.8T comes back');
+  ev(`${L('s')}.subengineering=0;compute()`);
+  assert.equal(ev(`subPairCap(${L('s')})`), 36400);
+  ev("ACT.setChCount({id:'s',o:'tp16',n:22})");
+  assert.equal(ev(`dfLit(${L('s')})`), 22 * 1600);
+  // Another pair: twice the power.
+  ev(`${L('s')}.subterminal=${L('s')}.subengineering=undefined;compute()`);
+  assert.equal(ev(`dfFull(${L('s')})`), true, 'a pair at its power limit is full');
+  ev("ACT.addPair({id:'s'})");
+  assert.deepEqual([+ev(`${L('s')}.pairs`), +ev(`pwrMax(${L('s')})`), +ev(`dfLit(${L('s')})`)], [2, 56000, 22 * 1600]);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an old cable past its power keeps every optic and takes nothing new; seats show their cap', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  assert.deepEqual([3000, 4500, 6000, 8000, 10000, 15000].map(km => +ev(`subPwrKm(${km})`)), [28000, 26000, 24000, 21000, 18000, 18000]);
+  cable(ev, 'o');
+  ev(`${L('o')}.ch=Array(27).fill('tp16');S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`${L('o')}.ch.length`), 27, 'nothing goes dark');
+  assert.equal(ev(`dfLit(${L('o')})`), 28000, 'it carries what its power allows');
+  assert.equal(ev(`dfOver(${L('o')})`), true);
+  ev("ACT.addCh({id:'o',o:'zr4'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 27);
+  ev(`S.links.push({...${L('o')},id:'seat',seat:true,trench:'seat:seat',cname:'Seaty',ch:[],pairs:1,km:6000});compute()`);
+  assert.ok(ev(`seatPanel(${L('seat')})`).includes(ev("tr('specialist.up_to_t_per_pair',{t:'24T'})")), 'a seat says what its pair carries');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics, subsea pairs have no power limit', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  cable(ev, 'c');
+  ev("ACT.setChCount({id:'c',o:'tp16',n:30})");
+  assert.equal(ev(`${L('c')}.ch.length`), 30);
+  assert.equal(ev(`dfLit(${L('c')})`), 30 * ev(`optG('tp16',${L('c')})`));
+  assert.ok(ev(`dfLit(${L('c')})`) > 28000);
+  assert.equal(ev(`pwrOn(${L('c')})`), false);
+  assert.deepEqual(errors, []);
+});
+})();

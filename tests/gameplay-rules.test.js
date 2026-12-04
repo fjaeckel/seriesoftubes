@@ -211,6 +211,28 @@ test('W8: a pair never carries more than its spectrum allows (Real optics games)
   assert.deepEqual(g.errors, []);
 });
 
+test('W9: a subsea pair never carries more than its power allows (Real optics games)', () => {
+  fail('W9', J("[[0,28000],[3000,28000],[6000,24000],[10000,18000],[20000,18000]].filter(([km,g])=>subPwrKm(km)!==g).map(([km])=>km+' km: '+subPwrKm(km))"), 'subPwrKm() in 60-reach-and-subsea.js: 28T to 3,000 km, 24T at 6,000, 18T from 10,000');
+  fail('W9', J("Array.from({length:120},(_,i)=>i*100).filter(km=>subPwrKm(km+100)>subPwrKm(km)).map(km=>km+' km')"), 'a longer route never gets more power a pair');
+  const g = load();
+  g.ev("beginGame('W9','fra',{mode:'normal',preset:'oncall',rules:{mods:['optics']}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e10;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'nyc'});for(const c of ['fra','nyc']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+  // Cables of every length, one and two pairs, with and without upgrades, a seat: optics added every way a player can,
+  // alien waves sold in between.
+  const GJ = x => JSON.parse(g.ev(`JSON.stringify(${x})`));
+  const bad = GJ(`(()=>{const bad=[],ks=Object.keys(OPT);let i=0;
+    for(const km of [800,2000,4500,7000,12000])for(const pairs of [1,2])for(const up of [0,1,2]){const id='w9'+(i++);
+      S.links.push({id,a:'fra',b:'nyc',kind:'df',own:true,sub:true,seat:up===2&&pairs===1?true:undefined,seaDesign:'standard',sys:'roadm',ch:[],km,cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:'+id,pairs,subterminal:up===1?0:undefined,subengineering:up===1?0:undefined});compute();const l=S.links.at(-1);
+      for(let step=0;step<200;step++){const o=ks[step%ks.length];
+        if(step%7===3){if(freeCh(l)>0){const f=fiberOffer('wwave',l,()=>'W9 '+step);S.offers.push(f);ACT.accept({id:f.id});}}
+        else if(step%5===1)ACT.setChCount({id,o,n:(l.ch||[]).filter(k=>k===o).length+1+step%9});else ACT.addCh({id,o});
+        if(dfLit(l)>pwrMax(l)){bad.push(km+' km ×'+pairs+': lights '+dfLit(l)+' of '+pwrMax(l));break;}
+        if(pwrOver(l)){bad.push(km+' km ×'+pairs+': a whole optic stranded, '+pwrSum(l)+' + '+soldSlots(l)+' blocks of '+pwrMax(l));break;}}}
+    return bad;})()`);
+  fail('W9', bad, 'chWhy(), setChCount() and the alien wave sales must refuse what only adds stranded capacity (pwrFree() in 60-requirements.js)');
+  assert.ok(GJ("S.links.filter(l=>l.id.startsWith('w9')).every(l=>l.ch.length>0)&&S.links.some(l=>l.id.startsWith('w9')&&pwrFull(l))"), 'W9: the check lit optics up to the power limit');
+  assert.deepEqual(g.errors, []);
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {
