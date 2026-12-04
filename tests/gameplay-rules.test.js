@@ -224,12 +224,14 @@ test('W9: a subsea pair never carries more than its power allows (Real optics ga
       S.links.push({id,a:'fra',b:'nyc',kind:'df',own:true,sub:true,seat:up===2&&pairs===1?true:undefined,seaDesign:'standard',sys:'roadm',ch:[],km,cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:'+id,pairs,subterminal:up===1?0:undefined,subengineering:up===1?0:undefined});compute();const l=S.links.at(-1);
       for(let step=0;step<200;step++){const o=ks[step%ks.length];
         if(step%7===3){if(freeCh(l)>0){const f=fiberOffer('wwave',l,()=>'W9 '+step);S.offers.push(f);ACT.accept({id:f.id});}}
+        else if(step%11===5){const q=lpQuote(o,{fs:[l],cs:['fra','nyc']},'fra','nyc');if(!q.why)lpAdd(q,'fra','nyc');}
         else if(step%5===1)ACT.setChCount({id,o,n:(l.ch||[]).filter(k=>k===o).length+1+step%9});else ACT.addCh({id,o});
-        if(dfLit(l)>pwrMax(l)){bad.push(km+' km ×'+pairs+': lights '+dfLit(l)+' of '+pwrMax(l));break;}
+        if(dfLit(l)+lpGOn(l)>pwrMax(l)){bad.push(km+' km ×'+pairs+': lights '+dfLit(l)+' + '+lpGOn(l)+' express of '+pwrMax(l));break;}
         if(pwrOver(l)){bad.push(km+' km ×'+pairs+': a whole optic stranded, '+pwrSum(l)+' + '+soldSlots(l)+' blocks of '+pwrMax(l));break;}}}
     return bad;})()`);
   fail('W9', bad, 'chWhy(), setChCount() and the alien wave sales must refuse what only adds stranded capacity (pwrFree() in 60-requirements.js)');
   assert.ok(GJ("S.links.filter(l=>l.id.startsWith('w9')).every(l=>l.ch.length>0)&&S.links.some(l=>l.id.startsWith('w9')&&pwrFull(l))"), 'W9: the check lit optics up to the power limit');
+  assert.ok(GJ("S.links.some(l=>l.id.startsWith('w9')&&lpGOn(l)>0)"), 'W9: the check lit express waves on the cables too');
   assert.deepEqual(g.errors, []);
 });
 

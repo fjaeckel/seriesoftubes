@@ -5603,6 +5603,7 @@
 "optical_grid.no_degree_in":"Der ROADM in {city} nutzt alle {n} Degrees: Steck eine Degree-Karte dazu.",
 "optical_grid.no_path":"Kein ROADM-Glasfaserpfad mit Platz für diese Optik zwischen den beiden.",
 "optical_grid.no_ports_in":"Keine freien Router-Ports in {city}.",
+"optical_grid.no_power_on":"Das Kabel {a}–{b} hat keine Leistung mehr für weitere {g}.",
 "optical_grid.no_roadm_in":"{city} hat keinen ROADM.",
 "optical_grid.no_roadm_on":"Die Glasfaser {a}–{b} hat kein ROADM-Line-System.",
 "optical_grid.no_router_at_site":"{city} ist ein optischer Standort: Da ist kein Router, in den eine Optik passt.",

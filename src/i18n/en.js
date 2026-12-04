@@ -5602,6 +5602,7 @@
 "optical_grid.no_degree_in":"The ROADM at {city} has all {n} degrees in use: add a degree card.",
 "optical_grid.no_path":"No path of ROADM fiber with room for this optic between these two.",
 "optical_grid.no_ports_in":"No router ports free in {city}.",
+"optical_grid.no_power_on":"The cable {a}–{b} has no power left for {g} more.",
 "optical_grid.no_roadm_in":"{city} has no ROADM.",
 "optical_grid.no_roadm_on":"The fiber {a}–{b} runs no ROADM line system.",
 "optical_grid.no_router_at_site":"{city} is an optical site: there is no router to plug an optic into.",

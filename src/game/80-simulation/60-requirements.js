@@ -125,7 +125,7 @@ const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-s
   /* Subsea power (pwrOn(), subPairCap()): what your optics would carry, the power a sold 75 GHz block takes (the pair's
      power spread over its spectrum) and what is left. An optic that would only add stranded capacity does not fit:
      the last one in may cross the cap, none after it (pwrFit). Over from before: a whole optic or more stranded. */
-  pwrSum=l=>{let g=0,o=null,x=0;for(const k of lpsOn(l))g+=lpRate(k);for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optG(c,l):0;}g+=x;}return g;},
+  pwrSum=l=>{let g=lpGOn(l),o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optG(c,l):0;}g+=x;}return g;},
   pwrBlk=l=>subPairCap(l)*WW_GHZ/sysGhz(l),pwrFree=(l,u)=>pwrMax(l)-pwrSum(l)-soldSlots(l,u)*pwrBlk(l),
   pwrFit=(l,o,u)=>{if(!pwrOn(l))return Infinity;const f=pwrFree(l,u),g=optG(o,l);return f<=0?0:g>0?Math.ceil(f/g):Infinity;},
   pwrFull=(l,u)=>pwrOn(l)&&pwrFree(l,u)<=0,

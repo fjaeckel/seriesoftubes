@@ -5601,6 +5601,7 @@
 "optical_grid.no_degree_in":"Il ROADM di {city} usa tutti i suoi {n} gradi: aggiungi una scheda di grado.",
 "optical_grid.no_path":"Nessun percorso di fibra ROADM con spazio per quest'ottica tra queste due.",
 "optical_grid.no_ports_in":"Nessuna porta router libera a {city}.",
+"optical_grid.no_power_on":"Il cavo {a}–{b} non ha più potenza per altri {g}.",
 "optical_grid.no_roadm_in":"{city} non ha un ROADM.",
 "optical_grid.no_roadm_on":"La fibra {a}–{b} non ha un line system ROADM.",
 "optical_grid.no_router_at_site":"{city} è un sito ottico: non c'è un router in cui infilare un'ottica.",

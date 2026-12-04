@@ -5603,6 +5603,7 @@
 "optical_grid.no_degree_in":"{city}의 ROADM이 디그리 {n}개를 모두 쓰고 있습니다: 디그리 카드를 추가하세요.",
 "optical_grid.no_path":"이 두 도시 사이에 이 광모듈이 들어갈 ROADM 광섬유 경로가 없습니다.",
 "optical_grid.no_ports_in":"{city}에 남은 라우터 포트가 없습니다.",
+"optical_grid.no_power_on":"{a}–{b} 케이블에는 {g}를 더 보낼 전력이 남아 있지 않습니다.",
 "optical_grid.no_roadm_in":"{city}에는 ROADM이 없습니다.",
 "optical_grid.no_roadm_on":"{a}–{b} 광섬유에는 ROADM 라인 시스템이 없습니다.",
 "optical_grid.no_router_at_site":"{city}는 광 사이트입니다: 광모듈을 꽂을 라우터가 없습니다.",

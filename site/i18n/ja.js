@@ -5604,6 +5604,7 @@
 "optical_grid.no_degree_in":"{city}のROADMは{n}ディグリーを使い切っている：ディグリーカードを追加しよう。",
 "optical_grid.no_path":"この2都市間に、この光モジュールが入るROADMファイバーの経路がない。",
 "optical_grid.no_ports_in":"{city}に空きルーターポートがない。",
+"optical_grid.no_power_on":"ケーブル{a}–{b}には、あと{g}を送る電力が残っていない。",
 "optical_grid.no_roadm_in":"{city}にはROADMがない。",
 "optical_grid.no_roadm_on":"ファイバー{a}–{b}にはROADMのラインシステムがない。",
 "optical_grid.no_router_at_site":"{city}は光サイト：光モジュールを挿すルーターがない。",

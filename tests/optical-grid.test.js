@@ -161,3 +161,42 @@ test('an express wave over two joined fibers rides the join as one span, and spl
   assert.deepEqual(JSON.parse(ev("JSON.stringify(lpIx().all[0].cs)")), ['fra', 'muc', 'vie']);
   assert.deepEqual(errors, []);
 });
+
+// Your own subsea cable lis–nyc, as a W9-style route of one segment (upgrades: 0 = in service).
+const sea = (ev, km, up) => ev(`(()=>{for(const c of ['lis','nyc'])if(!S.pops[c]){ACT.buildPop({city:c});closeModal();S.pops[c].routers=8;S.pops[c].rgen=13;}
+  S.links.push({id:'sea',a:'lis',b:'nyc',kind:'df',own:true,sub:true,seaDesign:'standard',sys:'cl',ch:[],km:${km},cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:sea',pairs:1${up ? ',subterminal:0' : ''}});return 'sea';})()`);
+
+test('express waves take their share of a subsea pair\'s power, and none goes in past it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  sea(ev, 6000);
+  fib(ev, 'fra', 'lis');
+  ev("S.pops.fra.rgen=13;S.pops.fra.routers=8");
+  assert.ok(express(ev, 'fra', 'nyc', 'tp16'), 'Frankfurt–Lisbon–New York on glass');
+  const L = "S.links.find(l=>l.id==='sea')";
+  const g = ev("lpRate(lpIx().all[0])");
+  assert.ok(g > 0);
+  assert.equal(ev(`lpGOn(${L})`), g);
+  assert.equal(ev(`pwrSum(${L})`), g, 'it counts against the cable\'s power');
+  // Fill the pair with optics: what they light and the express wave never pass its power.
+  ev(`for(let i=0;i<60;i++)ACT.addCh({id:'sea',o:'tp16'})`);
+  assert.ok(ev(`dfLit(${L})+lpGOn(${L})<=pwrMax(${L})`));
+  assert.ok(ev(`pwrFull(${L})`), 'the optics filled what was left');
+  const why = ev("lpOffer('fra','nyc','tp16',[])[0].why");
+  assert.equal(why, ev(`tr('optical_grid.no_power_on',{a:CITY.lis.name,b:CITY.nyc.name,g:fmtCap(${g})})`), 'a second one is refused');
+  assert.deepEqual(errors, []);
+});
+
+test('an express wave on a subsea span reaches as far as the cable\'s upgrades let its optics', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  sea(ev, 6000);
+  ev("ACT.lpPlan({a:'lis'});ACT.lpTo({v:'nyc'});ACT.lpOpt({v:'tp16'});ACT.lpBuild({i:0})");
+  const L = "S.links.find(l=>l.id==='sea')";
+  const k = 'lpRate(lpIx().all[0])';
+  assert.equal(ev(k), ev(`optG('tp16',${L})`), 'as an optic lit on the cable itself');
+  ev(`${L}.subterminal=0`);
+  assert.equal(ev(k), ev(`optG('tp16',${L})`));
+  assert.ok(ev(k) > 800, 'Premium submarine terminals stretch it past 800G');
+  assert.deepEqual(errors, []);
+});

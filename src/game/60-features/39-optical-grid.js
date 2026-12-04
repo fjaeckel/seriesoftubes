@@ -37,20 +37,25 @@ const lpAll=()=>lpOn()?S.links.concat(lpIx().rt):S.links;
    line systems and ZR+ pluggables never. */
 function lpSegs(o,fs,cs,regen){const O=OPT[o],w=O.ghz,rg=new Set(regen||[]),out=[];let s=null;
   for(let i=0;i<fs.length;i++){const f=fs[i],Y=DF_SYS[lpRide(f,w)||f.sys];
-    if(!s||rg.has(cs[i])){s={land:0,sea:0,x:1,al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
-    if(f.sub)s.sea+=f.km;else s.land+=f.km;if(Y.reachX)s.x=Math.min(s.x,Y.reachX);
+    if(!s||rg.has(cs[i])){s={fs:[],x:1,al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
+    s.fs.push(f);if(Y.reachX)s.x=Math.min(s.x,Y.reachX);
     if(s.card&&!s.v&&!Y.open)s.v=Y.v;if(s.v&&!Y.open&&!O.open&&Y.v!==s.v)s.al=true;}
   return out;}
+// How much of one mode's reach spans take: each at its own reach (modeReach(): sea and its cable's upgrades).
+const lpUse=(o,g,r,fs)=>{let u=0;for(const f of fs)u+=f.km/modeReach(o,g,r,f);return u;};
 // The rate one segment runs at: the best mode whose reach covers it.
-const lpSegG=(o,s)=>{const x=s.x*(s.al?ALIEN_X:1);for(const [g,r] of rchModes(o,true))if(s.land+s.sea/SUB_REACH<=r*x+1e-9)return g;return 0;};
+const lpSegG=(o,s)=>{const x=s.x*(s.al?ALIEN_X:1);for(const [g,r] of rchModes(o,true))if(lpUse(o,g,r,s.fs)<=x+1e-9)return g;return 0;};
 // Its running rate: the slowest segment's.
 function lpRateOf(o,fs,cs,regen){let g=Infinity;for(const s of lpSegs(o,fs,cs,regen))g=Math.min(g,lpSegG(o,s));return g===Infinity?0:g;}
 const lpRate=k=>lpRateOf(k.x.o,k.fs,k.cs,k.x.regen);
 // Regen cards where a full-rate segment would run out of reach (greedy, at the ROADMs along the way).
-function lpRegens(o,fs,cs){const top=rchModes(o,true)[0],out=[];let land=0,sea=0,x=1;
-  for(let i=0;i<fs.length;i++){const f=fs[i],Y=DF_SYS[lpRide(f,OPT[o].ghz)||f.sys],x2=Math.min(x,Y.reachX||1),l2=land+(f.sub?0:f.km),s2=sea+(f.sub?f.km:0);
-    if(i&&(land||sea)&&l2+s2/SUB_REACH>top[1]*x2){out.push(cs[i]);land=f.sub?0:f.km;sea=f.sub?f.km:0;x=Y.reachX||1;}else{land=l2;sea=s2;x=x2;}}
+function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0,x=1;
+  for(let i=0;i<fs.length;i++){const f=fs[i],y=DF_SYS[lpRide(f,OPT[o].ghz)||f.sys].reachX||1,x2=Math.min(x,y),v=f.km/modeReach(o,g,r,f);
+    if(i&&u&&u+v>x2+1e-9){out.push(cs[i]);u=v;x=y;}else{u+=v;x=x2;}}
   return out;}
+/* The Gbps express waves run on each fiber, for subsea power (pwrOn(): they take their share of what reaches the
+   repeaters). Worked out once a day per index: a cable's upgrades come into service on a day. */
+function lpGOn(l){if(!lpOn())return 0;const X=lpIx();if(X.gd!==S.day){X.gd=S.day;X.gb=new Map();for(const k of X.all){const r=lpRate(k);for(const f of k.fs)X.gb.set(f.id,(X.gb.get(f.id)||0)+r);}}return X.gb.get(l.id)||0;}
 // Down: a span cut, building or with its amplifiers out, a border shut, or a ROADM on the way gone or with a dead card.
 function lpDown(k){for(const f of k.fs)if(f.cut>S.day||f.ready>S.day||f.eqDown>S.day||borderShut(f))return true;
   for(let i=1;i<k.cs.length-1;i++)if(!rdmNode(k.cs[i])||rdmFail(k.cs[i]))return true;return false;}
@@ -93,6 +98,8 @@ function lpWhy(o,fs,cs,g,sold){const O=OPT[o],w=O.ghz,a=cs[0],b=cs[cs.length-1];
   if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(!g)return tr('optical_grid.too_far');
   for(const f of fs)if(!lpRide(f,w))return tr('optical_grid.no_roadm_on',{a:CITY[f.a].name,b:CITY[f.b].name});
   for(const f of fs)if(ghzFree(f)<w)return tr('optical_grid.no_spectrum_on',{a:CITY[f.a].name,b:CITY[f.b].name,w});
+  // Subsea power: its Gbps must fit what is left on every span that counts it (no stranded wave: it runs whole or not).
+  for(const f of fs)if(pwrOn(f)&&pwrFree(f)<g)return tr('optical_grid.no_power_on',{a:CITY[f.a].name,b:CITY[f.b].name,g:fmtCap(g)});
   for(let i=1;i<cs.length-1;i++){const c=cs[i];if(!rdmNode(c))return tr('optical_grid.no_roadm_in',{city:CITY[c].name});
     const t=new Set((lpIx().thru.get(c)||new Map()).keys());t.add(fs[i-1].id);t.add(fs[i].id);if(t.size>rdmDeg(c))return tr('optical_grid.no_degree_in',{city:CITY[c].name,n:rdmDeg(c)});}
   if(!sold){for(const c of [a,b])if(!S.pops[c])return tr('optical_grid.end_needs_pop',{city:CITY[c].name});

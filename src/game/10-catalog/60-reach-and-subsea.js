@@ -48,12 +48,15 @@ function repairSubUpgradeDates(l,day){if(l.kind!=='df'||!l.own||!l.sub)return;
 }
 // y: the line system of the pair it rides (Real optics, l.sysP), l.sys if not given; its reachX scales every mode.
 function optModes(o,l,y){const al=alien(o,l,y),Y=optRw()&&DF_SYS[y||l.sys],x=(Y&&Y.reachX||1)*(al?ALIEN_X:1);return rchModes(o,rchNew(l)).map(([g,r])=>{
-  let reach=reachOn(r,l.sub);
+  const reach=modeReach(o,g,r,l);return [g,x===1?reach:Math.round(reach*x)];});}
+// One mode's reach (g at r km on land) on fiber l: subsea reaches SUB_REACH as far, and the cable's upgrades stretch the
+// slower transponder modes. Express waves (39-optical-grid.js) ask it per span.
+function modeReach(o,g,r,l){let reach=reachOn(r,l.sub);
   if(l.sub&&['tp16','tp32','tp16k'].includes(o)&&g<=1200){
     if(subUpgradeReady(l,'terminal'))reach=Math.max(reach,({1200:9000,800:13500,400:20000})[g]||reach);
     if(subUpgradeReady(l,'engineering'))reach=Math.round(reach*1.25);
   }
-  return [g,x===1?reach:Math.round(reach*x)];});}
+  return reach;}
 function optMode(o,l,y){const km=spanKm(l);for(const [g,r] of optModes(o,l,y))if(km<=r)return {g,reach:r,full:g===OPT[o].g};return null;}
 // The same cable with both subsea upgrades in service: if an optic still falls short, no upgrade can stretch it.
 const withSubUps=l=>({...l,subterminal:0,subengineering:0});
@@ -94,7 +97,7 @@ const dfCap=l=>{if(!DFC)return dfCap0(l);let g=DFC.get(l);if(g===undefined)DFC.s
 // dfLit: everything the optics carry (on subsea glass of your own in Real optics, at most what its lit pairs' power allows); dfCap0: what is left for your own traffic once managed waves sold on it (mwG(),
 // the capacity market) are carved out. A fiber's channels come in runs of one optic (a big one: a thousand of them):
 // optG() once per run, added up in order. A line-system firmware incident (chFail.al) takes out every alien wave.
-const dfLit=l=>{if(l.ready>S.day||l.eqDown>S.day)return 0;if(l.sysP&&sysMix(l))return dfLitP(l);const ch=l.ch||[];let g=0,o=null,x=0;for(const c of ch){if(c!==o){o=c;x=optG(c,l);}g+=x;}const f=l.chFail&&l.chFail.until>S.day?l.chFail:null;if(f&&f.al){o=null;for(const c of ch){if(c!==o){o=c;x=alien(c,l)?optG(c,l):0;}g-=x;}}else if(f){const fo=f.o&&ch.includes(f.o)?f.o:ch.slice().sort((a,b)=>optG(a,l)-optG(b,l))[0];if(fo)g-=optG(fo,l);}return Math.max(0,pwrOn(l)?Math.min(g,pwrMax(l)):g);};
+const dfLit=l=>{if(l.ready>S.day||l.eqDown>S.day)return 0;if(l.sysP&&sysMix(l))return dfLitP(l);const ch=l.ch||[];let g=0,o=null,x=0;for(const c of ch){if(c!==o){o=c;x=optG(c,l);}g+=x;}const f=l.chFail&&l.chFail.until>S.day?l.chFail:null;if(f&&f.al){o=null;for(const c of ch){if(c!==o){o=c;x=alien(c,l)?optG(c,l):0;}g-=x;}}else if(f){const fo=f.o&&ch.includes(f.o)?f.o:ch.slice().sort((a,b)=>optG(a,l)-optG(b,l))[0];if(fo)g-=optG(fo,l);}return Math.max(0,pwrOn(l)?Math.min(g,pwrMax(l)-lpGOn(l)):g);};
 // The same over a fiber's pairs where they differ (sysPack()): each piece at its own system's reach.
 function dfLitP(l){const {G}=sysPack(l),f=l.chFail&&l.chFail.until>S.day?l.chFail:null;let g=0,fo=f&&!f.al?(f.o&&(l.ch||[]).includes(f.o)?f.o:G.map(x=>x[0]).sort((a,b)=>optG(a,l)-optG(b,l))[0]):null;
   for(const [o,y,k] of G){if(f&&f.al&&alien(o,l,y))continue;const x=optG(o,l,y);g+=k*x;if(o===fo){g-=x;fo=null;}}return Math.max(0,g);}
