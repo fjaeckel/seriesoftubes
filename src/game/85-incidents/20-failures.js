@@ -22,8 +22,9 @@ function* failureRun(only){
   const iop=coreIopRisk()?coreIopLinks(live):[];if(iop.length)opts.push(['interop',3*coreIopRisk()]);
   // A Hyperscaler with somewhere to fail over to: now and then a whole region goes (38-hyper-failover.js).
   if(hsFailOn())opts.push(['region',HS_FAIL_W]);
-  // Branched cables your traffic rides: their BUs and legs fail in ways of their own (25-branch-faults.js).
-  const nLeg=Math.min(4,buLegs().length);if(nLeg)opts.push(['bufault',0.4+0.2*nLeg],['shunt',0.5+0.2*nLeg]);
+  // Branched cables your traffic rides: their BUs and legs fail in ways of their own (25-branch-faults.js), far more
+  // rarely than the cable is cut.
+  const nLeg=Math.min(4,buLegs().length);if(nLeg)opts.push(['bufault',0.15+0.05*nLeg],['shunt',0.2+0.05*nLeg]);
   opts.push(['funny',4]);
   if(!opts.length)return;
   let tot=opts.reduce((a,o)=>a+o[1],0),r=Math.random()*tot,type=opts[0][0];

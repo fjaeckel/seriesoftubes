@@ -8,7 +8,10 @@
    buwss    a remote reconfiguration of a switchable (ROADM) BU steers the pairs down the wrong leg: a day;
    shunt    an insulation fault on a leg: no outage, the branch runs on power from one end. Book the repair, or it may
             give way (i.fail) into a real cut before the repair window (until) comes round. */
-const BU_SHUNT_P=0.6;
+const BU_SHUNT_P=0.3;
+// A shunt fault is a ticket, not an outage: whatever counts incidents as something broken (the Hyperscaler director,
+// the HUD, the standing orders' mood) leaves it out.
+const incBroke=i=>i.type!=='shunt';
 // The branch legs your traffic rides now: [{ref, p: the BU [lon,lat]}], each once.
 function buLegs(){const out=[],seen=new Set(),add=(ref,p)=>{if(p&&!seen.has(ref)){seen.add(ref);out.push({ref,p});}};
   for(const l of S.links){if(l.kind==='vxc'||linkDown(l))continue;

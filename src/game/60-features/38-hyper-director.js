@@ -42,7 +42,8 @@ const hsDirCm=()=>clamp(chaosMul(),0,2);
 const hsDirQuiet=()=>Math.round(clamp(22-2*lvl(),10,20)/Math.max(0.5,hsDirCm()));
 // Something is on: an incident (any kind, classic ones too).
 // A zone out (38-hyper-zones.js) is a bad day the region shrugs off, not a crisis.
-const hsDirInc=()=>S.inc.some(i=>i.until>S.day&&i.type!=='hsaz');
+// A shunt fault (25-branch-faults.js) is no outage either: it may stay open for months.
+const hsDirInc=()=>S.inc.some(i=>i.until>S.day&&i.type!=='hsaz'&&incBroke(i));
 // Whether the crisis granted last is over: by what it was about.
 function hsDirDone(x){const H=S.hs;if(S.day-x.d>=HS_DIR_SPAN)return true;if(hsDirInc())return false;
   if(x.k==='prot')return !hsProt(x.r)||!hsProtHeld(x.r);
@@ -82,11 +83,10 @@ function hsSoloSoft(i){if(hsAzSoft(i))return true;if(!i||!HS_SOFT.includes(i.typ
    (a streaming season, a rural broadband grant, Golden Week, a gigaproject's demo, a game leaving Korea) never reach it,
    and neither does a landing dispute while it owns no cable, or a cable cut far from anything it uses. */
 const HS_EV_DROP=['viral','grant','cake','golden','mega','krexit','krroute'],HS_EV_LIVE=['price','tariff','sanction','hwshock','gulf','gfw','runet'];
-// The cables the Baltic and Red Sea events cut (as 30-events.js lists them).
-const HS_EV_CAB={baltic:['clion','havf','danice'],redsea:['twoaf','smw6','peace','aae','eig','eassy']};
 function hsEvOk(e){if(HS_EV_DROP.includes(e))return false;if(HS_EV_LIVE.includes(e))return true;
   if(e==='landban')return S.links.some(l=>l.kind==='df'&&l.own&&l.sub);
-  if(own(HS_EV_CAB,e)&&!S.links.some(l=>l.cable&&HS_EV_CAB[e].includes(l.cable)&&!(l.cut>S.day)))return false;
+  // the Baltic and Red Sea events (30-events.js): only when they would cut a segment it rides, as seaHit() decides
+  if(own(EV_SEAS,e)&&!seaHit(EV_SEAS[e]).hit.length)return false;
   return hsDirAsk('event');}
 // Toasts (95-modals/10-toasts.js): what a Hyperscaler's day announces pops up only when it asks for a decision (it has a
 // button) or is a milestone; everything else goes to the NOC log quietly. And never more than two at once.

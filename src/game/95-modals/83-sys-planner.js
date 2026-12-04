@@ -61,14 +61,14 @@ function sysPanel(l){const s=sysOf(l);if(!s||!l.own||!l.sub||pzOn())return '';co
 // "x pairs, n lit": what a route was given and how many it lights.
 const sysPairsLit=l=>trn('own_sys.n_pairs_m_lit',Math.max(1,l.fp|0),{m:Math.max(1,l.pairs|0)});
 // Every landing pair not lit yet, each with its price, or why it cannot be lit.
-function sysLightModal(id){const s=S.cabsys&&S.cabsys[id];if(!s){closeModal();return;}const L=s.lands,rows=[];if(!UI.sl||UI.sl.id!==id)UI.sl={id,n:1};const n=UI.sl.n;
+function sysLightModal(id){const s=sysGet(id);if(!s){closeModal();return;}const L=s.lands,rows=[];if(!UI.sl||UI.sl.id!==id)UI.sl={id,n:1};const n=UI.sl.n;
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(sysRoute(id,a,b))continue;
     const q=sysLightQuote(id,a,b,n),c=q.cost+q.pop,ms=q.why?0:linkLat({a,b,kind:'df',own:true,sub:true,km:q.km,seaDesign:s.design||'standard'});
     rows.push(`<div class="row"><div class="grow"><div class="nm">${esc(sysAB(a,b))}</div>${q.why?`<div class="why">${esc(q.why)}</div>`:`<div class="meta">${tr('own_cable.km_km_of_seabed',{km:q.km.toLocaleString()})} · ${tr('common.ms_ms_one_way',{ms:ms.toFixed(1)})} · ${q.days?tr('own_sys.ready_with_the_build',{n:q.days}):tr('own_sys.lit_at_once')}</div>`}</div>${btn(tr('own_sys.light_price',{price:fmt$(c)}),'sysLight',{id,a,b,n},'pink sm',!!q.why||S.cash<c)}</div>`);}
   openModal(sysHead(tr('own_sys.light_a_route_on_name',{name:esc(s.name||tr('common.your_cable'))}))+`<p class="lead" style="margin-top:8px">${tr('own_sys.light_lead_pairs')}</p>`
     +(rows.length?`<h4 class="sub4">${tr('own_sys.fiber_pairs_for_the_new_route')}</h4>${spStep('slN',{},n,1,OWNSYS_PAIRS,tr('own_sys.fewer_fiber_pairs'),tr('own_sys.more_fiber_pairs'))}`+rows.join(''):`<p class="note">${tr('own_sys.every_pair_is_lit')}</p>`));}
 // A branch: the city, an extension from an end, a spare BU or a splice, the landings to light routes to, and what it costs and takes down.
-function sysBranchModal(){const o=UI.sb,s=o&&S.cabsys&&S.cabsys[o.id];if(!s){closeModal();return;}const id=s.id,name=esc(s.name||tr('common.your_cable'));
+function sysBranchModal(){const o=UI.sb,s=o&&sysGet(o.id);if(!s){closeModal();return;}const id=s.id,name=esc(s.name||tr('common.your_cable'));
   let h=sysHead(tr('own_sys.add_a_branch_to_name',{name}))+`<p class="lead" style="margin-top:8px">${tr('own_sys.branch_lead')}</p>`;
   const cs=CITIES.map(c=>c.id).filter(c=>spOk(c)&&!s.lands.includes(c)&&c!==o.c);
   h+=`<h4 class="sub4">${tr('own_sys.branch_to')}</h4>${o.c?`<div class="kv"><span>${esc(CITY[o.c].name)}</span><b>${S.pops[o.c]?'':tr('common.new_pop')}</b></div>`:''}<div style="margin:6px 0">${spCitySel('sbCity',cs,o.c?tr('own_sys.another_city'):tr('own_sys.pick_a_city'),s.lands)}</div>`;

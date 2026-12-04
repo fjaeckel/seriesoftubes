@@ -30,12 +30,13 @@ function sysMapLines(LG,looks,GM){const by=new Map(),one=new Map();
 const SYS_COLS=['#7B61FF','#2F80ED','#0F8B8D','#B5179E','#8D6E63','#3949AB'];
 const sysCol=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return SYS_COLS[(h>>>0)%SYS_COLS.length];};
 const sysHal=c=>`rgba(${parseInt(c.slice(1,3),16)},${parseInt(c.slice(3,5),16)},${parseInt(c.slice(5,7),16)},.45)`;
-// The system on show: the one picked (UI.sel type 'sys'), or the one under the selected route. Kept per selection.
+// The system on show: the one picked (UI.sel type 'sys'), or the one under the selected route. Kept per selection (and
+// per S.links, S.cabsys and SYS_V), with the selected route (.l) so a frame does not search S.links for it.
 let SEL_SYS={};
-function sysSel(){const u=UI.sel;if(!u||!S||!S.cabsys||(u.type!=='sys'&&u.type!=='link'))return null;const k=u.type+':'+u.id;
-  if(SEL_SYS.k===k&&SEL_SYS.S===S&&SEL_SYS.C===S.cabsys&&SEL_SYS.n===S.links.length)return SEL_SYS.v;
-  const l=u.type==='link'&&S.links.find(x=>x.id===u.id),v=u.type==='sys'?(S.cabsys[u.id]?u.id:null):l&&l.cs&&S.cabsys[l.cs]?l.cs:null;
-  SEL_SYS={k,S,C:S.cabsys,n:S.links.length,v};return v;}
+function sysSel(){const u=UI.sel;if(!u||!S||!S.cabsys||(u.type!=='sys'&&u.type!=='link')){SEL_SYS={};return null;}const k=u.type+':'+u.id;
+  if(SEL_SYS.k===k&&SEL_SYS.L===S.links&&SEL_SYS.C===S.cabsys&&SEL_SYS.n===S.links.length&&SEL_SYS.V===SYS_V)return SEL_SYS.v;
+  const l=u.type==='link'&&S.links.find(x=>x.id===u.id)||null,v=u.type==='sys'?(sysGet(u.id)?u.id:null):sysOf(l)?l.cs:null;
+  SEL_SYS={k,L:S.links,C:S.cabsys,n:S.links.length,V:SYS_V,v,l};return v;}
 function sysSegLook(L){if(!L.length)return {w0:2.5,col:'#5D6788',dash:0,df:true,bld:false,dark:true};
   const live=L.filter(x=>!x.bld&&!x.cut&&!x.dark),p=live.length?live.reduce((a,x)=>x.u>a.u?x:a):L.find(x=>x.cut)||L.find(x=>x.dark)||L[0];
   return {w0:Math.max(...L.map(x=>x.w0)),col:p.col,dash:p.dash,df:true,bld:p.bld,dark:p.dark};}
@@ -72,17 +73,19 @@ function sysDrawBus(ks,selId,SL){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)
     ink=c=>{ctx.fillStyle=c;ctx.strokeStyle='#1E2640';ctx.lineWidth=1.3;ctx.fill();ctx.stroke();};
     if(near)for(const [c,X] of SL.bc){ctx.beginPath();let n=0;for(const x of X)if(x!==e)n+=dot(x,3.2);if(n)ink(c);}
     if(e){ctx.beginPath();if(dot(e,4.5))ink(e.col);}}
-  const l=selId&&S.links.find(x=>x.id===selId),s=l&&sysOf(l);if(!s||!Array.isArray(l.cg))return;const at=new Set();
+  const l=selId&&(SEL_SYS.l&&SEL_SYS.l.id===selId?SEL_SYS.l:S.links.find(x=>x.id===selId)),s=l&&sysOf(l);if(!s||!Array.isArray(l.cg))return;const at=new Set();
   for(const i of l.cg){const g=s.segs[i];if(!g)continue;for(const n of [g.a,g.b])if(typeof n==='number'&&s.bus[n])at.add(n);}if(!at.size)return;
   ctx.beginPath();let n=0;for(const i of at){const p=proj(s.bus[i].p[0],s.bus[i].p[1]);for(const k of ks){const q=toS(p[0],p[1],k);if(box(q,8))continue;buPath(ctx,q,6);n++;}}
   if(n){ctx.fillStyle='#FF4F9A';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();}}
-// The system whose line is under a tap at (x,y), within 12 px: its id, or null.
+// The system line under a tap at (x,y), within 12 px, and how far: {o: the line (an entry of SL or SL.t), d: px}, or null.
 function sysHit(x,y,ML){const SL=ML.sys;let best=null,bd=12;if(!SL.length&&!SL.t.length)return null;const z=cam.z;
   for(const L of [SL,SL.t])for(const o of L){const b=o.bb,P=o.pts;for(const k of spanKs(ML.xs)){if((b[2]+k*W-cam.x)*z+CW/2<x-bd||(b[0]+k*W-cam.x)*z+CW/2>x+bd||(b[3]-cam.y)*z+CH/2<y-bd||(b[1]-cam.y)*z+CH/2>y+bd)continue;
-    let a=toS(P[0][0],P[0][1],k);for(let i=1;i<P.length;i++){const q=toS(P[i][0],P[i][1],k),d=segDist(x,y,a,q);if(d<bd){bd=d;best=o;}a=q;}}}return best;}
+    let a=toS(P[0][0],P[0][1],k);for(let i=1;i<P.length;i++){const q=toS(P[i][0],P[i][1],k),d=segDist(x,y,a,q);if(d<bd){bd=d;best=o;}a=q;}}}return best&&{o:best,d:bd};}
 /* A tap close in (from BU_Z) on a system's line picks the whole system, as on a map of the world's cables: when nothing
    else is under it, or only one of its own routes (whose line is the system's, not drawn apart). Further out a tap
-   still picks a route. The system's panel is ACT.sysOpen; without one, nothing changes. l: what hitLink() found. */
+   still picks a route. The system's panel is ACT.sysOpen; without one, nothing changes. l: what hitLink() found, ld: how
+   far it is (px). A line nearer the finger that is not one of the system's routes (a wave rented on the same pair) wins. */
 // A stretch only one route runs over is that route (a plain point-to-point cable): {link}, straight to its optics.
-function sysTap(x,y,l){if(!S||cam.z<BU_Z||typeof ACT.sysOpen!=='function')return null;const o=sysHit(x,y,mapLinks(S.day));if(!o)return null;
-  if(o.ids.size===1)return {link:[...o.ids][0]};if(!l)return {sys:o.sid};const L=S.links.find(q=>q.id===l);return L&&L.cs===o.sid?{sys:o.sid}:null;}
+function sysTap(x,y,l,ld=-1){if(!S||cam.z<BU_Z||typeof ACT.sysOpen!=='function')return null;const h=sysHit(x,y,mapLinks(S.day));if(!h)return null;const o=h.o;
+  const L=l&&S.links.find(q=>q.id===l),mine=!!L&&L.cs===o.sid;if(l&&!mine&&ld>=0&&ld<h.d)return null;
+  if(o.ids.size===1)return {link:[...o.ids][0]};if(!l)return {sys:o.sid};return mine?{sys:o.sid}:null;}

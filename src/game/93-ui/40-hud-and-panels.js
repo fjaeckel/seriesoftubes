@@ -28,7 +28,7 @@ function renderHUD(){
   $('hDate').textContent=dateStr(S.day);
   {const bo=(S.loanOffers||[]).length,hb=$('hBank');hb.hidden=!bo;hb.textContent=bo;}
   {const st=custStats(),hc=$('hCust');hc.hidden=!st.n;if(st.n){$('hCustVal').innerHTML=`${st.avg>=80?'😀':st.avg>=60?'🙂':st.avg>=30?'😟':'😡'} ${Math.round(st.avg)}%${st.unhappy?` <span class="cnt red">${st.unhappy}</span>`:''}`;hc.classList.toggle('hot',st.furious>0);}}
-  const n=S.inc.length;$('hNoc').classList.toggle('hot',n>0);{const b=$('hNocNew');if(b)b.hidden=true;}$('hNocVal').textContent=n?trn('hud_and_panels.n_incident',n):tr('common.all_quiet');
+  const n=S.inc.filter(incBroke).length;$('hNoc').classList.toggle('hot',n>0);{const b=$('hNocNew');if(b)b.hidden=true;}$('hNocVal').textContent=n?trn('hud_and_panels.n_incident',n):tr('common.all_quiet');
   if(!window.__TUBES_TEST__)fitHud();
   renderTabbar();
 }
@@ -87,7 +87,7 @@ function renderLeft(){checkLayer();
 function renderPanel(){checkLayer();
   const P=$('panel');
   // a system of yours (85-sys-panel.js) given up or gone with a load: nothing left to show
-  if(S&&UI.sel&&UI.sel.type==='sys'&&!(S.cabsys&&S.cabsys[UI.sel.id]))UI.sel=null;
+  if(S&&UI.sel&&UI.sel.type==='sys'&&!sysGet(UI.sel.id))UI.sel=null;
   if(!S||!UI.sel){P.hidden=true;return;}
   P.hidden=false;
   // Don't wipe a half-typed custom metric on the daily re-render.

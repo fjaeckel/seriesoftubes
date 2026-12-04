@@ -72,7 +72,8 @@ const pzUnit=l=>l.cable?'cab:'+l.cable:String(l.trench||l.id);
 // pzCuts(l): the units a link hangs on (shared arrays: never mutate); pzUnits(): every unit of the build once, in link
 // order; pzHit(l,u): does cutting u (a unit, or a whole cable) take l down.
 const pzCuts=l=>l.cable?linkUnits(l):[pzUnit(l)];
-const pzUnits=()=>[...new Set(S.links.flatMap(pzCuts))];
+// Units that take out the same links are one check (a branched cable's segments often do), the first of them kept.
+const pzUnits=()=>{const seen=new Set();return [...new Set(S.links.flatMap(pzCuts))].filter(u=>{const k=S.links.map((l,j)=>pzHit(l,u)?j:'').join();return !seen.has(k)&&seen.add(k);});};
 const pzHit=(l,u)=>u===pzUnit(l)||pzCuts(l).includes(u);
 // ---------- the traffic ----------
 // Origins are transit ports the size of a content farm; circuits are L2VPN customers; eyeballs come with their POP.

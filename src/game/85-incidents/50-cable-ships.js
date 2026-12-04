@@ -59,7 +59,9 @@ function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);let 
 // A cut on one segment of a branched cable: where that segment lies along the link (shares t0..t1 of the drawn line,
 // as linkGeom() measures it), its length, and the city at each of its ends in the link's direction (null at a BU).
 function shipSeg(i,l){if(l.cs&&!l.cable)return sysShipSeg(i,l);const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
-  let at=p.a,o=0;for(let j=0;j<k;j++){const q=CSEG.get('cab:'+l.cable+':'+p.segs[j]);o+=q.pts.length-1;at=q.a===at?q.b:q.a;}
+  // Walk from the end the link starts at, found from the segments: a reversed copy (cablePair) keeps the catalog's a.
+  const sg=j=>CSEG.get('cab:'+l.cable+':'+p.segs[j]),q0=sg(0),q1=p.segs.length>1&&sg(1);
+  let at=q1?(q0.a===q1.a||q0.a===q1.b?q0.b:q0.a):(q0.a===l.a||q0.b===l.b?q0.a:q0.b),o=0;for(let j=0;j<k;j++){const q=sg(j);o+=q.pts.length-1;at=q.a===at?q.b:q.a;}
   const P=p.pts,c=[0];for(let j=1;j<P.length;j++)c.push(c[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const L=c[c.length-1]||1,e=Math.min(P.length-1,o+s.pts.length-1),to=s.a===at?s.b:s.a;
   return {t0:c[o]/L,t1:c[e]/L,km:s.km,c0:CITY[at]||null,c1:CITY[to]||null};}
 // A ship whose job went away (the cable was given up, or another ship was chartered) turns round where it is.

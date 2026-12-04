@@ -2,7 +2,7 @@
    sheet: its landings, each segment's fiber pairs (given to routes, and spare), one row per route from POP to POP with its
    pairs, and the buttons that grow it. Opened from a route's link panel (Show the system) or a tap on the map; renderPanel
    drops the selection once the system is gone. Prices and refusals come from 82-own-systems.js. */
-function sysSelPanel(id){const s=S.cabsys&&S.cabsys[id];if(!s)return '';const R=S.links.filter(l=>l.cs===id),A=sysAlloc(s),km=s.segs.reduce((k,g)=>k+g.km,0);
+function sysSelPanel(id){const s=sysGet(id);if(!s)return '';const R=S.links.filter(l=>l.cs===id),A=sysAlloc(s),km=s.segs.reduce((k,g)=>k+g.km,0);
   const list=s.lands.map((c,i)=>s.kinds[i]==='br'?tr('own_sys.city_on_a_branch',{city:CITY[c].name}):CITY[c].name),stubs=s.bus.filter(b=>!b.c).length;
   const lit=new Set(R.map(l=>[l.a,l.b].sort().join('|'))),more=s.lands.length*(s.lands.length-1)/2>lit.size;
   let h=`<div class="ph lph"><div><div class="eyebrow">${tr('own_sys.your_cable_system_km',{km:km.toLocaleString()})}</div><h2>${esc(s.name||tr('common.your_cable'))}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll" data-sys="${esc(id)}">`;

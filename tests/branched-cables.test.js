@@ -105,6 +105,22 @@ test('branched cables stay at sea, keep sane lengths and do not jump the seam', 
   assert.deepEqual(cross, [], 'cables cutting across land');
   assert.deepEqual(errors, []);
 });
+
+test('landings off the trunk: no trunk drawn twice, a branch cut spares the trunk, and moved landings keep old waves', () => {
+  const { ev, errors } = load();
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  // a tree: one segment fewer than its ends, so no stretch of trunk has a second line beside it
+  for (const c of ['wacs', 'smw6', 'aae', 'equi', 'ace']) assert.equal(J(`(()=>{const s=CABLE_SEGS.filter(s=>s.cid==='${c}');return new Set(s.flatMap(s=>[s.a,s.b])).size-s.length;})()`), 1, c);
+  // Equiano: Lagos hangs off a BU on one leg of its own, so a cut there leaves the trunk past it up
+  assert.equal(J("CABLE_SEGS.filter(s=>s.cid==='equi'&&(s.a==='lag'||s.b==='lag')).length"), 1);
+  // a wave an older save holds on a pair that moved keeps its cable and hangs on the new pair's segments
+  ev("ACT.start({});for(const [a,b,c] of [['mad','lag','equi'],['nbo','mrs','eassy'],['cpt','bom','safe'],['lag','lad','ace']])S.links.push({id:'m'+c,kind:'wave',a,b,cable:c,tier:0,mo:0,cut:0,km:kmBetween(a,b)})");
+  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+  // turned round, a moved pair runs its segments the other way too
+  assert.deepEqual(J("cablePair('equi','mad','lag').segs"), J("cablePair('equi','lag','mad').segs").reverse());
+  assert.deepEqual(J("S.links.filter(l=>/^m/.test(l.id)).map(l=>[l.cable,linkUnits(l).every(u=>u.startsWith('cab:'+l.cable+':'))])"), [['equi', true], ['eassy', true], ['safe', true], ['ace', true]]);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── cuts, repairs and sold-out waves ────────────────────────────────────────────────────────────────────────────────────
@@ -588,10 +604,10 @@ test('spare pairs go to a new route, more pairs or a branch only where they are 
   ev(`ACT.sysLight({id:'${id}',a:'syd',b:'bne'})`);
   const sb = R('syd', 'bne');
   assert.equal(fp(ev, sb), 1);
-  // eleven more for it from shore: a flat fee, no ship, nothing down, nobody else's pairs move
+  // eleven more for it from shore: the fee for each pair, no ship, nothing down, nobody else's pairs move
   assert.equal(ev(`sysPairsQuote('${sb}',12).why`), ev(`trn('own_sys.only_n_spare_on_where',11,{where:tr('cut_where.the_city_branch',{city:'Sydney'}),name:S.cabsys['${id}'].name})`));
   const pq = J(ev, `sysPairsQuote('${sb}',11)`);
-  assert.deepEqual([pq.why, pq.spare, pq.cost], ['', 11, ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
+  assert.deepEqual([pq.why, pq.spare, pq.cost], ['', 11, 11 * ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
   const cash = ev('S.cash'), before = J(ev, `S.links.filter(l=>l.id!=='${sb}').map(l=>l.fp)`);
   ev(`ACT.sysPairs({id:'${sb}',n:11})`);
   assert.equal(ev('S.cash'), cash - pq.cost);
@@ -1327,7 +1343,9 @@ test('a spliced branch called off from the system panel leaves its BU as a spare
   ev(`ACT.sysBranchCancel({id:'${id}'})`);
   assert.equal(to(ev, 'pmo').length, 2, 'the first press only asks');
   ev(`ACT.sysBranchCancel({id:'${id}'})`);
-  assert.equal(ev('S.cash'), cash + Math.round(q.cost * 0.75));
+  // the BU stays in the trunk, so its part of the price (and the ship visit that spliced it) does not come back
+  assert.ok(q.bu$ > 0);
+  assert.equal(ev('S.cash'), cash + Math.round((q.cost - q.bu$) * 0.75));
   assert.deepEqual(to(ev, 'pmo'), []);
   assert.deepEqual(view(ev, id), { lands: ['mrs', 'ath'], kinds: ['e', 'e'], bus: [null], segs: 2 }, 'the trunk halves and a spare BU stay');
   assert.deepEqual(J(ev, `S.links.find(l=>l.id==='${ab.id}').cg`), [0, 1]);
@@ -1474,6 +1492,172 @@ test('an odd save: a shunt with a bad fail day and a BU fault with bad ship fiel
   const s = o.find((i) => i.type === 'shunt'), b = o.find((i) => i.type === 'bufault');
   assert.ok(Number.isFinite(s.fail));
   assert.deepEqual([b.st, b.sw, b.sp, b.ship, b.seaq, typeof b.sl], [0.97, 30, 0, null, 1, 'string']);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── branch faults and cable ships: review fixes ───
+(() => {
+// A shunt fault is no outage for whatever counts crises; a ship finds the right end of a reversed link; the Hyperscaler's
+// sea events and the puzzles' N-1 checks look at the segments a cable is cut in, not the cable as a whole.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const inc = (ev, t) => J(ev, `S.inc.find(i=>i.type==='${t}')||null`);
+const via = (ev, cab, a, b) => ev(`UI.via='${cab}';openLinkModal('${a}','${b}');ACT.buildLink({tier:1});closeModal();UI.via=null`);
+const lit = (ev) => ev('S.day=Math.max(S.day,...S.links.map(l=>l.ready||0))+1;compute()');
+// Waves on Grace Hopscotch: New York to London over the trunk, New York to Bilbao over the Bilbao leg.
+function grace(ev) {
+  ev(START + "S.lvl=6;S.day=200;for(const c of ['nyc','lon','bio'])ACT.buildPop({city:c});for(const c in S.pops)S.pops[c].rgen=3");
+  for (const [a, b] of [['nyc', 'lon'], ['nyc', 'bio']]) via(ev, 'grace', a, b);
+  lit(ev);
+}
+
+test('an open shunt fault is no crisis: the HUD and the Hyperscaler director count only what is broken', () => {
+  const { ev, errors } = load();
+  grace(ev);
+  ev('S.inc=[];__reseed(2);fireFailure("shunt")');
+  assert.ok(inc(ev, 'shunt'));
+  ev('renderHUD()');
+  assert.equal(ev("$('hNoc').classList.contains('hot')"), false);
+  assert.equal(ev('hsDirInc()'), false);
+  ev("addInc({type:'cut',ref:'cab:grace:0',until:S.day+5,msg:'x',cost:1});renderHUD()");
+  assert.equal(ev("$('hNoc').classList.contains('hot')"), true);
+  assert.equal(ev('hsDirInc()'), true);
+  assert.deepEqual(errors, []);
+});
+
+test('a cable ship on a link built the other way round finds the landing at the cut end of the leg', () => {
+  const { ev, errors } = load();
+  grace(ev);
+  const g = (a, b) => J(ev, `(g=>[g.t0,g.t1,g.c0&&g.c0.id,g.c1&&g.c1.id])(shipSeg({ref:'cab:grace:2'},{a:'${a}',b:'${b}',cable:'grace'}))`);
+  const fw = g('nyc', 'bio'), bw = g('bio', 'nyc');
+  assert.deepEqual([fw[2], fw[3]], [null, 'bio']);
+  assert.deepEqual([bw[2], bw[3]], ['bio', null]);
+  assert.ok(Math.abs(bw[1] - (1 - fw[0])) < 1e-9, 'the same stretch of the line, from the other end');
+  assert.deepEqual(errors, []);
+});
+
+test('sea events and N-1 checks go by the segments cut: Red Sea news skips Singapore to Hong Kong, and units that cut the same links count once', () => {
+  const { ev, errors } = load();
+  ev(START + "S.day=200;for(const c of ['sin','hkg','mrs'])ACT.buildPop({city:c});for(const c in S.pops)S.pops[c].rgen=3");
+  via(ev, 'aae', 'sin', 'hkg');
+  lit(ev);
+  assert.equal(ev("hsEvOk('redsea')"), false, 'no segment of yours in the Red Sea');
+  assert.equal(J(ev, 'pzUnits()').length, 1);
+  via(ev, 'aae', 'mrs', 'hkg');
+  lit(ev);
+  assert.equal(ev("hsEvOk('redsea')"), true);
+  // nine segments under Marseille to Hong Kong, two of them shared with Singapore to Hong Kong: three ways to cut
+  const u = J(ev, 'pzUnits()'), sets = J(ev, 'pzUnits().map(u=>S.links.filter(l=>pzHit(l,u)).map(l=>l.a).join())');
+  assert.equal(new Set(sets).size, u.length);
+  assert.deepEqual(sets.slice().sort(), ['mrs', 'sin', 'sin,mrs'].sort());
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── own systems: review fixes ───────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Fiber pairs above 8 kept by saves, ids that are names of Object's own (a doctored save, the agent facade), a tap
+// near your own cable on a line rented beside it, and a spliced branch called off.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
+const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)if(l.kind==='df')l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+// Perth to Brisbane with Melbourne and Sydney on branches: Perth to Sydney 4 pairs, Perth to Brisbane 2, Melbourne to
+// Brisbane 1.
+function perth(ev) {
+  ev(START + "for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c})");
+  ev("ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-syd:4,per-bne:2,mel-bne:1'})");
+  const id = ev('Object.keys(S.cabsys)[0]');
+  return { id, R: (a, b) => ev(`S.links.find(l=>l.cs==='${id}'&&l.a==='${a}'&&l.b==='${b}').id`) };
+}
+// Your own Marseille to Athens cable, live.
+function mrsAth(ev) {
+  ev(START + "for(const c of ['mrs','ath','pmo'])ACT.buildPop({city:c})");
+  ev("UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'ath'};UI.seaDesign='standard';ACT.orderCable()");
+  return J(ev, "(()=>{const l=S.links.find(l=>l.own&&l.sub);return {id:l.cs,lid:l.id};})()");
+}
+
+test('a route lighting more than 8 fiber pairs keeps them, and its optics, through a save', () => {
+  const { ev, errors } = load();
+  const { R } = perth(ev);
+  live(ev);
+  const ps = R('per', 'syd');
+  ev(`(()=>{const l=S.links.find(l=>l.id==='${ps}');l.fp=12;l.pairs=12;const o=l.ch[0];l.ch=Array(11*DF_SYS[l.sys].max+1).fill(o);})()`);
+  const before = J(ev, `(()=>{const l=S.links.find(l=>l.id==='${ps}');return {pairs:l.pairs,fp:l.fp,ch:l.ch.length,max:chMax(l)};})()`);
+  assert.ok(before.ch > 8 * before.max / 12 && before.ch <= before.max);
+  ev('S=migrate(parseSave(JSON.stringify(S)).s);compute()');
+  assert.deepEqual(J(ev, `(()=>{const l=S.links.find(l=>l.id==='${ps}');return {pairs:l.pairs,fp:l.fp,ch:l.ch.length,max:chMax(l)};})()`), before);
+  assert.deepEqual(errors, []);
+});
+
+test('ids named like Object\'s own keys: a save with them loads, and nothing opens or acts on them', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth(ev);
+  live(ev);
+  const ps = R('per', 'syd');
+  // a route pointing at system 'constructor', and systems saved under '__proto__' and 'constructor'
+  const txt = ev(`(()=>{const s=JSON.parse(JSON.stringify(S));s.links.find(l=>l.id==='${ps}').cs='constructor';const o=JSON.stringify(s.cabsys['${id}']);
+    return JSON.stringify(s).replace('"cabsys":{','"cabsys":{"__proto__":'+o+',"constructor":'+o+',');})()`);
+  assert.ok(txt.includes('"__proto__":{'));
+  ev(`S=migrate(parseSave(${JSON.stringify(txt)}).s);compute()`);
+  assert.equal(ev('Object.getPrototypeOf(S.cabsys)===Object.prototype'), true);
+  assert.ok(J(ev, 'Object.keys(S.cabsys)').every((k) => k !== '__proto__' && k !== 'constructor'));
+  assert.ok(J(ev, 'S.links.filter(l=>l.cs).map(l=>l.cs)').every((k) => ev(`own(S.cabsys,${JSON.stringify(k)})`)), 'every route on a system of the save');
+  // the panel, the windows and the actions ignore them
+  for (const k of ['__proto__', 'constructor', 'toString']) {
+    const cash = ev('S.cash'), n = ev('S.links.length');
+    ev(`ACT.sysOpen({id:'${k}'});renderPanel()`);
+    assert.notEqual(ev('UI.sel&&UI.sel.id'), k);
+    ev(`UI.sel={type:'sys',id:'${k}'};renderPanel()`);
+    assert.equal(ev('UI.sel'), null, 'a stale selection is dropped');
+    ev(`ACT.sysLightOpen({id:'${k}'});ACT.sysBranchOpen({id:'${k}'});ACT.sysLight({id:'${k}',a:'per',b:'mel'});ACT.sysBranch({id:'${k}',c:'adl'});ACT.sysBranchCancel({id:'${k}'})`);
+    assert.equal(ev('!!UI.sb'), false);
+    assert.deepEqual([ev('S.cash'), ev('S.links.length')], [cash, n]);
+    assert.equal(ev(`sysSeg('own:${k}:0')`), null);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('close in, a tap on a line rented beside your own cable picks that line, a tap on the cable its route', () => {
+  const { ev, errors } = load();
+  const { lid } = mrsAth(ev);
+  ev("UI.lmode='wave';UI.pending={a:'mrs',b:'ath'};ACT.buildLink({tier:0})");
+  live(ev);
+  const w = ev("S.links.find(l=>l.kind==='wave').id");
+  // walk along the wave, close in, to a point where both lines are within reach but the wave is nearer
+  const at = J(ev, `(()=>{const w=S.links.find(l=>l.id==='${w}');cam.z=3;for(let t=0.002;t<1;t+=0.002){const g=linkGeom(w,pairIdx().get(edgeKey(w))),p=polyAt(g.pts,g.cum,t);cam.x=p[0];cam.y=p[1];
+    const x=CW/2,y=CH/2,h=hitLinkAt(x,y),s=sysHit(x,y,mapLinks(S.day));if(h&&h.id===w.id&&s&&h.d<s.d)return {tap:sysTap(x,y,h.id,h.d)};}return null;})()`);
+  assert.ok(at, 'the two lines run close somewhere');
+  assert.equal(at.tap, null, 'the wave under the finger wins');
+  // on the cable's own line it still opens its route
+  const on = J(ev, `(()=>{const o=mapLinks(S.day).sys.t[0],m=polyAt(o.pts,o.cum,.5);cam.x=m[0];cam.y=m[1];cam.z=3;const x=CW/2,y=CH/2,h=hitLinkAt(x,y);return sysTap(x,y,h&&h.id,h?h.d:-1);})()`);
+  assert.deepEqual(on, { link: lid });
+  assert.deepEqual(errors, []);
+});
+
+test('a spliced branch called off: its BU stays bought, the rest of the unbuilt share comes back', () => {
+  const { ev, errors } = load();
+  const { id } = mrsAth(ev);
+  live(ev);
+  const paid0 = ev(`(sysOwnPaid(S.cabsys['${id}']),S.cabsys['${id}'].paid)`), bus0 = ev('sysBus().length');
+  const q = J(ev, `sysBranchQuote('${id}','pmo')`);
+  assert.equal(q.splice, true);
+  ev(`ACT.sysBranch({id:'${id}',c:'pmo'})`);
+  assert.equal(ev('sysBus().length'), bus0 + 1, 'the map learns the new BU');
+  // the same day: everything but the BU and its splice comes back, and the system keeps having paid for those
+  const cash = ev('S.cash');
+  ev(`ACT.sysBranchCancel({id:'${id}'});ACT.sysBranchCancel({id:'${id}'})`);
+  assert.equal(ev('S.cash') - cash, Math.round((q.cost - q.bu$) * 0.75));
+  assert.equal(ev(`S.cabsys['${id}'].paid`), paid0 + q.bu$);
+  assert.deepEqual(J(ev, `sysBus().map(b=>b.stub)`), [true], 'a spare BU on the map');
   assert.deepEqual(errors, []);
 });
 })();
