@@ -218,8 +218,7 @@ test('#489 no new waves on a cable while it is cut', () => {
 
 // ─── fiber-broker ──────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The capacity broker sells a listing as the route's market wants (#203), and consortium seats can regenerate in the
-// landing stations along their cable, so a seat bought early can be lit with early optics.
+// The capacity broker sells a listing as the route's market wants (#203).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');

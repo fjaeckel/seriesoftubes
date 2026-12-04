@@ -14,7 +14,7 @@ function seaHit(sea){const cs=[...new Set(S.links.filter(l=>l.cable&&sea.cab.inc
 function seaCut(us,dur,en){for(const u of us){S.links.filter(l=>cutHits(l,u)).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:u,until:S.day+dur,msg:tr(en)+cutNote(u),cost:0},en);}}
 function fireEvent(){
   const opts=['viral','price','grant'];
-  if(S.day>50)opts.push('sanction','tariff','hijack','landban','shutdown','redsea','baltic');
+  if(S.day>50)opts.push('sanction','tariff','hijack','landban','shutdown','redsea','baltic',...geoEvents());
   // Without a market (Change Freeze), no shortages and no trade war on optics.
   if(!rule('market')&&opts.includes('tariff'))opts.splice(opts.indexOf('tariff'),1);
   if(S.day>HW_FREE&&!hwShock()&&rule('market'))opts.push('hwshock');
@@ -49,6 +49,9 @@ function fireEvent(){
   if(e==='hijack'){const nh=NETS.map(n=>n.id).filter(()=>Math.random()<0.6),old=S.ev.rpki&&S.ev.rpki.until>S.day?S.ev.rpki:null;S.ev.rpki=old?{until:Math.max(old.until,S.day+1),nets:[...new Set(old.nets.concat(nh))]}:{until:S.day+1,nets:nh};addInc({type:'hijack',ref:'rpki',until:S.day+1,msg:tr('events.a_big_isp_fat_fingered_your'),cost:1500,fix:tr('events.call_everyone_you_know')});toast(tr('events.bgp_hijack_someone_else_is'),'bad');sfx('alert');return;}
   if(e==='landban'){const lc=[...new Set(CABLE_PAIRS.flatMap(c=>[c.a,c.b]))];const c=pick(lc);S.ev.landban={city:c,until:S.day+45};toast(tr('events.landing_permit_dispute_in_city_two',{city:CITY[c].name}),'bad');return;}
   if(e==='shutdown'){const ps=Object.keys(S.pops).filter(c=>c!==S.home);if(!ps.length)return;const c=pick(ps);S.pops[c].down=Math.max(S.pops[c].down||0,S.day+1);addInc({type:'shutdown',ref:c,until:S.day+1,msg:tr('events.regulators_ordered_every_network_in',{city:CITY[c].name}),cost:0});hsSoloSoft(S.inc[S.inc.length-1]);toast(tr('events.ordered_offline_in_city_a_government',{city:CITY[c].name}),'bad');sfx('alert');return;}
+  if(e==='geoshut'){geoShutdown();return;}
+  if(e==='strait'){geoStrait();return;}
+  if(e==='hormuz'){geoHormuz();return;}
   if(e==='typhoon'){const c=pick(['mnl','ceb','hkg','tok','icn','sha','jkt'].filter(x=>S.pops[x])),p=S.pops[c],nm=pick([tr('common.typhoon_bandwidth'),tr('common.typhoon_latency'),tr('common.typhoon_jitter'),tr('events.typhoon_packet_loss')]);
     if(p.gen){S.stats.survived++;toast(tr('events.name_hits_city_the_grid_is',{name:nm,city:CITY[c].name}),'good');sfx('alert');return;}
     p.down=Math.max(p.down||0,S.day+2);addInc({type:'power',ref:c,until:p.down,msg:tr('events.name_knocked_out_power_in_city',{name:nm,city:CITY[c].name}),cost:7000,fix:tr('incidents.rent_a_generator')});hsSoloSoft(S.inc[S.inc.length-1]);toast(tr('events.name_hits_city_power_is_out',{name:nm,city:CITY[c].name}),'bad');sfx('alert');evRoute();return;}

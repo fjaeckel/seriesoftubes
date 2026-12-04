@@ -209,7 +209,7 @@ const API_CMD={
    if(isSub(A,B)&&!sc)blocked.push(tr('fiber_modals.nobody_sells_dark_fiber_on_a'));
    else if(uaePair(A,B))blocked.push(tr('fiber_modals.no_dark_fiber_inside_the_uae'));
    else if(landX(A,B)&&cnCity(A)===cnCity(B))blocked.push(tr('fiber_modals.nobody_sells_one_fiber_pair_across'));
-   else if(!dfAllowed(A,B))blocked.push(tr('fiber_modals.dark_fiber_across_the_chinese_border'));
+   else if(!dfAllowed(A,B))blocked.push(dfNoWhy(A,B));
    if(glassLvl()<2)blocked.push(tr('fiber_modals.dark_fiber_unlocks_at_customer_level'));
    return {setup:(building?dfBuildCost(km):0)+DF_SYS[sys].cost+amps*AMP_COST+(S.pops[B]?0:popCost(B)),
      monthly:(building?Math.round(km*0.15):dfLeaseMo(km))+amps*AMP_MO,days:building?dfBuildDays(km):30,blocked};},
@@ -269,6 +269,8 @@ const API_CMD={
   doc:'Buy a spare optic for the shelf, up to 64 of a kind. The next channel of that type is then free of optic cost.'},
  sellSpare:{args:[['o','opticId']],quote:a=>({setup:-spareValue(a.o)}),
   doc:'Sell a spare on eBuy for 40% of list.'},
+ sellSpares:{args:[['o','opticId']],quote:a=>({setup:-spareValue(a.o)*spareN(a.o)}),
+  doc:'Sell every spare of one optic on the shelf on eBuy, each for 40% of list.'},
  /* ---------- capacity broker ---------- */
  listFiber:{args:[['id','entityId'],['w','integer'],['p','integer',false]],watch:['links.#id'],
    doc:'List spare capacity on a dark-fiber span with a capacity broker as a standing listing: w alien waves, and p (own cables only) your spare fiber pair. The broker sells them off over time as carriers on that route want capacity; a busy route sells in days, a road to nowhere maybe once.'},

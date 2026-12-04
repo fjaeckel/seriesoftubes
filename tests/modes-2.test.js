@@ -184,6 +184,65 @@ test('#257 loan statements and the intern budget follow calendar months',()=>{
 });
 })();
 
+// ─── geopolitics-mode ──────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Diplomats','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;UI.via=''`);
+
+test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in its own games', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.equal(ev("noTalk('del','isb')"), '', 'a normal game sells India–Pakistan circuits');
+  const plain = ev("waveRoute('sgn','pnh',1,false).wm"), plainDf = ev("dfAllowed('sgn','pnh')");
+  start(ev, ['geopolitics']);
+  assert.equal(ev("tr(noTalk('del','isb'))"), ev("tr('geopolitics.frozen_in_pk')"), 'India–Pakistan is frozen, with its reason');
+  assert.ok(ev("['hav|mia','hkg|lax','fnj|tok','dac|del','bkk|pnh','kbl|isb'].every(p=>!!noTalk(...p.split('|')))"), 'Cuba–US, Hong Kong–US, North Korea, India–Bangladesh, Thailand–Cambodia and Afghanistan–Pakistan are frozen too');
+  assert.equal(ev("noTalk('del','bom')"), '', 'a country still talks to itself');
+  const why = (a, b) => ev(`noTalk('${a}','${b}')`);
+  assert.equal(why('jer', 'jkt'), 'geopolitics.frozen_il_unrecognised', 'Israel has no circuits to countries that do not recognise it');
+  assert.ok(why('jer', 'ist') && why('nic', 'ist'), 'nor to Turkey, which has none to Cyprus either');
+  assert.equal(why('jer', 'fra'), '');
+  assert.equal(why('thr', 'fra'), 'geopolitics.frozen_ir_sanctions', 'sanctions keep Europe away from Iran');
+  assert.equal(why('thr', 'ist') + why('thr', 'gyd') + why('thr', 'mos'), '', 'its neighbours and Russia still sell to it');
+  assert.equal(ev("geoMult('mos','tok')"), 2, 'sanctions paperwork reaches Japan too');
+  ev("ACT.buildPop({city:'del'});UI.pending={a:'del',b:'isb'};ACT.buildLink({tier:0})");
+  assert.equal(ev("S.links.some(l=>[l.a,l.b].includes('isb'))"), false, 'no wave is built across a frozen border');
+  assert.equal(ev("waveRoute('sgn','pnh',1,false).wm/" + plain).toFixed(6), (2).toFixed(6), 'Cambodia\'s national gateway doubles the wave price');
+  assert.equal(plainDf, true);
+  assert.equal(ev("dfAllowed('sgn','pnh')"), false, 'no dark fiber crosses a gatekeeper\'s border');
+  assert.equal(ev("dfNoWhy('bkk','nyt')"), ev("tr('geopolitics.df_gate',{country:ccName('MM')})"), 'and the fiber window names the gatekeeper, not China');
+  assert.equal(ev("dfNoWhy('bkk','pnh')"), ev("tr('geopolitics.frozen_kh_th')"), 'a frozen border gives its own reason');
+  assert.ok(ev("ownCabWhy('mia','ccs')"), 'Washington refuses a new US landing in Venezuela');
+  assert.ok(ev("geoSurveyDays('sin','mnl')>0&&geoSurveyDays('ath','nic')>0&&geoSurveyDays('lis','nyc')===0"), 'surveys wait in the South China Sea and off Cyprus, nowhere else');
+  assert.ok(ev("geoPermitDays({a:'sin',b:'mnl',sub:true})") >= 8, 'a cut there waits days for permits');
+  assert.ok(ev("geoPermitDays({a:'jed',b:'jib',sub:true,cable:'smw5'})") >= 20 && ev("geoSurveyDays('jed','jib')") > 0, 'the Red Sea waits for Yemen');
+  assert.equal(ev("geoSea('jib','mct','aae')"), '', 'the Gulf of Aden is not the Red Sea');
+  assert.ok(!!ev("noTalk('nim','pto')"), 'Niger keeps its border with Benin shut');
+  assert.match(ev("geoCityNote('pnh')"), /🗺️/, 'the city panel says who guards the border');
+  // Hormuz: what runs through the Strait goes down at once, for weeks; what goes round does not.
+  ev("S.day=100;for(const c of ['doh','fuj','bom'])ACT.buildPop({city:c});S.links.push({id:'hz',a:'doh',b:'fuj',kind:'wave',tier:1,cable:'aae',sub:true,km:600,ready:0,day:0,cut:0,mo:1,trench:'hz'},{id:'ok',a:'fuj',b:'bom',kind:'wave',tier:1,cable:'flag',sub:true,km:2000,ready:0,day:0,cut:0,mo:1,trench:'ok'});geoHormuz()");
+  assert.ok(ev("S.links.find(l=>l.id==='hz').cut") >= 130, 'Doha–Fujairah is cut for at least 30 days');
+  assert.equal(ev("S.links.find(l=>l.id==='ok').cut"), 0, 'Fujairah–Mumbai never enters the Strait');
+  assert.deepEqual(errors, []);
+});
+
+test('Geopolitics shuts down POPs in shutdown-prone countries for days, never the home POP', () => {
+  const { ev, errors } = load();
+  start(ev, ['geopolitics']);
+  assert.equal(ev("geoEvents().includes('geoshut')"), false, 'no POP there, no shutdown');
+  ev("S.day=100;ACT.buildPop({city:'del'});geoShutdown()");
+  assert.ok(ev("S.pops.del.down") >= ev("S.day+2"), 'a shutdown lasts at least two days');
+  assert.equal(ev("S.inc.some(i=>i.type==='shutdown'&&i.ref==='del')"), true);
+  assert.equal(ev("S.pops.fra.down>S.day"), false, 'the home POP stays up');
+  ev("S.home='del';S.pops.del.down=0;S.inc=[]");
+  assert.equal(ev("geoShutPops().length"), 0, 'a home POP in a shutdown country is never picked');
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── levels ────────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');
@@ -389,7 +448,7 @@ test('the title screen: four doors, four Normal presets, a chaos picker for Sand
   assert.ok(doc.querySelector('.preset[data-preset=freeze].on'));
   challengeOptions.querySelector('summary').click();
   assert.equal(challengeOptions.open, true);
-  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, 4);
+  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, 5);
   doc.querySelector('[data-mode-id=autarky]').click();
   assert.equal(doc.querySelector('[data-mode-id=autarky]').getAttribute('aria-checked'), 'true');
   doc.querySelector('[data-mode-id=outcast]').click();

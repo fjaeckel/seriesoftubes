@@ -254,6 +254,18 @@ test('a Red Sea event cuts only the Red Sea segments of a branched cable; the Ba
   assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.cable)"), ['clion']);
   assert.deepEqual(errors, []);
 });
+
+test('Geopolitics sees where a branched cable runs: Hormuz cuts only its segments in the Strait', () => {
+  // Falcon Punch is branched: Cairo to Dubai runs up the Red Sea and through Hormuz, Fujairah to Mumbai stays outside.
+  const { ev, errors } = load();
+  assert.ok(ev("geoPath('cai','dxb','falcon').length") > 2, 'the pair follows its segments, not a straight line');
+  setup(ev, 'falcon', [['cai', 'dxb'], ['fuj', 'bom']]);
+  ev('geoHormuz()');
+  const refs = J(ev, "S.inc.filter(i=>i.type==='redsea').map(i=>i.ref)");
+  assert.ok(refs.length && refs.every((u) => /^cab:falcon:\d+$/.test(u)), 'segments, not the whole cable');
+  assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.a+'-'+l.b)"), ['cai-dxb']);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── diversity and puzzles ───────────────────────────────────────────────────────────────────────────────────────────────

@@ -818,6 +818,13 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   assert.ok(ev(`dfCap(S.links.find(l=>l.id==='${l.id}'))`) > 0, 'lit');
   ev(`ACT.subUpgrade({id:'${l.id}',k:'terminal'})`);
   assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subterminal`), undefined, 'the consortium owns the terminals');
+  ev(`ACT.regen({id:'${l.id}',d:1})`);
+  assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').regen|0`), 0, 'no regen sites on a consortium seat');
+  // An older save's regens on a seat are cleared; an optic that cannot reach without them goes back to the shelf.
+  ev(`const o=JSON.parse(JSON.stringify(S)),q=o.links.find(l=>l.id==='${l.id}');q.km=12000;q.regen=4;q.ch=['zr4','tp32'];o.spares={};window.__m=migrate(o)`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(__m.links.find(l=>l.id==='${l.id}'))`)).ch, ['tp32']);
+  assert.equal(ev(`__m.links.find(l=>l.id==='${l.id}').regen`), 0);
+  assert.equal(ev("__m.spares.zr4"), 1);
   // A cut on the cable cuts your share.
   ev(`S.links=S.links.filter(l=>l.id==='${l.id}');runNow(eval('('+failureRun.toString().replace('for(const o of opts){r-=o[1];if(r<=0){type=o[0];break;}}',\"type='cut';\")+')')())`);
   assert.ok(ev(`linkDown(S.links.find(l=>l.id==='${l.id}'))`), 'the cut takes your pairs down too');

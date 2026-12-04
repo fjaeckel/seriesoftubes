@@ -46,6 +46,9 @@ function sanitize(s){
    const wk=(x,rep)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={w:int(x.w,0,1e7,0),a:int(x.a,0,1e5,0),d:int(x.d,0,1e5,0),ix:[...new Set((Array.isArray(x.ix)?x.ix:[]).filter(isIx))].slice(0,PDESK_IX)};if(rep)o.p=PPOL.includes(x.p)?x.p:'open';return o;};
    s.pdesk=wk(s.pdesk);s.pdeskRep=wk(s.pdeskRep,1);}
   {const sp={};if(s.spares&&typeof s.spares==='object')for(const k in s.spares)if(own(OPT,k)){const v=Math.floor(+s.spares[k]);if(v>0)sp[k]=Math.min(999,v);}s.spares=sp;}
+  /* Subsea glass has no regen sites, consortium seats included (older saves could buy some on a seat). Clear them, and send
+     any optic that cannot reach end to end without them back to the spares shelf, so nothing paid for is lost. */
+  for(const l of s.links)if(l.sub&&l.regen){l.regen=0;if(Array.isArray(l.ch))l.ch=l.ch.filter(o=>{if(!own(OPT,o)||optMode(o,{km:l.km,sub:true,regen:0}))return true;s.spares[o]=Math.min(999,(s.spares[o]||0)+1);return false;});}
   s.caches=s.caches.filter(x=>x&&isCity(x.city)&&isNet(x.net)&&NET[x.net].cache).map(x=>(x.id=sid(x.id),x.site=x.site==='b'&&s.pops[x.city]&&s.pops[x.city].site2?'b':'a',x.g===CACHE_BIG?x.g=CACHE_BIG:delete x.g,x));
   for(const c of Object.keys(s.ixp)){if(!isIx(c))delete s.ixp[c];else s.ixp[c]=tier(s.ixp[c]);}
   // DE-Kicks personal prices: only numbers, and none above the ceiling (older saves compounded them without one).
@@ -88,7 +91,7 @@ function sanitize(s){
      const t=Math.round(clamp(num(v.t,s.day),0,l.ready));l.lay={s:Math.round(clamp(num(v.s,s.day),0,Math.min(s.day,t))),q:clamp(num(v.q,0),0,1),t};}}
   s.loans=s.loans.filter(l=>l&&own(BANKS,l.bank));for(const l of s.loans){if(l.model!==undefined&&!['balloon','storm','transit','astro'].includes(l.model))delete l.model;for(const k of ['apr0','cut','share'])if(l[k]!==undefined&&!isFinite(+l[k]))delete l[k];
     // Every number a loan's bill reads, as a number in range: a string or 1e308 here would turn cash into NaN.
-    for(const k of ['amount','got','bal','pay'])l[k]=Math.min(1e13,Math.max(0,num(l[k],0)));for(const k of ['apr','apr0'])if(l[k]!==undefined)l[k]=Math.min(10,Math.max(0,num(l[k],0)));
+    for(const k of ['amount','got','bal','pay'])l[k]=Math.min(1e13,Math.max(0,num(l[k],0)));if(l.model==='balloon'||l.model==='transit')l.pay=0;// a penalty once set one (#531)for(const k of ['apr','apr0'])if(l[k]!==undefined)l[k]=Math.min(10,Math.max(0,num(l[k],0)));
     if(l.share!==undefined)l.share=Math.min(1,Math.max(0,num(l.share,0)));l.left=int(l.left,0,6000,0);l.term=int(l.term,0,6000,0);l.start=int(l.start,0,1e7,s.day||0);if(!Array.isArray(l.covs))l.covs=[];l.covs=l.covs.filter(c=>own(COVS,c));}s.loanOffers=s.loanOffers.filter(l=>l&&own(BANKS,l.bank));
   s.usedNames=[...new Set(s.usedNames.filter(x=>typeof x==='string'))];s.log=s.log.filter(e=>e&&typeof e.t==='string').slice(0,LOG_KEEP).map(e=>{const o=e.o&&typeof e.o==='object'&&e.o.a==='inbox'?{a:'tab',v:'nets'}:e&&e.o&&typeof e.o==='object'&&LOG_OPEN.includes(e.o.a)?(e.o.a==='bank'||e.o.a==='ops'||e.o.a==='optx'||e.o.a==='badges'?{a:e.o.a}:typeof e.o.v==='string'&&e.o.v.length<=64&&(e.o.a!=='city'||isCity(e.o.v))&&(e.o.a!=='tab'||LOG_TABS.includes(e.o.v))?{a:e.o.a,v:e.o.v}:null):null;
     return {id:typeof e.id==='string'&&e.id.length<=40?e.id:uid(),d:num(e.d,0),t:e.t.slice(0,600),h:typeof e.h==='string'?e.h.slice(0,200):'',k:LOG_KINDS.includes(e.k)?e.k:'',at:Number.isFinite(+e.at)?+e.at:0,o,n:int(e.n,1,9999,1)};});

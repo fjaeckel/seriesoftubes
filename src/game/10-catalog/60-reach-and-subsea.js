@@ -4,8 +4,8 @@
 const REGEN_COST=30000,REGEN_MO=900,REGEN_CH=0.5,REGEN_MAX=8;
 const spanKm=l=>Math.ceil(l.km/((l.regen|0)+1));
 /* Subsea glass is engineered end to end for one route: ultra-low-loss, large-area fiber and a repeater every
-   ~70 km, no regens in the middle of the sea (#66, #68). A consortium cable lands in several countries on its way, so a
-   seat on one can regenerate in those landing stations; your own point-to-point cable cannot. Optics reach about half as far again as on land, and the same physics caps
+   ~70 km, no regens in the middle of the sea (#66, #68), and none on a consortium seat either: the consortium runs the
+   cable and its landing stations, and a seat's pairs go end to end in the cable's own design. Optics reach about half as far again as on land, and the same physics caps
    every wave on a cable, leased or your own: transatlantic gets 1.6T, transpacific 800G. */
 const SUB_REACH=1.5,reachOn=(r,sub)=>sub?Math.round(r*SUB_REACH):r;
 const SUB_MAXKM=()=>subReach(1,1);

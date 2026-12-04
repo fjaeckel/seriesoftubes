@@ -172,6 +172,9 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
 // What a plan costs and takes. {plan, cost (without new POPs), pop (new POPs), days, km (all the glass), mo, segs, bus,
 // routes: [{a, b, n, cg, km, ms}], up, why: '' or the reason it cannot be laid}; segs[i].used: the pairs the routes take
 // on it (filled in when it refuses for too many). Two landings and one route price exactly as seaQuote() does.
+// Geopolitics (ownCabWhy() for a plain cable): no landing in a state gateway's country next to another country's, and no
+// US landing on the same glass as a foreign adversary's. Between every pair of landings, or between c and each of them.
+const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)continue;const g=geoGateCc(a,b);if(g)return tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}return '';};
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
@@ -179,6 +182,7 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
   if(n===2?!S.pops[lands[0]]:!lands.some(c=>S.pops[c]))return no(linkFromWhy(lands[0]));
   if(!routes.length)return no(tr('own_sys.light_at_least_one_route'));
   for(const [a,b] of routes){const nt=noTalk(a,b);if(nt)return no(tr(nt));}
+  {const w=sysGeoWhy(lands);if(w)return no(w);}
   const G=sysGeom(P);if(G.why)return no(G.why);
   const use=G.segs.map(()=>0),up={terminal:false,engineering:false};
   for(const [a,b,k] of routes){const cg=sysPath(G,a,b),km=sysKm(G,cg);for(const i of cg)use[i]+=k;
@@ -191,7 +195,7 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
     return no(tr('own_sys.routes_over_where_want_n_pairs',{where:g.l?tr('cut_where.the_city_branch',{city:e[0]}):tr('cut_where.the_trunk_between_a_and_b',{a:e[0],b:e[1]}),n:use[over],cap:g.cap}));}
   o.up=P.up||up;const D=SEA_DESIGNS[P.design],nBr=G.bus.filter(b=>b.c).length,nSt=G.bus.length-nBr;
   o.cost=Math.round(Math.round((n*OWNCAB_LAND+G.pay*OWNCAB_KM+routes.length*DF_SYS.roadm.cost+nBr*OWNSYS_BU+nSt*OWNSYS_STUB)*hwMul('build'))*D.cost);
-  o.days=Math.round(ownCabDays(G.pay)*D.time);
+  o.days=Math.round(ownCabDays(G.pay)*D.time)+Math.max(0,...o.routes.map(r=>geoSurveyDays(r.a,r.b)));
   for(const k of Object.keys(SUB_UPGRADES))if(o.up[k]){for(const r of o.routes)o.cost+=subUpgradeCost({km:r.km},k);o.days+=leadDays(SUB_UPGRADES[k].days);}
   o.pop=lands.reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0);
   // amp huts by the segment, powered once however many routes cross it (sysAmpMo)
@@ -272,6 +276,7 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));
   const T=sysTrunk(s),ends=[T[0],T[T.length-1]],dst=[...new Set(Array.isArray(to)&&to.length?to:ends)];if(!dst.every(x=>s.lands.includes(x)))return no(tr('own_sys.pick_two_landings_of_name',{name}));
   for(const x of dst){const nt=noTalk(x,c);if(nt)return no(tr(nt));}
+  {const w=sysGeoWhy(s.lands,c);if(w)return no(w);}
   const C=CITY[c],ll=[C.lon,C.lat];
   if(bu==='ext'){const e=sysExtFrom(s,c);if(!e)return no(tr('own_sys.city_is_not_beyond_an_end',{city:C.name,name}));o.bu='ext';o.ext=e;o.p=[CITY[e].lon,CITY[e].lat];}
   else if(bu!=null&&bu!==-1){const B=Number.isInteger(bu)&&s.bus[bu];if(!B||B.c)return no(tr('own_sys.that_branching_unit_already_has_a'));o.bu=bu;o.p=B.p.slice();}
