@@ -214,6 +214,10 @@ const API_CMD={
    return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*ampUp(building)*sysHx(sys)+(S.pops[B]?0:popCost(B)),
      monthly:(building?Math.round(km*0.15):dfLeaseMo(km))+amps*(building&&optRw()?HUT_MO:AMP_MO),days:building?dfBuildDays(km,st):30,blocked};},
   doc:'Get dark fiber from one of your POPs (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is none. Then light it with a line system. In Real optics games your own land fiber can be built straight (1.03x great circle instead of 1.1x, 60% dearer to dig, half again the time) and, from level 8 up to 1,000 km, in hollow core (0.68x the latency, 5x the digging).'},
+ orderSpec:{args:[['a','cityId'],['b','cityId'],['blocks','integer'],['term','integer']],watch:['links'],
+  quote:a=>{const why=linkFromWhy(a.a)||rsWhy(a.a,a.b);if(why)return {blocked:[why]};if(!SPX_BLOCKS.includes(a.blocks)||!SPX_TERMS.includes(a.term))return {blocked:['blocks: '+SPX_BLOCKS.join(', ')+'; term: '+SPX_TERMS.join(', ')]};
+   return {setup:S.pops[a.b]?0:popCost(a.b),monthly:rsBlockMo(a.a,a.b,a.term)*a.blocks,days:leadDays(SPX_DAYS)};},
+  doc:'Real optics games only: rent spectrum on a computer-run carrier\'s line system from one of your POPs (a) to b, where dark fiber is for sale: blocks of 75 GHz (1, 2, 3, 4, 8 or 16) for a term of 1 to 3 years, priced a month per block by the route market (longer terms cheaper), renewed at the market price when the term ends. It is a link of kind spec that you light with your own optics (addCh, rmCh): your reach on the route, your router ports, never more optics than the blocks hold, none wider than the host allows (150, 225 or 300 GHz, per route), and an alien wave where your transponder\'s vendor is not the host\'s. Turned up in a week. The host\'s maintenance windows (announced a week ahead) take it down for a night, its cuts cannot be rushed, and a noisy neighbour can push your optics a mode down for days. rmLink hands it back and charges the rest of the term.'},
  orderCable:{args:[['a','cityId'],['b','cityId'],['design','designId',false],['terminal','boolean',false],['engineering','boolean',false]],
   bindsUI:['pending','seaDesign','seaterminal','seaengineering'],
   bind:a=>{UI.pending={a:a.a,b:a.b};UI.seaDesign=a.design||'standard';UI.seaterminal=!!a.terminal;UI.seaengineering=!!a.engineering;},
@@ -887,6 +891,7 @@ const API_BOUND={
  route:{command:'buildLink',arg:'route'},
  dfMode:{command:'orderDf',note:'opens the dark-fiber modal',arg:'a/b'},
  dfSrc:{command:'orderDf',arg:'source'},
+ rsPick:{command:'orderSpec',arg:'blocks/term'},
  dfSys:{command:'orderDf',arg:'system'},
  dfStraight:{command:'orderDf',arg:'straight'},
  dfHollow:{command:'orderDf',arg:'hollowCore'},

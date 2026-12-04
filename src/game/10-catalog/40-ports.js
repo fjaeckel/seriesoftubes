@@ -42,7 +42,7 @@ function portsUsed(c,g){return portsAt([c],g).get(c);}
 function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(c,0);box.set(c,{a:0,b:0});}
   const add=(c,v)=>{const x=u.get(c);if(x!==undefined)u.set(c,x+v);};
   for(const l of S.links){if(l.kind==='vxc')continue;for(const c of l.a===l.b?[l.a]:[l.a,l.b]){if(!u.has(c))continue;
-    if(l.kind!=='df'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g,l));
+    if(l.kind!=='df'&&l.kind!=='spec'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g,l));
     if(mwG(l)){const s=mwChans(l);for(const [o,k] of s)add(c,-k*chPorts(o,c,g,l));if(s.part)add(c,chPorts(s.part.o,c,g,l,s.part.g)-chPorts(s.part.o,c,g,l));}}}
   // A puzzle's content origin (t.pz) hands off on a port of its own: it takes none of yours.
   for(const t of S.transit)if(!t.pz)add(t.city,PORT_SLOT(t.tier)*(t.n||1));
@@ -64,5 +64,5 @@ const fmtPorts=u=>Number.isInteger(u)?String(u):u.toFixed(2).replace(/0+$/,'');
 function modelFits(c,g){const G=RG[g],p=S.pops[c];if(!p)return '';
   if(S.links.some(l=>(l.a===c||l.b===c)&&l.kind==='wave'&&l.tier>G.maxLT))return tr('ports.a_wave_here_is_faster_than',{pn:G.pn});
   if([...S.transit,...S.pni,...(S.nni||[])].some(t=>t.city===c&&!t.pz&&t.tier>G.maxP)||ixIdsIn(c).some(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&S.ixp[x]>G.maxP))return tr('ports.a_port_here_is_bigger_than',{pn:G.pn});
-  if(S.links.some(l=>(l.a===c||l.b===c)&&l.kind==='df'&&(l.ch||[]).some(o=>OPT[o]&&OPT[o].rg>G.cls)))return tr('ports.a_fibre_here_uses_optics_this');
+  if(S.links.some(l=>(l.a===c||l.b===c)&&(l.kind==='df'||l.kind==='spec')&&(l.ch||[]).some(o=>OPT[o]&&OPT[o].rg>G.cls)))return tr('ports.a_fibre_here_uses_optics_this');
   if(portsUsed(c,g)>portsMax(c,g))return tr('ports.you_use_u_ports_here_and',{u:fmtPorts(portsUsed(c,g)),r:p.routers||1,model:G.n,max:portsMax(c,g)});return '';}

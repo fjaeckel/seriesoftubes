@@ -1374,3 +1374,144 @@ test('Without Real optics no join is offered', t => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── renting-spectrum ──────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 9): 75 GHz blocks rented on a computer-run carrier's line system and lit
+// with your own optics, as its tenant. Frankfurt–Berlin's host runs a Sienna system that takes channels up to 300 GHz,
+// Frankfurt–Milan's a Knockia one (300 GHz), Frankfurt–Amsterdam's a Sienna one that takes nothing over 150 GHz.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Tenant','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
+  for(const c of ['fra','ber','mil','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c in S.pops)S.pops[c].rgen=RG.length-1`);
+const rent = (ev, b, blocks = 4, term = 1) => ev(`(()=>{ACT.orderSpec({a:'fra',b:'${b}',blocks:${blocks},term:${term}});const l=S.links.find(l=>l.kind==='spec'&&l.b==='${b}');if(l){S.day=l.ready;compute();}return l?l.id:null;})()`);
+const L = id => `S.links.find(l=>l.id==='${id}')`;
+
+test('Real optics: rented spectrum lights only what its blocks hold, with your optics and ports', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(['ber','mil','ams'].map(b=>SPX_HOSTS[rsHost('fra',b)].w))")), [300, 300, 150]);
+  const id = rent(ev, 'ber', 4);
+  assert.ok(id, 'rented');
+  assert.ok(ev(`(()=>{const r=${L(id)}.mo/(rsBlockMo('fra','ber',1)*4);return r>0.6&&r<1.6;})()`), 'priced per block from the route market (a week of heat later)');
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'dark until optics go in');
+  const p0 = ev("portsUsed('ber')");
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});ACT.addCh({id:'${id}',o:'tp16'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(id)}.ch)`)), ['tp16'], '300 GHz hold one 175 GHz transponder');
+  ev(`ACT.addCh({id:'${id}',o:'zr4'});ACT.addCh({id:'${id}',o:'zr4'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(id)}.ch)`)), ['tp16', 'zr4'], 'and one 75 GHz pluggable beside it');
+  const lit = ev(`optG('tp16',${L(id)})+optG('zr4',${L(id)})`);
+  assert.ok(lit > 0);
+  assert.equal(ev(`capOf(${L(id)})`), lit);
+  assert.equal(ev(`linkDown(${L(id)})`), false);
+  assert.ok(ev("portsUsed('ber')") > p0, 'its optics take router ports');
+  // Optics smuggled past the blocks light nothing more.
+  ev(`${L(id)}.ch.push('tp16','tp32');compute()`);
+  assert.equal(ev(`capOf(${L(id)})`), lit, 'capped by the blocks');
+  // A narrow host refuses wide optics.
+  const n = rent(ev, 'ams', 4);
+  ev(`ACT.addCh({id:'${n}',o:'tp16'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(n)}.ch)`)), [], 'no 175 GHz channel on a 150 GHz host');
+  assert.ok(ev(`rsChWhy(${L(n)},'tp16')`));
+  // Neither joined to your own fiber nor ridden by an express wave: the line system and its ROADMs are the host's.
+  ev(`S.links.push({id:'own',a:'fra',b:'ber',kind:'df',own:true,sys:'roadm',ch:[],km:450,ready:0,day:0,cut:0,mo:1,trench:'own'})`);
+  assert.equal(ev(`jnWhy(${L(id)},S.links.find(l=>l.id==='own'))`), null);
+  assert.equal(ev(`pwrOn(${L(id)})||lpGOn(${L(id)})>0`), false, 'and never power-limited for express waves');
+  assert.ok(ev(`!lpGraph(75).get('fra')||lpGraph(75).get('fra').every(([,f])=>f.kind==='df')`));
+  assert.equal(ev(`rsChWhy(${L(n)},'zr8')`), '');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: the host\'s line system decides which of your transponders are alien', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // The host's line system is one of the game's own: Frankfurt–Berlin a Sienna C+L, Washington–Ashburn a Knockia Metro
+  // Gnome (short enough), Frankfurt–Milan Open Sesame (alien to nobody, a little less reach).
+  const sys = (a, b) => ev(`rsSys(rsHost('${a}','${b}'),rsKm('${a}','${b}').km)`);
+  assert.deepEqual([sys('fra', 'ber'), sys('ash', 'was'), sys('fra', 'mil')], ['cl', 'metro', 'open']);
+  const link = (a, b) => `{kind:'spec',a:'${a}',b:'${b}',km:rsKm('${a}','${b}').km,host:rsHost('${a}','${b}'),sys:rsSys(rsHost('${a}','${b}'),rsKm('${a}','${b}').km),blocks:4,ch:[]}`;
+  const modes = (a, b, o) => JSON.parse(ev(`JSON.stringify(optModes('${o}',${link(a, b)}))`));
+  const base = (o, x = 1) => JSON.parse(ev(`JSON.stringify(rchModes('${o}',true))`)).map(([g, r]) => [g, Math.round(r * x)]);
+  assert.deepEqual(modes('fra', 'ber', 'tp16'), base('tp16'), 'Sienna on a Sienna host');
+  assert.deepEqual(modes('fra', 'ber', 'tp16k'), base('tp16k', 0.85), 'Knockia on a Sienna host');
+  assert.deepEqual(modes('ash', 'was', 'tp16'), base('tp16', 0.85), 'Sienna on a Knockia host');
+  assert.deepEqual(modes('ash', 'was', 'tp16k'), base('tp16k'));
+  assert.deepEqual(modes('fra', 'mil', 'tp16'), base('tp16', 0.95), 'Open Sesame: nobody is alien, the reach is its own');
+  assert.deepEqual(modes('ash', 'was', 'zr8'), base('zr8'), 'ZR+ is never alien');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a maintenance window and a host cut take rented spectrum down; a noisy neighbour slows it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber');
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});compute();__reseed(5)`);
+  const full = ev(`capOf(${L(id)})`);
+  // A window booked for tomorrow: down for that night only.
+  ev(`${L(id)}.mw=S.day+1;dayTick()`);
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'down on the night of the window');
+  assert.ok(ev("S.inc.some(i=>i.type==='specmw')"));
+  ev('dayTick()');
+  assert.equal(ev(`linkDown(${L(id)})`), false, 'back the next day');
+  // The host's cut: no rush repair.
+  ev(`S.inc=[];rsCut(${L(id)},3);compute()`);
+  assert.equal(ev(`linkDown(${L(id)})`), true);
+  const inc = JSON.parse(ev("JSON.stringify(S.inc.find(i=>i.type==='speccut'))"));
+  assert.equal(inc.cost, 0);
+  ev(`ACT.fixInc({id:'${inc.id}'})`);
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'a tenant cannot hurry it');
+  ev(`S.day=${inc.until}-1;dayTick()`);
+  assert.equal(ev(`linkDown(${L(id)})`), false, 'back when the host has fixed it');
+  // A noisy neighbour: one mode down until it settles.
+  ev(`rsNoise(${L(id)},4);compute()`);
+  const lo = ev(`capOf(${L(id)})`);
+  assert.ok(lo > 0 && lo < full, 'one mode slower');
+  ev(`S.day=${L(id)}.noisy-1;dayTick()`);
+  assert.equal(ev(`capOf(${L(id)})`), full);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: no spectrum for rent where geopolitics keeps dark fiber off the market', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics', 'geopolitics']);
+  ev("ACT.buildPop({city:'sgn'});closeModal()");
+  assert.equal(ev("dfAllowed('sgn','pnh')"), false);
+  assert.equal(ev("rsWhy('sgn','pnh')"), ev("dfNoWhy('sgn','pnh')"));
+  ev("ACT.orderSpec({a:'sgn',b:'pnh',blocks:4,term:1})");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  ev("openLinkModal('sgn','pnh');ACT.dfMode({m:'df'});ACT.dfSrc({v:'spec'})");
+  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=orderSpec],[data-act=rsPick]').length"), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save keeps a sound rented link and drops a broken one', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 2);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'})`);
+  const good = JSON.parse(ev(`JSON.stringify(${L(id)})`));
+  const bad = [{ host: (good.host + 1) % 6 }, { blocks: 5 }, { term: 9 }, { mo: 0 }, { ready: 'x' }].map((x, i) => ({ ...good, ...x, id: 'bad' + i }));
+  ev(`S.links.push(...${JSON.stringify(bad)});${L(id)}.noisy='soon';S=sanitize(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.filter(l=>l.kind==='spec').map(l=>l.id))")), [id]);
+  assert.equal(ev(`'noisy' in ${L(id)}`), false);
+  assert.ok(ev(`capOf(${L(id)})`) > 0, 'the sound one still carries');
+  // Loaded into a game without Real optics, rented spectrum is gone.
+  ev("S.rules.mods=[];S=sanitize(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics nothing is offered for rent', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.ok(ev("rsWhy('fra','ber')"));
+  ev("openLinkModal('fra','ber');ACT.dfMode({m:'df'});ACT.dfSrc({v:'spec'})");
+  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=orderSpec]').length"), 0);
+  assert.equal(ev("[...$('modalCard').querySelectorAll('[data-act=dfSrc]')].some(b=>JSON.parse(b.dataset.args).v==='spec')"), false);
+  ev("ACT.orderSpec({a:'fra',b:'ber',blocks:4,term:1})");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  assert.deepEqual(errors, []);
+});
+})();

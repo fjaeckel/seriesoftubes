@@ -25,6 +25,7 @@ function jnKeep(p){const q={id:String(p.id).slice(0,40),a:p.a,b:p.b,kind:'df',ow
 const jnRk=y=>[DF_SYS[y].ghz,DF_SYS[y].maxSpan?0:DF_SYS[y].reachX||1];
 function jnWeak(x,y){let w=null;for(const l of [x,y])for(let p=0;p<pN(l);p++){const k=pSys(l,p),a=jnRk(k),b=w&&jnRk(w);if(!w||a[0]<b[0]||a[0]===b[0]&&a[1]<b[1])w=k;}return w;}
 // Can these two fibers be joined? '' if so, else why not; null when they are not two fibers that meet at one POP.
+// Only dark fiber of your own joins: rented spectrum (kind 'spec') rides the host's line system and is never joined.
 function jnWhy(x,y){const ok=l=>l&&l.kind==='df'&&l.own&&!l.sub&&!l.cable&&!l.seat&&!l.cs;if(!optRw()||!ok(x)||!ok(y)||x===y)return null;
   const b=x.a===y.a||x.a===y.b?x.a:x.b===y.a||x.b===y.b?x.b:null;if(!b||jnOther(x,b)===jnOther(y,b)||noTalk(jnOther(x,b),jnOther(y,b)))return null;
   for(const l of [x,y]){const v={a:CITY[l.a].name,b:CITY[l.b].name};

@@ -46,6 +46,8 @@ function* dayPreRun(){
   if(S.cnLic&&S.cnLic.state==='pending'&&d>=S.cnLic.ready){S.cnLic.state='ok';ntc('goal',tr('day_tick.license_granted_your_joint_venture'),'goal');sfx('coin');}
   // cable ships: home again, sent to waiting cuts (50-cable-ships.js)
   catDo('inc',shipDay);
+  // rented spectrum: the host's windows, cuts and neighbours (37-spectrum-rent.js)
+  catDo('inc',()=>rsDay(d));
   // a shunt fault on a branch leg may give way into a cut (25-branch-faults.js)
   catDo('inc',()=>buShuntDay(d));
   // resolve incidents

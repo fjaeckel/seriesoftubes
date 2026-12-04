@@ -55,7 +55,8 @@ function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0,x=1;
   return out;}
 /* The Gbps express waves run on each fiber, for subsea power (pwrOn(): they take their share of what reaches the
    repeaters). Worked out once a day per index: a cable's upgrades come into service on a day. */
-function lpGOn(l){if(!lpOn())return 0;const X=lpIx();if(X.gd!==S.day){X.gd=S.day;X.gb=new Map();for(const k of X.all){const r=lpRate(k);for(const f of k.fs)X.gb.set(f.id,(X.gb.get(f.id)||0)+r);}}return X.gb.get(l.id)||0;}
+// Rented spectrum carries no express wave (lpGraph()), so it never shares power with one.
+function lpGOn(l){if(!lpOn()||l.kind==='spec')return 0;const X=lpIx();if(X.gd!==S.day){X.gd=S.day;X.gb=new Map();for(const k of X.all){const r=lpRate(k);for(const f of k.fs)X.gb.set(f.id,(X.gb.get(f.id)||0)+r);}}return X.gb.get(l.id)||0;}
 // Down: a span cut, building or with its amplifiers out, a border shut, or a ROADM on the way gone or with a dead card.
 function lpDown(k){for(const f of k.fs)if(f.cut>S.day||f.ready>S.day||f.eqDown>S.day||borderShut(f))return true;
   for(let i=1;i<k.cs.length-1;i++)if(!rdmNode(k.cs[i])||rdmFail(k.cs[i]))return true;return false;}
@@ -72,7 +73,8 @@ const rdmUsed=c=>lpOn()?(lpIx().thru.get(c)||new Map()).size:0;
 const osMoAll=()=>{let m=0;for(const c in S.roadm||{})if(S.roadm[c].s)m+=osMo(c);return m;};
 /* ---------- planning: three paths for two ends ---------- */
 // Fibers an express wave of width w may ride: ready dark fiber between two ROADMs (a POP or an optical site) with a
-// ROADM pair that passes it and the spectrum left for it.
+// ROADM pair that passes it and the spectrum left for it. Never rented spectrum (kind 'spec'): the ROADMs on it are the
+// host's, not yours, so nothing of yours can add or drop an express wave there.
 function lpGraph(w,avoid){const adj=new Map(),add=(c,v,f)=>(adj.get(c)||adj.set(c,[]).get(c)).push([v,f]),av=new Set(avoid||[]);
   for(const f of S.links){if(f.kind!=='df'||f.ready>S.day||!rdmNode(f.a)||!rdmNode(f.b)||av.has(f.a)||av.has(f.b)||!lpRide(f,w)||ghzFree(f)<w)continue;add(f.a,f.b,f);add(f.b,f.a,f);}
   return adj;}

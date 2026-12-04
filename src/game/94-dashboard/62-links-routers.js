@@ -2,8 +2,8 @@
 // filtered by kind, load and city. A tap on a row picks it in the side panel behind the dashboard (Open goes there);
 // the buttons in a row are the panel's own.
 // What a link is, for the filter: leased wave, IRU dark fiber, fiber you built over land or under the sea, or a virtual circuit.
-const LK=['wave','iru','own','sea','vxc'],LK_L={wave:N_('dashboard.lk_wave'),iru:N_('dashboard.lk_iru'),own:N_('dashboard.lk_own'),sea:N_('dashboard.lk_sea'),vxc:N_('dashboard.lk_vxc')};
-const lkOf=l=>l.kind==='wave'?'wave':l.kind==='vxc'?'vxc':!l.own?'iru':l.sub?'sea':'own';
+const LK=['wave','iru','own','sea','vxc','spec'],LK_L={spec:N_('spectrum.lk_spec'),wave:N_('dashboard.lk_wave'),iru:N_('dashboard.lk_iru'),own:N_('dashboard.lk_own'),sea:N_('dashboard.lk_sea'),vxc:N_('dashboard.lk_vxc')};
+const lkOf=l=>l.kind==='spec'?'spec':l.kind==='wave'?'wave':l.kind==='vxc'?'vxc':!l.own?'iru':l.sub?'sea':'own';
 // Load filters, with the map legend's thresholds (barCls); routers have no "down".
 const LH={warm:[N_('noc.legend_warm'),r=>r.u>=0.65],hot:[N_('noc.legend_hot'),r=>r.u>=0.9],down:[N_('noc.legend_down'),r=>!!r.down]};
 const infraSortOf=w=>{const o=(UI.infraSort||{})[w]||{};return {k:o.k||'use',d:o.d||(o.k==='name'?1:-1)};};
@@ -39,6 +39,7 @@ const linkMeta=l=>[tr(LK_L[lkOf(l)]),capName(l),`${linkLat(l).toFixed(1)} ms`].f
 // With managed waves sold, also everything the fiber lights (dfLit), as the dark fiber's side panel does.
 const linkUse=(l,c)=>{const df=l.kind==='df'&&!(l.ready>S.day),mw=df?mwG(l):0,used=fmtG(R.load[l.id]||0),m=[mw?tr('dashboard.used_of_lit',{used,cap:fmtG(c),lit:fmtG(dfLit(l))}):tr('dashboard.used_of',{used,cap:fmtG(c)})];
   if(df){const sold=soldSlots(l);m.push(optRw()?tr('dashboard.ghz_lit_sold_free',{lit:ghzUsed(l).toLocaleString(),sold:(sold*WW_GHZ).toLocaleString(),free:Math.max(0,ghzFree(l)).toLocaleString(),max:ghzMax(l).toLocaleString()}):tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,freeCh(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
+  if(l.kind==='spec')m.push(tr('spectrum.ghz_of_blocks',{x:rsUsed(l).toLocaleString(),y:rsGhz(l).toLocaleString()}));
   return `<div class="meta">${m.map(x=>`<span class="optn">${x}</span>`).join(' · ')}</div>`;};
 const lkPct=(r)=>`<b class="num lpct">${r.down?tr('common.down'):pct(r.u)}</b>`;
 function linksTab(){if(!S.links.length)return `<div class="panel2 itab" id="linksSec"><h3>${tr('common.links')}</h3><p class="empty">${tr('common.no_links_yet')}</p></div>`;

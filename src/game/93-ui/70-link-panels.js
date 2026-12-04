@@ -215,6 +215,7 @@ function linkPanel(id){pnState();
   const l=S.links.find(x=>x.id===id);if(!l){UI.sel=null;return '';}
   if(l.kind==='vxc')return vxcPanel(l);
   if(l.kind==='df')return dfPanel(l);
+  if(l.kind==='spec')return rsPanel(l);
   // A wave bought from a player: its deal says who sells it and what it costs; it ends with the deal, not here.
   const fw=fedWaveDeal(l),load=R.load[l.id]||0,cap=LT[l.tier].g,u=load/cap,cut=l.cut>S.day,trk=l.trench||l.id,inc=S.inc.find(i=>(LINKCUT_TR.includes(i.type)&&cutHits(l,i.ref))||((i.type==='fatwave'||i.type==='label'||i.type==='mtu')&&i.ref===l.id)),sib=pairLinks(l.a,l.b).filter(x=>x!==l&&x.kind!=='vxc'),mates=sib.filter(x=>(x.trench||x.id)===trk);
   let h=`<div class="ph lph"><div><div class="eyebrow">${l.cable?esc(CAB[l.cable].name):l.sub?tr('common.subsea_cable'):tr('common.terrestrial_fiber')} · ${l.km.toLocaleString()} km</div><h2>${lkEnds(l)}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll">`;
