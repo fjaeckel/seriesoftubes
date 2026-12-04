@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- A broken condition on a Ballooney Brothers loan no longer starts surprise monthly payments: the penalty is added to the balloon due at the end, as the bank screen says. Saves already paying such a loan stop paying monthly. (#531)
+
 ## [5.10.1] — 2026-12-03
 
 - A Hyperscaler's cloud tenants who grow unhappy while their service is fine now say why: a promise your sales desk made that the network doesn't keep yet, or the internet being only partly reachable. Before, they lost patience and left with no reason given. (#528)
