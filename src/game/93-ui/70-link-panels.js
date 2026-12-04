@@ -138,6 +138,9 @@ function layPanel(l){const d=S.day,st=layStart(l),q=layQuote(l),km=Math.round(la
   if(q)h+=`<div class="btns">${btn(tr('cable_ships.book_a_second_lay_ship',{price:fmt$(q.cost),n:q.save}),'layShip',{id:l.id},'sm',S.cash<q.cost)}</div><p class="note">${tr('link_panels.only_a_few_dozen_cable_ships')}</p>`;
   else if(!l.ship2&&d<st)h+=`<p class="note">${tr('link_panels.only_a_few_dozen_cable_ships')}</p>`;
   return h;}
+// Real optics: what a straight route and hollow-core glass save on this fiber, one way.
+const dfLowLatRows=l=>{if(!l.straight&&!l.hc)return '';const ms=o=>linkLat({...l,...o}),f=v=>tr('link_panels.saves_ms_one_way',{ms:v<10?v.toFixed(2):v.toFixed(1)});
+  return (l.straight?`<div class="kv"><span>${tr('link_panels.straight_build')}</span><b>${f(ms({straight:false})-ms({}))}</b></div>`:'')+(l.hc?`<div class="kv"><span>${tr('link_panels.hollow_core_fiber')}</span><b>${f(ms({hc:false})-ms({}))}</b></div>`:'');};
 function dfPanel(l){
   const load=R.load[l.id]||0,cap=dfCap(l),u=cap?load/cap:0,bld=l.ready>S.day,A=CITY[l.a].name,B=CITY[l.b].name,inc=S.inc.find(i=>i.ref===l.id||cutHits(l,i.ref)),ah=linkAmps(l),amps=ah.n,sysD=DF_SYS[l.sys];
   // Past the early game the latency is in the header, next to the length, instead of a row of its own.
@@ -150,7 +153,7 @@ function dfPanel(l){
   h+=`<section><h3>${tr('common.capacity')}</h3><div class="kv"><span>${tr('link_panels.n_of_max_channels_lit',{n:(l.ch||[]).length,max:chMax(l)})}${soldSlots(l)?` · ${tr('link_panels.n_sold_as_alien_waves',{n:soldSlots(l)})}`:''}${mwG(l)?` · ${tr('market.g_sold_as_managed',{g:fmtCap(mwG(l))})}`:''}</span><b>${bld?'':`${fmtG(load)} / ${fmtG(cap)}`}</b></div>${sysWaveNote(l)}${bld?'':`<div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div>`}
   ${litSplit(l,load,cap)}
   ${seatPanel(l)}${l.own&&l.sub?`<div class="kv"><span>${tr('common.cable_design')}</span><b>${tr((SEA_DESIGNS[l.seaDesign]||SEA_DESIGNS.standard).n)}</b></div>`:''}
-  ${v?'':`<div class="kv"><span>${tr('common.latency')}</span><b>${lat}</b></div>`}<div class="kv"><span>${l.own?tr('link_panels.right_of_way_upkeep'):tr('common.iru_lease')} + ${tr('link_panels.n_amp_huts',{n:amps})}</span><b title="${fmt$(l.mo)} + ${fmt$(ah.mo)}">${tr('common.price_mo',{price:fmt$(l.mo+ah.mo)})}</b></div>${!bld&&!(l.ch||[]).length?`<p class="why">${tr('link_panels.this_fiber_is_dark_add_optics')}</p>`:''}</section>`;
+  ${v?'':`<div class="kv"><span>${tr('common.latency')}</span><b>${lat}</b></div>`}${dfLowLatRows(l)}<div class="kv"><span>${l.own?tr('link_panels.right_of_way_upkeep'):tr('common.iru_lease')} + ${tr('link_panels.n_amp_huts',{n:amps})}</span><b title="${fmt$(l.mo)} + ${fmt$(ah.mo)}">${tr('common.price_mo',{price:fmt$(l.mo+ah.mo)})}</b></div>${!bld&&!(l.ch||[]).length?`<p class="why">${tr('link_panels.this_fiber_is_dark_add_optics')}</p>`:''}</section>`;
   // your own cable system: its landings, what this route runs over, and growing it (83-sys-planner.js)
   h+=sysPanel(l);
   let sell='';

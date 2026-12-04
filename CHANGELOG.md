@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - Big subsea cables now branch at units on the seabed, so a cut on one branch takes down only that landing. A cut on the shared trunk still takes out every route across it, the map draws each trunk once and marks where branches split off, and cut messages and the link panel say which part of the cable is hit. About forty systems such as SEA-ME-WE, 2Africa, PEACE, WACS and APG are now branched, and a few of their landings moved to where the real cables come ashore. Waves you already rent keep their length and price. (#530)
+- The optical team's daily optics checks no longer slow big networks with many sold alien waves: they count what each fiber has sold once per night instead of once per fiber. (#533)
+- Big networks with lots of cache boxes play faster: checking a POP's free router ports no longer counts every cache box, link and PNI in the world, so the optical team and the intern's optics orders no longer slow the days down. (#534)
+- In Real optics games, your own land fiber can be built straight or in hollow-core glass for lower latency. A straight route follows the great circle closely (1.03× its length instead of 1.1×) for 60% more digging and half again the build time; hollow-core fiber, from level 8 on routes up to 1,000 km, carries light about 47% faster for 5× the digging. The order screen shows each option's latency next to its price, and the fiber's panel shows the milliseconds saved.
 
 - Renting a wave on a branched cable shows how many branching units it crosses. Selecting the wave on the map lights up the parts of the cable it uses. (#530)
 

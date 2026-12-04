@@ -644,3 +644,92 @@ test('join all route servers preserves existing sessions and covers rival and re
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── low-latency-builds ────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 10): your own land fiber can be ordered straight (1.03× great circle
+// instead of 1.1×) and, from level 8 on routes up to 1,000 km, in hollow core (×0.68 latency).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Speedy','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','mad'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+// Opens the order screen for your own fiber a–b, picks the options, orders it and returns the new link.
+const order = (ev, b, st, hc) => JSON.parse(ev(`(()=>{UI.lmode='df';UI.dfSrc='build';UI.dfSys='roadm';openLinkModal('fra','${b}');
+  ACT.dfStraight({v:${st}});ACT.dfHollow({v:${hc}});const c0=S.cash,n=S.links.length;ACT.orderDf({});const l=S.links[n];
+  return JSON.stringify(l?{km:l.km,straight:!!l.straight,hc:!!l.hc,lat:linkLat(l),paid:c0-S.cash,days:l.ready-S.day}:null);})()`));
+const btns = (ev, act) => JSON.parse(ev(`JSON.stringify([...document.querySelectorAll('[data-act=${act}]')].map(b=>b.disabled))`));
+
+test('Real optics: straight builds and hollow core cut the latency of your own land fiber, at a price', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const base = ev("sysCost('roadm')+ampCount(kmBetween('fra','ams'))*AMP_COST"), dig = ev("digCost(kmBetween('fra','ams'))");
+  const days = ev("dfBuildDays(kmBetween('fra','ams'))");
+  const std = order(ev, 'ams', false, false);
+  assert.ok(Math.abs(std.lat - std.km * 1.1 / 200) < 1e-9);
+  assert.equal(std.paid, base + dig);
+  assert.equal(std.days, days);
+  const st = order(ev, 'ams', true, false);
+  assert.ok(st.straight && !st.hc);
+  assert.ok(Math.abs(st.lat - st.km * 1.03 / 200) < 1e-9);
+  assert.equal(st.paid, base + Math.round(dig * 1.6));
+  assert.ok(st.days > days * 1.4, 'half again the build time');
+  const hc = order(ev, 'ams', false, true);
+  assert.ok(hc.hc && !hc.straight);
+  assert.ok(Math.abs(hc.lat - hc.km * 1.1 / 200 * 0.68) < 1e-9);
+  assert.equal(hc.paid, base + dig * 5);
+  const both = order(ev, 'ams', true, true);
+  assert.ok(Math.abs(both.lat - both.km * 1.03 / 200 * 0.68) < 1e-9);
+  // The order screen shows both choices, and the panel of a hollow-core fiber what it saves.
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','ams')");
+  assert.deepEqual(btns(ev, 'dfStraight'), [false, false]);
+  assert.deepEqual(btns(ev, 'dfHollow'), [false, false]);
+  ev("closeModal();UI.sel={type:'link',id:S.links.find(l=>l.hc&&!l.straight).id};renderPanel()");
+  assert.match(ev("$('panel').innerHTML"), new RegExp((hc.km * 1.1 / 200 * 0.32).toFixed(2)));
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: hollow core waits for level 8 and stops at 1,000 km', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  assert.ok(ev("kmBetween('fra','mad')") > 1000);
+  assert.equal(order(ev, 'mad', true, true).hc, false, 'too long');
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','mad')");
+  assert.deepEqual(btns(ev, 'dfHollow'), [false, true]);
+  ev('closeModal();S.lvl=7');
+  assert.equal(order(ev, 'ams', false, true).hc, false, 'level 7');
+  ev("S.lvl=8");
+  assert.equal(order(ev, 'ams', false, true).hc, true);
+  // a leased fiber is neither straight nor hollow
+  ev("UI.dfSrc='lease';UI.dfStr=UI.dfHc=true;UI.pending={a:'fra',b:'ams'};ACT.orderDf({})");
+  assert.equal(ev("(l=>!!(l.straight||l.hc))(S.links.at(-1))"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save keeps straight and hollow core only where they are allowed', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  ev(`S.links.push({id:'ok',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'ok',straight:true,hc:true},
+    {id:'far',a:'fra',b:'mad',kind:'df',own:true,sys:'roadm',ch:[],km:1450,ready:0,day:0,cut:0,mo:1,trench:'far',straight:true,hc:true},
+    {id:'iru',a:'fra',b:'ams',kind:'df',own:false,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'iru',straight:true,hc:true},
+    {id:'odd',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'odd',straight:'yes',hc:1})`);
+  const fixed = s => JSON.parse(ev(`JSON.stringify(Object.fromEntries(sanitize(${s}).links.filter(l=>['ok','far','iru','odd'].includes(l.id)).map(l=>[l.id,[!!l.straight,!!l.hc]])))`));
+  assert.deepEqual(fixed('JSON.parse(JSON.stringify(S))'), { ok: [true, true], far: [true, false], iru: [false, false], odd: [false, false] });
+  // the same save without Real optics loses both
+  assert.deepEqual(fixed("(s=>{s.rules.mods=[];return s;})(JSON.parse(JSON.stringify(S)))"), { ok: [false, false], far: [false, false], iru: [false, false], odd: [false, false] });
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics nothing is offered and nothing changes', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','ams')");
+  assert.deepEqual(btns(ev, 'dfStraight'), []);
+  assert.deepEqual(btns(ev, 'dfHollow'), []);
+  ev("closeModal();UI.dfStr=UI.dfHc=true");
+  const l = order(ev, 'ams', true, true);
+  assert.deepEqual([l.straight, l.hc], [false, false]);
+  assert.ok(Math.abs(l.lat - l.km * 1.1 / 200) < 1e-9);
+  assert.deepEqual(errors, []);
+});
+})();

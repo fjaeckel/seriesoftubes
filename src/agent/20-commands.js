@@ -200,20 +200,20 @@ const API_CMD={
  siteSet:{args:[['k','connKind'],['id','entityId'],['s','site']],watch:['transit.#id','pni.#id'],
   doc:'Put a transit port, PNI or IX port in building A, B or both. Choosing both with a single member adds a LAG member first, and charges for it.'},
 /* ---------- dark fiber and own cable ---------- */
- orderDf:{args:[['a','cityId'],['b','cityId'],['source','dfSource'],['system','systemId']],
-  bindsUI:['pending','dfSrc','dfSys'],bind:a=>{UI.pending={a:a.a,b:a.b};UI.dfSrc=a.source;UI.dfSys=a.system;},
+ orderDf:{args:[['a','cityId'],['b','cityId'],['source','dfSource'],['system','systemId'],['straight','boolean',false],['hollowCore','boolean',false]],
+  bindsUI:['pending','dfSrc','dfSys','dfStr','dfHc'],bind:a=>{UI.pending={a:a.a,b:a.b};UI.dfSrc=a.source;UI.dfSys=a.system;UI.dfStr=!!a.straight;UI.dfHc=!!a.hollowCore;},
   quote:a=>{const A=a.a,B=a.b,sc=isSub(A,B)?subDfCable(A,B):null,km=sc?sc.km:kmBetween(A,B);
    const building=a.source==='build'&&glassLvl()>=3&&!sc,sys=DF_SYS[a.system]&&DF_SYS[a.system].lvl<=glassLvl()?a.system:'lite';
-   const amps=ampCount(km),blocked=[];
+   const amps=ampCount(km),blocked=[],st=building&&!!a.straight&&optRw(),hc=building&&!!a.hollowCore&&hcOk(km);
    if(!S.pops[A])blocked.push(linkFromWhy(A));
    if(isSub(A,B)&&!sc)blocked.push(tr('fiber_modals.nobody_sells_dark_fiber_on_a'));
    else if(uaePair(A,B))blocked.push(tr('fiber_modals.no_dark_fiber_inside_the_uae'));
    else if(landX(A,B)&&cnCity(A)===cnCity(B))blocked.push(tr('fiber_modals.nobody_sells_one_fiber_pair_across'));
    else if(!dfAllowed(A,B))blocked.push(dfNoWhy(A,B));
    if(glassLvl()<2)blocked.push(tr('fiber_modals.dark_fiber_unlocks_at_customer_level'));
-   return {setup:(building?dfBuildCost(km):0)+DF_SYS[sys].cost+amps*AMP_COST+(S.pops[B]?0:popCost(B)),
-     monthly:(building?Math.round(km*0.15):dfLeaseMo(km))+amps*AMP_MO,days:building?dfBuildDays(km):30,blocked};},
-  doc:'Get dark fiber from one of your POPs (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is none. Then light it with a line system.'},
+   return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*AMP_COST+(S.pops[B]?0:popCost(B)),
+     monthly:(building?Math.round(km*0.15):dfLeaseMo(km))+amps*AMP_MO,days:building?dfBuildDays(km,st):30,blocked};},
+  doc:'Get dark fiber from one of your POPs (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is none. Then light it with a line system. In Real optics games your own land fiber can be built straight (1.03x great circle instead of 1.1x, 60% dearer to dig, half again the time) and, from level 8 up to 1,000 km, in hollow core (0.68x the latency, 5x the digging).'},
  orderCable:{args:[['a','cityId'],['b','cityId'],['design','designId',false],['terminal','boolean',false],['engineering','boolean',false]],
   bindsUI:['pending','seaDesign','seaterminal','seaengineering'],
   bind:a=>{UI.pending={a:a.a,b:a.b};UI.seaDesign=a.design||'standard';UI.seaterminal=!!a.terminal;UI.seaengineering=!!a.engineering;},
@@ -860,6 +860,8 @@ const API_BOUND={
  dfMode:{command:'orderDf',note:'opens the dark-fiber modal',arg:'a/b'},
  dfSrc:{command:'orderDf',arg:'source'},
  dfSys:{command:'orderDf',arg:'system'},
+ dfStraight:{command:'orderDf',arg:'straight'},
+ dfHollow:{command:'orderDf',arg:'hollowCore'},
  seaDesign:{command:'orderCable',arg:'design'},
  seaPackage:{command:'orderCable',arg:'terminal/engineering'},
  ownCab:{command:'orderCable',note:'presets the own-cable flow'},

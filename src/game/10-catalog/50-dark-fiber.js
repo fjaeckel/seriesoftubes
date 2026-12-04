@@ -20,7 +20,12 @@ const OPT={
 // a lease already signed keeps its price (l.mo).
 const dfLeaseMo=km=>Math.round(600+km*1.5);
 const dfBuildCost=km=>Math.round((25000+km*120)*hwMul('build'));
-const dfBuildDays=km=>leadDays(Math.round(120+km*0.25)),IRU_DAYS=30;
+const dfBuildDays=(km,st)=>leadDays(Math.round((120+km*0.25)*(st?STRAIGHT.days:1))),IRU_DAYS=30;
+/* Low-latency builds of your own land fiber (Real optics, docs/optical-rework.md Proposal 10): a straight route
+   (rights of way along the great circle, as built for traders) and hollow-core fiber (light in an air core, about
+   47% faster than in glass; still young, so short routes and late). They multiply the construction cost (digCost). */
+const STRAIGHT={lat:1.03,cost:1.6,days:1.5},HC={lat:0.68,cost:5,km:1000,lvl:8};
+const dfDigX=(st,hc)=>(st?STRAIGHT.cost:1)*(hc?HC.cost:1),hcOk=km=>optRw()&&km<=HC.km&&glassLvl()>=HC.lvl;
 const ampCount=km=>Math.max(0,Math.floor(km/AMP_EVERY));
 const fmtCap=g=>g>=999950?(+(g/1e6).toFixed(g>=9.995e6?0:1))+'P':g>=1000?(+(g/1000).toFixed(1))+'T':g+'G';
 const WAVECO=['Zay-No Fiber','Loomin’ Technologies','Clown Castle Fiber','Bolt Technology','youNetworks','EXAggerated Infrastructure'];

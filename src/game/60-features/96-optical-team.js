@@ -59,11 +59,11 @@ function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;
-  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering};
+  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,r:UI.dfStr,h:UI.dfHc};UI.dfStr=UI.dfHc=false;
     try{UI.pending={a:q.a,b:q.b};UI.lmode='df';
       if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
       else{UI.dfSrc='build';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();}}
-    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;}});
+    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.r;UI.dfHc=ui.h;}});
   if(S.links.length<=n0)return false;const l=S.links.at(-1),T=S.optx;T.jobs.push(l.id);T.spent+=Math.max(0,c0-S.cash);T.prop=T.prop.filter(p=>p.k!==q.k);return true;}
 /* A mistake, now and then (one day in 90 for a small team, 360 for a large one): a fat-fingered config darkens a lit
    fiber until tomorrow (only one with another way around it), a build slips one to four weeks, or costs 5 to 15% more.
