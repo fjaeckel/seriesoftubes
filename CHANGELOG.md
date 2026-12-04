@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The spares shelf can now sell all spares of one optic at once: next to Sell one, Sell all shows how many you have and what they fetch on eBuy together.
+
 - Consortium seats no longer offer regen sites: like your own subsea cable, a seat's fiber pairs run end to end with no regeneration in the middle of the ocean, so long seats are lit with long-haul optics. In older saves, regen sites on seats are removed, and any optic that can't reach the whole way without them goes back to your spares shelf.
 
 - New challenge option, Geopolitics: build on the map as diplomats draw it. India and Pakistan, India and Bangladesh, Thailand and Cambodia, Cuba and the US, Armenia and Turkey, Algeria and Morocco and a few more never connect, so traffic goes the long way round; state gateways in Cambodia, Iran, Cuba, Egypt and others sell every border crossing at their own price, and nobody sells dark fiber there; the US refuses your own cables to countries it calls adversaries; surveys and repairs wait for permits in the South China Sea and off Cyprus; sanctions add paperwork between Russia or Belarus and the EU; landlocked countries pay their neighbours to reach the sea; governments that order internet shutdowns switch your POPs off for days; and anchors drag more often in the Baltic, the Red Sea and the Taiwan Strait. Reach Tier 1 with it on for a new badge.

@@ -185,6 +185,11 @@ test('#45 unplugged optics go on a spares shelf, get reused for free, or sold fo
   // the shelf survives a save and junk is cleaned
   ev(`S.spares={'${o}':2,nope:5,x:-1};S=migrate(JSON.parse(JSON.stringify(S)))`);
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { [o]: 2 });
+  // the whole stock of one optic sells at once, at the same price each
+  const c2 = ev('S.cash');
+  ev(`S.spares['${o}']=5;ACT.sellSpares({o:'${o}'})`);
+  assert.equal(ev(`spareN('${o}')`), 0);
+  assert.equal(ev('S.cash') - c2, 5 * ev(`spareValue('${o}')`));
   assert.deepEqual(errors, []);
 });
 

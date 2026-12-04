@@ -254,6 +254,8 @@ const API_CMD={
   doc:'Buy a spare optic for the shelf, up to 64 of a kind. The next channel of that type is then free of optic cost.'},
  sellSpare:{args:[['o','opticId']],quote:a=>({setup:-spareValue(a.o)}),
   doc:'Sell a spare on eBuy for 40% of list.'},
+ sellSpares:{args:[['o','opticId']],quote:a=>({setup:-spareValue(a.o)*spareN(a.o)}),
+  doc:'Sell every spare of one optic on the shelf on eBuy, each for 40% of list.'},
  /* ---------- capacity broker ---------- */
  listFiber:{args:[['id','entityId'],['w','integer'],['p','integer',false]],watch:['links.#id'],
    doc:'List spare capacity on a dark-fiber span with a capacity broker as a standing listing: w alien waves, and p (own cables only) your spare fiber pair. The broker sells them off over time as carriers on that route want capacity; a busy route sells in days, a road to nowhere maybe once.'},
