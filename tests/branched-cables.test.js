@@ -266,6 +266,21 @@ test('Geopolitics sees where a branched cable runs: Hormuz cuts only its segment
   assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.a+'-'+l.b)"), ['cai-dxb']);
   assert.deepEqual(errors, []);
 });
+
+test('Geopolitics sees where your own system runs: Hormuz cuts only its segments in the Strait', () => {
+  // Doha to Muscat runs out through Hormuz, Muscat to Karachi stays in the Arabian Sea.
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['doh','mct','khi'])ACT.buildPop({city:c})");
+  const plan = "{lands:['doh','mct','khi'],routes:'doh-mct,mct-khi'}";
+  assert.equal(ev(`sysQuote(${plan}).why`), '');
+  ev(`ACT.buildSys(${plan})`);
+  const id = ev('Object.keys(S.cabsys)[0]');
+  ev('S.day=Math.max(...S.links.map(l=>l.ready))+1;compute();geoHormuz()');
+  const refs = J(ev, "S.inc.filter(i=>i.type==='redsea').map(i=>i.ref)");
+  assert.ok(refs.length && refs.every((u) => u.startsWith(`own:${id}:`) && ev(`!!sysSeg('${u}')`)), 'segments, not the trench');
+  assert.deepEqual(J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.a+'-'+l.b)"), ['doh-mct']);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── diversity and puzzles ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -1607,6 +1622,22 @@ test('a route lighting more than 8 fiber pairs keeps them, and its optics, throu
   assert.ok(before.ch > 8 * before.max / 12 && before.ch <= before.max);
   ev('S=migrate(parseSave(JSON.stringify(S)).s);compute()');
   assert.deepEqual(J(ev, `(()=>{const l=S.links.find(l=>l.id==='${ps}');return {pairs:l.pairs,fp:l.fp,ch:l.ch.length,max:chMax(l)};})()`), before);
+  assert.deepEqual(errors, []);
+});
+
+test('a dropped system\'s route lighting more than 8 pairs comes back as a cable with the optics it can carry', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth(ev);
+  live(ev);
+  const ps = R('per', 'syd');
+  const o = ev(`(()=>{const l=S.links.find(l=>l.id==='${ps}');l.fp=12;l.pairs=12;const o=l.ch[0];l.ch=Array(chMax(l)).fill(o);return o;})()`);
+  const n = ev(`S.links.find(l=>l.id==='${ps}').ch.length+(S.spares['${o}']||0)`);
+  ev(`(()=>{const s=JSON.parse(JSON.stringify(S));s.cabsys['${id}'].segs[0].a='nowhere';S=migrate(parseSave(JSON.stringify(s)).s);compute();})()`);
+  const r = J(ev, `(()=>{const l=S.links.find(l=>l.id==='${ps}'),c=S.cabsys[l.cs];return {segs:c.segs.length,cap:c.segs[0].cap,fp:l.fp,pairs:l.pairs,ch:l.ch.length,max:chMax(l),shelf:S.spares['${o}']||0};})()`);
+  assert.equal(ev(`S.links.filter(l=>l.own&&l.sub).every(l=>S.cabsys[l.cs].segs.length===1)`), true, 'the broken system is dropped');
+  assert.deepEqual([r.segs, r.cap, r.fp], [1, 8, 8], 'a plain own cable of 8 pairs');
+  assert.ok(r.pairs <= 8 && r.ch <= r.max && r.ch > 0);
+  assert.equal(r.ch + r.shelf, n, 'the optics that no longer fit go on the spares shelf');
   assert.deepEqual(errors, []);
 });
 

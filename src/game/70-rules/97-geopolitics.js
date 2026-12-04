@@ -86,14 +86,16 @@ function geoWaters(a,b){const A=geoCc(a),B=geoCc(b);if(!A||!B||A===B)return '';i
 // A branched cable's pair has no waypoints of its own: cablePair() joins its segments.
 function geoPath(a,b,cid){if(cid){const p=cablePair(cid,a,b);if(p)return p.ll;}
   const r=typeof seaRoutes==='function'&&isSub(a,b)?seaRoutes(a,b)[0]:null;return r?r.pts:null;}
+// Where a link you have runs: your own cable (or a route on your system) by the glass it was laid as, not a fresh sea route.
+const geoLinkPath=l=>l.own&&l.sub&&Array.isArray(l.seaPath)?l.seaPath:geoPath(l.a,l.b,l.cable);
 // Does a path pass through a box [lon0,lat0,lon1,lat1]? Segments are sampled, so a cable passing between two
 // waypoints counts.
 function geoThrough(pts,[x0,y0,x1,y1]){if(!pts)return false;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/0.25));
   for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true;}}return false;}
 // Which contested waters a subsea link (or a planned cable) lies in, the Red Sea first: it waits longest.
-function geoSea(a,b,cid){const p=geoPath(a,b,cid);return geoThrough(p,GEO_RED_BOX)?'red':geoWaters(a,b);}
+function geoSea(a,b,cid,p=geoPath(a,b,cid)){return geoThrough(p,GEO_RED_BOX)?'red':geoWaters(a,b);}
 // Extra days a repair ship waits for permits on a cut subsea link (added to the usual shallow-water permit).
-function geoPermitDays(l){if(!geoOn()||!l||!l.sub)return 0;const w=geoSea(l.a,l.b,l.cable),r=w==='red'?GEO_RED_DAYS:w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
+function geoPermitDays(l){if(!geoOn()||!l||!l.sub)return 0;const w=geoSea(l.a,l.b,l.cable,geoLinkPath(l)),r=w==='red'?GEO_RED_DAYS:w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
 // Extra days your own cable's survey and permits take there.
 function geoSurveyDays(a,b){if(!geoOn())return 0;const w=geoSea(a,b);return w==='red'?leadDays(GEO_RED_SURVEY):w==='scs'?leadDays(GEO_SCS_SURVEY):w==='emed'?leadDays(GEO_EMED_SURVEY):0;}
 function geoSeaNote(a,b){const n=geoSurveyDays(a,b);if(!n)return '';const w=geoSea(a,b);return `<p class="why">🗺️ ${w==='red'?tr('geopolitics.survey_red',{n}):w==='scs'?tr('geopolitics.survey_scs',{n}):tr('geopolitics.survey_emed',{n})}</p>`;}
@@ -123,21 +125,27 @@ function geoCityNote(c){if(!geoOn()||!CITY[c])return '';const cc=CITY[c].cc,r=[]
 function geoEvents(){if(!geoOn())return [];const o=['baltic','redsea'];if(geoShutPops().length)o.push('geoshut','geoshut');if(geoStraitLinks().length)o.push('strait');if(geoHormuzLinks().length)o.push('hormuz');return o;}
 const geoShutPops=()=>Object.keys(S.pops).filter(c=>c!==S.home&&GEO_SHUT.includes(geoCc(c))&&!(S.pops[c].down>S.day));
 let GEO_TW=null;const geoTwCables=()=>GEO_TW||(GEO_TW=new Set(CABLE_PAIRS.filter(p=>geoCc(p.a)==='TW'||geoCc(p.b)==='TW').map(p=>p.cid)));
-const geoStraitLinks=()=>S.links.filter(l=>l.cable&&geoTwCables().has(l.cable)&&!(l.cut>S.day));
+// Your own cable lands in Taiwan at an end, or a route on your system runs over a segment that does.
+const geoOwnTw=l=>l.own&&l.sub&&!(l.ready>S.day)&&(sysUnits(l)?geoTwUnits(l).length>0:geoCc(l.a)==='TW'||geoCc(l.b)==='TW');
+const geoStraitLinks=()=>S.links.filter(l=>(l.cable?geoTwCables().has(l.cable):geoOwnTw(l))&&!(l.cut>S.day));
 function geoShutdown(){const ps=geoShutPops();if(!ps.length)return;const c=pick(ps),[lo,hi]=GEO_SHUT_DAYS,n=lo+Math.floor(Math.random()*(hi-lo+1)),until=S.day+n,country=ccName(CITY[c].cc);
   S.pops[c].down=Math.max(S.pops[c].down||0,until);addInc({type:'shutdown',ref:c,until,msg:tr('geopolitics.shutdown_inc',{city:CITY[c].name,country,n}),cost:0});hsSoloSoft(S.inc[S.inc.length-1]);
   toast(tr('geopolitics.shutdown_toast',{city:esc(CITY[c].name),country:esc(country),n}),'bad');sfx('alert');evRoute();}
-/* On a branched cable a sea cut takes only the segments in the water at hand (seaCut(), 30-events.js); anything else
-   goes by its trench, as before. These are the cut keys, and the working links they take down. */
+/* On a branched cable, or a system of yours with more than one segment, a sea cut takes only the segments in the water
+   at hand (seaCut(), 30-events.js); anything else goes by its trench, as before. These are the cut keys, and the working
+   links they take down. */
 function geoCutUnits(ls,unitsOf){const us=[...new Set(ls.flatMap(unitsOf))].filter(u=>S.links.some(l=>cutHits(l,u)&&!(l.cut>S.day)));
   return {us,hit:S.links.filter(l=>!(l.cut>S.day)&&us.some(u=>cutHits(l,u)))};}
-const geoSegsOr=(l,f)=>{const u=l.cable?linkUnits(l).filter(k=>{const g=CSEG.get(k);return g&&f(g);}):[];return u.length?u:[l.trench||l.id];};
+// A segment by its cut key, {a,b,ll} (ends a city or a BU), a catalog cable's or one of your system's, or null.
+const geoSeg=k=>{const g=CSEG.get(k);if(g)return g;const o=sysSeg(k);return o&&{a:o.g.a,b:o.g.b,ll:o.g.pts};};
+// The segments of a link that f picks; a link with no segments (a flat cable, your plain cable) goes by its trench.
+const geoSegsOr=(l,f)=>{const k=l.cable||sysUnits(l)?linkUnits(l):[],G=k.map(geoSeg);return G.length&&G.every(Boolean)?k.filter((x,i)=>f(G[i])):[l.trench||l.id];};
 // In the Taiwan Strait: the segments that land in Taiwan.
 const geoTwUnits=l=>geoSegsOr(l,g=>geoCc(g.a)==='TW'||geoCc(g.b)==='TW');
 function geoStrait(){const {us,hit}=geoCutUnits(geoStraitLinks(),geoTwUnits);if(!hit.length)return;const dur=20+Math.floor(Math.random()*21);
   seaCut(us,dur,N_('geopolitics.strait_inc'));toast(tr('geopolitics.strait_toast',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();}
 // Hormuz: everything you run through the Strait is cut at once, and the repair waits on Tehran.
-const geoHormuzLinks=()=>S.links.filter(l=>l.sub&&!(l.cut>S.day)&&!(l.ready>S.day)&&geoThrough(geoPath(l.a,l.b,l.cable),GEO_HORMUZ_BOX));
+const geoHormuzLinks=()=>S.links.filter(l=>l.sub&&!(l.cut>S.day)&&!(l.ready>S.day)&&geoThrough(geoLinkPath(l),GEO_HORMUZ_BOX));
 function geoHormuz(){const {us,hit}=geoCutUnits(geoHormuzLinks(),l=>geoSegsOr(l,g=>geoThrough(g.ll,GEO_HORMUZ_BOX)));if(!hit.length)return;
   const [lo,hi]=GEO_HORMUZ_DAYS,dur=lo+Math.floor(Math.random()*(hi-lo+1));
   seaCut(us,dur,N_('geopolitics.hormuz_inc'));toast(tr('geopolitics.hormuz_toast',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();}

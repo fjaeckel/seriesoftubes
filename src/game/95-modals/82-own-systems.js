@@ -394,6 +394,9 @@ function sysSanitize(s){const C=s.cabsys&&typeof s.cabsys==='object'&&!Array.isA
     // more pairs lit than a segment holds (a doctored save): trim the routes over it, the most pairs first
     const o=out[k];o.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));let used=on.reduce((a,l)=>a+Math.max(1,l.pairs|0),0);
       while(used>g.cap){const l=on.filter(x=>(x.pairs|0)>1).sort((x,y)=>y.pairs-x.pairs)[0];if(!l)break;l.pairs--;used--;}});
+    // optics past what the pairs left can carry (a dropped system's routes are back to 8) go on the spares shelf, as with rmCh
+    for(const l of R)if(Array.isArray(l.ch)&&l.ch.length>chMax(l)){const sp=s.spares&&typeof s.spares==='object'&&!Array.isArray(s.spares)?s.spares:(s.spares={});
+      for(const o of l.ch.splice(chMax(l)))sp[o]=(+sp[o]||0)+1;}
     // a route alone on its system owns the whole cable unless told otherwise; never fewer pairs than it lights
     const lit=l=>Math.max(1,l.pairs|0);for(const l of R)l.fp=Math.max(lit(l),int(l.fp,1,OWNSYS_PAIRS,R.length===1?Math.min(...l.cg.map(i=>o.segs[i].cap)):1));
     // more pairs given out than a segment holds: take back what the routes over it do not light, the most first
