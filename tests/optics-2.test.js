@@ -934,3 +934,79 @@ test('Without Real optics, a fiber still holds channel slots', t => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── vendors-on-the-line ───────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 6): a transponder on another vendor's line system is an alien wave and
+// loses 15% of every mode's reach; ZR+ pluggables (open standard) and the fixed mux (passive) never. A line-system
+// firmware update now and then drops the alien waves, on mixed fibers only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Vendors','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','par','lon'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+const fiber = (ev, id, b, sys, ch) => ev(`S.links.push({id:'${id}',a:'fra',b:'${b}',kind:'df',own:true,sys:'${sys}',ch:${JSON.stringify(ch)},km:Math.round(kmBetween('fra','${b}')*1.1),ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1})`);
+const modes = (ev, o, sys) => JSON.parse(ev(`JSON.stringify(optModes('${o}',{kind:'df',km:500,sys:'${sys}'}))`));
+const base = (ev, o) => JSON.parse(ev(`JSON.stringify(rchModes('${o}',optRw()))`));
+const offered = (ev, id) => JSON.parse(ev(`UI.sel={type:'link',id:'${id}'};renderPanel();JSON.stringify([...new Set([...$('panel').querySelectorAll('[data-act=addCh]')].map(b=>JSON.parse(b.dataset.args).o))])`));
+
+test('Real optics: an alien transponder loses 15% of every mode, ZR+ and the fixed mux never', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const k = base(ev, 'tp16k');
+  assert.deepEqual(modes(ev, 'tp16k', 'roadm'), k.map(([g, r]) => [g, Math.round(r * 0.85)]), 'Knockia on a Sienna ROADMaster');
+  assert.deepEqual(modes(ev, 'tp16k', 'cl'), k.map(([g, r]) => [g, Math.round(r * 0.85)]));
+  assert.deepEqual(modes(ev, 'tp16', 'roadm'), base(ev, 'tp16'), 'Sienna on Sienna');
+  for (const o of ['zr4', 'zr8']) for (const sys of ['lite', 'roadm', 'cl']) assert.deepEqual(modes(ev, o, sys), base(ev, o), `${o} on ${sys}`);
+  // A mixed fiber: its Knockia channels reach less, the panel says so, and the Six-Pack is offered (and cheaper).
+  fiber(ev, 'mx', 'ams', 'roadm', ['tp16', 'tp16k']);
+  const full = base(ev, 'tp16')[0][1], km = Math.round(full * 0.9);
+  assert.deepEqual(base(ev, 'tp16k'), base(ev, 'tp16'), 'the Six-Pack borrows the WaveMagic 1.6T reach row');
+  assert.equal(ev(`regenNeed('tp16k',{km:${km},sys:'roadm'})`), 1, '90% of full reach is past 85%');
+  assert.equal(ev(`regenNeed('tp16',{km:${km},sys:'roadm'})`), 0);
+  assert.equal(ev("OPT.tp16k.ghz"), ev("OPT.tp16.ghz"));
+  assert.ok(offered(ev, 'mx').includes('tp16k'));
+  assert.ok(ev('OPT.tp16k.cost<OPT.tp16.cost'));
+  assert.equal(ev("[...$('panel').querySelectorAll('.orow')].filter(r=>/👽/.test(r.innerHTML)).length"), 1, 'one alien model on this fiber');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a line-system firmware incident drops alien waves on mixed fibers only', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'pure', 'ams', 'roadm', ['tp16', 'tp16']);
+  fiber(ev, 'zr', 'par', 'lite', ['zr4', 'zr8']);
+  ev('compute()');
+  ev("__reseed(3);fireFailure('alienfw')");
+  assert.equal(ev("S.inc.filter(i=>i.type==='alienfw').length"), 0, 'no mixed fiber, no incident');
+  fiber(ev, 'mx', 'lon', 'roadm', ['tp16', 'tp16k', 'tp16k']);
+  ev('compute()');
+  const lit0 = JSON.parse(ev("JSON.stringify(Object.fromEntries(S.links.filter(l=>l.kind==='df').map(l=>[l.id,dfLit(l)])))"));
+  for (const seed of [1, 2, 3, 4, 5]) {
+    ev(`S.inc=[];for(const l of S.links)l.chFail=null;__reseed(${seed});fireFailure('alienfw')`);
+    const i = JSON.parse(ev("JSON.stringify(S.inc.find(i=>i.type==='alienfw'))"));
+    assert.deepEqual(i.links, ['mx']);
+    const lit = JSON.parse(ev("JSON.stringify(Object.fromEntries(S.links.filter(l=>l.kind==='df').map(l=>[l.id,dfLit(l)])))"));
+    assert.deepEqual(lit, { ...lit0, mx: lit0.mx - 2 * ev("optG('tp16k',S.links.find(l=>l.id==='mx'))") }, 'only the alien channels go dark');
+  }
+  // It clears with the incident.
+  ev("clearInc(S.inc.find(i=>i.type==='alienfw'))");
+  assert.equal(ev("dfLit(S.links.find(l=>l.id==='mx'))"), lit0.mx);
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics there are no vendors on the line', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.deepEqual(modes(ev, 'tp16k', 'roadm'), base(ev, 'tp16k'));
+  assert.equal(ev("techOk('opt','tp16k',OPT.tp16k.lvl)"), false);
+  fiber(ev, 'f', 'ams', 'roadm', ['tp16']);
+  assert.ok(!offered(ev, 'f').includes('tp16k'));
+  assert.ok(offered(ev, 'f').includes('tp16'));
+  assert.ok(ev("!!chWhy(S.links.find(l=>l.id==='f'),'tp16k')"), 'cannot be added');
+  // even a Knockia shelf smuggled onto a ROADMaster is not alien, and no firmware incident comes
+  ev("S.links.find(l=>l.id==='f').ch.push('tp16k');compute();__reseed(3);fireFailure('alienfw')");
+  assert.equal(ev("S.inc.filter(i=>i.type==='alienfw').length"), 0);
+  assert.deepEqual(errors, []);
+});
+})();

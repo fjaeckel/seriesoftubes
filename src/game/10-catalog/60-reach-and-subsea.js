@@ -46,13 +46,13 @@ function repairSubUpgradeDates(l,day){if(l.kind!=='df'||!l.own||!l.sub)return;
     if(Number.isFinite(l[f])&&l[f]>Math.max(day,l.ready)+U.days)l[f]=l.ready+U.days;
   }
 }
-function optModes(o,l){return rchModes(o,rchNew(l)).map(([g,r])=>{
+function optModes(o,l){const al=alien(o,l);return rchModes(o,rchNew(l)).map(([g,r])=>{
   let reach=reachOn(r,l.sub);
-  if(l.sub&&['tp16','tp32'].includes(o)&&g<=1200){
+  if(l.sub&&['tp16','tp32','tp16k'].includes(o)&&g<=1200){
     if(subUpgradeReady(l,'terminal'))reach=Math.max(reach,({1200:9000,800:13500,400:20000})[g]||reach);
     if(subUpgradeReady(l,'engineering'))reach=Math.round(reach*1.25);
   }
-  return [g,reach];});}
+  return [g,al?Math.round(reach*ALIEN_X):reach];});}
 function optMode(o,l){const km=spanKm(l);for(const [g,r] of optModes(o,l))if(km<=r)return {g,reach:r,full:g===OPT[o].g};return null;}
 // The same cable with both subsea upgrades in service: if an optic still falls short, no upgrade can stretch it.
 const withSubUps=l=>({...l,subterminal:0,subengineering:0});
@@ -71,8 +71,8 @@ const waveCar=(i,km)=>{const c=LT[i].car||LT[i].g;return km&&optRw()?Math.min(c,
 function subWaveWhy(i,km,sub){if(!sub)return '';const c=subCarrier(km);return (optRw()?!c:waveCar(i)>c)?tr('common.km_km_of_cable_carries_at',{km:Math.round(km).toLocaleString(),g:fmtCap(c)}):'';}
 const subMaxTier=km=>{let t=0;LT.forEach((T,i)=>{if(!subWaveWhy(i,km,true))t=i;});return t;};
 // What an optic carries depends only on the optic, the span length and subsea or not; the map and compute() ask a lot.
-// Cached per optic, span and cable state: subsea, and which submarine upgrades are in service (#78).
-const OPTG={};const optG=(o,l)=>{const km=spanKm(l),fl=(l.sub?1+(subUpgradeReady(l,'terminal')?2:0)+(subUpgradeReady(l,'engineering')?4:0):0)+(rchNew(l)?8:0),c=OPTG[o]||(OPTG[o]=[]),m=c[fl]||(c[fl]=new Map());let g=m.get(km);if(g===undefined){const x=optMode(o,l);m.set(km,g=x?x.g:0);}return g;};
+// Cached per optic, span and cable state: subsea, which submarine upgrades are in service (#78), the reach table, and an alien wave.
+const OPTG={};const optG=(o,l)=>{const km=spanKm(l),fl=(l.sub?1+(subUpgradeReady(l,'terminal')?2:0)+(subUpgradeReady(l,'engineering')?4:0):0)+(rchNew(l)?8:0)+(alien(o,l)?16:0),c=OPTG[o]||(OPTG[o]=[]),m=c[fl]||(c[fl]=new Map());let g=m.get(km);if(g===undefined){const x=optMode(o,l);m.set(km,g=x?x.g:0);}return g;};
 // Whether upgrade k changes what any optic carries on a subsea cable this long (#198). has: the other upgrade is
 // already in; otherwise k also counts when it only helps together with the other one.
 const subOther=k=>k==='terminal'?'engineering':'terminal',subHelps=(km,k,has)=>{const j=subOther(k),c=(on,o)=>({kind:'df',own:true,sub:true,km,['sub'+k]:on?0:undefined,['sub'+j]:o?0:undefined});
@@ -84,8 +84,8 @@ let DFC=null;
 const dfCap=l=>{if(!DFC)return dfCap0(l);let g=DFC.get(l);if(g===undefined)DFC.set(l,g=dfCap0(l));return g;};
 // dfLit: everything the optics carry; dfCap0: what is left for your own traffic once managed waves sold on it (mwG(),
 // the capacity market) are carved out. A fiber's channels come in runs of one optic (a big one: a thousand of them):
-// optG() once per run, added up in order.
-const dfLit=l=>{if(l.ready>S.day||l.eqDown>S.day)return 0;const ch=l.ch||[];let g=0,o=null,x=0;for(const c of ch){if(c!==o){o=c;x=optG(c,l);}g+=x;}const f=l.chFail&&l.chFail.until>S.day?l.chFail:null;if(f){const fo=f.o&&ch.includes(f.o)?f.o:ch.slice().sort((a,b)=>optG(a,l)-optG(b,l))[0];if(fo)g-=optG(fo,l);}return Math.max(0,g);};
+// optG() once per run, added up in order. A line-system firmware incident (chFail.al) takes out every alien wave.
+const dfLit=l=>{if(l.ready>S.day||l.eqDown>S.day)return 0;const ch=l.ch||[];let g=0,o=null,x=0;for(const c of ch){if(c!==o){o=c;x=optG(c,l);}g+=x;}const f=l.chFail&&l.chFail.until>S.day?l.chFail:null;if(f&&f.al){o=null;for(const c of ch){if(c!==o){o=c;x=alien(c,l)?optG(c,l):0;}g-=x;}}else if(f){const fo=f.o&&ch.includes(f.o)?f.o:ch.slice().sort((a,b)=>optG(a,l)-optG(b,l))[0];if(fo)g-=optG(fo,l);}return Math.max(0,g);};
 const dfCap0=l=>Math.max(0,dfLit(l)-mwG(l));
 // Whether a fiber carries anything for you (linkDown() asks of every fiber, often): dfCap(l)>0 without adding up every
 // channel. An optic out of service, or managed waves sold on it, take the sum.

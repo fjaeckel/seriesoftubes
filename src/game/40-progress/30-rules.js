@@ -59,6 +59,7 @@ function stretchInc(i){if(rule('chaos')!=='spicy'||!i||!(i.until>S.day)||i.start
   else if(T==='fatwave'||T==='label')f(L(),'cut');
   else if(T==='ctrlplane'){for(const id of Array.isArray(i.links)?i.links:[])f(S.links.find(l=>l.id===id),'cut');}
   else if(T==='amp'||T==='roadmff')f(L(),'eqDown');else if(T==='mtu')f(L(),'deg');else if(T==='loss')f(L()?.loss,'until');else if(T==='optic')f(L()?.chFail,'until');
+  else if(T==='alienfw'){for(const id of Array.isArray(i.links)?i.links:[])f(S.links.find(l=>l.id===id)?.chFail,'until');}
   else if(['crash','power','oops','cleaner','maint','shutdown'].includes(T))f(S.pops[r],'down');
   else if(T==='ring')f(S.pops[r],'ringcut');else if(T==='ac')f(S.pops[r],'hot');
   else if(T==='transit'||T==='prepend')f(S.transit.find(t=>t.id===r),'down');

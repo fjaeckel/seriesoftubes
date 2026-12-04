@@ -1,8 +1,8 @@
 // dark fiber & optical gear
 const DF_SYS={
- lite:{n:'Rainbow-in-a-Box DWDM',max:16,ghz:1200,wmax:150,cost:25000,lvl:2,blurb:tr('dark_fiber.fixed_mux_plus_amplifiers_up_to')},
- roadm:{n:'ROADMaster 9000',max:64,ghz:4800,cost:60000,lvl:3,blurb:tr('dark_fiber.full_c_band_remotely_reconfigurable')},
- cl:{n:'ROADMaster 9000 C+L',max:128,ghz:9600,cost:140000,lvl:6,blurb:tr('dark_fiber.lights_the_l_band_as_well')},
+ lite:{n:'Rainbow-in-a-Box DWDM',v:'generic',open:1,max:16,ghz:1200,wmax:150,cost:25000,lvl:2,blurb:tr('dark_fiber.fixed_mux_plus_amplifiers_up_to')},
+ roadm:{n:'ROADMaster 9000',v:'sienna',max:64,ghz:4800,cost:60000,lvl:3,blurb:tr('dark_fiber.full_c_band_remotely_reconfigurable')},
+ cl:{n:'ROADMaster 9000 C+L',v:'sienna',max:128,ghz:9600,cost:140000,lvl:6,blurb:tr('dark_fiber.lights_the_l_band_as_well')},
 };
 const AMP_EVERY=100, AMP_COST=8000, AMP_MO=300;
 /* Real optics (docs/optical-rework.md Proposal 4): glass is cheap, lighting is dear. Your own trench holds 24 pairs;
@@ -23,11 +23,19 @@ const WW_GHZ=75,sysGhz=l=>DF_SYS[l.sys].ghz,sysWmax=l=>DF_SYS[l.sys].wmax||Infin
   // What a fiber's optics take, over its runs of one optic as dfLit() adds them up.
   ghzUsed=l=>{let w=0,o=null,x=0;for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?optGhz(c,l):0;}w+=x;}return w;};
 const OPT={
- zr4:{n:'Ackackia 400ZR+',ghz:75,g:400,cost:12000,reach:1500,modes:[[400,1500],[200,3000]],rg:1,lvl:2,sys:'lite',blurb:tr('dark_fiber.coherent_pluggable_in_the_router_no')},
- zr8:{n:'Sizzle 800ZR+',ghz:150,g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
- tp16:{n:'Sienna WaveMagic 1.6T',ghz:175,g:1600,cost:70000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.big_shelf_big_reach_big_invoice')},
- tp32:{n:'Sienna WaveMagic 3.2T',ghz:300,g:3200,cost:130000,reach:1500,modes:[[3200,1500],[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:4,lvl:8,sys:'roadm',blurb:tr('dark_fiber.twice_the_wavemagic_full_speed_only')},
+ zr4:{n:'Ackackia 400ZR+',v:'ackackia',open:1,ghz:75,g:400,cost:12000,reach:1500,modes:[[400,1500],[200,3000]],rg:1,lvl:2,sys:'lite',blurb:tr('dark_fiber.coherent_pluggable_in_the_router_no')},
+ zr8:{n:'Sizzle 800ZR+',v:'sizzle',open:1,ghz:150,g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
+ tp16:{n:'Sienna WaveMagic 1.6T',v:'sienna',ghz:175,g:1600,cost:70000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.big_shelf_big_reach_big_invoice')},
+ tp32:{n:'Sienna WaveMagic 3.2T',v:'sienna',ghz:300,g:3200,cost:130000,reach:1500,modes:[[3200,1500],[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:4,lvl:8,sys:'roadm',blurb:tr('dark_fiber.twice_the_wavemagic_full_speed_only')},
+ tp16k:{n:'Knockia PSE Six-Pack',v:'knockia',rw:1,ghz:175,g:1600,cost:56000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.knockia_s_1_6t_shelf_cheaper')},
 };
+/* Vendors on the line (Real optics, docs/optical-rework.md Proposal 6). A transponder on another vendor's line system is
+   an alien wave and loses ALIEN_X of every mode's reach; open-standard ZR+ pluggables and the passive fixed mux (open)
+   never. rw: offered only in Real optics games. Nothing is saved: the vendor follows from what is installed. */
+const ALIEN_X=0.85,OPT_V={ackackia:'Ackackia',knockia:'Knockia',sienna:'Sienna',sizzle:'Sizzle'};
+const optOk=o=>!OPT[o].rw||optRw(),alien=(o,l)=>{const O=OPT[o],Y=DF_SYS[l.sys];return !!Y&&!O.open&&!Y.open&&O.v!==Y.v&&optRw();};
+// A lit fiber carrying at least one alien wave: the channels come in runs of one optic, so one check per run.
+const mixedLine=l=>{let o=null;for(const c of l.ch||[])if(c!==o){o=c;if(alien(c,l))return true;}return false;};
 // A leased fiber pair, per month. Dear enough that it pays off at a couple of 400G waves, as dark fiber does (#203);
 // a lease already signed keeps its price (l.mo).
 const dfLeaseMo=km=>Math.round(600+km*1.5);
