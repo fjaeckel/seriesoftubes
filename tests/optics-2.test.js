@@ -962,10 +962,10 @@ test('Real optics: an alien transponder loses 15% of every mode, ZR+ and the fix
   assert.deepEqual(modes(ev, 'tp16k', 'cl'), k.map(([g, r]) => [g, Math.round(r * 0.85)]));
   assert.deepEqual(modes(ev, 'tp16', 'roadm'), base(ev, 'tp16'), 'Sienna on Sienna');
   for (const o of ['zr4', 'zr8']) for (const sys of ['lite', 'roadm', 'cl']) assert.deepEqual(modes(ev, o, sys), base(ev, o), `${o} on ${sys}`);
-  // A mixed fiber: its Knockia channels reach less, the panel says so, and the Six-Pack is offered (and cheaper).
+  // A mixed fiber: its Knockia channels reach less, the panel says so, and the Knock-Knock is offered (and cheaper).
   fiber(ev, 'mx', 'ams', 'roadm', ['tp16', 'tp16k']);
   const full = base(ev, 'tp16')[0][1], km = Math.round(full * 0.9);
-  assert.deepEqual(base(ev, 'tp16k'), base(ev, 'tp16'), 'the Six-Pack borrows the WaveMagic 1.6T reach row');
+  assert.deepEqual(base(ev, 'tp16k'), base(ev, 'tp16'), 'the Knock-Knock borrows the WaveMagic 1.6T reach row');
   assert.equal(ev(`regenNeed('tp16k',{km:${km},sys:'roadm'})`), 1, '90% of full reach is past 85%');
   assert.equal(ev(`regenNeed('tp16',{km:${km},sys:'roadm'})`), 0);
   assert.equal(ev("OPT.tp16k.ghz"), ev("OPT.tp16.ghz"));
@@ -1500,6 +1500,34 @@ test('Real optics: a save keeps a sound rented link and drops a broken one', () 
   // Loaded into a game without Real optics, rented spectrum is gone.
   ev("S.rules.mods=[];S=sanitize(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save never rents for nothing, and its scenario field cannot split the mode', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 1);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});S.links.push({id:'own',a:'fra',b:'mil',kind:'df',own:true,sys:'roadm',pairs:24,sysP:Array(24).fill('roadm'),ch:[],km:700,ready:0,day:0,cut:0,mo:1,trench:'own'})`);
+  // A broken scenario field, a rent of nearly nothing and a term to the end of time.
+  ev(`(()=>{const s=JSON.parse(JSON.stringify(S));s.scn=1;const l=s.links.find(l=>l.id==='${id}');l.mo=0.01;l.end=1e9;S=sanitize(s);compute();})()`);
+  assert.equal(ev("'scn' in S"), false, 'no scenario');
+  assert.equal(ev("optRw()"), true, 'so the Normal game keeps its Real optics');
+  assert.equal(ev("(l=>l.pairs<=pairsMax(l))(S.links.find(l=>l.id==='own'))"), true, 'and every pair it allows');
+  assert.ok(ev(`${L(id)}.mo>=rsMoMin('fra','ber',1)*4&&rsMoMin('fra','ber',1)>1`), 'never below the cheapest price the route has had');
+  assert.ok(ev(`${L(id)}.end<=Math.max(${L(id)}.ready,S.day)+365`), 'one term at most');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a transponder on rented spectrum takes the router ports of the rate a noisy neighbour leaves it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 1);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});S.pops.ber.rgen=RG.findIndex((r,i)=>portG(i)===400);compute()`);
+  const ports = () => ev(`chPorts('tp16','ber',undefined,${L(id)})`);
+  assert.equal(ports(), 4, '1.6T on 400G ports');
+  ev(`rsNoise(${L(id)},4);compute()`);
+  assert.equal(ev(`rsOptG('tp16',${L(id)})`), 1200);
+  assert.equal(ports(), 3, 'one mode down, one port fewer');
   assert.deepEqual(errors, []);
 });
 

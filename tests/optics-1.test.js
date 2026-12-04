@@ -480,10 +480,13 @@ test('Real optics: a save from before keeps its reach for 90 days, then drops', 
   const { ev, errors } = load();
   setup(ev, ['optics']);
   fiber(ev, 'old', 'ams', 2000);
+  ev('S.day++');
   reload(ev, true);
   const d0 = ev('S.day');
   assert.equal(ev('S.reachGrace'), d0 + 90);
   assert.equal(lit(ev, 'old'), 8 * 1600, 'the old table for now');
+  fiber(ev, 'today', 'ams', 2000);
+  assert.equal(lit(ev, 'today'), 8 * 1200, 'one bought on the day of the load is on the new table');
   // the panel says so
   ev("UI.sel={type:'link',id:'old'};renderPanel()");
   assert.ok(ev("$('panel').innerHTML").includes(ev('dateStr(S.reachGrace)')));

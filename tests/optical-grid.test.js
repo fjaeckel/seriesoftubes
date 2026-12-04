@@ -109,6 +109,31 @@ test('an optical site carries express waves through a city with no router', () =
   assert.deepEqual(errors, []);
 });
 
+test('traceroute, latency, path checks and the land islands see express waves and no hop through an optical site', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // Frankfurt–Munich–Vienna, Munich with only an express wave passing; Frankfurt–Stuttgart, Stuttgart an optical site.
+  ev("ACT.osBuild({city:'stg'})");
+  fib(ev, 'fra', 'stg');
+  const f1 = fib(ev, 'fra', 'muc'), f2 = fib(ev, 'muc', 'vie');
+  assert.equal(ev("pathExists('fra','vie')||bestLat('fra','vie')<Infinity"), false, 'dark fiber alone carries nothing');
+  assert.ok(express(ev, 'fra', 'vie', 'tp16'));
+  ev('compute()');
+  const k = 'lpIx().rt[0]';
+  assert.ok(ev(`capName(${k})`), 'it has a name for its capacity');
+  assert.equal(ev("trPaths('fra','normal').path('vie').map(h=>h.l.kind).join()"), 'lp', 'the trace gets there on the express wave');
+  ev("traceroute('fra',{city:'vie'})");
+  assert.ok(Math.abs(ev("bestLat('fra','vie')") - ev(`linkLat(${k})-0`)) < 0.06, 'one hop of its glass');
+  assert.equal(ev("pathExists('fra','vie')&&fastPath('fra','vie',1600)&&!fastPath('fra','vie',3200)"), true);
+  assert.equal(ev("terrIslands().get('fra')===terrIslands().get('vie')"), true);
+  // A fiber to an optical site ends at no router: no hop to Stuttgart, nor through it.
+  for (const [i, a, b] of [[1, 'fra', 'stg'], [2, 'stg', 'vie']]) ev(`S.links.push({id:'os${i}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'roadm',ch:['zr4'],km:500,ready:0,day:0,cut:0,mo:1,trench:'own:os${i}'})`);
+  ev(`S.lps=[];LPV++;compute()`);
+  assert.equal(ev("bestLat('fra','vie')"), Infinity);
+  assert.equal(ev("pathExists('fra','vie')||terrIslands().has('stg')"), false);
+  assert.deepEqual(errors, []);
+});
+
 test('Lambda Bazaar sells a managed wave through a POP: spectrum on every span, no router ports', () => {
   const { ev, errors } = load();
   start(ev, ['optics']);
@@ -116,6 +141,9 @@ test('Lambda Bazaar sells a managed wave through a POP: spectrum on every span, 
   const p0 = ev("portsUsed('fra')+portsUsed('vie')");
   ev("S.cm.hold=0;bazModal()");
   assert.ok(ev("!!$('modal').querySelector('[data-act=lpSell]')"), 'the window offers it');
+  assert.ok(ev("lpBazRows()===lpBazRows()"), 'drawn again, its paths are not searched again');
+  ev("compute()");
+  assert.ok(ev("(r=>(compute(),r!==lpBazRows()))(lpBazRows())"), 'routed again, they are');
   ev("closeModal();ACT.lpSell({a:'fra',b:'vie',g:400})");
   assert.equal(ev("S.lps.length"), 1);
   assert.ok(ev("S.lps[0].sold&&S.biz.some(b=>b.id===S.lps[0].sold&&b.type==='mwave'&&b.lp===S.lps[0].id)"));

@@ -16,7 +16,7 @@ const REACH_RW={zr4:[[400,800],[300,1500],[200,3000]],zr8:[[800,600],[600,1200],
 /* A fiber bought before its save first ran with the new table keeps the classic one until S.reachGrace (that load's day
    + 90; 0 for a game that began with it, sanitize()): time to add regens before capacity drops. Asked of a real fiber
    (an id); a quote for one not yet bought gets the new table. */
-const REACH_GRACE=90,rchOld=l=>S.reachGrace>S.day&&!!l.id&&!(l.day>S.reachGrace-REACH_GRACE),rchNew=l=>optRw()&&!rchOld(l);
+const REACH_GRACE=90,rchOld=l=>S.reachGrace>S.day&&!!l.id&&!(l.day>=S.reachGrace-REACH_GRACE),rchNew=l=>optRw()&&!rchOld(l);
 const rchModes=(o,nw)=>nw&&(REACH_RW[o]||REACH_RW[Object.keys(REACH_RW).find(k=>OPT[k].g===OPT[o].g&&OPT[k].sys===OPT[o].sys)])||OPT[o].modes||[[OPT[o].g,OPT[o].reach]];
 const SUB_MAXKM=()=>subReach(1,1);
 // Upgrades improve long-haul modes, not the nominal 1.6T/3.2T rate.
@@ -109,5 +109,5 @@ const capOf=l=>(l.kind==='vxc'?VXC[l.vt].g:l.kind==='df'?dfCap(l):l.kind==='lp'?
 // A sick LAG (LACP trouble) keeps only part of its capacity until the incident clears.
 const lagF=o=>o&&o.lacp&&o.lacp.until>S.day?o.lacp.f:1,ixLagF=x=>lagF(S.ev&&S.ev.ixlacp&&{lacp:S.ev.ixlacp[x]});
 const tierW=l=>{if(l.kind==='wave')return l.tier;if(l.kind==='vxc')return 0;const g=l.kind==='spec'?rsLit(l):dfCap(l);return g>=6400?4:g>=1600?3:g>=400?2:g>=100?1:0;};
-const capName=l=>l.kind==='vxc'?VXC[l.vt].n:l.kind==='spec'?(l.ready>S.day?tr('common.building'):(l.ch||[]).length?tr('spectrum.cap_rented',{cap:fmtCap(rsLit(l))}):tr('common.dark')):l.kind==='df'?(l.ready>S.day?tr('common.building'):(l.ch||[]).length?fmtCap(dfCap(l)||(l.ch||[]).reduce((a,c)=>a+optG(c,l),0))+' DF':tr('common.dark')):LT[l.tier].n;
+const capName=l=>l.kind==='lp'?fmtCap(lpRate(l))+' λ':l.kind==='vxc'?VXC[l.vt].n:l.kind==='spec'?(l.ready>S.day?tr('common.building'):(l.ch||[]).length?tr('spectrum.cap_rented',{cap:fmtCap(rsLit(l))}):tr('common.dark')):l.kind==='df'?(l.ready>S.day?tr('common.building'):(l.ch||[]).length?fmtCap(dfCap(l)||(l.ch||[]).reduce((a,c)=>a+optG(c,l),0))+' DF':tr('common.dark')):LT[l.tier].n;
 

@@ -49,6 +49,12 @@ const lpSellQs=(a,b)=>lpOpts().filter(o=>OPT[o].sys==='roadm').flatMap(o=>lpOffe
 function lpSellQ(a,b,g,qs=lpSellQs(a,b)){let best=null;for(const q of qs)if(q.g>=g&&(!best||q.cost<best.cost||q.cost===best.cost&&q.km<best.km))best=q;return best;}
 const lpSoldOn=k=>S.biz.filter(b=>b.type==='mwave'&&b.lp&&[b.city,b.city2].sort().join('|')===k).length;
 function lpSellPrice(r,p){return Math.round(cmList(r,p)*cmIdx(r,p,lpSoldOn(r.k),0,S.day)*cmCut()*mkt());}
-function lpBazHtml(){const ps=lpBazPairs();if(!ps.length)return '';
-  return `<div class="panel2" style="margin-top:12px"><h3>${tr('optical_grid.baz_title')}</h3><p class="note" style="margin-top:0">${tr('optical_grid.baz_lead')}</p>${ps.map(x=>{const r=x.r,qs=lpSellQs(x.a,x.b);
-    return `<div class="row"><div class="grow"><div class="nm">${cmRouteName(r)}</div><div class="meta">${esc(x.P.cs.map(c=>CITY[c].name).join(' → '))} · ${r.lat.toFixed(1)} ms</div></div><div class="btns">${['w400','w800','w1600'].map(p=>{const q=lpSellQ(x.a,x.b,CM_G[p],qs);return q?btn(tr('optical_grid.sell_g',{g:fmtCap(CM_G[p]),price:fmt$(lpSellPrice(r,p))}),'lpSell',{a:x.a,b:x.b,g:CM_G[p]},'ghost sm',S.cash<q.cost):'';}).join('')}</div></div>`;}).join('')}</div>`;}
+/* The rows and their quotes (about 40 shortest paths and 18 path searches) are kept while nothing routed changed: the same
+   game, express-wave index and routing count (every action routes, 28-route-worker.js) and the same day. */
+let LPBZ=null;
+function lpBazRows(){const X=lpIx();if(LPBZ&&LPBZ.s===S&&LPBZ.x===X&&LPBZ.v===LPV&&LPBZ.g===RW.gen&&LPBZ.d===S.day)return LPBZ.rows;
+  const rows=lpBazPairs().map(x=>{const qs=lpSellQs(x.a,x.b);return {...x,q:['w400','w800','w1600'].map(p=>[p,lpSellQ(x.a,x.b,CM_G[p],qs)])};});
+  LPBZ={s:S,x:X,v:LPV,g:RW.gen,d:S.day,rows};return rows;}
+function lpBazHtml(){const ps=lpBazRows();if(!ps.length)return '';
+  return `<div class="panel2" style="margin-top:12px"><h3>${tr('optical_grid.baz_title')}</h3><p class="note" style="margin-top:0">${tr('optical_grid.baz_lead')}</p>${ps.map(x=>{const r=x.r;
+    return `<div class="row"><div class="grow"><div class="nm">${cmRouteName(r)}</div><div class="meta">${esc(x.P.cs.map(c=>CITY[c].name).join(' → '))} · ${r.lat.toFixed(1)} ms</div></div><div class="btns">${x.q.map(([p,q])=>{return q?btn(tr('optical_grid.sell_g',{g:fmtCap(CM_G[p]),price:fmt$(lpSellPrice(r,p))}),'lpSell',{a:x.a,b:x.b,g:CM_G[p]},'ghost sm',S.cash<q.cost):'';}).join('')}</div></div>`;}).join('')}</div>`;}

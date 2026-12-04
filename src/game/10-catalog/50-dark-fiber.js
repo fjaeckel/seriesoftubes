@@ -41,7 +41,7 @@ const OPT={
  zr8:{n:'Sizzle 800ZR+',v:'sizzle',open:1,ghz:150,g:800,cost:22000,reach:900,modes:[[800,900],[400,1800],[200,3600]],rg:2,lvl:3,sys:'lite',blurb:tr('dark_fiber.twice_the_speed_shorter_reach')},
  tp16:{n:'Sienna WaveMagic 1.6T',v:'sienna',ghz:175,g:1600,cost:70000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.big_shelf_big_reach_big_invoice')},
  tp32:{n:'Sienna WaveMagic 3.2T',v:'sienna',ghz:300,g:3200,cost:130000,reach:1500,modes:[[3200,1500],[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:4,lvl:8,sys:'roadm',blurb:tr('dark_fiber.twice_the_wavemagic_full_speed_only')},
- tp16k:{n:'Knockia PSE Six-Pack',v:'knockia',rw:1,ghz:175,g:1600,cost:56000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.knockia_s_1_6t_shelf_cheaper')},
+ tp16k:{n:'Knockia Knock-Knock 1.6T',v:'knockia',rw:1,ghz:175,g:1600,cost:56000,reach:4000,modes:[[1600,4000],[1200,5500],[800,7000],[400,12000]],rg:2,lvl:4,sys:'roadm',blurb:tr('dark_fiber.knockia_s_1_6t_shelf_cheaper')},
 };
 /* Vendors on the line (Real optics, docs/optical-rework.md Proposal 6). A transponder on another vendor's line system is
    an alien wave and loses ALIEN_X of every mode's reach; open-standard ZR+ pluggables and the passive fixed mux (open)

@@ -194,7 +194,7 @@ Each line system and each transponder belongs to a vendor. A transponder on anot
 | --- | --- | --- |
 | ROADMaster 9000, ROADMaster C+L | Sienna | — |
 | Sienna WaveMagic 1.6T, 3.2T | Sienna | −15% reach |
-| Knockia PSE Six-Pack transponders (new), Open Sesame OLS and Metro Gnome DCI | Knockia | −15% reach |
+| Knockia Knock-Knock 1.6T transponders (new), Open Sesame OLS and Metro Gnome DCI | Knockia | −15% reach |
 | 400ZR+, 800ZR+ pluggables | Ackackia, Sizzle | none: built to the open ZR+ standard |
 | Rainbow-in-a-Box (fixed mux) | generic | none: passive filters |
 
@@ -385,7 +385,7 @@ Each open question now has a decision: realism wherever players can see the netw
 | Subsea pair designs | As #530 lays them: 24 pairs per segment in new glass, 8 in older glass, owned per route | Realism | Real glass of today's era; the player's decisions are how many pairs each route owns and which legs to branch, as #530 already offers |
 | Hut cost | $600 a month per 100 km, shared; $12k per pair's amplifiers | Gameplay | Real huts cost more, but $1,200 would make a first 1,000 km route cost almost 6× its lease a month |
 | When reach changes | Its own release (step 3); old fibers keep today's reach for 90 game days, with a notice | Both | Real end state, gentle way there: time to add regens before capacity drops |
-| Second optical vendor | Knockia, with PSE Six-Pack transponders and Open Sesame OLS | Realism | The real counterpart sells routers and optics; one name players already know |
+| Second optical vendor | Knockia, with Knock-Knock 1.6T transponders and Open Sesame OLS | Realism | The real counterpart sells routers and optics; one name players already know |
 | Renting spectrum from players | Computer-run carriers first; players in Multimode one release later | Gameplay | New products between players need balance data and trust first |
 | Express waves on a phone | The game offers three paths (shortest, fewest regens, most diverse); tap POPs to change one | Gameplay | Phones first: choosing beats drawing on a 360 px map |
 | #537: migrating a pair with customers | Allowed: move their waves to a pair with room first (a hit of seconds); otherwise a maintenance night with 7 days' notice and a one-day credit | Realism | It is how carriers do it: wave moves and announced windows, never a surprise |
@@ -441,7 +441,7 @@ One step per pull request, or a few PRs for one step where its brief says so. Ne
     1. **2a, #533:** one `fiberUse()` snapshot per standing-order run, passed to `freeCh()`; no gameplay change.
     2. **2b, spectrum:** `DF_SYS[*].ghz` (lite 1,200, roadm 4,800, cl 9,600), `OPT[*].ghz` (zr4 75, zr8 150, tp16 175, tp32 300); the fixed mux takes optics up to 150 GHz. `ghzMax(l)` and `ghzUsed(l)` replace `chMax()`, `freeCh()` and `soldSlots()`, summed in `dfLit()`'s pass. Sold alien waves count 75 GHz per stored slot. A fiber over budget keeps everything and refuses adds (`l.over`, worked out at load, never saved). The fiber panel shows "x of y GHz lit" and "N more fit" per optic. Alien spectrum only sells where an optic of its width reaches (#535).
     3. **2c, pairs and huts:** 24 pairs per own trench; `PAIRS_BIG`/`PAIRS_LV` become the bulk optics contract (every optic 15% cheaper from that level). Huts $600 a month per 100 km, shared by the pairs on the route; amplifiers $12,000 per pair per 100 km. Reuse #530B's `sysAmpMo()` if it has merged, or add it in a shared file in its shape and tell the contributor.
-    4. **2d, vendors:** `v` on `DF_SYS` and `OPT`; a transponder on another vendor's line system loses 15% of every mode's reach, ZR+ pluggables and the fixed mux never. New optic: Knockia PSE Six-Pack (as `tp16`, `v:'knockia'`, cheaper). Firmware incident on mixed fibers only, beside the router interop failures.
+    4. **2d, vendors:** `v` on `DF_SYS` and `OPT`; a transponder on another vendor's line system loses 15% of every mode's reach, ZR+ pluggables and the fixed mux never. New optic: Knockia Knock-Knock 1.6T (as `tp16`, `v:'knockia'`, cheaper). Firmware incident on mixed fibers only, beside the router interop failures.
     5. **2e, the small ones:** a "light another pair" standing order with Above and Budget (#338); one Broker Trades Here switch for every fiber (#344).
 - **Tests:** a pair never takes more than its GHz; the fixed mux refuses a 175 GHz transponder and takes 800ZR+; an old save with 64 × 1.6T on a ROADMaster loads over budget with every channel; shared hut billing on a four-pair route.
 - **Re-solve** puzzle references and weeklies. **Benchmark** with `--huge`.

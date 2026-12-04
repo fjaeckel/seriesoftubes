@@ -28,6 +28,8 @@ const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')
 // the market, a little off for a longer term.
 function rsBlockMo(a,b,t){const k=rsKm(a,b),r=cmRoute(a,b);r.km=k.km;r.sub=!!k.sc;
   return Math.max(1,Math.round(cmList(r,'spec')*clamp(Math.pow(cmHeat(r,'spec',S.day),0.6),0.7,1.35)*mkt()*(SPX_TERM_X[t]||1)));}
+// The least a block ever costs on this route: the coolest heat and the market at its floor. A save never rents for less.
+const rsMoMin=(a,b,t)=>{const k=rsKm(a,b);return Math.max(1,Math.round(cmList({km:k.km,sub:!!k.sc},'spec')*0.7*MK_FLOOR*(SPX_TERM_X[t]||1)));};
 const rsGhz=l=>(l.blocks|0)*WW_GHZ,rsUsed=l=>{let w=0;for(const c of l.ch||[])if(OPT[c])w+=optGhz(c,l);return w;};
 const rsFit=(l,o)=>optGhz(o,l)>rsH(l).w?0:Math.max(0,Math.floor((rsGhz(l)-rsUsed(l))/optGhz(o,l)));
 // A noisy neighbour pushes an optic one mode down (none below: it loses lock).
@@ -64,10 +66,11 @@ function rsDay(d){const ls=S.links.filter(l=>l.kind==='spec');if(!ls.length)retu
     if(!(l.cut>d)&&Math.random()<SPX_CUT_P*cm)rsCut(l);
     if(!(l.noisy>d)&&(l.ch||[]).length&&Math.random()<SPX_NOISE_P*cm)rsNoise(l);}}
 /* A save's rented links: only in a Real optics game (rw), each whole or dropped, so a save never makes capacity. The host
-   and its line system follow from the route; what the optics carry is capped by rsLit() however many are listed. */
+   and its line system follow from the route; what the optics carry is capped by rsLit() however many are listed. The rent
+   is never below rsMoMin(), and the term ends at most one term from its start or its last renewal (today at the latest). */
 function rsSanitize(s,rw){s.links=s.links.filter(l=>{if(l.kind!=='spec')return true;
   if(!rw||!Number.isInteger(l.host)||l.host!==rsHost(l.a,l.b)||!SPX_BLOCKS.includes(l.blocks)||!SPX_TERMS.includes(l.term)||!(num(l.mo,0)>0)||!Number.isFinite(l.ready)||!Number.isFinite(l.end))return false;
   const k=rsKm(l.a,l.b);l.sys=rsSys(l.host,k.km);l.km=k.km;l.sub=!!k.sc;l.cable=k.sc?k.sc.cid:null;l.trench=rsTrench(l.a,l.b,l.host);l.own=false;
-  l.ch=Array.isArray(l.ch)?l.ch.filter(o=>own(OPT,o)).slice(0,SPX_BLOCKS.at(-1)):[];l.mo=Math.round(num(l.mo,0));l.ready=Math.round(l.ready);l.end=Math.max(l.ready,Math.round(l.end));
+  l.ch=Array.isArray(l.ch)?l.ch.filter(o=>own(OPT,o)).slice(0,SPX_BLOCKS.at(-1)):[];l.mo=Math.max(Math.round(num(l.mo,0)),rsMoMin(l.a,l.b,l.term)*l.blocks);l.ready=Math.round(l.ready);l.end=clamp(Math.round(l.end),l.ready,Math.max(l.ready,s.day)+365*l.term);
   l.day=Math.min(s.day,Math.max(0,num(l.day,s.day)));if(!(Number.isInteger(l.mw)&&l.mw>s.day&&l.mw<=s.day+SPX_NOTICE))delete l.mw;if(!(Number.isInteger(l.noisy)&&l.noisy>s.day&&l.noisy<=s.day+30))delete l.noisy;
   for(const f of ['regen','pairs','sysP','pDown','list','seat','cs','cg','fp','seaPath','straight','hc','lay','ship2','chFail','eqDown','spares'])delete l[f];return true;});}

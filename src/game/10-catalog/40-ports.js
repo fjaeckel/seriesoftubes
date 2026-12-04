@@ -23,9 +23,9 @@ const cachePortsAdd=(c,adds)=>cachePorts(c,adds)-cachePorts(c);
 /* A dark fiber channel takes as many router ports at each end as the optic's speed needs (#256): a pluggable sits
    in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients.
    Real optics (optRw(), given the fiber l): a pluggable is the port, and a transponder hands over what it runs at,
-   less sold: the Gbps of its channel sold as managed waves. */
+   less sold: the Gbps of its channel sold as managed waves (on rented spectrum, a noisy neighbour's slower mode). */
 const chPorts=(o,c,g,l,sold=0)=>{const p=S.pops[c];if(!p||!OPT[o])return 1;const k=portG(g===undefined?(p.rgen||0):g);
-  if(l&&optRw())return OPT[o].sys!=='roadm'?1:Math.max(sold?0:1,Math.ceil((optG(o,l)-sold)/k-1e-9));return Math.max(1,Math.ceil(OPT[o].g/k-1e-9));};
+  if(l&&optRw())return OPT[o].sys!=='roadm'?1:Math.max(sold?0:1,Math.ceil(((l.kind==='spec'?rsOptG(o,l):optG(o,l))-sold)/k-1e-9));return Math.max(1,Math.ceil(OPT[o].g/k-1e-9));};
 /* Managed waves sold on a fiber (mwG()) hand off to the buyer at the transponder, not on your router (#519): the channels
    they fill whole, biggest first, take no router ports. A channel only partly sold still feeds your router.
    Returns optic -> channels sold whole. Real optics: waves ride transponders only (a pluggable sold in an old save keeps
