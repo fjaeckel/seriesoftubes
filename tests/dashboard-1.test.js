@@ -158,6 +158,25 @@ test('links sort busiest first, flip to quietest first, and sort by name', (t) =
   assert.deepEqual(errors, []);
 });
 
+test('#538: links sort by route, parallel links together under the route total; the Redundancy list shows each one\'s load', (t) => {
+  const { ev, errors } = big(t);
+  ev("ACT.infraSort({w:'links',k:'route'})"); more(ev, 'links');
+  const ids = links(ev), rk = json(ev, `${lit(ids)}.map(id=>edgeKey(S.links.find(x=>x.id===id)))`);
+  assert.equal(new Set(rk).size, rk.filter((k, i) => k !== rk[i - 1]).length, 'each route\'s links sit together');
+  const multi = Object.entries(rk.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {})).filter(([, n]) => n > 1);
+  assert.ok(multi.length > 0, 'the fixture has parallel links');
+  assert.equal(ev("document.querySelectorAll('#linksSec .rthead').length"), multi.length, 'one total per route with two or more links');
+  // the total is the sum of the route's links that are up
+  ev('window').__k = multi[0][0];
+  const tot = ev("(()=>{let ld=0,cp=0;for(const l of S.links)if(edgeKey(l)===__k&&!linkDown(l)){ld+=R.load[l.id]||0;cp+=capOf(l);}return fmtG(ld)+' of '+fmtG(cp);})()");
+  ev('window').__tot = tot;
+  assert.ok(ev("[...document.querySelectorAll('#linksSec .rthead')].some(h=>h.textContent.includes(__tot))"), tot);
+  // a parallel link in the Redundancy list shows its load and a bar
+  ev("window.__id=S.links.find(l=>edgeKey(l)===__k).id;window.__sib=S.links.find(l=>edgeKey(l)===__k&&l.id!==__id).id;ACT.selLink({id:__id});renderAll()");
+  assert.ok(ev("(()=>{const b=[...document.querySelectorAll('#panel [data-act=\"selLink\"]')].find(b=>JSON.parse(b.dataset.args).id===__sib);const r=b&&b.closest('.row');return !!r&&!!r.querySelector('.bar')&&r.textContent.includes(fmtG(R.load[__sib]||0));})()"));
+  assert.deepEqual(errors, []);
+});
+
 test('links filter by load (over 65%, over 90%, down) and by city', (t) => {
   const { ev, errors } = big(t);
   const warm = ev("S.links.filter(l=>(R.load[l.id]||0)/capOf(l)>=0.65).length"), hot = ev("S.links.filter(l=>(R.load[l.id]||0)/capOf(l)>=0.9).length");
@@ -416,7 +435,7 @@ for (const w of [360]) {
     const { ev, errors } = big(t, MIXED);
     ev(`window.innerWidth=${w};ACT.infraF({v:'own'})`);
     assert.equal(links(ev).length, 4);
-    assert.ok(ev("document.querySelectorAll('#linksSec [data-act=\"infraSort\"]').length===3"));
+    assert.ok(ev("document.querySelectorAll('#linksSec [data-act=\"infraSort\"]').length===4"));
     assert.ok(ev("!!document.querySelector('#linksSec .ihit [data-act=\"addCh\"]')"));
     assert.deepEqual(errors, []);
   });

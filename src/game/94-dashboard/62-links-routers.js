@@ -6,15 +6,15 @@ const LK=['wave','iru','own','sea','vxc','spec'],LK_L={spec:N_('spectrum.lk_spec
 const lkOf=l=>l.kind==='spec'?'spec':l.kind==='wave'?'wave':l.kind==='vxc'?'vxc':!l.own?'iru':l.sub?'sea':'own';
 // Load filters, with the map legend's thresholds (barCls); routers have no "down".
 const LH={warm:[N_('noc.legend_warm'),r=>r.u>=0.65],hot:[N_('noc.legend_hot'),r=>r.u>=0.9],down:[N_('noc.legend_down'),r=>!!r.down]};
-const infraSortOf=w=>{const o=(UI.infraSort||{})[w]||{};return {k:o.k||'use',d:o.d||(o.k==='name'?1:-1)};};
-const infraRows=(w,rows)=>{const {k,d}=infraSortOf(w);return rows.sort((a,b)=>(k==='name'?(a.nm<b.nm?-1:a.nm>b.nm?1:0):k==='cap'?a.cap-b.cap:k==='ports'?a.pf-b.pf:k==='type'?a.ty-b.ty:k==='n'?a.n-b.n:k==='fs'?a.fsU-b.fsU||a.fsC-b.fsC:a.u-b.u)*d||b.u-a.u||(a.id<b.id?-1:a.id>b.id?1:0));};
+const infraSortOf=w=>{const o=(UI.infraSort||{})[w]||{};return {k:o.k||'use',d:o.d||(o.k==='name'||o.k==='route'?1:-1)};};
+const infraRows=(w,rows)=>{const {k,d}=infraSortOf(w);return rows.sort((a,b)=>(k==='name'?(a.nm<b.nm?-1:a.nm>b.nm?1:0):k==='route'?(a.rt<b.rt?-1:a.rt>b.rt?1:0)||(b.u-a.u)*d:k==='cap'?a.cap-b.cap:k==='ports'?a.pf-b.pf:k==='type'?a.ty-b.ty:k==='n'?a.n-b.n:k==='fs'?a.fsU-b.fsU||a.fsC-b.fsC:a.u-b.u)*d||b.u-a.u||(a.id<b.id?-1:a.id>b.id?1:0));};
 // Routers sort by city, router type, number of routers, capacity, forwarding load, share of router ports in use or
 // Flowspec rules in use (then the rule budget): in
 // the table's header on a wide screen (rtrTh), with these buttons on a phone, as in the Connections tab.
 const RTR_SORT=()=>[['name',tr('common.city_906b')],['type',tr('dashboard.router_type')],['n',tr('common.routers')],['cap',tr('common.capacity')],['use',tr('common.forwarding_load')],['ports',tr('common.router_ports')],['fs',tr('ddos.fs_rules')]];
 const sortMark=(w,k)=>{const {k:sk,d}=infraSortOf(w);return sk===k?(d>0?' ▲':' ▼'):'';};
 const rtrTh=(k,l,c)=>`<th class="${c||''}">${k?`<button class="thb" data-act="infraSort" data-args="${esc(JSON.stringify({w:'routers',k}))}">${l}${sortMark('routers',k)}</button>`:l}</th>`;
-const infraSeg=w=>{const {k:sk,d}=infraSortOf(w);return `<div class="seg">${(w==='routers'?RTR_SORT():[['use',tr('common.load')],['cap',tr('common.capacity')],['name',tr('common.name')]]).map(([k,l])=>segB(l+(sk===k?(d>0?' ▲':' ▼'):''),'infraSort',{w,k},sk===k)).join('')}</div>`;};
+const infraSeg=w=>{const {k:sk,d}=infraSortOf(w);return `<div class="seg">${(w==='routers'?RTR_SORT():[['use',tr('common.load')],['cap',tr('common.capacity')],['name',tr('common.name')],['route',tr('common.route')]]).map(([k,l])=>segB(l+(sk===k?(d>0?' ▲':' ▼'):''),'infraSort',{w,k},sk===k)).join('')}</div>`;};
 // Load chips toggle: a second tap shows every load again.
 const hotSeg=(w,all,f)=>{const b=Object.keys(LH).filter(k=>w==='links'||k!=='down').map(k=>{const n=all.filter(LH[k][1]).length;return n||f===k?segB(`${tr(LH[k][0])} (${n})`,'infraHot',{w,v:k},f===k):'';}).join('');return b?`<div class="seg">${b}</div>`:'';};
 // One more optic: the kind already lit, or on dark fiber the fastest that fits; null when the line system is full.
@@ -41,18 +41,23 @@ const linkUse=(l,c)=>{const df=l.kind==='df'&&!(l.ready>S.day),mw=df?mwG(l):0,us
   if(df){const sold=soldSlots(l);m.push(optRw()?tr('dashboard.ghz_lit_sold_free',{lit:ghzUsed(l).toLocaleString(),sold:(sold*WW_GHZ).toLocaleString(),free:Math.max(0,ghzFree(l)).toLocaleString(),max:ghzMax(l).toLocaleString()}):tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,freeCh(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
   if(l.kind==='spec')m.push(tr('spectrum.ghz_of_blocks',{x:rsUsed(l).toLocaleString(),y:rsGhz(l).toLocaleString()}));
   return `<div class="meta">${m.map(x=>`<span class="optn">${x}</span>`).join(' · ')}</div>`;};
+// Sorted by route, parallel links sit together under one line with the route's total: links up, their load and
+// capacity, as on a link's panel (routeTotal). Only routes with two or more links in the list get one (#538).
+const rtGroups=ls=>{const g={};for(const r of ls){const t=g[r.rt]=g[r.rt]||{n:0,up:0,ld:0,cp:0};t.n++;if(!r.down){t.up++;t.ld+=R.load[r.id]||0;t.cp+=r.cap;}}return g;};
+const rtHead=(g,r,i,a)=>{if(!g||(i&&a[i-1].rt===r.rt))return '';const t=g[r.rt];if(t.n<2)return '';const u=t.cp?t.ld/t.cp:0;
+  return `<div class="row rthead"><div class="grow"><div class="nm">${trn('link_panels.route_total',t.n,{a:esc(CITY[r.l.a].name),b:esc(CITY[r.l.b].name)})}</div><div class="meta">${tr('dashboard.used_of',{used:fmtG(t.ld),cap:fmtG(t.cp)})}</div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div></div><b class="num lpct">${pct(u)}</b></div>`;};
 const lkPct=(r)=>`<b class="num lpct">${r.down?tr('common.down'):pct(r.u)}</b>`;
 function linksTab(){if(!S.links.length)return `<div class="panel2 itab" id="linksSec"><h3>${tr('common.links')}</h3><p class="empty">${tr('common.no_links_yet')}</p></div>`;
-  const all=S.links.map(l=>{const c=capOf(l);return {l,id:l.id,nm:(CITY[l.a].name+' '+CITY[l.b].name).toLowerCase(),cap:c,u:c>0?(R.load[l.id]||0)/c:0,down:linkDown(l)};});
+  const all=S.links.map(l=>{const c=capOf(l);return {l,id:l.id,nm:(CITY[l.a].name+' '+CITY[l.b].name).toLowerCase(),rt:[CITY[l.a].name,CITY[l.b].name].sort().join('|').toLowerCase()+'|'+edgeKey(l),cap:c,u:c>0?(R.load[l.id]||0)/c:0,down:linkDown(l)};});
   const city=isCity(UI.infraCity)&&all.some(r=>r.l.a===UI.infraCity||r.l.b===UI.infraCity)?UI.infraCity:'',inC=all.filter(r=>!city||r.l.a===city||r.l.b===city);
   const lc={};for(const r of inC){const k=lkOf(r.l);lc[k]=(lc[k]||0)+1;}const lf=lc[UI.infraF]?UI.infraF:'',ofK=inC.filter(r=>!lf||lkOf(r.l)===lf);
   const hf=own(LH,(UI.infraHot||{}).links)?UI.infraHot.links:'',ls=infraRows('links',ofK.filter(r=>!hf||LH[hf][1](r)));
-  const cities=[...new Set(all.flatMap(r=>[r.l.a,r.l.b]))].sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));
+  const rg=infraSortOf('links').k==='route'?rtGroups(ls):null,cities=[...new Set(all.flatMap(r=>[r.l.a,r.l.b]))].sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));
   let h=`<div class="panel2 itab" id="linksSec"><div class="ibar"><h3>${tr('common.links')} <span class="meta">${ls.length} / ${all.length}</span></h3>
   ${Object.keys(lc).length>1||lf?`<div class="seg">${segB(tr('dashboard.all_n',{n:inC.length}),'infraF',{v:''},!lf)}${LK.filter(k=>lc[k]).map(k=>segB(`${tr(LK_L[k])} (${lc[k]})`,'infraF',{v:k},lf===k)).join('')}</div>`:''}
   ${hotSeg('links',ofK,hf)}<div class="seg ifoot"><label class="trsel">${tr('common.city_906b')} <select data-chg="infraCity"><option value="">${tr('common.all_cities')}</option>${cities.map(c=>`<option value="${c}"${city===c?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</select></label>${infraSeg('links')}</div></div>`;
   if(!ls.length)return h+`<p class="empty">${tr('common.nothing_yet')}</p></div>`;
-  h+=`<div class="ilist">`+ls.slice(0,listN('links')).map(r=>{const {l,u}=r;return `<div class="row ihit${dashSel('link',l.id)}" data-act="dashLink" data-args='{"id":"${l.id}","bg":1}'><div class="grow"><div class="nm">${CITY[l.a].name} ⇄ ${CITY[l.b].name} <span class="meta">${linkMeta(l)}</span></div>${linkUse(l,r.cap)}<div class="bar ${r.down?'bad':barCls(u)}"><i style="width:${r.down?100:Math.min(100,u*100)}%"></i></div>${linkActs(l)}</div>${lkPct(r)}${btn(tr('common.open'),'dashLink',{id:l.id},'ghost sm')}</div>`;}).join('')+`</div>`;
+  h+=`<div class="ilist">`+ls.slice(0,listN('links')).map((r,i,a)=>{const {l,u}=r;return rtHead(rg,r,i,a)+`<div class="row ihit${dashSel('link',l.id)}" data-act="dashLink" data-args='{"id":"${l.id}","bg":1}'><div class="grow"><div class="nm">${CITY[l.a].name} ⇄ ${CITY[l.b].name} <span class="meta">${linkMeta(l)}</span></div>${linkUse(l,r.cap)}<div class="bar ${r.down?'bad':barCls(u)}"><i style="width:${r.down?100:Math.min(100,u*100)}%"></i></div>${linkActs(l)}</div>${lkPct(r)}${btn(tr('common.open'),'dashLink',{id:l.id},'ghost sm')}</div>`;}).join('')+`</div>`;
   return h+listMore('links',ls.length,n=>trn('dashboard.view_more_link',n),'lmore')+`</div>`;}
 // A POP's next router step, the intern's own (rtrNext()): add a router and/or swap to the next model. Its pick is in pink
 // only where the intern would act, at or over its "at" setting (rtrLoad()). Nothing on a day this POP already had new

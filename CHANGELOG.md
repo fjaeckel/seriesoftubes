@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The NOC dashboard's Links tab can sort by route, so parallel links between two cities sit together under their route's total load and capacity, and a link's Redundancy list shows how full each parallel link is (#538).
 - Big subsea cables now branch at units on the seabed, so a cut on one branch takes down only that landing. A cut on the shared trunk still takes out every route across it, the map draws each trunk once and marks where branches split off, and cut messages and the link panel say which part of the cable is hit. About forty systems such as SEA-ME-WE, 2Africa, PEACE, WACS and APG are now branched, and a few of their landings moved to where the real cables come ashore. Waves you already rent keep their length and price. (#530)
 - In Real optics games an express wave reaches by each span's own line system, so a Raman Noodle span stretches it and a Triple Band span shortens it only for its own length; a managed wave sold on an express path ends cleanly when its fiber goes.
 - In Real optics games a booked line-system migration is checked again on its night and called off, paid back, if what is lit no longer fits; meanwhile nothing goes in that would not fit after it. A pair carrying an express wave keeps a ROADM, the wave goes dark while its pair does, unjoining leaves room and degrees for express waves, an express wave needs routers that take its optic, and managed waves are sold only between two POPs.
