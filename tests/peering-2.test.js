@@ -24,6 +24,25 @@ test('cache boxes share a router port, as many as its speed holds (#252)', () =>
   assert.equal(ev("portsUsed('fra')") - base, 3, 'the second site has its own');
   assert.deepEqual(errors, []);
 });
+
+// #534: one POP's ports are counted from that POP's own boxes, not from every box in the world, and still right after
+// boxes come, go and move site.
+test("counting one POP's ports reads only that POP's cache boxes", () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  const base = ev("portsUsed('fra')");
+  ev(boxes(40) + "window.__rd=0;for(let i=0;i<500;i++){const x={id:'p'+i,net:'cfl',site:'a'};Object.defineProperty(x,'city',{get(){window.__rd++;return 'par';},enumerable:true});S.caches.push(x);}");
+  ev("portsUsed('fra');window.__rd=0;for(let i=0;i<10;i++){portsUsed('fra');cachePorts('fra');}");
+  assert.equal(ev('window.__rd'), 0, "Paris's boxes are not looked at");
+  assert.equal(ev("portsUsed('fra')") - base, 2, '40 boxes behind two 3.2T ports');
+  ev("S.caches=S.caches.filter(x=>x.id!=='ca0'&&x.id!=='ca1')");
+  assert.equal(ev("portsUsed('fra')") - base, 2, 'two gone: 38 still need two ports');
+  ev("S.caches=S.caches.filter(x=>!/^ca(3|4|5|6|7|8)$/.test(x.id))");
+  assert.equal(ev("portsUsed('fra')") - base, 1, '32 left fit one port');
+  ev("S.pops.fra.site2=true;S.caches.find(x=>x.id==='ca9').site='b'");
+  assert.equal(ev("portsUsed('fra')") - base, 2, 'a box moved to the second site takes a port there');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── gangnam ───────────────────────────────────────────────────────────────────────────────────────────────────────
