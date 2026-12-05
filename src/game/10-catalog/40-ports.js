@@ -8,7 +8,14 @@ const cachePerPort=(c,g)=>{const p=S.pops[c];return p?Math.max(1,Math.floor(port
 // Boxes come in 100G and, behind 400G or faster router ports, 400G: cheaper per Gbps.
 const cacheG=x=>x.g===CACHE_BIG?CACHE_BIG:CACHE_CAP,cacheMo=x=>x.g===CACHE_BIG?CACHE_BIG_MO:CACHE_MO,cachesMo=()=>S.caches.reduce((a,x)=>a+cacheMo(x),0);
 const cacheBox=c=>{const p=S.pops[c];return p&&portG(p.rgen||0)>=CACHE_BIG?{g:CACHE_BIG}:{};};
-function cachePorts(c,extra=[],g){const n={a:0,b:0};for(const x of S.caches)if(x.city===c)n[x.site==='b'?'b':'a']+=cacheG(x);for(const x of extra)n[x.site==='b'?'b':'a']+=cacheG(x);
+/* Cache boxes by city (#534): a big network racks tens of thousands, and asking about one POP's ports must not walk
+   them all. Boxes only ever join with push() and leave with filter() (a new array), and never move city, so the index
+   is rebuilt when the array or its length changes; it holds the boxes themselves, so a site or size changed in place
+   counts as it is. */
+const CBY={a:null,n:-1,m:null};
+function cachesAt(c){const A=S.caches;if(CBY.a!==A||CBY.n!==A.length){const m=new Map();for(const x of A){const b=m.get(x.city);if(b)b.push(x);else m.set(x.city,[x]);}CBY.a=A;CBY.n=A.length;CBY.m=m;}
+  return CBY.m.get(c)||[];}
+function cachePorts(c,extra=[],g){const n={a:0,b:0};for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);for(const x of extra)n[x.site==='b'?'b':'a']+=cacheG(x);
   return cachePortsOf(c,n,g);}
 // n: the Gbps of boxes per site.
 function cachePortsOf(c,n,g){const p=S.pops[c],k=p?portG(g===undefined?(p.rgen||0):g):CACHE_CAP;return Math.ceil(n.a/k-1e-9)+Math.ceil(n.b/k-1e-9);}
@@ -36,7 +43,9 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   for(const x of S.pni)add(x.city,PORT_SLOT(x.tier)*(x.n||1));
   for(const c of u.keys()){for(const x of ixIdsIn(c))if(S.ixp[x]!==undefined&&!S.myIx[x])add(c,PORT_SLOT(S.ixp[x])*((S.ixn||{})[x]||1));
     if(S.myIx[c])add(c,1);}
-  for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site==='b'?'b':'a']+=cacheG(x);}
+  // A few cities ask the index; the intern's daily pass over every POP walks the boxes once.
+  if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);
+  else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site==='b'?'b':'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g));
   return u;}

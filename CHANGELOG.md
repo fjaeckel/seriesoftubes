@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Big networks with many cache boxes play faster: checking a POP's free router ports no longer counts every cache box in the world. (#534)
+
 ## [5.11.1] — 2026-12-04
 
 - With Geopolitics on, the dark fiber window now says why fiber is not for sale: a state gateway, or a closed border, instead of always blaming the Chinese border.
