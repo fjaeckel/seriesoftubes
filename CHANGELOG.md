@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The project follows
 
 - With Geopolitics on, a Taiwan Strait crisis now also cuts your own cables to Taiwan, not only the consortium ones. (#530)
 
+- With Geopolitics on, a cut on a branched cable waits for Red Sea permits only when the cut is in the Red Sea, not anywhere along a cable that passes through it. (#530)
+
 - Big networks with many cache boxes play faster: checking a POP's free router ports no longer counts every cache box in the world. (#534)
 
 - Big networks with many alien waves sold play faster: the optical team and the intern's optics orders no longer add up every customer again for each fiber they look at. (#533)

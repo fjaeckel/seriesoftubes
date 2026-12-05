@@ -94,8 +94,9 @@ function geoThrough(pts,[x0,y0,x1,y1]){if(!pts)return false;for(let i=1;i<pts.le
   for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true;}}return false;}
 // Which contested waters a subsea link (or a planned cable) lies in, the Red Sea first: it waits longest.
 function geoSea(a,b,cid,p=geoPath(a,b,cid)){return geoThrough(p,GEO_RED_BOX)?'red':geoWaters(a,b);}
-// Extra days a repair ship waits for permits on a cut subsea link (added to the usual shallow-water permit).
-function geoPermitDays(l){if(!geoOn()||!l||!l.sub)return 0;const w=geoSea(l.a,l.b,l.cable,geoLinkPath(l)),r=w==='red'?GEO_RED_DAYS:w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
+// Extra days a repair ship waits for permits on a cut subsea link (added to the usual shallow-water permit). ref: the
+// cut; on one segment of a branched cable, the Red Sea's wait is only for a segment that runs through it.
+function geoPermitDays(l,ref){if(!geoOn()||!l||!l.sub)return 0;const g=ref&&geoSeg(ref),w=geoSea(l.a,l.b,l.cable,g&&g.ll||geoLinkPath(l)),r=w==='red'?GEO_RED_DAYS:w==='scs'?GEO_SCS_DAYS:w==='emed'?GEO_EMED_DAYS:null;return r?rint(r[0],r[1]-r[0]+1):0;}
 // Extra days your own cable's survey and permits take there.
 function geoSurveyDays(a,b){if(!geoOn())return 0;const w=geoSea(a,b);return w==='red'?leadDays(GEO_RED_SURVEY):w==='scs'?leadDays(GEO_SCS_SURVEY):w==='emed'?leadDays(GEO_EMED_SURVEY):0;}
 function geoSeaNote(a,b){const n=geoSurveyDays(a,b);if(!n)return '';const w=geoSea(a,b);return `<p class="why">🗺️ ${w==='red'?tr('geopolitics.survey_red',{n}):w==='scs'?tr('geopolitics.survey_scs',{n}):tr('geopolitics.survey_emed',{n})}</p>`;}

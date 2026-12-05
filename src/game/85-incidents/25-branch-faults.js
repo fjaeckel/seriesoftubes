@@ -40,8 +40,9 @@ function buFault(type){const L=buLegs();if(!L.length)return false;const x=pick(L
   if(type==='bufault')return !!buSea('bufault',x.ref,tr(pick([N_('bu_faults.bu_failed_on_the_seabed'),N_('bu_faults.bu_relay_stuck')]),{where}));
   if(type==='buwss'){const until=S.day+1;buDown(x.ref,until);
     addInc({type,ref:x.ref,until,msg:tr(pick([N_('bu_faults.bu_reconfig_wrong_leg'),N_('bu_faults.bu_new_wavelength_plan')]),{where}),cost:1500,fix:tr('bu_faults.roll_back_the_bu')});return true;}
+  // On a consortium's cable your share of the repair is what a fault on that leg costs you; on your own, the ship.
   if(type==='shunt'){const own=!CSEG.has(x.ref),w=60+Math.floor(Math.random()*30);
-    addInc({type,ref:x.ref,until:S.day+w,msg:tr(own?N_('bu_faults.shunt_fault_own'):N_('bu_faults.shunt_fault_consortium'),{where}),cost:Math.round(SHIP_FIX*(own?0.6:0.15)),fix:tr(own?N_('bu_faults.book_the_repair'):N_('bu_faults.chip_in_for_the_repair'))});
+    addInc({type,ref:x.ref,until:S.day+w,msg:tr(own?N_('bu_faults.shunt_fault_own'):N_('bu_faults.shunt_fault_consortium'),{where}),cost:own?Math.round(SHIP_FIX*0.6):buCost(x.ref),fix:tr(own?N_('bu_faults.book_the_repair'):N_('bu_faults.chip_in_for_the_repair'))});
     const i=S.inc[S.inc.length-1];if(Math.random()<BU_SHUNT_P)i.fail=S.day+10+Math.floor(Math.random()*(w-15));return true;}
   return false;}
 // A trunk cut next to a BU: now and then its power switching fails and the branch goes dark too. The sentence the

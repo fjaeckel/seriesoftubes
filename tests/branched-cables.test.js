@@ -260,6 +260,17 @@ test('a Red Sea event cuts only the Red Sea segments of a branched cable; the Ba
   assert.deepEqual(errors, []);
 });
 
+test('Geopolitics: a cut on SEA-ME-WE 6 waits for Red Sea permits only on a segment in the Red Sea', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Diplomats','mrs',{mode:'normal',preset:'oncall',rules:{mods:['geopolitics']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length");
+  ev("S.links.push({id:'w6',kind:'wave',a:'mrs',b:'sin',cable:'smw6',sub:true,tier:1,mo:1,cut:0,km:cablePair('smw6','mrs','sin').km})");
+  const days = (ref) => ev(`geoPermitDays(S.links.find(l=>l.id==='w6'),'${ref}')`);
+  assert.ok(days('cab:smw6:3') >= 20, 'off Jeddah: weeks of permits');
+  assert.equal(days('cab:smw6:18'), 0, 'in the Bay of Bengal: none');
+  assert.ok(days('cab:smw6') >= 20, 'a whole-cable cut (an old save) still waits as before');
+  assert.deepEqual(errors, []);
+});
+
 test('Geopolitics sees where a branched cable runs: Hormuz cuts only its segments in the Strait', () => {
   // Falcon Punch is branched: Cairo to Dubai runs up the Red Sea and through Hormuz, Fujairah to Mumbai stays outside.
   const { ev, errors } = load();
@@ -1504,6 +1515,17 @@ test('a trunk cut that already takes down the Bilbao wave never bills a dark leg
   assert.equal(pows('cab:grace:0'), 0);
   // the BU on to London: the Bilbao wave is still up, so its leg can go dark too
   assert.ok(pows('cab:grace:1') > 0);
+  assert.deepEqual(errors, []);
+});
+
+test("a shunt fault on a consortium's leg costs your share, what a fault there costs, not a ship of your own", () => {
+  const { ev, errors } = load();
+  grace(ev);
+  ev('__reseed(3);fireFailure("shunt")');
+  const i = inc(ev, 'shunt');
+  assert.equal(i.ref, 'cab:grace:2');
+  assert.equal(i.cost, ev("buCost('cab:grace:2')"));
+  assert.ok(i.cost < ev('SHIP_FIX') * 0.05, `${i.cost} to chip in`);
   assert.deepEqual(errors, []);
 });
 
