@@ -615,6 +615,37 @@ test('#137 old saves load, and new fields from a save are checked', () => {
   assert.equal(ev("S.biz.find(b=>b.id==='lc1').lcCr"), 1234);
   assert.deepEqual(errors, []);
 });
+
+// #539: between two cities with fast and slow links, a latency contract rides the fastest ones that hold it, and is as
+// fast as the slowest of those, not as the fastest link of the bundle. New York to London: two big Grace Hopscotch
+// waves, and Hibernia Express-o, about 4 ms faster.
+test('#539 a latency contract is as fast as the links that can carry it, and two never share one fast wave', () => {
+  const { ev, errors } = load();
+  ev(start);
+  const w = (id, cab, tier) => `S.links.push({id:'${id}',a:'nyc',b:'lon',kind:'wave',tier:${tier},cable:'${cab}',sub:true,km:cablePair('${cab}','nyc','lon').km,cut:0,mo:0,day:0,ready:0});`;
+  ev(pop('nyc') + pop('lon') + w('g1', 'grace', 6) + w('g2', 'grace', 6) + w('hx', 'hibx', 0));
+  const grace = ev("linkLat(S.links[0])+0.05"), hibx = ev("linkLat(S.links[2])+0.05");
+  assert.ok(grace - hibx > 3);
+  const lc = (id, bw, max) => `S.biz.push({id:'${id}',city:'nyc',city2:'lon',name:'Shortest Path Securities',type:'lowlat',bw:${bw},rate:500,reqs:['lat'],latMax:${max},mood:100,since:S.day-30});`;
+  const budget = (hibx + grace) / 2;
+  // 3.2T with only 10G of Hibernia: the offer already says no, and signed it runs at Grace's latency
+  ev('compute()');
+  assert.equal(ev(`REQS.lat.ok({id:'offer',city:'nyc',city2:'lon',bw:3200,latMax:${budget}})`), false, 'the offer does not promise what 10G cannot carry');
+  ev(lc('a', 3200, budget) + 'compute()');
+  assert.ok(Math.abs(ev('R.l2lat.a') - grace) < 1e-9, 'it runs at the latency of the waves that carry it');
+  assert.equal(ev("REQS.lat.ok(S.biz.find(b=>b.id==='a'))"), false);
+  assert.equal(ev('R.load.hx'), 10, 'Hibernia is full with its share');
+  // Hibernia big enough: it meets the SLA
+  ev("S.links[2].tier=5;compute()");
+  assert.ok(Math.abs(ev('R.l2lat.a') - hibx) < 1e-9);
+  assert.equal(ev("REQS.lat.ok(S.biz.find(b=>b.id==='a'))"), true);
+  // One 1.6T Hibernia wave and two 1.6T contracts: the tighter budget gets it, the other rides Grace, whoever signed first
+  ev(`S.links[2].tier=4;S.biz=[];${lc('loose', 1600, budget)}${lc('tight', 1600, budget - 0.5)}compute()`);
+  assert.ok(Math.abs(ev('R.l2lat.tight') - hibx) < 1e-9);
+  assert.ok(Math.abs(ev('R.l2lat.loose') - grace) < 1e-9);
+  assert.equal(ev('R.l2.loose') + ev('R.l2.tight'), 3200, 'both are carried in full');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── moscow-premium ────────────────────────────────────────────────────────────────────────────────────────────────
