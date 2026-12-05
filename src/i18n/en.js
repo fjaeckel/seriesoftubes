@@ -1981,6 +1981,8 @@
 "customers_and_events.starting_in_n_d":"starting in {n}d",
 "cut_where.cut_location_where":"Cut location: {where}.",
 "cut_where.route_on_this_cable_list":"Route on this cable: {list}.",
+"cut_where.the_a_b_section":"the {a}–{b} section",
+"cut_where.the_a_b_section_of_cable":"the {a}–{b} section of {cable}",
 "cut_where.the_city_branch":"the {city} branch",
 "cut_where.the_city_branch_of_cable":"the {city} branch of {cable}",
 "cut_where.the_trunk":"the trunk",

@@ -20,4 +20,4 @@ function segsIn(cid,box){const [w,s,e,n]=box,fold=x=>((x+540)%360)-180,in_=q=>{c
   return CABLE_PAIRS.some(p=>p.cid===cid&&p.ll.some(in_))?['cab:'+cid]:[];}
 // What a cut ref names: a segment {cid,i,a,b} (ends a city or a BU id), a whole cable {cid,i:null,a:null,b:null}, or null.
 function segName(ref){if(typeof ref!=='string')return null;const s=CSEG.get(ref);if(s)return {cid:s.cid,i:s.i,a:s.a,b:s.b};
-  const m=/^cab:([^:]+)$/.exec(ref);return m&&CAB[m[1]]?{cid:m[1],i:null,a:null,b:null}:null;}
+  const m=/^cab:([^:]+)$/.exec(ref);return m&&own(CAB,m[1])?{cid:m[1],i:null,a:null,b:null}:null;}

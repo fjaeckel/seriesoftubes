@@ -75,14 +75,16 @@ function sanitize(s){
   s.capDeal=s.capDeal&&typeof s.capDeal==='object'&&own(CAP_ROUTES,s.capDeal.c)?{at:num(s.capDeal.at,0),c:s.capDeal.c}:null;
   s.inc=s.inc.filter(i=>i&&typeof i.type==='string').map(i=>(i.type==='maxpfx'&&(i.type='ixloop'),i.id=sid(i.id),i.until=num(i.until,s.day),i.cost=num(i.cost,0),i.msg=String(i.msg||'').slice(0,400),i.fix=i.fix==null?undefined:String(i.fix).slice(0,60),i));
   // A cut on one segment of a branched cable (65-cut-units.js) names a segment the catalog still has, else the whole cable.
-  for(const i of s.inc){const m=typeof i.ref==='string'&&/^cab:([^:]+):[^:]*$/.exec(i.ref);if(m&&!CSEG.has(i.ref))i.ref='cab:'+m[1];}
+  // A fault of a branch leg (25-branch-faults.js) on a leg the catalog no longer has is dropped: on the whole cable it
+  // would take down the trunk too.
+  s.inc=s.inc.filter(i=>{const m=typeof i.ref==='string'&&/^cab:([^:]+):[^:]*$/.exec(i.ref);if(!m||CSEG.has(i.ref))return true;if(BU_TYPES.includes(i.type))return false;i.ref='cab:'+m[1];return true;});
   // Cable ships (85-incidents/50-cable-ships.js): voyages of known ships, and what a subsea cut knows about its ship.
   {const F=s.fleet&&typeof s.fleet==='object'&&!Array.isArray(s.fleet)?s.fleet:{},o={};
    for(const id of Object.keys(F)){const f=F[id];if(!own(SHIP,id)||!f||typeof f!=='object')continue;const n=k=>num(f[k],s.day);
      const v={inc:typeof f.inc==='string'?f.inc.slice(0,40):null,link:typeof f.link==='string'?f.link.slice(0,40):'',t:clamp(num(f.t,0.5),0,1),e:f.e==='b'?'b':'a',dep:n('dep'),arr:n('arr'),done:n('done'),back:n('back'),fx:num(f.fx,0),fy:num(f.fy,0)};
      if(f.rs!=null){v.rs=n('rs');v.rt=clamp(num(f.rt,0),0,1);}v.arr=Math.max(v.arr,v.dep);v.done=Math.max(v.done,v.arr);v.back=Math.max(v.back,v.done);if(v.back>s.day)o[id]=v;}
    s.fleet=o;
-   for(const i of s.inc){if(i.type==='shunt'){if(i.fail!=null)i.fail=num(i.fail,s.day);}if(!(i.type==='cut'||i.type==='bufault')||i.st==null){for(const k of ['ship','seaq','st','sw','sp','sl'])delete i[k];continue;}
+   for(const i of s.inc){if(i.type==='shunt'&&i.fail!=null){const f=Math.round(+i.fail);if(Number.isFinite(f)&&f>=s.day&&f<i.until)i.fail=f;else delete i.fail;}if(!(i.type==='cut'||i.type==='bufault')||i.st==null){for(const k of ['ship','seaq','st','sw','sp','sl'])delete i[k];continue;}
      i.st=clamp(num(i.st,0.5),0.03,0.97);i.sw=int(i.sw,1,30,4);i.sp=int(i.sp,0,60,0);i.sl=typeof i.sl==='string'?i.sl.slice(0,40):'';i.rushed=!!i.rushed||undefined;
      if(i.ship!=null&&!(own(SHIP,i.ship)&&o[i.ship]&&o[i.ship].inc===i.id))i.ship=null;if(i.ship==null){i.ship=null;i.seaq=1;}else delete i.seaq;}
    for(const l of s.links)if(l.ship2&&l.kind==='df'&&l.own&&l.sub)l.ship2=1;else delete l.ship2;

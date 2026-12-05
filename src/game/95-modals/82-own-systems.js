@@ -240,7 +240,8 @@ function sysLightGo(id,a,b,q){const s=sysGet(id);[a,b]=sysOrd(s.lands,a,b);const
   S.links.push(l);sysRecost(s);return l;}
 // More pairs for a route: n of those spare on every segment it crosses, switched over at the BUs from shore (no ship, no
 // outage), for a fee per pair. Pairs once given are never taken back. {cost, n, spare, why}.
-function sysPairsQuote(lid,n=1){n=sysN(n);const l=S.links.find(x=>x.id===lid),s=sysOf(l),o={cost:n*Math.round(OWNSYS_PAIR_FEE*hwMul('build')),n,spare:0,why:''};
+// A route's first SUB_PAIRS_MAX pairs are free whenever it gets them, as at build: only those beyond are paid for.
+function sysPairsQuote(lid,n=1){n=sysN(n);const l=S.links.find(x=>x.id===lid),s=sysOf(l),f=l&&s?sysFp(l):0,o={cost:sysPairFee(f+n)-sysPairFee(f),n,spare:0,why:''};
   if(!s||!Array.isArray(l.cg)){o.why=tr('own_sys.that_is_not_one_of_your');return o;}const u=sysAlloc(s),name=s.name||tr('common.your_cable');
   o.spare=Math.max(0,sysSpare(s,l.cg));for(const i of l.cg)if(s.segs[i].cap-u[i]<n){o.why=sysShort(sysWhere(sysKey(s.id,i),false),name,s.segs[i].cap-u[i],s.segs[i].cap);break;}return o;}
 // Give them (checked and paid by the caller).

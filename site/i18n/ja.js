@@ -1983,6 +1983,8 @@
 "customers_and_events.starting_in_n_d":"{n}日後に開始",
 "cut_where.cut_location_where":"切断箇所：{where}。",
 "cut_where.route_on_this_cable_list":"このケーブル上の経路：{list}。",
+"cut_where.the_a_b_section":"{a}–{b}区間",
+"cut_where.the_a_b_section_of_cable":"{cable}の{a}–{b}区間",
 "cut_where.the_city_branch":"{city}支線",
 "cut_where.the_city_branch_of_cable":"{cable}の{city}支線",
 "cut_where.the_trunk":"幹線",

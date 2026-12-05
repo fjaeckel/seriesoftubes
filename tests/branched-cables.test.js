@@ -119,6 +119,11 @@ test('landings off the trunk: no trunk drawn twice, a branch cut spares the trun
   // turned round, a moved pair runs its segments the other way too
   assert.deepEqual(J("cablePair('equi','mad','lag').segs"), J("cablePair('equi','lag','mad').segs").reverse());
   assert.deepEqual(J("S.links.filter(l=>/^m/.test(l.id)).map(l=>[l.cable,linkUnits(l).every(u=>u.startsWith('cab:'+l.cable+':'))])"), [['equi', true], ['eassy', true], ['safe', true], ['ace', true]]);
+  // the rest of the way from the new landing to the old city is drawn at sea or overland, never one straight line across
+  // a sea and a desert (EASSy's old Marseille end)
+  assert.deepEqual(J(`(()=>{const o=[];for(const cid in CAB_MOVED)for(const from in CAB_MOVED[cid]){const to=[].concat(CAB_MOVED[cid][from])[0];
+    for(const c of CABLE_PAIRS.filter(x=>x.cid===cid&&(x.a===to||x.b===to))){const q=c.a===to?c.b:c.a,p=cablePair(cid,q,from),n=cablePair(cid,q,to).ll.length;
+      for(let i=n;i<p.ll.length;i++)if(hav(...p.ll[i-1],...p.ll[i])>1000)o.push(cid+':'+q+'-'+from);}}return [...new Set(o)];})()`), []);
   assert.deepEqual(errors, []);
 });
 })();
@@ -422,6 +427,7 @@ test('cutWhere names a branch, the trunk, or the whole cable', () => {
   assert.equal(ev("cutWhere('cab:hibx:1')"), 'the Halifax branch of Hibernia Express-o');
   assert.equal(ev("cutWhere('cab:hibx:2')"), 'the trunk of Hibernia Express-o');
   assert.equal(ev("cutWhere('cab:grace')"), 'Grace Hopscotch', 'a whole-cable ref is just the cable');
+  assert.equal(ev("cutWhere('cab:aag:0')"), 'the Bandar Seri Begawan–Singapore section of Asia-America Gateaux', 'a part the trunk never reaches is not the trunk');
   assert.equal(ev("cutWhere('cab:marea')"), 'Marea Carey');
   assert.equal(ev("cutWhere('t1')"), '', 'a trench is not a cable');
   // the note a cut incident adds: only for one segment of a branched cable
@@ -631,10 +637,11 @@ test('spare pairs go to a new route, more pairs or a branch only where they are 
   ev(`ACT.sysLight({id:'${id}',a:'syd',b:'bne'})`);
   const sb = R('syd', 'bne');
   assert.equal(fp(ev, sb), 1);
-  // eleven more for it from shore: the fee for each pair, no ship, nothing down, nobody else's pairs move
+  // eleven more for it from shore: free up to the 8 every route has, the fee for each past them, no ship, nothing down,
+  // nobody else's pairs move
   assert.equal(ev(`sysPairsQuote('${sb}',12).why`), ev(`trn('own_sys.only_n_spare_on_where',11,{where:tr('cut_where.the_city_branch',{city:'Sydney'}),name:S.cabsys['${id}'].name})`));
   const pq = J(ev, `sysPairsQuote('${sb}',11)`);
-  assert.deepEqual([pq.why, pq.spare, pq.cost], ['', 11, 11 * ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
+  assert.deepEqual([pq.why, pq.spare, pq.cost], ['', 11, 4 * ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
   const cash = ev('S.cash'), before = J(ev, `S.links.filter(l=>l.id!=='${sb}').map(l=>l.fp)`);
   ev(`ACT.sysPairs({id:'${sb}',n:11})`);
   assert.equal(ev('S.cash'), cash - pq.cost);
@@ -1487,6 +1494,19 @@ test("a trunk cut next to a BU now and then darkens its leg for a day or three, 
   assert.deepEqual(errors, []);
 });
 
+test('a trunk cut that already takes down the Bilbao wave never bills a dark leg on top of it', () => {
+  const { ev, errors } = load();
+  grace(ev);
+  const pows = (ref) => {let n = 0;
+    for (let seed = 1; seed <= 40; seed++) { ev(`S.inc=[];for(const l of S.links)l.cut=0;__reseed(${seed});buPow('${ref}')`); n += J(ev, "S.inc.filter(i=>i.type==='bupow').length"); }
+    return n;};
+  // New York to the BU carries both waves: the Bilbao leg has nothing left to lose
+  assert.equal(pows('cab:grace:0'), 0);
+  // the BU on to London: the Bilbao wave is still up, so its leg can go dark too
+  assert.ok(pows('cab:grace:1') > 0);
+  assert.deepEqual(errors, []);
+});
+
 test('a shunt fault downs nothing, may give way into a cut on its leg, and can be repaired for a price', () => {
   const { ev, errors } = load();
   perth(ev);
@@ -1515,9 +1535,10 @@ test('a shunt fault downs nothing, may give way into a cut on its leg, and can b
 test('an odd save: a shunt with a bad fail day and a BU fault with bad ship fields come back sane', () => {
   const { ev, errors } = load();
   grace(ev);
-  const o = J(ev, `(()=>{const o=JSON.parse(JSON.stringify(S));o.fleet={};o.inc.push({type:'shunt',ref:'cab:grace:2',until:o.day+60,fail:'soon',cost:1,msg:'x',id:'s1'},{type:'bufault',ref:'cab:grace:2',until:o.day+20,st:7,sw:99,sp:-3,ship:'nope',sl:5,cost:1,msg:'y',id:'b1'});sanitize(o);return o.inc;})()`);
+  const o = J(ev, `(()=>{const o=JSON.parse(JSON.stringify(S));o.fleet={};o.inc.push({type:'shunt',ref:'cab:grace:2',until:o.day+60,fail:'soon',cost:1,msg:'x',id:'s1'},{type:'shunt',ref:'cab:grace:7',until:o.day+60,cost:1,msg:'z',id:'s7'},{type:'bufault',ref:'cab:grace:2',until:o.day+20,st:7,sw:99,sp:-3,ship:'nope',sl:5,cost:1,msg:'y',id:'b1'});sanitize(o);return o.inc;})()`);
   const s = o.find((i) => i.type === 'shunt'), b = o.find((i) => i.type === 'bufault');
-  assert.ok(Number.isFinite(s.fail));
+  assert.equal(s.fail, undefined, 'a fail day it cannot read: it does not give way');
+  assert.equal(o.find((i) => i.id === 's7'), undefined, 'a fault on a leg the catalog no longer has is dropped, not spread over the whole cable');
   assert.deepEqual([b.st, b.sw, b.sp, b.ship, b.seaq, typeof b.sl], [0.97, 30, 0, null, 1, 'string']);
   assert.deepEqual(errors, []);
 });
@@ -1714,11 +1735,15 @@ test('fiber pairs past the 8 a plain cable has are paid by the pair, the same at
   assert.equal(plan(1), plan(8));
   assert.equal(plan(12) - plan(8), 4 * fee);
   assert.equal(ev("sysQuote({lands:['mrs','ath'],routes:[['mrs','ath',SUB_PAIRS_MAX]]}).cost"), ev("sysQuote({lands:['mrs','ath'],routes:[['mrs','ath',1]]}).cost"), 'a plain cable costs what it did');
-  // no way round it: 12 at build cost what 8 at build and 4 more later do
-  assert.equal(plan(12) - plan(8), ev(`sysPairsQuote('${R('per', 'syd')}',4).cost`));
+  // no way round it: 12 at build cost what its 4 at build and 8 more later do
+  assert.equal(plan(12) - plan(8), ev(`sysPairsQuote('${R('per', 'syd')}',8).cost`));
   // a route lit later, and a branch, pay the same way
   assert.equal(ev(`sysLightQuote('${id}','mel','syd',10).cost`) - ev(`sysLightQuote('${id}','mel','syd',8).cost`), 2 * fee);
   assert.equal(ev(`sysLightQuote('${id}','mel','syd',8).cost`), ev(`sysLightQuote('${id}','mel','syd',1).cost`));
+  // a route given 1 pair gets the rest of its 8 free later too, and pays only past them
+  const one = R('mel', 'bne'), f1 = ev(`S.links.find(l=>l.id==='${one}').fp`);
+  assert.equal(ev(`sysPairsQuote('${one}',8-${f1}).cost`), 0);
+  assert.equal(ev(`sysPairsQuote('${one}',9-${f1}).cost`), fee);
   assert.deepEqual(errors, []);
 });
 })();

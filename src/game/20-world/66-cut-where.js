@@ -15,12 +15,16 @@ function cabBranchCity(cid,i){const t=cabTrunk(cid);let c=null,ck=Infinity;
 // Hopscotch", or the cable's name. A segment of your own cable system the same way (sysWhere). '' for a ref that names
 // no cable (a trench, a link).
 function cutWhere(ref){const g=segName(ref);if(!g)return sysWhere(ref,true);const cable=CAB[g.cid].name;if(g.i===null)return cable;
-  const c=cabTrunk(g.cid).seg.has(g.i)?null:cabBranchCity(g.cid,g.i);
-  return c?tr('cut_where.the_city_branch_of_cable',{city:CITY[c].name,cable}):tr('cut_where.the_trunk_of_cable',{cable});}
+  const c=cabTrunk(g.cid).seg.has(g.i)?null:cabBranchCity(g.cid,g.i),x=!c&&cabApart(g.cid,g.i);
+  return c?tr('cut_where.the_city_branch_of_cable',{city:CITY[c].name,cable}):x?tr('cut_where.the_a_b_section_of_cable',{...x,cable}):tr('cut_where.the_trunk_of_cable',{cable});}
+// A segment of a part the trunk never reaches (AAG's Brunei–Singapore, Falcon's Gulf festoon) is neither trunk nor branch:
+// {a, b} as the landings at its ends say it, or null.
+function cabApart(cid,i){const t=cabTrunk(cid),s=CABLE_SEGS.find(x=>x.cid===cid&&x.i===i);if(!s||t.seg.has(i)||!t.from||cabRoute(cid,t.from,CITY[s.a]?s.a:s.b))return null;
+  return CITY[s.a]&&CITY[s.b]?{a:CITY[s.a].name,b:CITY[s.b].name}:null;}
 // The sentence a cut incident adds when it hit one segment of a branched cable; '' otherwise (the message names the rest).
 function cutNote(ref){const g=segName(ref);return g&&g.i!==null||!g&&sysSeg(ref)?' '+tr('cut_where.cut_location_where',{where:cutWhere(ref)}):'';}
 // Which parts of a branched cable a pair runs over, for the link panel and modal: '' on a flat cable.
 function cabViaNote(cid,a,b){const p=cid&&CAB[cid]&&CAB[cid].segs?cablePair(cid,a,b):null;if(!p||!p.segs)return '';const T=cabTrunk(cid),parts=[];
-  for(const i of p.segs){const c=T.seg.has(i)?null:cabBranchCity(cid,i),s=c?tr('cut_where.the_city_branch',{city:CITY[c].name}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==s)parts.push(s);}
+  for(const i of p.segs){const c=T.seg.has(i)?null:cabBranchCity(cid,i),x=!c&&cabApart(cid,i),s=c?tr('cut_where.the_city_branch',{city:CITY[c].name}):x?tr('cut_where.the_a_b_section',x):tr('cut_where.the_trunk');if(parts[parts.length-1]!==s)parts.push(s);}
   let list;try{list=new Intl.ListFormat(LANG,{type:'conjunction'}).format(parts);}catch(e){list=parts.join(', ');}
   return `<p class="note">${esc(tr('cut_where.route_on_this_cable_list',{list}))}</p>`;}

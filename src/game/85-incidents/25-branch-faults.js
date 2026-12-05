@@ -8,7 +8,7 @@
    buwss    a remote reconfiguration of a switchable (ROADM) BU steers the pairs down the wrong leg: a day;
    shunt    an insulation fault on a leg: no outage, the branch runs on power from one end. Book the repair, or it may
             give way (i.fail) into a real cut before the repair window (until) comes round. */
-const BU_SHUNT_P=0.3;
+const BU_SHUNT_P=0.3,BU_TYPES=['bufault','bupow','buwss','shunt'];
 // A shunt fault is a ticket, not an outage: whatever counts incidents as something broken (the Hyperscaler director,
 // the HUD, the standing orders' mood) leaves it out.
 const incBroke=i=>i.type!=='shunt';
@@ -45,8 +45,8 @@ function buFault(type){const L=buLegs();if(!L.length)return false;const x=pick(L
     const i=S.inc[S.inc.length-1];if(Math.random()<BU_SHUNT_P)i.fail=S.day+10+Math.floor(Math.random()*(w-15));return true;}
   return false;}
 // A trunk cut next to a BU: now and then its power switching fails and the branch goes dark too. The sentence the
-// cut's message gets, or ''.
-function buPow(ref){const L=buLegsBy(ref);if(!L.length||Math.random()>=0.25)return '';
+// cut's message gets, or ''. Only a leg with a route the cut itself leaves up: one it already took down has nothing to lose.
+function buPow(ref){const L=buLegsBy(ref).filter(x=>S.links.some(l=>cutHits(l,x.ref)&&!cutHits(l,ref)));if(!L.length||Math.random()>=0.25)return '';
   const x=pick(L),where=cutWhere(x.ref),until=S.day+1+Math.floor(Math.random()*3);buDown(x.ref,until);
   addInc({type:'bupow',ref:x.ref,until,msg:tr('bu_faults.bu_did_not_switch_power',{where}),cost:Math.max(3000,Math.round(buCost(x.ref)*0.4)),fix:tr('bu_faults.re_feed_it_from_shore')});
   // the cut stays the newest incident: failureRun() reports and routes that one

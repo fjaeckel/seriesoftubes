@@ -1982,6 +1982,8 @@
 "customers_and_events.starting_in_n_d":"{n}일 후 시작",
 "cut_where.cut_location_where":"절단 위치: {where}.",
 "cut_where.route_on_this_cable_list":"이 케이블의 경로: {list}.",
+"cut_where.the_a_b_section":"{a}–{b} 구간",
+"cut_where.the_a_b_section_of_cable":"{cable}의 {a}–{b} 구간",
 "cut_where.the_city_branch":"{city} 지선",
 "cut_where.the_city_branch_of_cable":"{cable}의 {city} 지선",
 "cut_where.the_trunk":"간선",

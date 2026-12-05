@@ -218,12 +218,16 @@ function cablesFor(a,b){return CABLE_PAIRS.filter(c=>(c.a===a&&c.b===b)||(c.a===
 // Cables that once landed in the wrong city and now land where they really do (Bogotá's: Cartagena and Barranquilla;
 // SAFE at Kochi for Bangalore, not Mumbai; EASSy ends at Port Sudan, Equiano never reached Spain, ACE never Angola).
 // A wave or IRU an older save holds on the old pair keeps its cable: the new pair, then overland to the old city.
-// Israel's cables land at Tel Aviv, not Jerusalem (2026-12).
-const CAB_MOVED={pccs:{bog:'ctg'},arcos:{bog:'ctg'},cfx:{bog:'ctg'},amx:{bog:'baq'},safe:{bom:'blr'},eassy:{mrs:'krt'},equi:{mad:'lis'},ace:{lad:'lbv'},medn:{jer:'tlv'},blue:{jer:'tlv'}};
+// Israel's cables land at Tel Aviv, not Jerusalem (2026-12). Where the old city lies across water, [landing, waypoints]
+// draws the rest of the way at sea (EASSy's old Marseille end up the Red Sea and through Suez), not as a line over land.
+const CAB_MOVED={pccs:{bog:'ctg'},arcos:{bog:'ctg'},cfx:{bog:'ctg'},amx:{bog:'baq'},safe:{bom:'blr'},
+  eassy:{mrs:['krt',[[37.3,19.7],[37.6,21.5],[36.4,23.5],[35.2,25.6],[33.9,27.3],[33.4,28.1],[32.7,29.3],[32.55,29.95],[32.35,30.6],[32.3,31.35],[28,33],[20,34.5],[15,35.8],[12,37.4],[9,38.4],[7.5,40],[6,42.5]]]},
+  equi:{mad:'lis'},ace:{lad:['lbv',[[8.6,-0.4],[9.5,-3],[10.8,-4.8],[11.8,-6.5],[12.6,-8.2]]]},medn:{jer:'tlv'},blue:{jer:'tlv'}};
 function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a)));if(c)return c.a===a?c:{...c,pts:c.pts.slice().reverse(),ll:c.ll.slice().reverse(),...c.segs&&{segs:c.segs.slice().reverse()}};
   const mv=CAB_MOVED[cid];if(!mv)return null;
-  for(const [from,to] of Object.entries(mv)){if(a!==from&&b!==from)continue;const o=a===from?b:a,p=cablePair(cid,o,to);if(!p)continue;
-    const F=CITY[from],near=x=>x+W*Math.round((p.pts[p.pts.length-1][0]-x)/W),ext={...p,a:o,b:from,pts:[...p.pts,[near(F.x),F.y]],ll:[...p.ll,[F.lon,F.lat]],km:p.km+Math.round(kmBetween(to,from))};
+  for(const [from,mt] of Object.entries(mv)){if(a!==from&&b!==from)continue;const [to,via]=Array.isArray(mt)?mt:[mt,[]],o=a===from?b:a,p=cablePair(cid,o,to);if(!p)continue;
+    const F=CITY[from],tail=via.map(q=>proj(q[0],q[1])).concat([[F.x,F.y]]);let ref=p.pts[p.pts.length-1][0];
+    const ext={...p,a:o,b:from,pts:[...p.pts,...tail.map(([x,y])=>(ref=x+W*Math.round((ref-x)/W),[ref,y]))],ll:[...p.ll,...via,[F.lon,F.lat]],km:p.km+Math.round(kmBetween(to,from))};
     return a===o?ext:{...ext,a:from,b:o,pts:ext.pts.slice().reverse(),ll:ext.ll.slice().reverse(),...ext.segs&&{segs:ext.segs.slice().reverse()}};}
   return null;}
 const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&!c.ixOnly).map(c=>c.id);
