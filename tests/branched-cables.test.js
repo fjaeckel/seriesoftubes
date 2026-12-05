@@ -821,7 +821,13 @@ const { load } = require('./harness');
 
 const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
 const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
-const click = (ev, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('#modalCard [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+const press = (ev, where, act, args) => {
+  const b = [...ev('document').querySelectorAll(`${where} [data-act]`)].find((b) => b.dataset.act === act && (!args || JSON.stringify(JSON.parse(b.dataset.args)) === JSON.stringify(args)));
+  if (!b || b.disabled) return false;
+  b.click();
+  return true;
+};
+const click = (ev, act, args) => press(ev, '#modalCard', act, args);
 const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
 // The planner, opened from the own-cable order between Perth and Sydney.
 function planner(ev) {
@@ -849,7 +855,7 @@ test('the planner: landings in trunk order, branches, routes and a spare BU, quo
   const q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,cost:q.cost+q.pop,segs:q.segs.length,routes:q.routes.length};})()`);
   assert.equal(q.why, '');
   assert.deepEqual([q.segs, q.routes], [6, 3]);
-  assert.match(ev("$('modalCard').textContent"), new RegExp(ev(`fmt$(${q.cost})`).replace(/[$.]/g, '\\$&')), 'the price shows');
+  assert.ok(ev("$('modalCard').textContent").includes(ev(`fmt$(${q.cost})`)), 'the price shows');
   // pairs per segment: the Perth trunk carries all three routes
   assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:3,cap:24})")));
   const cash = ev('S.cash');
@@ -1025,7 +1031,12 @@ const { load } = require('./harness');
 const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
 const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
 // A button by action (and exact args) in the window or the panel, clicked if it is enabled.
-const press = (ev, where, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('${where} [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+const press = (ev, where, act, args) => {
+  const b = [...ev('document').querySelectorAll(`${where} [data-act]`)].find((b) => b.dataset.act === act && (!args || JSON.stringify(JSON.parse(b.dataset.args)) === JSON.stringify(args)));
+  if (!b || b.disabled) return false;
+  b.click();
+  return true;
+};
 const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;compute()");
 // Perth to Brisbane with Melbourne and Sydney on branches: Perth to Sydney 4 pairs, Perth to Brisbane 2, Melbourne to
 // Brisbane 1, so the trunk out of Perth is given 6 of its 8 and the trunk between the two BUs 7.
@@ -1223,7 +1234,13 @@ const { load } = require('./harness');
 
 const J = (ev, s) => JSON.parse(ev(`JSON.stringify(${s})`));
 const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
-const click = (ev, act, args) => ev(`(()=>{const b=[...document.querySelectorAll('#modalCard [data-act="${act}"]')].find(b=>${args ? `JSON.stringify(JSON.parse(b.dataset.args))===${JSON.stringify(JSON.stringify(args))}` : 'true'});if(!b||b.disabled)return false;b.click();return true;})()`);
+const press = (ev, where, act, args) => {
+  const b = [...ev('document').querySelectorAll(`${where} [data-act]`)].find((b) => b.dataset.act === act && (!args || JSON.stringify(JSON.parse(b.dataset.args)) === JSON.stringify(args)));
+  if (!b || b.disabled) return false;
+  b.click();
+  return true;
+};
+const click = (ev, act, args) => press(ev, '#modalCard', act, args);
 // A live cable of your own from a to b; returns its system id.
 function cable(ev, a, b, more) {
   ev(START + `for(const c of ${JSON.stringify([a, b, ...more])})ACT.buildPop({city:c})`);
