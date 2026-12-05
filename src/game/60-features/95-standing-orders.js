@@ -244,24 +244,26 @@ const OPS_RUN={
      const lag=o.lag(),wantLag=o.n()<2&&o.rt>1,ups=wantLag&&lag?null:o.ups(),fit=ups&&(ups.find(u=>u.cap>=N*o.use)||ups.at(-1)),job=wantLag?lag||fit:fit||lag,was=o.sig();
      if(!job||!X.can('ports',job.cost)||!X.pay('ports',()=>{job.go();return o.sig()!==was;})){KV.rv=null;KV.pu.clear();break;}
      KV.rv=null;KV.pu.clear();X.did('ports',o.at+' '+job.w);yield;}},
- *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o);
+ // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
+ // change what is sold, and ACT.setChCount() still checks for itself.
+ *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
      let cap=dfCap(l);const load=((R.load&&R.load[l.id])||0)*opsAhead();
      // New fiber gets its first channel; lit fiber gets more while it runs hot. Lit fiber sold out to managed waves
      // has nothing left for you (#487): one more optic brings it back.
-     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(chMax(l)-(l.ch||[]).length-soldSlots(l)<=0)break;
+     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(freeCh(l,fu)<=0)break;
        const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
        // The most Gbps per dollar it can afford, on lit fiber too (#509): what the next one really costs, so a spare on
        // the shelf wins, and a tie keeps what is lit. Told to go big (#262), lit fiber gets more of what is lit and new
        // fiber the most Gbps per channel it can afford.
-       const fit=Object.keys(OPT).filter(o=>!chWhy(l,o)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
+       const fit=Object.keys(OPT).filter(o=>!chWhy(l,o,fu)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
          cheap=fit.map(o=>[o,optG(o,l)/Math.max(1,nx(o))]).sort((a,b)=>b[1]-a[1]||(cnt[b[0]]||0)-(cnt[a[0]]||0)).map(x=>x[0]),
          o=big?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b,l)-gpd(a,l)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];if(!o)break;
        const n=(cnt[o]||0)+1,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
        cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
-   const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},full=l=>freeCh(l)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
+   const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},fu=fiberUse(),full=l=>freeCh(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
    // bigger line system. The routes are worked out once a night; the line system swap still never darkens a fiber with
    // a customer on it (opsDark()).
@@ -285,7 +287,7 @@ const OPS_RUN={
        const ports=(o,c)=>S.pops[c]?chPorts(o,c):0,room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
        // Asked with one small channel already out: a full fiber refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{o2=Object.keys(OPT).filter(o=>optG(o,l)>optG(o1,l)&&!chWhy(l,o)&&room(o,l.a)&&room(o,l.b)).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0];}finally{l.ch=ch0;}if(!o2)break;
+       try{o2=Object.keys(OPT).filter(o=>optG(o,l)>optG(o1,l)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b)).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0];}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optup',cost))break;
        const was=dfCap(l);
        X.pay('optup',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});ACT.setChCount({id:l.id,o:o2,n:n2});
@@ -294,7 +296,7 @@ const OPS_RUN={
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches
  // there) while it carries more on that fiber. Hitless, as by hand: one out to the spares shelf, the new one in. Capacity
  // only grows, so one routing a fiber is enough.
- *optmod(X){const to=opsP('optmod','to');
+ *optmod(X){const to=opsP('optmod','to'),fu=fiberUse();
    for(const l of S.links){if(l.kind!=='df'||l.seat||l.ready>S.day||l.eqDown>S.day||l.cut>S.day||!(l.ch||[]).length)continue;
      const ports=(o,c)=>S.pops[c]?chPorts(o,c):0;let n=0;
      for(let step=0;step<chMax(l);step++){const cnt={};for(const k of l.ch)cnt[k]=(cnt[k]||0)+1;
@@ -302,7 +304,7 @@ const OPS_RUN={
        const room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
        // Asked with one channel already out: a fiber with no free channel refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&!chWhy(l,o)&&room(o,l.a)&&room(o,l.b);
+       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
          o2=to==='best'?Object.keys(OPT).filter(ok).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0]:ok(to)?to:null;}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optmod',cost))break;
        if(!X.pay('optmod',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});if(l.ch.filter(k=>k===o1).length!==cnt[o1]-1)return false;ACT.setChCount({id:l.id,o:o2,n:n2});

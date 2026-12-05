@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Big networks with many alien waves sold play faster: the optical team and the intern's optics orders no longer add up every customer again for each fiber they look at. (#533)
+
 ## [5.11.1] — 2026-12-04
 
 - With Geopolitics on, the dark fiber window now says why fiber is not for sale: a state gateway, or a closed border, instead of always blaming the Chinese border.

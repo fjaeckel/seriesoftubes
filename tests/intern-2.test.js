@@ -255,6 +255,21 @@ test('no way around, or a customer on the fiber: no swap; bigger optics instead,
 // #347: buyers on the capacity market the fiber cannot serve count like your own traffic running hot. Here your traffic
 // fills 75% (under the order's 80%), and with a quarter kept back the broker has no 100G or 400G wave left to sell.
 const market = "for(const p of CM_W)S.cm.p[p]={on:true,min:CM_MIN[p][0],floor:CM_FLOOR[0]};R.load.f=dfCap(S.links[0])*0.75";
+
+// #533: the optics orders look at what is sold on every fiber once a run, not once per fiber: soldSlots() without a
+// snapshot filters every customer, so it made big networks' nights cost fibers × customers.
+test('the optical orders add up sold waves once a run, however many fibers there are', t => {
+  const per = extra => {
+    const { ev, errors } = game(t, extra);
+    ev("S.ops.on.optup=S.ops.on.optics=S.ops.on.optmod=true;S.ops.p.optup={at:80};S.ops.p.optmod={to:'best'};" +
+      "for(let i=0;i<300;i++)S.biz.push({id:'cw'+i,name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'x',slots:1,bw:400,rate:1});" +
+      "window.__ss=0;const ss=soldSlots;soldSlots=(l,u)=>{if(!u)window.__ss++;return ss(l,u);};opsDay(S.day)");
+    assert.deepEqual(errors, []);
+    return ev('window.__ss');
+  };
+  const cold = "for(let i=0;i<30;i++)S.links.push({id:'d'+i,a:'fra',b:'par',kind:'df',own:true,sys:'lite',ch:['zr4'],km:480,trench:'t'+i,ready:0,cut:0,mo:1,pairs:1})";
+  assert.equal(per(cold), per(''), 'thirty more quiet fibers cost no more passes over the customers');
+});
 })();
 
 // ─── intern-optics ─────────────────────────────────────────────────────────────────────────────────────────────────
