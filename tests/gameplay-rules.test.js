@@ -177,6 +177,19 @@ test('W6: mainland China is reached only through Hong Kong and Seoul, and has no
   fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&c.campus&&!cnPark(c)||cnPark(c)&&!c.cn).map(c=>c.id)"), 'the campus towns of mainland China are parks');
 });
 
+test('W7: branched cables are a real graph: known ends, BUs at sea, every pair routes and every segment is used', () => {
+  const fix = 'fix the segs/bu of the cable in src/game/20-world/60-cables.js';
+  fail('W7', J("CABLES.filter(c=>c.bu&&!c.segs).map(c=>c.id)"), 'branching units need segments');
+  fail('W7', J("CABLES.filter(c=>c.segs).flatMap(c=>c.segs.flatMap(([a,b],i)=>[a,b].filter(e=>!CITY[e]&&!(c.bu&&c.bu[e])).map(e=>c.id+':'+i+' '+e)))"), `every segment end is a city or a declared BU; ${fix}`);
+  fail('W7', J("CABLES.filter(c=>c.segs).flatMap(c=>c.segs.filter(([a,b])=>a===b).map(([a])=>c.id+' '+a))"), `a segment joins two different ends; ${fix}`);
+  fail('W7', J("BUS.filter(u=>CITY[u.id]).map(u=>u.cid+':'+u.id)"), 'a BU id must not be a city id');
+  fail('W7', J("BUS.filter(u=>CABLE_SEGS.filter(s=>s.cid===u.cid&&(s.a===u.id||s.b===u.id)).length<3).map(u=>u.cid+':'+u.id)"), `a branching unit joins at least three segments (a trunk in, a trunk out and a branch); ${fix}`);
+  const wet = J(`(()=>{const big=COAST.filter(p=>ringArea(p)>=40);return BUS.filter(u=>{const x=((u.x%W)+W)%W;return big.some(p=>inPoly(x,u.y,p));}).map(u=>u.cid+':'+u.id);})()`);
+  fail('W7', wet, 'a branching unit lies on the seabed: move it out to sea');
+  fail('W7', J("CABLES.flatMap(c=>c.pairs.filter(p=>p.length<3).map(([a,b])=>({c,a,b}))).filter(({c,a,b})=>!c.segs||!(CABLE_PAIRS.find(p=>p.cid===c.id&&p.a===a&&p.b===b).segs||[]).length).map(({c,a,b})=>c.id+':'+a+'-'+b)"), `a pair without waypoints must route over the cable's segments; ${fix}`);
+  fail('W7', J("CABLE_SEGS.filter(s=>!CABLE_PAIRS.some(p=>p.cid===s.cid&&p.segs&&p.segs.includes(s.i))).map(s=>s.cid+':'+s.i+' '+s.a+'-'+s.b)"), `every segment carries some pair; drop it or add the pair; ${fix}`);
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {

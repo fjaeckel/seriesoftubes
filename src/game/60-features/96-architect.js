@@ -65,7 +65,7 @@ function arSink(pops,links){const A=S.ar;for(const c of pops)if(S.pops[c]&&(S.po
 function arAdj(skip){const nb={};for(const c in S.pops)nb[c]=new Set();for(const l of S.links){if(skip&&skip(l))continue;if(!nb[l.a]||!nb[l.b])continue;nb[l.a].add(l.b);nb[l.b].add(l.a);}return nb;}
 function arReach(from,nb){const seen=new Set();if(!nb[from])return seen;seen.add(from);const q=[from];while(q.length){const u=q.shift();for(const v of nb[u])if(!seen.has(v)){seen.add(v);q.push(v);}}return seen;}
 // Sites a cut leaves without a path to HQ.
-function arDark(u){const nb=arAdj(l=>pzUnit(l)===u),r=arReach(S.ar.hq,nb);return S.pz.cities.filter(c=>S.pops[c]&&!r.has(c));}
+function arDark(u){const nb=arAdj(l=>pzHit(l,u)),r=arReach(S.ar.hq,nb);return S.pz.cities.filter(c=>S.pops[c]&&!r.has(c));}
 // The fastest path between two sites, by the links' own latency.
 function arLat(a,b){if(!S.pops[a]||!S.pops[b])return null;const d={[a]:0},done=new Set();
   for(;;){let u=null;for(const k in d)if(!done.has(k)&&(u===null||d[k]<d[u]))u=k;if(u===null)return null;if(u===b)return d[u];done.add(u);
@@ -138,14 +138,14 @@ function arShareText(st,sp){const sh=arShape();return tr('architect.share_line',
 function arStop(quiet){mkStop();const sh=UI.arShow;if(sh&&sh.t)clearTimeout(sh.t);UI.arShow=null;if(!S||!S.links)return;let any=false;for(const l of S.links)if(l.cut){l.cut=0;any=true;}
   if(UI.arFail){UI.arFail=null;any=true;}if(any&&!quiet)compute();}
 function arShowStart(){if(!arOn()||UI.arShow)return;const e=arEval();if(!e.ready){toast(esc(e.why),'bad');sfx('err');return;}
-  arStop(true);UI.sel=null;closeModal();UI.arBaseGot=arGot();UI.arShow={units:[...new Set(S.links.map(pzUnit))],i:-1,t:0,dark:[],short:[]};mkStart(S.ar.hq);arStep();}
+  arStop(true);UI.sel=null;closeModal();UI.arBaseGot=arGot();UI.arShow={units:pzUnits(),i:-1,t:0,dark:[],short:[]};mkStart(S.ar.hq);arStep();}
 // One cut, routed: who goes dark, which gold sites with it, and who is still connected but short of room.
-function arCut(u){const ls=S.links.filter(l=>pzUnit(l)===u);for(const l of ls)l.cut=1;compute();const dark=arDark(u);return {ls,dark,gold:dark.filter(c=>S.ar.gold.includes(c)),short:arShort(dark)};}
+function arCut(u){const ls=S.links.filter(l=>pzHit(l,u));for(const l of ls)l.cut=1;compute();const dark=arDark(u);return {ls,dark,gold:dark.filter(c=>S.ar.gold.includes(c)),short:arShort(dark)};}
 // The monkey sets off: the tube it last snipped is whole again, the next one stays whole until it gets there.
 function arStep(now){const sh=UI.arShow;if(!sh||!arOn())return;for(const l of S.links)l.cut=0;sh.i++;sh.hit=false;
   if(sh.i>=sh.units.length){UI.arShow=null;compute();S.ar.passed=pzSig();renderAll();sfx('star');haptic(15);
     mkEnd(true);toast(`✅ <b>${tr('architect.review_passed')}</b><br>${arLast()?tr('architect.last_brief_done'):tr('architect.next_brief_waiting')}`,'good');if(arLast())setTimeout(()=>{if(arOn()&&S.ar.passed===pzSig())arResults(true);},900);return;}
-  const u=sh.units[sh.i];compute();renderAll();mkRun(S.links.find(l=>pzUnit(l)===u),AR_RUN/MK_RUN);
+  const u=sh.units[sh.i];compute();renderAll();mkRun(S.links.find(l=>pzHit(l,u)),AR_RUN/MK_RUN);
   if(now)arHit();else sh.t=setTimeout(arHit,AR_RUN);}
 // It has arrived and snips: who goes dark, and does a mission-critical site go with it?
 function arHit(){const sh=UI.arShow;if(!sh||!arOn())return;sh.hit=true;

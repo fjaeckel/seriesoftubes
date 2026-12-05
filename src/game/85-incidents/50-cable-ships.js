@@ -14,8 +14,8 @@ function shipDij(src){const G=shipGraph(),dist=new Map(),prev=new Map(),h=[];for
     for(const e of G.get(u)||[]){const nd=d+e.km;if(nd<(dist.get(e.to)??Infinity)){dist.set(e.to,nd);prev.set(e.to,{from:u,e});h.push([nd,e.to]);}}}
   return {dist,prev};}
 const shipFree=s=>{const f=S.fleet[s.id];return !f||S.day>=f.back;};
-const shipLink=i=>S.links.find(x=>x.id===i.sl)||S.links.find(x=>(x.trench||x.id)===i.ref);
-const shipSea=i=>i.type==='cut'&&(i.ship!=null||!!i.seaq);
+const shipLink=i=>S.links.find(x=>x.id===i.sl)||S.links.find(x=>cutHits(x,i.ref));
+const shipSea=i=>(i.type==='cut'||i.type==='bufault')&&(i.ship!=null||!!i.seaq);
 // Where on the cable the fault is (share of the way from l.a): mostly in shallow water near a shore, where anchors and
 // trawls reach the cable; sometimes out in the deep.
 function shipFaultT(l){const near=Math.min(0.45,SHIP_SHALLOW/Math.max(1,l.km||1));
@@ -34,7 +34,7 @@ function shipEnd(s,l,D){let c=s.home;
   if(!D.dist.has(c)){const H=CITY[c],A=CITY[l.a],B=CITY[l.b];return hav(H.lon,H.lat,A.lon,A.lat)<=hav(H.lon,H.lat,B.lon,B.lat)?'a':'b';}
   for(let n=0;n<999;n++){const p=D.prev.get(c);if(!p)break;c=p.from;}return c===l.b?'b':'a';}
 // The cut ends with the splice: every link in the trench follows, as clearInc() works it out.
-function shipUntil(i,u){i.until=u;for(const l of S.links)if((l.trench||l.id)===i.ref)l.cut=remainUntil(x=>(LINKCUT_TR.includes(x.type)&&x.ref===(l.trench||l.id))||(LINKCUT_ID.includes(x.type)&&x.ref===l.id));}
+function shipUntil(i,u){i.until=u;for(const l of S.links)if(cutHits(l,i.ref))l.cut=cutLeft(l);}
 function shipSend(i,l,P,D){const g=linkGeom(l),pt=polyAt(g.pts,g.cum,i.st);
   S.fleet[P.s.id]={inc:i.id,link:l.id,t:i.st,e:shipEnd(P.s,l,D),dep:P.dep,arr:P.arr,done:P.done,back:P.back,fx:pt[0],fy:pt[1]};
   i.ship=P.s.id;delete i.seaq;shipUntil(i,P.done);}
@@ -50,8 +50,20 @@ function shipAssign(i,l){const D=shipFrom(i,l),z=shipZone(D);let best=null;
   if(best)shipSend(i,l,best,D);else if(!i.seaq){i.seaq=1;i.ship=null;shipUntil(i,S.day+365);}
   shipQuote(i,l,D);}
 // A fresh cut on a subsea cable: roll where it is and how long the work takes, then call the club.
-function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;i.st=+shipFaultT(l).toFixed(3);i.sw=shipShallow(l,i.st)?rint(3,3):rint(6,7);
-  const near=CITY[i.st<0.5?l.a:l.b],pm=shipShallow(l,i.st)&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+geoPermitDays(l);shipAssign(i,l);}
+function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);let sh,near;
+  if(g){const n=Math.min(0.45,SHIP_SHALLOW/Math.max(1,g.km));let u;
+    if(Math.random()<0.75&&(g.c0||g.c1)){const d=Math.random()*n;u=g.c0&&g.c1?(Math.random()<0.5?0.03+d:0.97-d):g.c0?0.03+d:0.97-d;}else u=0.03+Math.random()*0.94;
+    i.st=+(g.t0+(g.t1-g.t0)*u).toFixed(3);const s0=!!g.c0&&u*g.km<=SHIP_SHALLOW,s1=!!g.c1&&(1-u)*g.km<=SHIP_SHALLOW;sh=s0||s1;near=sh?(s0&&(!s1||u<0.5)?g.c0:g.c1):null;}
+  else{i.st=+shipFaultT(l).toFixed(3);sh=shipShallow(l,i.st);near=CITY[i.st<0.5?l.a:l.b];}
+  i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+geoPermitDays(l);shipAssign(i,l);}
+// A cut on one segment of a branched cable: where that segment lies along the link (shares t0..t1 of the drawn line,
+// as linkGeom() measures it), its length, and the city at each of its ends in the link's direction (null at a BU).
+function shipSeg(i,l){if(l.cs&&!l.cable)return sysShipSeg(i,l);const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
+  // Walk from the end the link starts at, found from the segments: a reversed copy (cablePair) keeps the catalog's a.
+  const sg=j=>CSEG.get('cab:'+l.cable+':'+p.segs[j]),q0=sg(0),q1=p.segs.length>1&&sg(1);
+  let at=q1?(q0.a===q1.a||q0.a===q1.b?q0.b:q0.a):(q0.a===l.a||q0.b===l.b?q0.a:q0.b),o=0;for(let j=0;j<k;j++){const q=sg(j);o+=q.pts.length-1;at=q.a===at?q.b:q.a;}
+  const P=p.pts,c=[0];for(let j=1;j<P.length;j++)c.push(c[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const L=c[c.length-1]||1,e=Math.min(P.length-1,o+s.pts.length-1),to=s.a===at?s.b:s.a;
+  return {t0:c[o]/L,t1:c[e]/L,km:s.km,c0:CITY[at]||null,c1:CITY[to]||null};}
 // A ship whose job went away (the cable was given up, or another ship was chartered) turns round where it is.
 function shipRecall(id){const f=S.fleet[id];if(!f||S.day>=f.done)return;const m=f.dep+SHIP_MOB_D;
   if(S.day>=f.arr){const sail=f.back-f.done;f.done=S.day;f.back=S.day+sail;f.inc=null;return;}
@@ -73,18 +85,21 @@ function shipStatus(i){if(!shipSea(i))return '';const l=shipLink(i);if(!l)return
 /* Laying your own subsea cable: the last part of the build is a lay ship at sea, about 150 km a day. A second ship,
    booked before laying starts, works from the other end and halves that part; nothing at sea speeds up the survey,
    the permits or the cable factory. */
-const layDays=l=>Math.max(1,Math.ceil((l.km||0)/LAY_KMD)),layLen=l=>l.ship2?Math.ceil(layDays(l)/2):layDays(l),layStart=l=>l.lay?l.lay.s:l.ready-layLen(l);
+// What the ships lay: the whole cable, or on your own cable system the glass of the build under way (a branch: its leg).
+const layKm=l=>{const s=l.cs&&sysOf(l);return s&&s.bk>0?s.bk:(l.km||0);};
+const layDays=l=>Math.max(1,Math.ceil(layKm(l)/LAY_KMD)),layLen=l=>l.ship2?Math.ceil(layDays(l)/2):layDays(l),layStart=l=>l.lay?l.lay.s:l.ready-layLen(l);
 /* A delay once the ship is at sea (#322) holds it where it is: l.lay = {s: the day laying began, q: the share laid,
    t: the day it lays on}. Without it, laying is simply the last layLen() days before ready. */
 function layHold(l,shift,day){if(!layOwn(l)||!(shift>0)||l.ready<=day||day<layStart(l))return;
   l.lay={s:layStart(l),q:+layDone(l,day).toFixed(4),t:Math.max(day,l.lay?l.lay.t:day)+shift};}
 const layOwn=l=>l.kind==='df'&&l.own&&l.sub;
-const layName=(l,k=0)=>{let h=0;for(const ch of String(l.id))h=(h*31+ch.charCodeAt(0))>>>0;return LAY_SHIPS[(h+k)%LAY_SHIPS.length];};
+// one name per cable system: all its routes are laid by the same ships
+const layName=(l,k=0)=>{let h=0;for(const ch of String(l.cs||l.id))h=(h*31+ch.charCodeAt(0))>>>0;return LAY_SHIPS[(h+k)%LAY_SHIPS.length];};
 function layQuote(l){if(!layOwn(l)||l.ship2||S.day>=layStart(l)||l.ready<=S.day+1)return null;const save=Math.floor(layDays(l)/2);if(save<1)return null;return {save,cost:SHIP_MOB+save*LAY_DAY};}
 // How much of the cable is on the seabed, 0 to 1.
 /* Money hurries the survey, the permits and the factory (#258), 30 days a step, but only so far: the cable still has to
    be made, about two months plus a day for every 80 km of it, before the ships can sail and lay it. */
-const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+(l.km||0)*0.012)),prepCost=l=>Math.round((500000+(l.km||0)*60)*hwMul('build')),
+const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+layKm(l)*0.012)),prepCost=l=>Math.round((500000+layKm(l)*60)*hwMul('build')),
   prepFloor=l=>Math.max(S.day+1,(l.day||0)+prepMin(l))+layLen(l),
   prepSteps=l=>layOwn(l)&&l.ready>S.day&&S.day<layStart(l)?Math.max(0,Math.ceil((l.ready-prepFloor(l))/PREP_STEP)):0;
 const layDone=(l,T)=>l.lay?l.lay.q+(1-l.lay.q)*clamp((T-l.lay.t)/Math.max(1,l.ready-l.lay.t),0,1):clamp((T-layStart(l))/layLen(l),0,1);

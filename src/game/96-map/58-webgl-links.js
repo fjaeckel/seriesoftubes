@@ -5,8 +5,9 @@
    the 2D painting order: a later tube's casing still covers an earlier tube's colour and packets. */
 // The line program's passes: a tube's layers in drawFrame()'s order, and plain lines (coasts, waves, cables).
 const LP={halo:0,casing:1,colour:2,dots:3,plain:4};
-// A segment's flags: on the selected tube, lit fiber (its dots show), round ends for a plain line.
-const LINE_SEL=1,LINE_FIBER=2,LINE_ROUND=4;
+// A segment's flags: on the selected tube, lit fiber (its dots show), round ends for a plain line, a halo in the
+// segment's own colour (a cable system on show) rather than the selection's pink.
+const LINE_SEL=1,LINE_FIBER=2,LINE_ROUND=4,LINE_OWN=8;
 /* One segment is 16 floats: x0,y0,x1,y1 (map units) | the length before it, width (CSS px), dash (LDASH), flags |
    a, r,g,b, where a is the depth for a tube and the opacity for a plain line | the directions of the segments before
    and after it on the same line (0,0: none, the line ends here; glJoin() fills them). */
@@ -31,7 +32,7 @@ vec3 cut(vec2 u,vec2 v,vec2 t,vec2 n){vec2 m=u+v;float l=length(m);if(length(u)<
 vec2 dashOf(int k){${LDASH.map((d,i)=>d.length?`if(k==${i})return vec2(${d[0]}.,${d[1]}.);`:'').join('')}return vec2(0.);}
 void main(){vec2 h=uView*.5,a=(aSeg.xy-uCam.xy)*uCam.z+h,b=(aSeg.zw-uCam.xy)*uCam.z+h;
   float w=aP.y*uWMul,hw=w*.5;int fl=int(aP.w+.5);vec4 col=vec4(aC.yzw,1.);vec2 dash=dashOf(int(aP.z+.5));bool skip=false;
-  if(uPass==${LP.halo}){hw=(w+14.)*.5;col=vec4(1.,79./255.,154./255.,.35);dash=vec2(0.);skip=(fl&${LINE_SEL})==0;}
+  if(uPass==${LP.halo}){hw=(w+14.)*.5;col=(fl&${LINE_OWN})!=0?vec4(aC.yzw,.45):vec4(1.,79./255.,154./255.,.35);dash=vec2(0.);skip=(fl&${LINE_SEL})==0;}
   else if(uPass==${LP.casing}){hw=(w+4.)*.5;col=vec4(30./255.,38./255.,64./255.,1.);}
   else if(uPass==${LP.dots}){hw=max(1.,w*.25)*.5;col=vec4(1.,1.,1.,.75);dash=dashOf(5);skip=(fl&${LINE_FIBER})==0||uBusy>.5;}
   else if(uPass==${LP.plain})col.a=aC.x;
@@ -76,32 +77,43 @@ void main(){float d=length(vLoc),out_=clamp((vR+vLw*.5-d)*uDpr+.5,0.,1.);if(out_
 /* The tubes as instance data: their segments (see LINE_STRIDE; later tubes are nearer), their packets (first point,
    points, length, packets | which, base width, depth, -), and every tube's points in the texture. */
 const glDepth=(gi,N)=>1-(gi+1)/(N+2);
-function glBuild(LG,GM,looks){const gl=GLX.gl,N=LG.length;let ns=0,np=0,nk=0;
-  for(let gi=0;gi<N;gi++){ns+=GM[gi].pts.length-1;np+=GM[gi].pts.length;nk+=looks[gi].pk;}
+// Your own cable systems' segments (SL, 54-own-systems.js) go under every tube, at one depth, so their joints meet
+// cleanly; their routes keep only their packets.
+const glSysDepth=N=>1-0.5/(N+2);
+function glBuild(LG,GM,looks,SL=[]){const gl=GLX.gl,N=LG.length;let ns=0,np=0,nk=0;
+  for(let gi=0;gi<N;gi++){if(!looks[gi].sl)ns+=GM[gi].pts.length-1;np+=GM[gi].pts.length;nk+=looks[gi].pk;}
+  for(const o of SL)ns+=o.pts.length-1;
   const SEG=new Float32Array(ns*LINE_STRIDE),PK=new Float32Array(nk*8),TH=Math.max(1,Math.ceil(np/GL_PTS_W)),PT=new Float32Array(GL_PTS_W*TH*4);
   let si=0,ki=0,pi=0;
+  for(const o of SL){const L=o.look,col=glColor(L.col),fl=!L.bld&&!L.dark?LINE_FIBER:0,s0=si;
+    for(let j=0;j+1<o.pts.length;j++)glSegAt(SEG,si++,o.pts[j][0],o.pts[j][1],o.pts[j+1][0],o.pts[j+1][1],o.cum[j]*o.len,L.w0,L.dash,fl,glSysDepth(N),col);glJoin(SEG,s0,si,false);}
   for(let gi=0;gi<N;gi++){const L=looks[gi],{pts,cum,len}=GM[gi],dep=glDepth(gi,N),col=glColor(L.col);
     const fl=L.df&&!L.bld&&!L.dark?LINE_FIBER:0,p0=pi;
     for(let j=0;j<pts.length;j++){PT[pi*4]=pts[j][0];PT[pi*4+1]=pts[j][1];PT[pi*4+2]=cum[j];pi++;}
-    const s0=si;for(let j=0;j+1<pts.length;j++)glSegAt(SEG,si++,pts[j][0],pts[j][1],pts[j+1][0],pts[j+1][1],cum[j]*len,L.w0,L.dash,fl,dep,col);
+    const s0=si;if(!L.sl)for(let j=0;j+1<pts.length;j++)glSegAt(SEG,si++,pts[j][0],pts[j][1],pts[j+1][0],pts[j+1][1],cum[j]*len,L.w0,L.dash,fl,dep,col);
     glJoin(SEG,s0,si,false);
     for(let i=0;i<L.pk;i++){const o=ki*8;PK[o]=p0;PK[o+1]=pts.length;PK[o+2]=len;PK[o+3]=L.pk;PK[o+4]=i;PK[o+5]=L.w0;PK[o+6]=dep;ki++;}}
   gl.bindBuffer(gl.ARRAY_BUFFER,GLX.lv.b);gl.bufferData(gl.ARRAY_BUFFER,SEG,gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER,GLX.pv.b);gl.bufferData(gl.ARRAY_BUFFER,PK,gl.DYNAMIC_DRAW);
   gl.bindTexture(gl.TEXTURE_2D,GLX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,GL_PTS_W,TH,0,gl.RGBA,gl.FLOAT,PT);glMem(gl,'the tubes');
   Object.assign(GLX,{nSeg:ns,nPk:nk});return {SEG,PK,PT};}
-// The selected tube's halo: its segments again, at its own depth (so later tubes still cover it), and nothing else.
-function glHalo(LG,GM,looks,selId){const gl=GLX.gl,N=LG.length,A=[];
-  if(selId)for(let gi=0;gi<N;gi++){if(!LG[gi].some(x=>x.id===selId))continue;const L=looks[gi],{pts,cum,len}=GM[gi],dep=glDepth(gi,N),col=glColor(L.col);
+// The selected tube's halo: its segments again, at its own depth (so later tubes still cover it), and nothing else;
+// the cable system on show (sid, sysSel()) gets one in its own colour on the rest of its segments (a one-segment
+// system's on its tube, SL.t, unless the tube is the one picked).
+function glHalo(LG,GM,looks,selId,SL=[],sid=null){const gl=GLX.gl,N=LG.length,A=[];
+  if(selId||sid)for(const o of SL.t?SL.concat(SL.t):SL){const me=!o.t&&!!selId&&o.ids.has(selId);if(!me&&(o.sid!==sid||o.t&&selId&&o.ids.has(selId)))continue;const L=o.look,col=glColor(me?L.col:o.col),fl=me?LINE_SEL:LINE_SEL|LINE_OWN,s0=A.length/LINE_STRIDE;
+    for(let j=0;j+1<o.pts.length;j++)A.push(o.pts[j][0],o.pts[j][1],o.pts[j+1][0],o.pts[j+1][1],o.cum[j]*o.len,L.w0,L.dash,fl,glSysDepth(N),col[0],col[1],col[2],0,0,0,0);
+    glJoin(A,s0,A.length/LINE_STRIDE,false);}
+  if(selId)for(let gi=0;gi<N;gi++){if(!LG[gi].some(x=>x.id===selId)||looks[gi].sl)continue;const L=looks[gi],{pts,cum,len}=GM[gi],dep=glDepth(gi,N),col=glColor(L.col);
     const s0=A.length/LINE_STRIDE;for(let j=0;j+1<pts.length;j++)A.push(pts[j][0],pts[j][1],pts[j+1][0],pts[j+1][1],cum[j]*len,L.w0,L.dash,LINE_SEL,dep,col[0],col[1],col[2],0,0,0,0);
     glJoin(A,s0,A.length/LINE_STRIDE,false);}
   const F=new Float32Array(A);if(F.length){gl.bindBuffer(gl.ARRAY_BUFFER,GLX.hv.b);gl.bufferData(gl.ARRAY_BUFFER,F,gl.DYNAMIC_DRAW);}
   GLX.nHalo=F.length/LINE_STRIDE;return F;}
 // Draws the tubes and their packets over the background glBegin() painted (ML: mapLinks(), sc: the icon scale).
 function glFrame(ML,ks,far,busy,now,sc){const gl=GLX.gl;
-  const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'',net=GLX.key[0]!==ML;
-  if(net)glBuild(ML.LG,ML.GM,ML.looks);
-  if(net||GLX.key[1]!==selId){glHalo(ML.LG,ML.GM,ML.looks,selId);GLX.key=[ML,selId];}
+  const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'',sid=sysSel(),hk=selId+'|'+(sid||''),net=GLX.key[0]!==ML;
+  if(net)glBuild(ML.LG,ML.GM,ML.looks,ML.sys);
+  if(net||GLX.key[1]!==hk){glHalo(ML.LG,ML.GM,ML.looks,selId,ML.sys,sid);GLX.key=[ML,hk];}
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
   const L=GLX.line,K=GLX.pk,wm=sc*(far?0.5:1),lines=(pass,v=GLX.lv.v,n=GLX.nSeg)=>{gl.useProgram(L.p);gl.bindVertexArray(v);gl.uniform1f(L.u.uBusy,busy?1:0);gl.uniform1i(L.u.uPass,pass);
     for(const k of ks){glSet(gl,L,k,wm);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);}};

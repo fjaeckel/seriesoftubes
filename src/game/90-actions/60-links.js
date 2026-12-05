@@ -4,8 +4,8 @@ Object.assign(ACT,{
  decomToggle:({city})=>{if(!S.pops[city]||homeKept(city))return;UI.decom=UI.decom||new Set();if(UI.decom.has(city))UI.decom.delete(city);else UI.decom.add(city);decomModal();},
  decomGo:()=>{const sel=[...(UI.decom||[])].filter(c=>S.pops[c]&&!homeKept(c));if(!sel.length||sel.length>=Object.keys(S.pops).length)return;closeModal();UI.decom=null;UI.sel=null;decommission(sel);sfx('alert');after();},
  rmLink:({id})=>{if(S.links.some(x=>x.id===id&&x.fwv))return;// a player's wave ends with its deal (fpEnd)
-   if(UI.confirm!==id){UI.confirm=id;renderPanel();return;}{const l=S.links.find(x=>x.id===id),back=cabBack(l);if(back>0){S.cash+=back;toast(tr('links.name_is_called_off_the_cable',{name:esc(l.cname||tr('common.your_cable')),price:fmt$(back)}),'good');}
-   const n=chBack(l?[l]:[]);if(n)toast(trn('links.n_optic_back_on_the_spares_shelf',n),'good');}const l0=S.links.find(x=>x.id===id),sib=l0?pairLinks(l0.a,l0.b).filter(x=>x!==l0&&x.kind!=='vxc'):[];S.links=S.links.filter(l=>l.id!==id);prunePairMet();
+   if(UI.confirm!==id){UI.confirm=id;renderPanel();return;}const off=sysBrOff(new Set([id]));{const l=S.links.find(x=>x.id===id),back=cabBack(l);if(back>0){S.cash+=back;toast(off.length?tr('own_sys.branch_to_city_is_called_off',{city:CITY[off[0].c].name,price:fmt$(back)}):tr('links.name_is_called_off_the_cable',{name:esc(l.cname||tr('common.your_cable')),price:fmt$(back)}),'good');}
+   const n=chBack(l?[l]:[]);if(n)toast(trn('links.n_optic_back_on_the_spares_shelf',n),'good');}const l0=S.links.find(x=>x.id===id),sib=l0?pairLinks(l0.a,l0.b).filter(x=>x!==l0&&x.kind!=='vxc'):[];S.links=S.links.filter(l=>l.id!==id);prunePairMet();for(const o of off)sysBrDrop(o.s);{const s=sysOf(l0);if(s)sysRecost(s);sysPrune();}
    // One of several parallel links (#119): the panel moves on to the next one between the same cities, so a row of them
    // can be handed back without opening the panel again each time.
    UI.sel=sib.length?{type:'link',id:sib[0].id}:null;UI.confirm=null;after();},

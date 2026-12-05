@@ -5,7 +5,9 @@ function hitCity(x,y,r=28){let best=null,bd=r*iconScale();const KS=visibleKs();c
 // On a city's own marker: that tap is for the city, whatever else is drawn close by.
 const cityCore=(x,y)=>{const h=hitCity(x,y);return !!h&&Math.hypot(h.sx-x,h.sy+4-y)<=16*iconScale();};
 function pickCity(x,y){const h=hitCity(x,y);if(!h)return null;if(Math.hypot(h.sx-x,h.sy+4-y)<=16*iconScale())return h;return hitLink(x,y)?null:h;}
-function hitLink(x,y){if(!S)return null;let best=null,bd=12;const KS=spanKs(mapLinks(S.day).xs),PI=pairIdx();for(const grp of linkGroups()){const l=grp[0];const g=linkGeom(l,PI.get(edgeKey(l)));for(const k of KS){let prev=null;for(const p of g.pts){const q=toS(p[0],p[1],k);if(prev){const d=segDist(x,y,prev,q);if(d<bd){bd=d;best=l.id;}}prev=q;}}}return best;}
+// The link under (x,y) within 12 px: its id, or null; hitLinkAt also says how far (px).
+function hitLink(x,y){const h=hitLinkAt(x,y);return h?h.id:null;}
+function hitLinkAt(x,y){if(!S)return null;let best=null,bd=12;const KS=spanKs(mapLinks(S.day).xs),PI=pairIdx();for(const grp of linkGroups()){const l=grp[0];const g=linkGeom(l,PI.get(edgeKey(l)));for(const k of KS){let prev=null;for(const p of g.pts){const q=toS(p[0],p[1],k);if(prev){const d=segDist(x,y,prev,q);if(d<bd){bd=d;best=l.id;}}prev=q;}}}return best&&{id:best,d:bd};}
 function wrapCam(){cam.x=((cam.x%W)+W)%W;cam.y=clamp(cam.y,0,H);}
 const ptrs=new Map();
 cv.addEventListener('pointerdown',e=>{audioInit();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -32,7 +34,7 @@ function endPtr(e){
   else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){sfx('click');toast(modeOn('perseverance')?tr('chaos_monkey.tap_no_banana'):tr('chaos_monkey.tap'),'',mkBananaActs());}
   else if(!d.moved&&S){const h=pickCity(e.clientX,e.clientY);
     if(h){selectCity(h.id);renderLeft();sfx('click');}
-    else{const l=hitLink(e.clientX,e.clientY);if(l){selectLink(l);sfx('click');}else{UI.sel=null;renderPanel();renderLeft();}}}
+    else{const h=hitLinkAt(e.clientX,e.clientY),l=h?h.id:null,st=sysTap(e.clientX,e.clientY,l,h?h.d:-1);if(st&&st.link){selectLink(st.link);sfx('click');}else if(st){ACT.sysOpen({id:st.sys});sfx('click');}else if(l){selectLink(l);sfx('click');}else{UI.sel=null;renderPanel();renderLeft();}}}
   UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';renderHint();
 }
 // A cancelled pointer (scroll takeover, palm rejection, system gesture) is not a tap or a drop.

@@ -2,18 +2,54 @@ Object.assign(ACT,{
  dfMode:({m})=>{if(modeOn('autarky')&&m==='wave')return;UI.lmode=m;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  seaPackage:({k})=>{const p=UI.pending;if(!own(SUB_UPGRADES,k)||!p)return;const km=seaQuote(p.a,p.b,own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard').km,up=seaUps(km);
    if(!up[k]&&!subHelps(km,k,up[subOther(k)]))return;UI.seaterminal=up.terminal;UI.seaengineering=up.engineering;UI['sea'+k]=!up[k];openLinkModal(p.a,p.b);},
- subUpgrade:({id,k})=>{const l=S.links.find(l=>l.id===id);if(!l||l.kind!=='df'||!l.own||!l.sub||l.seat||!own(SUB_UPGRADES,k)||glassLvl()<4||l['sub'+k]!==undefined||!subHelps(l.km,k,l['sub'+subOther(k)]!==undefined))return;if(!spend(subUpgradeCost(l,k)))return;l.paid=(l.paid>0?l.paid:ownCabCost(l.km))+subUpgradeCost(l,k);l['sub'+k]=Math.max(S.day,l.ready||0)+leadDays(SUB_UPGRADES[k].days);after();},
+ subUpgrade:({id,k})=>{const l=S.links.find(l=>l.id===id);if(!l||l.kind!=='df'||!l.own||!l.sub||l.seat||!own(SUB_UPGRADES,k)||glassLvl()<4||l['sub'+k]!==undefined||!subHelps(l.km,k,l['sub'+subOther(k)]!==undefined))return;if(!spend(subUpgradeCost(l,k)))return;{const s=sysOf(l);l.paid=(l.paid>0?l.paid:s&&s.paid>0?0:ownCabCost(l.km))+subUpgradeCost(l,k);}l['sub'+k]=Math.max(S.day,l.ready||0)+leadDays(SUB_UPGRADES[k].days);after();},
  seaDesign:({v})=>{if(!own(SEA_DESIGNS,v))return;UI.seaDesign=v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  ownCab:()=>{UI.lmode='df';UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=UI.seaengineering=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  dfSrc:({v})=>{if(modeOn('autarky')&&v==='lease')return;UI.dfSrc=v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  dfSys:({v})=>{UI.dfSys=v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
- orderCable:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(ownCabWhy(a,b)||!linkFromOk(a)||!linkToOk(b))return;const design=own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',up=seaUps(seaQuote(a,b,design).km),q=seaQuote(a,b,design,up),km=q.km,cost=q.cost+(S.pops[b]?0:popCost(b));if(seaLack(km,up).length||!spend(cost))return;
-   if(!S.pops[b]){S.pops[b]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(b);}
-   const used=new Set(S.links.map(l=>l.cname).filter(Boolean)),cname=OWNCAB_NAMES.find(n=>!used.has(n))||`${pick(OWNCAB_NAMES)} ${used.size+1}`,id=uid(),ship=layName({id}),days=q.days;
-   S.links.push({id,a,b,kind:'df',own:true,sub:true,seaDesign:design,seaPath:q.pts.map(p=>p.slice()),sys:'roadm',ch:[],km,cable:null,cname,mo:Math.round(km*OWNCAB_OM),trench:'own:'+id,cut:0,day:S.day,ready:S.day+days,spares:false,pairs:1});
-   const laid=S.links[S.links.length-1];laid.paid=q.cost;for(const k of Object.keys(SUB_UPGRADES))if(up[k])laid['sub'+k]=laid.ready;UI.seaDesign='standard';UI.seaterminal=UI.seaengineering=false;
+ orderCable:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(ownCabWhy(a,b)||!linkFromOk(a)||!linkToOk(b))return;const design=own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',up=seaUps(seaQuote(a,b,design).km);
+   // a cable of your own is a system of two landings and one route that owns every pair (95-modals/82-own-systems.js)
+   const q=sysQuote({lands:[a,b],routes:[[a,b,SUB_PAIRS_MAX]],design,up});if(q.why||!spend(q.cost+q.pop))return;
+   const s=sysLay(q),id=s.id,km=q.km,ship=layName({id}),days=q.days;UI.seaDesign='standard';UI.seaterminal=UI.seaengineering=false;
    S.stats.ownCab=(S.stats.ownCab||0)+1;UI.dfSrc='lease';closeModal();UI.sel={type:'link',id};
-   toast(tr('fiber_and_hardware.the_ship_sets_sail_name_your',{ship,name:cname,km:km.toLocaleString(),a:CITY[a].name,b:CITY[b].name,n:days}),'goal');sfx('build');after();},
+   toast(tr('fiber_and_hardware.the_ship_sets_sail_name_your',{ship,name:s.name,km:km.toLocaleString(),a:CITY[a].name,b:CITY[b].name,n:days}),'goal');sfx('build');after();},
+ // Your own cable system (82-own-systems.js): 2 to 8 landings, in line or on branches, stubs for later, the routes lit.
+ buildSys:({lands,br,routes,stubs,design,name})=>{if(pzOn())return;const q=sysQuote({lands,br,routes,stubs,design});if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;
+   const s=sysLay(q,name);S.stats.ownCab=(S.stats.ownCab||0)+1;closeModal();UI.sel={type:'link',id:s.id};
+   toast(tr('own_sys.ship_sets_sail_to_lay_name',{ship:layName({id:s.id}),name:esc(s.name),n:s.lands.length,km:q.km.toLocaleString(),d:q.days}),'goal');sfx('build');after();},
+ sysLight:({id,a,b,n})=>{if(pzOn())return;const q=sysLightQuote(id,a,b,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const l=sysLightGo(id,a,b,q);closeModal();UI.sel={type:'link',id:l.id};
+   toast(tr('own_sys.a_b_is_lit_on_name',{a:CITY[a].name,b:CITY[b].name,name:esc(sysGet(id).name)}),'good');sfx('build');after();},
+ sysBranch:({id,c,bu,ext,to,n})=>{if(pzOn())return;const q=sysBranchQuote(id,c,ext?'ext':bu,to,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost+q.pop))return;const ls=sysBranchGo(id,q),s=sysGet(id);closeModal();UI.sel={type:'link',id:ls[0].id};
+   const v={ship:layName({id}),name:esc(s.name),city:CITY[c].name,n:q.days};toast(q.ext?tr('own_sys.ship_sails_to_extend_name',{...v,from:CITY[q.ext].name}):q.splice?tr('own_sys.ship_sails_to_splice_the_city',v):tr('own_sys.ship_sails_to_lay_the_city',v),'goal');sfx('build');after();},
+ // Call off the branch under way (82-own-systems.js sysBrOff): its routes go, its glass leaves the system, part of its price comes back.
+ sysBranchCancel:({id})=>{const s=sysGet(id);if(pzOn()||!s)return;const R=sysBrRoutes(s),lids=new Set(R.map(l=>l.id)),o=R.length&&sysBrOff(lids,s)[0];if(!o)return;
+   const k='brc:'+id;if(UI.confirm!==k){UI.confirm=k;renderPanel();return;}UI.confirm=null;
+   const n=chBack(R);S.links=S.links.filter(l=>!lids.has(l.id));prunePairMet();sysBrDrop(s);sysRecost(s);sysPrune();S.cash+=o.back;
+   if(UI.sel&&UI.sel.type==='link'&&lids.has(UI.sel.id))UI.sel=sysGet(id)?{type:'sys',id}:null;
+   toast(tr('own_sys.branch_to_city_is_called_off',{city:CITY[o.c].name,price:fmt$(o.back)}),'good');if(n)toast(trn('links.n_optic_back_on_the_spares_shelf',n),'good');after();},
+ // More pairs for a route of a system, from those spare all the way: a remote BU reconfiguration, no ship, no outage.
+ sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
+   toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
+ // The planner (83-sys-planner.js): picks only change UI.sp, buildSys lays it.
+ sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&spOk(c));
+   UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};sysPlanModal();},
+ spAdd:({v})=>{const P=UI.sp;if(!P||!isCity(v)||!spOk(v)||P.lands.includes(v)||P.lands.length>=OWNSYS_MAX)return;P.lands.splice(spInsertAt(P.lands,v),0,v);P.stubs=P.stubs.filter(c=>c!==v);sysPlanModal();},
+ spMove:({i,d})=>{const P=UI.sp,j=i+d;if(!P||!Number.isInteger(i)||(d!==1&&d!==-1)||i<0||j<0||j>=P.lands.length)return;[P.lands[i],P.lands[j]]=[P.lands[j],P.lands[i]];sysPlanModal();},
+ spDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i)||!P.lands[i])return;const c=P.lands[i];P.lands.splice(i,1);P.br=P.br.filter(x=>x!==c);P.routes=P.routes.filter(r=>!r.includes(c));sysPlanModal();},
+ spKind:({i,k})=>{const P=UI.sp,c=P&&P.lands[i];if(!c)return;P.br=P.br.filter(x=>x!==c);if(k==='br')P.br.push(c);sysPlanModal();},
+ spRoute:({a,b})=>{const P=UI.sp;if(!P||!P.lands.includes(a)||!P.lands.includes(b)||a===b)return;const n=P.routes.length;P.routes=P.routes.filter(r=>!(r[0]===a&&r[1]===b||r[0]===b&&r[1]===a));if(P.routes.length===n)P.routes.push([a,b]);sysPlanModal();},
+ spStub:({v})=>{const P=UI.sp;if(!P||!isCity(v)||P.lands.includes(v)||P.stubs.includes(v)||P.stubs.length>=OWNSYS_MAX-P.lands.length)return;P.stubs.push(v);sysPlanModal();},
+ spStubDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i))return;P.stubs.splice(i,1);sysPlanModal();},
+ spDesign:({v})=>{const P=UI.sp;if(!P||!own(SEA_DESIGNS,v))return;P.design=v;sysPlanModal();},
+ spBuild:()=>{const P=UI.sp;if(!P)return;const n=Object.keys(S.cabsys||{}).length;ACT.buildSys({lands:P.lands,br:P.br,routes:P.routes,stubs:P.stubs,design:P.design});if(Object.keys(S.cabsys||{}).length>n)UI.sp=null;},
+ spBack:()=>{const P=UI.sp,f=P&&P.from;UI.sp=null;if(!f){closeModal();return;}UI.lmode='df';UI.dfSrc='cable';openLinkModal(f[0],f[1]);},
+ // Growing a system from a route's panel: another route lit, or a branch.
+ sysLightOpen:({id})=>{if(pzOn()||!sysGet(id))return;sysLightModal(id);},
+ sysBranchOpen:({id})=>{const s=sysGet(id);if(pzOn()||!s)return;const T=sysTrunk(s);UI.sb={id,c:'',bu:-1,to:[T[0],T[T.length-1]].filter(x=>typeof x==='string')};sysBranchModal();},
+ sbCity:({v})=>{const o=UI.sb,s=o&&sysGet(o.id);if(!s||!isCity(v)||!spOk(v)||s.lands.includes(v))return;o.c=v;const C=CITY[v];let bd=Infinity;o.bu=-1;
+   s.bus.forEach((b,i)=>{if(b.c)return;const d=hav(b.p[0],b.p[1],C.lon,C.lat);if(d<bd){bd=d;o.bu=i;}});if(sysExtFrom(s,v))o.bu='ext';sysBranchModal();},
+ sbBu:({bu})=>{const o=UI.sb,s=o&&sysGet(o.id);if(!s||!(bu===-1||bu==='ext'&&sysExtFrom(s,o.c)||Number.isInteger(bu)&&s.bus[bu]&&!s.bus[bu].c))return;o.bu=bu;sysBranchModal();},
+ sbTo:({c})=>{const o=UI.sb,s=o&&sysGet(o.id);if(!s||!s.lands.includes(c))return;o.to=o.to.includes(c)?o.to.filter(x=>x!==c):[...o.to,c];if(!o.to.length)o.to=[c];sysBranchModal();},
  orderDf:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(modeOn('autarky')&&(UI.dfSrc!=='build'||isSub(a,b)))return;if(!dfAllowed(a,b)||!linkFromOk(a)||!linkToOk(b))return;const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:kmBetween(a,b);
    const own=UI.dfSrc==='build'&&!sc,sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:'lite';if(glassLvl()<2)return;
    const up=(own?digCost(km):0)+sysCost(sys)+ampCount(km)*AMP_COST+(S.pops[b]?0:popCost(b));if(!spend(up))return;

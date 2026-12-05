@@ -262,8 +262,8 @@ test('#416 an own subsea cable lands in inland cable hubs, and every cable landi
     ev("ACT.start({});S.cash=1e12;S.lvl=13;S.won=true;for(const g of GOALS)S.done[g.id]=0");
     assert.deepEqual(JSON.parse(ev('JSON.stringify(CITIES.filter(c=>landing(c.id)&&!seaPorts(c.id).length).map(c=>c.id))')), [], 'every landing city has a port');
     for (const [a, b] of [['mrs', 'nbo'], ['jed', 'krt'], ['mia', 'ctg']]) assert.equal(ev(`ownCabWhy('${a}','${b}')`), '', `${a}–${b} can be laid`);
-    // Marseille–Nairobi: comes ashore near Mombasa, about as long as the cable already on that route.
-    const km = ev("seaRoutes('mrs','nbo')[0].km"), have = ev("CABLE_PAIRS.find(p=>p.cid==='eassy'&&[p.a,p.b].includes('nbo')&&[p.a,p.b].includes('mrs')).km");
+    // Marseille–Nairobi: comes ashore near Mombasa, about as long as an older save's EASSy wave on that route.
+    const km = ev("seaRoutes('mrs','nbo')[0].km"), have = ev("cablePair('eassy','nbo','mrs').km");
     assert.ok(km > 0.7 * have && km < 1.4 * have, `${Math.round(km)} km against the cable's ${Math.round(have)} km`);
     ev("for(const city of ['mrs','nbo'])if(!S.pops[city])ACT.buildPop({city});UI.lmode='df';UI.dfSrc='cable';UI.pending={a:'mrs',b:'nbo'};UI.seaDesign='standard';ACT.orderCable()");
     const l = JSON.parse(ev('JSON.stringify(S.links.at(-1))'));

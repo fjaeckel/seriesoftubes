@@ -4,7 +4,6 @@
    on the pin is down it follows routing, as a protected wave would, and it comes back by itself. */
 const PATH_ALT=3,PATH_FAR=1000;
 const pathKind=b=>{const T=BIZ_T[b.type];if(pzOn()||!T||capPend(b)||!b.city2)return '';return T.fiber?(b.link?'fiber':''):T.l2&&!b.sites?'circuit':'';};
-const trenchOf=l=>l.kind==='vxc'?'fab:'+l.prov:(l.trench||l.id);
 const pathCity=c=>CITY[c].name,pathStr=p=>p.map(pathCity).join(' → ');
 const samePair=(l,a,b)=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a);
 const fibLab=l=>tr('customer_paths.fiber_label',{name:l.cname?esc(l.cname):capName(l),km:Math.round(l.km).toLocaleString()});
@@ -19,13 +18,13 @@ function fiberNo(b,l){const n=b.slots||1,hold=cmHoldL(l);
   if(b.type==='dfpair')return pairFree(l)?'':tr('customer_paths.its_spare_pairs_are_taken');
   return S.biz.some(x=>x!==b&&x.link===l.id&&['pairs','capfib','dfpair'].includes(x.type))?tr('customer_paths.its_spare_pairs_are_taken'):'';}
 // The working fibers it could go to, those on another trench first.
-function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=cur?trenchOf(cur):'';
+function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=new Set(cur?srlgsOf(cur):[]);
   return S.links.filter(l=>l.kind==='df'&&l.id!==b.link&&samePair(l,b.city,b.city2)&&l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day))
-    .map(l=>({l,diverse:trenchOf(l)!==t,no:fiberNo(b,l)})).sort((x,y)=>(y.diverse-x.diverse)||(!!x.no-!!y.no)||x.l.km-y.l.km);}
+    .map(l=>({l,diverse:!srlgsOf(l).some(r=>t.has(r)),no:fiberNo(b,l)})).sort((x,y)=>(y.diverse-x.diverse)||(!!x.no-!!y.no)||x.l.km-y.l.km);}
 // The live backbone by city pair, as compute() sees it: every link of a pair is one edge.
 function pathEdges(){const E={},N={};for(const l of S.links){if(linkDown(l)||!popUp(l.a)||!popUp(l.b))continue;const k=edgeKey(l);let e=E[k];
     if(!e){e=E[k]={k,a:l.a,b:l.b,w:Infinity,km:Infinity,lat:Infinity,cap:0,load:0,ts:new Set(),link:null,lc:-1};(N[l.a]=N[l.a]||[]).push(e);(N[l.b]=N[l.b]||[]).push(e);}
-    e.w=Math.min(e.w,pairW(k,l.km));e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;e.ts.add(trenchOf(l));
+    e.w=Math.min(e.w,pairW(k,l.km));e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;for(const r of srlgsOf(l))e.ts.add(r);
     if(capOf(l)>e.lc){e.link=l.id;e.lc=capOf(l);}}   // e.link: the biggest of the pair's links, the one to show when the span is tight
   return {E,N};}
 const hopKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;

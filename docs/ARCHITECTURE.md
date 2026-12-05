@@ -34,7 +34,7 @@ hoisted across files, and top-level statements run in path order. Find code by n
 | `60-features/` | Moving a customer to another path (`37-customer-paths.js`), banks and loans, scenarios and the weekly challenge, puzzles and the published weekly puzzle, conferences, the tutorial, traceroute, the share card, `newGame()`, the offer trial (`autoOffer()`), standing orders (`S.ops`, `opsDay()`, run from `dayTick()`), the content core (`37-content-core.js`: countries `ccInfo()`, users by country, sites with tiers built without downtime, the front door `cxPop()`, the cold-potato haul `compute()` carries before IP routing through `CX_FLOW`/`CX_POST`, the change freeze `chFrozen()` and a charter's own level ladder `LV_X`; its extension points `CX_*` are listed at the top of the file), the Hyperscaler charter (`37-hyper.js`: `S.hs`, users by country homed to regions, front doors and edge stacks, the haul from region to front door in `compute()` via `hsFlows()`, quality from path latency `hsQ()`, cloud tenants as `S.biz` of type `cloud` with products from `41-cloud-products.js`; actions in `90-actions/86-hyper.js`, charter card and the city panel's Cloud tab in `93-ui/55-hyper-panel.js`; between regions, `38-hyper-traffic.js`: replication to each region's replica `S.hs.rep`, its backlog `S.hs.lag` (`hsLagAt()`), AI labs' training runs `S.hs.jobs` and your own models `S.hs.own` with their boost, carved by `hsBulk()` through `CX_BULK` after IP routing on what interactive traffic left, results in `R.hs.rep`/`R.hs.jobs`; its actions in `90-actions/86-hyper-traffic.js`, its card lines and Cloud tab section in `93-ui/56-hyper-traffic.js`; rival clouds `38-hyper-rivals.js` (`S.hs.rv`: bids on tenant offers, poaching at renewal, price wars, AI runs taken, outages, all hashed with `hsRvU()`), the resale desk `38-hyper-resale.js` (`S.hs.rs`: spare pairs and waves on fiber you built, sold as `dfpair`/`mwave` customers with `gh`; the capacity market `cmDay()` stays out of this charter) and launch freezes `38-hyper-freeze.js` (`S.hs.lf`: a game studio's spike through `hsSpike()` and the change freeze through `CX_FREEZE`), their actions in `90-actions/87-hyper-market.js` and their card lines in `93-ui/57-hyper-market.js`), the sales desk (`S.sales`, `salesDay()`, `salesShape()` on new offers, orbit ones through `pieSlShape()`; signing for you: `S.slAuto`, `slAutoDay()`; renewal haggles: `S.slAuto.ren`, `slRenDay()`); multiplayer's client core (`81-fed-core.js` to `88-fed-net.js`: records, rules, `S.fed`, the IndexedDB cache and the sync, never in the day loop; see [FEDERATION-CLIENT.md](FEDERATION-CLIENT.md)) |
 | `70-rules/` | Formatting helpers and market rules: exchanges, PNIs, the peering desk (requests answered by policy), peering policy and snubs, DE-KICKS, sold-out routes, hot ports and the Tier 1/2/3 rank |
 | `80-simulation/` | Dijkstra, RouteScript, where a DDoS flood goes (`ddosLoad()`/`ddosAfter()`, called by `compute()`), `compute()`, monthly prices, `sanitize()`/`migrate()`, customer requirements, events, the customer lifecycle (contracts, renewals, the bandwidth market, why customers leave), geography pricing and latency, second sites and service |
-| `85-incidents/` | `addInc()`, DDoS attacks (targets, sizes, scoring, the NOC card, the history of finished attacks in `S.ddosLog`, written by `ddosDone()`) and scrubbing, `failureRun()`/`fireFailure()`, `clearInc()`, `fireEvent()`, the chaos monkey, cable ships (`50-cable-ships.js`: a subsea cut sends a club ship from its port along the cable routes; voyages in `S.fleet`, drawn by `96-map/88-cable-ships.js`) |
+| `85-incidents/` | `addInc()`, DDoS attacks (targets, sizes, scoring, the NOC card, the history of finished attacks in `S.ddosLog`, written by `ddosDone()`) and scrubbing, `failureRun()`/`fireFailure()`, `clearInc()`, `fireEvent()`, the chaos monkey, faults of branched cables' BUs and legs (`25-branch-faults.js`), cable ships (`50-cable-ships.js`: a subsea cut sends a club ship from its port along the cable routes; voyages in `S.fleet`, drawn by `96-map/88-cable-ships.js`) |
 | `88-days/` | `dayTick()`, new offers, badges, `checkGoals()` |
 | `90-actions/` | The `ACT` map, one file per area (`const ACT` in `10-interface.js`, `Object.assign(ACT,…)` in the rest), and their helpers |
 | `91-save.js`, `92-audio.js` | Save, export and import; sound effects |
@@ -102,6 +102,20 @@ Development runs on `npm run dev` (assembles the development page on every reque
 - **`cam`**: map camera (x, y, zoom).
 
 Lookup tables built at load: `CITY[id]`, `NET[id]`, `CABLE`, `FAB`, `BIZ_T`, `REQS`.
+
+Cables: a flat cable in `CABLES` lists city pairs with their waypoints. A branched cable (a trunk with legs split
+off at branching units on the seabed) also lists `bu` and `segs`, and its pairs follow the segments. `CABLE_PAIRS`,
+`CABLE_SEGS` and `BUS` are built from them in `20-world/60-cables.js`. What one cut takes out is a "cut unit"
+(`20-world/65-cut-units.js`): a segment of a branched cable, a whole flat cable, or a trench. Code that asks whether a
+cut hits a link uses `cutHits(l, ref)`, and code that asks what a link shares with another uses `linkUnits(l)` (or
+`srlgsOf(l)`, which adds fabric providers), never `l.trench` alone. Incidents saved with a whole-cable ref keep working.
+Your own cables are systems in `S.cabsys` (`95-modals/82-own-systems.js`): landings along a trunk, branching units, and
+segments; each route is an ordinary dark fiber link with `cs` (its system) and `cg` (its segments), and its cut units are
+its segments (`'own:'+system+':'+i`). Each route owns `fp` fiber pairs on every segment it crosses (`pairsMax`), the
+routes' `fp` over a segment fit its cap (`sysAlloc`), and only pairs spare all the way (`sysSpare`) go to a new route, a
+branch or more pairs for a route (`sysPairs`). A system of one segment, as every own cable before systems, still hangs on its
+trench, and the trench ref hits every route of the system. The planner and a route's system panel are in
+`95-modals/83-sys-planner.js`; the map strokes each segment of a system once (`96-map/54-own-systems.js`).
 
 ## The life of a day
 
@@ -285,7 +299,8 @@ Every Sunday `weekly-puzzle.yml` runs `scripts/weekly-puzzle.js`, which loads th
 theme the last three weeks did not have (region tour, ring, detour around a hub, ocean crossing, island hopping,
 latency sprint) and cities the last four weeks did not use, gives them traffic (content in the first city, eyeballs
 in the others, a circuit with a latency cap for a sprint), searches for the cheapest topology that connects them and
-the cheapest one that survives any single cut (a whole cable, or a trench), then sizes both with the game's own
+the cheapest one that survives any single cut (a whole cable, or a trench; the game itself cuts a branched cable one
+segment at a time, which is never stricter, so these references still pass), then sizes both with the game's own
 routing (`scripts/lib/puzzle-solver.js`: links and routers big enough for every flow, after any cut too, then as
 small as they go). The budget sits just above that N-1 build. Both references are judged by the game's own star
 code and must earn one and three stars, or the puzzle is thrown away. The file holds only ids, numbers and

@@ -151,7 +151,7 @@ function seaReady(a,b){seaSync();const key=seaKey(a,b);
         helpers.map(f=>'const '+f.name+'='+f.toString()+';').join('')+'onmessage=({data:{a,b,key,closed}})=>{try{SEA_NAV.closed=new Set(closed||[]);postMessage({key,routes:seaRoutes(a,b)});}catch(e){postMessage({key,error:String(e)});}};';
       const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
       try{SEA_SURVEY.worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
-      const refresh=key=>{if(!S)return;const survey=$('modalCard').querySelector('[data-sea-survey]');if(UI.pending&&!$('modal').hidden&&survey&&(!key||survey.dataset.seaSurvey===key))openLinkModal(UI.pending.a,UI.pending.b);renderPanel();renderLeft();if(!$('dash').hidden)renderDash();};
+      const refresh=key=>{if(!S)return;if(UI.sp&&!$('modal').hidden&&$('modalCard').querySelector('[data-sys-plan]'))sysPlanModal();const survey=$('modalCard').querySelector('[data-sea-survey]');if(UI.pending&&!$('modal').hidden&&survey&&(!key||survey.dataset.seaSurvey===key))openLinkModal(UI.pending.a,UI.pending.b);renderPanel();renderLeft();if(!$('dash').hidden)renderDash();};
       SEA_SURVEY.worker.onmessage=({data})=>{SEA_SURVEY.pending.delete(data.key);if(data.error){SEA_SURVEY.failed=true;SEA_SURVEY.worker.terminate();SEA_SURVEY.worker=null;SEA_SURVEY.pending.clear();}else SEA_NAV.routes.set(data.key,data.routes);refresh(data.error?undefined:data.key);};
       SEA_SURVEY.worker.onerror=()=>{SEA_SURVEY.failed=true;SEA_SURVEY.worker.terminate();SEA_SURVEY.worker=null;SEA_SURVEY.pending.clear();refresh();};
     }
@@ -176,8 +176,8 @@ function seaLatencyFactor(l){if(l.seaDesign==='optimized')return 1;if(l.seaDesig
 // The low-latency survey may also follow the corridor of the fastest cable already on this route, where that is shorter
 // (only a cable that is in service: one cut by a crisis proves nothing):
 // that cable proves the path, and it keeps the fastest design as fast as the fastest cable on the map.
-function seaCorridor(a,b){const c=cablesOk(a,b).sort((x,y)=>x.km*(CAB[x.cid].lat||1)-y.km*(CAB[y.cid].lat||1))[0];if(!c)return null;const P=CAB[c.cid].pairs.find(([x,y])=>x===c.a&&y===c.b);if(!P)return null;
-  let ll=[[CITY[c.a].lon,CITY[c.a].lat],...P[2],[CITY[c.b].lon,CITY[c.b].lat]].map(q=>[seaLon(q[0]),q[1]]);if(c.a!==a)ll=ll.reverse();
+function seaCorridor(a,b){const c=cablesOk(a,b).sort((x,y)=>x.km*(CAB[x.cid].lat||1)-y.km*(CAB[y.cid].lat||1))[0];if(!c)return null;
+  let ll=c.ll.map(q=>[seaLon(q[0]),q[1]]);if(c.a!==a)ll=ll.reverse();
   const pts=[ll[0]];for(let i=1;i<ll.length;i++)pts.push(...seaGC(ll[i-1],ll[i]));return {km:seaLength(pts),pts,shore:[pts[1],pts[pts.length-2]]};}
 function seaQuote(a,b,design='standard',upgrades={}){
   const D=SEA_DESIGNS[design],routes=seaRoutes(a,b),cor=design==='express'&&routes.length?seaCorridor(a,b):null;let route=routes[Object.keys(SEA_DESIGNS).indexOf(design)];if(cor&&route&&cor.km<route.km)route=cor;
@@ -209,7 +209,9 @@ const SEA_DETOUR=2;
 // What you get back for giving up your own subsea cable (#88): what you paid for it (design and upgrades included)
 // if no optic can light it even with both upgrades,
 // one still being laid returns most of the part not laid yet, a working one is yours for good.
-const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const c=l.paid>0?l.paid:ownCabCost(l.km);if(!subNeed(l.km))return c;
+// On your own cable system only the last route gives the cable up: the system's price (and the route's own) comes back.
+// A route of a branch under way gives back only the branch's share, and only as its last route (sysBrOff).
+const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l);{const m=sysBrSeg(s);if(m>=0&&l.ready>S.day&&Array.isArray(l.cg)&&l.cg.includes(m)){const o=sysBrOff(new Set([l.id]),s)[0];return o?o.back:0;}}if(s&&S.links.some(x=>x!==l&&x.cs===s.id))return 0;const c=(s&&s.paid>0?s.paid:0)+(l.paid>0?l.paid:s&&s.paid>0?0:ownCabCost(l.km));if(!subNeed(l.km))return c;
   if(l.ready>S.day){const tot=Math.max(1,l.ready-(l.day||0));return Math.round(c*0.75*Math.min(1,(l.ready-S.day)/tot));}return 0;};
 // Your own subsea cable is a Tier 1 privilege, or a sandbox toy (open gates).
 // Your own subsea cable: after the Tier 1 win, from customer level CAB_LV (a big Tier 2 lays cables too, #300), or from
@@ -236,9 +238,9 @@ function ownCabBody(a,b,pop){const why=ownCabWhy(a,b);if(why)return `<p class="l
   ${lack.length?`<p class="why">${lack[0]==='design'?tr('own_cable.this_design_s_route_is_km',{km:km.toLocaleString()}):tr('own_cable.km_km_is_too_far_for',{km:km.toLocaleString(),what:lack.length>1?tr('own_cable.a_and_b',{a:tr(SUB_UPGRADES[lack[0]].n),b:tr(SUB_UPGRADES[lack[1]].n)}):tr(SUB_UPGRADES[lack[0]].n)})}</p>`:`<p class="note">${tr('common.up_to_g_per_channel',{g:fmtG(submarineRate({a,b,km,kind:'df',own:true,sub:true,subterminal:upgrades.terminal?S.day:undefined,subengineering:upgrades.engineering?S.day:undefined}))})} · ${tr('common.better_terminals_and_optical_tuning')}</p>`}
   <div class="kv"><span>${tr('common.estimated_latency')}</span><b>${tr('common.ms_ms_one_way',{ms:q.ms.toFixed(1)})}</b></div>
   <div class="kv"><span>${tr('common.route')}</span><b>${tr('own_cable.km_km_of_seabed',{km:km.toLocaleString()})}</b></div>
-  <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${tr('own_cable.n_in_the_cable_the_first',{n:SUB_PAIRS_MAX})}</b></div>
+  <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${tr('own_cable.n_in_the_cable_k_for',{n:OWNSYS_PAIRS,k:SUB_PAIRS_MAX})}</b></div>
   <div class="kv"><span>${tr('common.landing_stations')}</span><b>${tr('own_cable.a_and_b',{a:CITY[a].name,b:CITY[b].name})}</b></div>
   <div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:days})}</b></div>${geoSeaNote(a,b)}
   <div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(cost+pop)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
   <p class="note">${subCarrier(km)?`${tr('own_cable.a_leased_wave_wave_on_this',{wave:LT[wt].n,price:fmt$(w)})} ${pay?tr('own_cable.replace_16_tbps_of_them_and',{n:pay}):''} `:''}${tr('own_cable.cuts_still_happen_anchors_and_sharks')}</p>
-  <div class="btns" style="margin-top:10px">${btn(tr('own_cable.lay_the_cable_price',{price:fmt$(cost+pop)}),'orderCable',{},'pink big',S.cash<cost+pop||lack.length>0)}${modeOn('autarky')&&isSub(a,b)?btn(tr('common.back'),'closeModal',{},'ghost'):btn(tr('common.back'),'dfSrc',{v:modeOn('autarky')?'build':'lease'},'ghost')}</div>`;}
+  <div class="btns" style="margin-top:10px">${btn(tr('own_cable.lay_the_cable_price',{price:fmt$(cost+pop)}),'orderCable',{},'pink big',S.cash<cost+pop||lack.length>0)}${pzOn()?'':btn(tr('own_sys.plan_a_cable_system'),'sysPlan',{a,b},'ghost')}${modeOn('autarky')&&isSub(a,b)?btn(tr('common.back'),'closeModal',{},'ghost'):btn(tr('common.back'),'dfSrc',{v:modeOn('autarky')?'build':'lease'},'ghost')}</div>`;}
