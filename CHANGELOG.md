@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The intern's "PNI with the big ones" order can start new PNIs at 800G, 1.6T or 3.2T, so big networks no longer wait through every upgrade. Sizes show up once your routers can take them. (#544)
+
 - Busy NOC intern shifts on very large networks run faster. The intern no longer adds up the whole monthly bill twice for every job; each job now books only what it added to the bill. (#536)
 
 - A latency contract is now only as fast as the links that can actually carry it. Between two cities with fast and slow links, it rides the fastest ones with room, and the slowest of those sets its latency, so 10G of fast cable no longer makes a 3.2T contract fast. The tightest contracts get the fastest links first, and the offer already says whether your links can carry the whole contract that fast. (#539)

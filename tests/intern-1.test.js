@@ -668,6 +668,25 @@ test('PNI: weekly, big enough networks only, paid peering left out by default, a
   assert.deepEqual(errors, []);
 });
 
+// #544: the Size setting stopped at 400G, so on a big network every new PNI climbed through each upgrade, full for months.
+test('PNI: the size goes up to the biggest port on sale, and new PNIs start there', t => {
+  const { ev, errors } = game(t, "ACT.buildPop({city:'ams'});S.pops.ams.rgen=1;compute()");
+  hire(ev);
+  const top = ev('PORT.length-1');
+  assert.equal(ev("opsOpts('pni','tier').includes(PORT.length-1)"), false, 'not offered before a router can take it');
+  const rg = ev('RG.findIndex(r=>r.maxP>=PORT.length-1)');
+  ev(`S.lvl=LEVELS.length;S.pops.fra.rgen=S.pops.ams.rgen=${rg};S.pops.fra.routers=S.pops.ams.routers=2;compute()`);
+  assert.equal(ev("opsOpts('pni','tier').at(-1)"), top, 'the biggest port is the last choice');
+  ev(`ACT.opsParam({k:'pni',p:'tier',v:opsOpts('pni','tier').indexOf(${top})})`);
+  assert.equal(ev("opsP('pni','tier')"), top);
+  on(ev, 'pni', { g: 5, tier: top }, 0);
+  ev('S.day=17;S.pops.fra.bb.d=3000;S.pops.ams.bb={d:3000};compute()');
+  shift(ev);
+  assert.ok(ev('S.pni.length') > 0, 'the intern ordered PNIs');
+  assert.equal(ev(`S.pni.every(p=>p.tier===${top})`), true, 'every one at the chosen size');
+  assert.deepEqual(errors, []);
+});
+
 test('repairs: rush what has a price, as the Rush repair button would', t => {
   twins(t, "S.links=[{id:'f',a:'fra',b:'ams',kind:'df',sys:'lite',ch:['zr4'],km:450,sub:false,ready:0,cut:0,eqDown:10,mo:1}];S.inc=[{id:'amp',type:'amp',ref:'f',until:10,cost:3000,msg:'amp'}];S.pops.ams={day:0,bb:null,boost:0,down:0,routers:1,gen:false}",
     ev => on(ev, 'repair'), "ACT.fixInc({id:'amp'})", 'S.inc.length');
