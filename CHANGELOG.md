@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.12.0] — 2026-12-06
+
+- A new challenge, Real optics, reworks the optical layer: fiber pairs hold what their spectrum and power allow, and optics reach what ships today. Turn it on under Challenges when you start a Normal game. It brings a menu of line systems for each fiber pair, optics from different vendors, express waves across your ROADMs, and power limits on subsea pairs.
+
+- A new scenario, Pair Pressure, tries out Real optics: 50 Tbps from Dallas to Frankfurt on glass you own, starting in New York with $60M. One fiber pair can't carry it, under the sea for want of repeater power and on land for want of spectrum, so you lay your own cable across the Atlantic, dig fiber on both sides, and choose how many pairs to light, which optics and vendors, and whether a regen site pays for itself. Lead times are quick, so the puzzle is the glass, not the wait.
+
+- Your own subsea cable can now be a whole system with up to eight landings. Plan it from the own-cable order: each landing comes ashore in line or hangs off a branching unit at sea, and each route you light gets its own fiber pairs. The glass holds 24 pairs; every route gets its first 8 free, whenever it takes them, and pays for each pair beyond. Pairs nobody uses stay spare for new routes and branches. Add a branch later from a spare branching unit laid with the cable, or have a ship splice one into the live trunk, which takes the routes over it down for a few days. A cut takes down only the routes over that stretch, and a system can also be extended past either end. (#530)
+
+- Big subsea cables now branch at units on the seabed, so a cut on one branch takes down only that landing. A cut on the shared trunk still takes out every route across it, the map draws each trunk once and marks where branches split off, and cut messages and the link panel say which part of the cable is hit. About forty systems such as SEA-ME-WE, 2Africa, PEACE, WACS and APG are now branched, and a few of their landings moved to where the real cables come ashore. Waves you already rent keep their length and price. (#530)
+
 - Line systems now get upgraded even with customers on the fiber. When customers' waves ride a fiber, the swap is booked for a maintenance night a week ahead, and each of them gets a day's credit instead of an outage. This works for the optical team's upgrade order and for the Upgrade button, as Real optics already did, and dark fiber pairs sold whole no longer hold a swap up. (#537)
 
 - Consortium seats can now get premium submarine terminals, like your own cables, so long seats carry much more per optic: on Sydney–Los Angeles a 1.6T optic goes from 400G to 800G. Optical engineering stays with the consortium, and a seat's optics no longer suggest regen sites it can't have. (#541)
@@ -18,13 +28,9 @@ All notable changes to this project are documented here. The project follows
 
 - The NOC dashboard's Links tab can sort by route, so parallel links between two cities sit together under their route's total load and capacity, and a link's Redundancy list shows how full each parallel link is (#538).
 
-- Big subsea cables now branch at units on the seabed, so a cut on one branch takes down only that landing. A cut on the shared trunk still takes out every route across it, the map draws each trunk once and marks where branches split off, and cut messages and the link panel say which part of the cable is hit. About forty systems such as SEA-ME-WE, 2Africa, PEACE, WACS and APG are now branched, and a few of their landings moved to where the real cables come ashore. Waves you already rent keep their length and price. (#530)
-
 - In Real optics games an express wave reaches by each span's own line system, so a Raman Noodle span stretches it and a Triple Band span shortens it only for its own length; a managed wave sold on an express path ends cleanly when its fiber goes.
 
 - In Real optics games a booked line-system migration is checked again on its night and called off, paid back, if what is lit no longer fits; meanwhile nothing goes in that would not fit after it. A pair carrying an express wave keeps a ROADM, the wave goes dark while its pair does, unjoining leaves room and degrees for express waves, an express wave needs routers that take its optic, and managed waves are sold only between two POPs.
-
-- A new scenario, Pair Pressure, tries out Real optics: 50 Tbps from Dallas to Frankfurt on glass you own, starting in New York with $60M. One fiber pair can't carry it, under the sea for want of repeater power and on land for want of spectrum, so you lay your own cable across the Atlantic, dig fiber on both sides, and choose how many pairs to light, which optics and vendors, and whether a regen site pays for itself. Lead times are quick, so the puzzle is the glass, not the wait.
 
 - In Real optics games you can rent spectrum on another carrier's fiber and light it with your own optics. The fiber window offers 75 GHz blocks for one to three years wherever dark fiber is for sale, priced by the same route market as the waves you sell; the link routes like your own fiber, with your reach and router ports. The host's line system decides which of your transponders are alien waves and how wide a channel it takes, and as its tenant you share its maintenance nights, its cuts (no rush repair) and its noisy neighbours.
 
@@ -59,8 +65,6 @@ All notable changes to this project are documented here. The project follows
 - Renting a wave on a branched cable shows how many branching units it crosses. Selecting the wave on the map lights up the parts of the cable it uses. (#530)
 
 - Branched cables can now fail at their branching units, much more rarely than ordinary cuts. A unit can fail on the seabed and need a cable ship, a trunk cut can leave a branch dark for a day or three, a misconfigured unit can send a branch's light the wrong way for a day, and a shunt fault warns you weeks ahead and may give way into a cut unless you pay for the repair. Each takes down only the routes over that branch. (#530)
-
-- Your own subsea cable can now be a whole system with up to eight landings. Plan it from the own-cable order: each landing comes ashore in line or hangs off a branching unit at sea, and each route you light gets its own fiber pairs. The glass holds 24 pairs; every route gets its first 8 free, whenever it takes them, and pays for each pair beyond. Pairs nobody uses stay spare for new routes and branches. Add a branch later from a spare branching unit laid with the cable, or have a ship splice one into the live trunk, which takes the routes over it down for a few days. A cut takes down only the routes over that stretch, and a system can also be extended past either end. (#530)
 
 - Amplifier huts on your own cable systems are paid for once per stretch of glass, not once per route, so routes sharing a trunk no longer pay for the same huts twice. (#530)
 
