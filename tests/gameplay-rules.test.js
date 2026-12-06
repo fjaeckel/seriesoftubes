@@ -240,18 +240,20 @@ test('W10: a land route follows the land: never shorter than the straight line, 
   assert.equal(ev('landFp()'), ev('LAND_FP'), `W10: a city, a landmass or the coastline changed since the land routes were worked out: ${fix}`);
   try { execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'land-routes.js'), '--check'], { encoding: 'utf8', stdio: 'pipe' }); }
   catch (e) { assert.fail(`W10: src/game/20-world/68-land-routes.js is not what scripts/land-routes.js writes: ${fix}`); }
-  // Every pair of cities on one landmass: an overland one runs at least the straight line and not round the sea.
+  // Every pair of cities on one landmass: an overland one runs at least the straight line, and not round the sea, except
+  // inside one country, where it may run up to twice the straight line (Palermo to Rome by Messina).
   fail('W10', J(`(()=>{const bad=[];for(const A of CITIES)for(const B of CITIES){if(A.id>=B.id||!overland(A,B))continue;const s=kmBetween(A.id,B.id),k=landKm(A.id,B.id);
-    if(k<s||k>LAND_DETOUR*s&&k-s>LAND_SLACK)bad.push(A.id+'-'+B.id+': '+k+' km for '+s);}return bad;})()`), `landOk() and landKm() disagree; ${fix}`);
+    if(k<s||(A.cc===B.cc?k>2*s:k>LAND_DETOUR*s&&k-s>LAND_SLACK))bad.push(A.id+'-'+B.id+': '+k+' km for '+s);}return bad;})()`), `landOk() and landKm() disagree; ${fix}`);
   // The sea is in the way: these straight lines are mostly water, so overland they go the long way round or not at all.
   fail('W10', J(`[['bom','sin'],['jed','sin'],['cpt','dkr'],['sjo','yyt'],['pkc','vvo'],['sto','hel'],['rom','tia']].filter(([a,b])=>!isSub(a,b)&&landKm(a,b)<kmBetween(a,b)*1.1).map(p=>p.join('-'))`), `a land route crosses open sea; ${fix}`);
-  fail('W10', J(`[['sjo','yyt'],['sto','hel'],['pkc','vvo']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no overland option where land does not really join two cities');
+  fail('W10', J(`[['sjo','yyt'],['sto','hel'],['sto','waw']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no overland option where land does not really join two cities');
   // Across borders, land routes follow the corridors carriers really sell (LAND_CORR); elsewhere it is by sea or hop by hop.
   fail('W10', J(`[['del','bkk'],['del','khi'],['bom','sin'],['jed','sin'],['cpt','dkr']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no corridor, no cross-border overland link');
   fail('W10', J(`[['mos','pek'],['cai','jnb'],['mia','mex'],['ist','thr'],['fra','hkg'],['fih','bzv'],['asb','thr']].filter(([a,b])=>isSub(a,b)).map(p=>p.join('-'))`), 'a real terrestrial corridor is overland');
   // Straits set by hand (LG_JOIN, LG_CUT in scripts/lib/land-grid.js): Sicily's land reaches Rome round by Messina, and
   // no land route crosses Hormuz.
   assert.ok(J("landRaw(CIDX.pmo,CIDX.rom)>0&&landKm('pmo','rom')<2*kmBetween('pmo','rom')"), 'W10: Sicily is joined to Calabria across the Strait of Messina');
+  assert.ok(J("!isSub('pmo','rom')"), 'W10: inside one country a route runs round a bay: Palermo to Rome is overland');
   const LG = require('../scripts/lib/land-grid'), cs = J('CITIES.map(C=>({id:C.id,lon:C.lon,lat:C.lat}))');
   const straits = LG.landRoutes(J('COAST_LL'), cs, [['bnd', 'dxb'], ['jib', 'sah'], ['cas', 'mad']]);
   assert.deepEqual([...straits.values()], [0, 0, 0], 'W10: no land route across Hormuz, Bab-el-Mandeb or Gibraltar');

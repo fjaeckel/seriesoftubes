@@ -3,8 +3,9 @@
    length was worked out ahead of time on a grid over the game's own coastline (scripts/lib/land-grid.js, written into LAND_KM by scripts/land-routes.js); the game only reads it,
    so nothing of it runs at load or in play.
    - landKm(a,b): the land route's km, never less than the straight line (kmBetween()).
-   - overland(): one landmass (landmass()) and land really joins them (landOk()): a route exists, at most LAND_DETOUR
-     times the straight line or LAND_SLACK km longer (more means the sea is in the way: build it hop by hop), and two
+   - overland(): one landmass (landmass()) and land really joins them (landOk()): a route exists; across borders at
+     most LAND_DETOUR times the straight line or LAND_SLACK km longer (more means the sea is in the way: build it hop
+     by hop; inside one country any route the table holds, up to twice the straight line), and two
      countries outside Europe or North and Central America lie on one real terrestrial corridor (LAND_CORR).
    - stitched(a,b): a long route across borders outside Europe and North America, or any route between continents, is
      put together from several carriers' pieces, so nobody sells it for less than the subsea route (stitchX()).
@@ -49,7 +50,9 @@ const xCont=(A,B)=>A.reg!==B.reg&&A.cc!==B.cc;
 // Land joins two cities of one landmass: there is a route, not much longer than the straight line, and across borders
 // a corridor.
 function landOk(A,B){const k=landRaw(CIDX[A.id],CIDX[B.id]);if(k===0)return false;if(landNeedsCorr(A,B)&&!landCorr(A,B))return false;if(k===undefined)return true;
-  const s=kmBetween(A.id,B.id);return !(k>LAND_DETOUR*s&&k-s>LAND_SLACK);}
+  // Inside one country a carrier runs round a bay or a gulf (Palermo to Rome by Messina); the detour limit is for routes
+  // across borders, where nobody sells the long way round. The table already leaves out routes over twice as long.
+  if(A.cc===B.cc)return true;const s=kmBetween(A.id,B.id);return !(k>LAND_DETOUR*s&&k-s>LAND_SLACK);}
 // The length of a land route between a and b.
 function landKm(a,b){const s=kmBetween(a,b),k=landRaw(CIDX[a],CIDX[b]);return k>s?k:s;}
 // What a new link between a and b runs without a cable: the land route where land joins them, else the straight line.

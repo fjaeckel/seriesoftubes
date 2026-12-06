@@ -145,8 +145,9 @@ test('cities of one country on one piece of land can build terrestrial fiber bet
     assert.equal(ev(`dfAllowed('${a}','${b}')`), true, `${why}: dark fiber can be built`);
     assert.equal(ev(`landMult('${a}','${b}')`) < 45, true, `${why}: not priced as a crossing between continents`);
   }
-  // Land must really join them (#527): Kamchatka to Vladivostok runs round the Sea of Okhotsk, twice the straight line.
-  assert.equal(ev("isSub('pkc','vvo')"), true, 'Kamchatka–Vladivostok: the sea is in the way');
+  // Inside one country the route may run the long way round (#527): Kamchatka to Vladivostok, round the Sea of Okhotsk.
+  assert.equal(ev("isSub('pkc','vvo')"), false, 'Kamchatka–Vladivostok: Russia may dig round the Sea of Okhotsk');
+  assert.ok(ev("landKm('pkc','vvo')") > 1.5 * ev("kmBetween('pkc','vvo')"), 'Kamchatka–Vladivostok runs round the sea');
   ev("UI.lmode='wave';openLinkModal('pvs','dyr')");
   assert.match(ev("document.getElementById('modalCard').textContent"), /Terrestrial/);
   assert.deepEqual(errors, []);
@@ -581,9 +582,9 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
   assert.equal(l.sub, false);
   const sea = ev("Math.min(...cablesOk('hkg','sin').map(c=>{UI.via=c.cid;const w=waveRoute('hkg','sin',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
   assert.ok(l.mo >= sea, `the land wave (${l.mo}) costs at least the cheapest cable's (${sea})`);
-  // Kamchatka to Vladivostok round the Sea of Okhotsk is too far, and India to Singapore or Thailand is on no corridor a
+  // Stockholm to Warsaw round the Baltic is too far across borders, and India to Singapore or Thailand is on no corridor a
   // carrier sells: no direct overland link (build it hop by hop), and the order screens say why.
-  for (const [a, b, why] of [['pkc', 'vvo', 'land_routes.no_land_route_the_sea_is'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_sells']]) {
+  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_the_sea_is'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_sells']]) {
     assert.equal(ev(`isSub('${a}','${b}')`), true, `${a}–${b}`);
     ev(`UI.via='';UI.lmode='wave';openLinkModal('${a}','${b}')`);
     assert.ok(card(ev).includes(ev(`tr('${why}')`)), `${a}–${b} says why`);
