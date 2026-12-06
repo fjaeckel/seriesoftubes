@@ -10,7 +10,8 @@ const RW_IN=!!self.__TUBES_WORKER__;
 const RW_EL=!RW_IN&&typeof document!=='undefined'?document.currentScript:null;
 // RW_SLOW: a frame time (ms) above which the device does not keep up anyway, and a day may take longer slices (99-loop.js).
 const RW_SLOW=20;
-const RW={w:null,dead:false,sync:false,seq:0,gz:0,gzq:new Map(),svq:new Map(),gen:0,job:null,desc:null,wR:null,wseq:0,last:null,budget:8,later:f=>rwLater(f),stat:{n:0,post:0,de:0,apply:0,wait:0,work:0}};
+// gap: how often a day has let the page run in between its steps (a rest, a routing in the worker): a click may have come.
+const RW={w:null,dead:false,sync:false,seq:0,gap:0,gz:0,gzq:new Map(),svq:new Map(),gen:0,job:null,desc:null,wR:null,wseq:0,last:null,budget:8,later:f=>rwLater(f),stat:{n:0,post:0,de:0,apply:0,wait:0,work:0}};
 function rwOn(){return !RW_IN&&!RW.dead&&!window.__TUBES_TEST__&&!window.__TUBES_SYNC__&&typeof Worker==='function'&&!!RW_EL;}
 /* A worker running this page's own script (no request, no file served): DOM globals are inert stand-ins, and tail
    wires its messages. The federation worker (88-fed-worker.js) is made the same way. */
@@ -53,7 +54,7 @@ function rwGo(g,v,fin){const t0=performance.now();for(;;){let s;try{s=dayStep(g,
   const mine=R===RW.wR;
   try{w.postMessage({seq,S,load:R.load,l2route:R.l2route,efg:mine?0:rwEfgOut(R.efg),wseq:mine?RW.wseq:0,...(tr?{trial:tr.dark?{dark:tr.dark,s0:tr.s0,L0:tr.L0}:{b:tr.trial,hx:tr.hx}}:{})});}
   catch(e){console.error('[tubes] route worker post',e);rwKill();try{here();}catch(e){tickErr(e);rwEnd(fin);return;}continue;}
-  const t1=performance.now();RW.stat.post+=t1-t;RW.job={seq,g,gen:RW.gen,t:t1,state:S,tr,fin};return;}}
+  const t1=performance.now();RW.stat.post+=t1-t;RW.job={seq,g,gen:RW.gen,t:t1,state:S,tr,fin};RW.gap++;return;}}
 /* Where a resting day goes on. A frame drawn moments ago leaves time before the next one: the day goes on in a task of
    its own, and the browser draws the next frame between two tasks when it is due. Otherwise the day waits for that
    frame. (Waiting for a frame every time made a day of many short steps take many frames: a slow phone fell behind.) */
@@ -62,7 +63,7 @@ if(RW_CH)RW_CH.port1.onmessage=()=>{const f=RW_TQ.shift();if(f)f();};
 function rwLater(f){if(RW_CH&&performance.now()-(RW.lf||-1e9)<(RW.fms||16)*0.75){RW_TQ.push(f);RW_CH.port2.postMessage(0);}
   else requestAnimationFrame(()=>setTimeout(f,0));}
 // The day rests: it goes on after the next frame, still in flight meanwhile (no next day, no save).
-function rwRest(g,v,fin){const j=RW.job={rest:true,g,v,state:S,fin};RW.later(()=>{if(RW.job!==j)return;RW.job=null;if(j.state!==S){rwEnd(fin);return;}rwGo(g,v,fin);});}
+function rwRest(g,v,fin){const j=RW.job={rest:true,g,v,state:S,fin};RW.gap++;RW.later(()=>{if(RW.job!==j)return;RW.job=null;if(j.state!==S){rwEnd(fin);return;}rwGo(g,v,fin);});}
 /* The page is going away (hidden, closing) with a day in flight: finish that day here and now, without resting and
    without the worker (a hidden tab draws no frames, so a resting day would never go on, and the OS may discard the tab
    before the worker answers). The worker's late answer is ignored (no job any more); the next day uses it again. */

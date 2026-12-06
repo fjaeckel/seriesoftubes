@@ -152,15 +152,18 @@ function opsQuiet(fn){const a=after,t=toast,s=sfx,f=floater,sel=UI.sel,cf=UI.con
 // One shift's bookkeeping: what got done, and whether a job had to wait for next month's budget.
 // dirty: a job changed the network, so R (loads, routing) is out of date until the next compute().
 // up/mo: what this shift paid up front and added to the monthly bill.
+// mb: the bill as the last job left it, the next job's starting point (#536): adding up a big network twice per job cost
+// more than the jobs. Only while nothing else could have changed it: no booking outside a job, no routing, and no
+// moment for the player to click (RW.gap, the day let the page run).
 function opsShift(){const r=new Map(),broke=new Set();
-  return {r,broke,dirty:false,up:0,mo:0,did(k,w){this.dirty=true;const x=r.get(k)||{n:0,w:[]};x.n++;if(w&&x.w.length<3&&!x.w.includes(w))x.w.push(w);r.set(k,x);},
+  return {r,broke,dirty:false,up:0,mo:0,mb:null,did(k,w){this.dirty=true;const x=r.get(k)||{n:0,w:[]};x.n++;if(w&&x.w.length<3&&!x.w.includes(w))x.w.push(w);r.set(k,x);},
     // A job that costs nothing up front still has to pass the cash floor if it adds to the monthly bill.
     // quiet: only asking, so a no is not logged as the budget running out.
     can(k,cost,mo=0,quiet){const O=S.ops,cap=opsCap(k);if(cost<=0&&!(mo>0))return true;
       if(S.cash-Math.max(0,cost)<O.floor||(cap&&(OPSK[k].mo?(O.addMo[k]||0)+mo:(O.spent[k]||0)+cost)>cap)){if(!quiet)broke.add(k);return false;}return true;},
-    book(k,d,dm){const O=S.ops;if(d>0){this.up+=d;if(OPSK[k].cap)O.spent[k]=(O.spent[k]||0)+d;}if(dm){this.mo+=dm;O.addMo[k]=(O.addMo[k]||0)+dm;}},
+    book(k,d,dm){const O=S.ops;this.mb=null;if(d>0){this.up+=d;if(OPSK[k].cap)O.spent[k]=(O.spent[k]||0)+d;}if(dm){this.mo+=dm;O.addMo[k]=(O.addMo[k]||0)+dm;}},
     // Run a click and book what it really cost; false when the action refused (no ports, no cash, a quote changed).
-    pay(k,fn){const c0=S.cash,m0=opsMoNow(),x=fn();this.book(k,c0-S.cash,opsMoNow()-m0);return x===undefined?c0-S.cash>0:x;}};}
+    pay(k,fn){const b=this.mb,c0=S.cash,m0=b&&b.g===RW.gap?b.m:opsMoNow(),x=fn(),m1=opsMoNow();this.book(k,c0-S.cash,m1-m0);this.mb={m:m1,g:RW.gap};return x===undefined?c0-S.cash>0:x;}};}
 // Never buy from a provider that breaks a promise: a customer's "no Cogentle" or "two upstreams", a bank's covenant,
 // or Cogentle while it is not speaking to Goggle (the Spat scenario, a de-peering). Only met → failed counts.
 const OPS_TREQ=['nocog','twoup'];
@@ -433,10 +436,10 @@ function* opsOrders(ks,X,who){const O=S.ops;let ui=null;
     finally{OPS_WHO='intern';}
     ui={sel:UI.sel,cf:UI.confirm,tab:UI.tab};});
   const order=function*(k){const st={it:null,done:false};let v;for(;;){step(k,st,v);v=undefined;if(st.done)return;
-    if(st.ask===OPS_ROUTE)yield;else if(st.ask&&st.ask.dark)v=yield st.ask;else yield DAY_REST;}};
+    if(st.ask===OPS_ROUTE){X.mb=null;yield;}else if(st.ask&&st.ask.dark){X.mb=null;v=yield st.ask;}else yield DAY_REST;}};
   // Every order but the last, decommissioning, which reads today's loads: routed first when a job changed them.
   for(const k of ks)if(k!=='decom'&&O.on[k]){yield* order(k);yield DAY_REST;}
-  if(ks.includes('decom')&&O.on.decom){if(X.dirty&&opsDecomWaits()){yield;X.dirty=false;}ui=null;yield* order('decom');}}
+  if(ks.includes('decom')&&O.on.decom){if(X.dirty&&opsDecomWaits()){X.mb=null;yield;X.dirty=false;}ui=null;yield* order('decom');}}
 // A change freeze (chFrozen, 37-content-core.js): the intern touches nothing today and says so, in the log and the week's report.
 function opsStill(d){if(!chFrozen())return false;const O=S.ops;O.log.unshift({d,i:O.intern,r:[['freeze',1,[]]]});O.log.length=Math.min(O.log.length,OPS_LOG);
   if(O.wk)O.wk.n.freeze=(O.wk.n.freeze||0)+1;return true;}
