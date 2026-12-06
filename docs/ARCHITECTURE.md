@@ -143,10 +143,12 @@ diverse-paths map and the latency floors new offers need are worked out a millis
 `latWarm()`). A rest waits for the next frame only when none was drawn just now (`rwLater()`).
 
 Land routes (#527): two cities on one landmass are joined over land (`overland()`, `isSub()`) only where land really
-joins them, and a land route's length is `landKm()`, the shortest path over land on a grid of the coastline, not the
-straight line. The grid never runs in the page: `scripts/land-routes.js` (model in `scripts/lib/land-grid.js`) writes
+joins them (a path at most 1.5 times, or 300 km more than, the straight line) and, across borders outside Europe and
+North America, both countries lie on one real terrestrial corridor (`LAND_CORR`: Transit Europe-Asia, Cape to Cairo,
+EPEG…); elsewhere a route is built hop by hop or by sea. A land route's length is `landKm()`, the shortest path over
+land on a grid of the coastline, not the straight line. Straits and lakes the coastline gets wrong are set by hand (`LG_JOIN`, `LG_CUT`, `LG_WATER` in the grid script). The grid never runs in the page: `scripts/land-routes.js` (model in `scripts/lib/land-grid.js`) writes
 the answers into `src/game/20-world/68-land-routes.js`, which `70-rules/12-land-routes.js` reads (also `stitched()`,
-the multi-carrier price floor). Run the script after adding or moving a city; gameplay rule W10 checks the table is
+the multi-carrier price floor). Run the script after adding or moving a city or changing a corridor; gameplay rule W10 checks the table is
 current. Links keep the `km` they were built with.
 
 The daily mood check asks "a path without subsea" for each customer that wants one: during that loop the land-connected

@@ -5,7 +5,8 @@
 // The model:
 // - A grid of LG_D degrees (0.5°: about 55 km) between LG_N and LG_S. A cell is land when any of its LG_K × LG_K sample
 //   points lies inside a coastline ring, so narrow land (Panama, the Sinai, the Malay peninsula, the Bosporus) stays
-//   joined; a cell with a city in it is land too.
+//   joined; a cell with a city in it is land too. A few straits and lakes are set by hand (LG_JOIN, LG_CUT,
+//   LG_WATER).
 // - One Dijkstra from each city over land cells, 8 neighbours, each step its great-circle length in whole metres
 //   (ties go to the lower cell number, so every run gives the same path).
 // - The path to each other city is pulled tight: from each corner, the furthest point further along that a straight
@@ -14,6 +15,35 @@
 const LG_D = 0.5, LG_K = 3, LG_N = 84, LG_S = -60;
 // Beyond this many times the straight line, a route is written as none: the game never sells one that long.
 const LG_MAX = 2;
+// Narrow water the grid would get wrong at its size, as [lon, lat] lines. Joins: real fibre crosses there, so the land
+// on both sides is joined. Cuts: no land route crosses, though the cells on both shores touch.
+const LG_JOIN = [
+  [[15.55, 38.19], [15.66, 38.24]], // the Strait of Messina, 3 km: Sicily's fibre crosses to Calabria
+];
+const LG_CUT = [
+  [[55.4, 26.25], [56.2, 26.62], [56.75, 26.45], [57.05, 25.9], [57.4, 25.2]], // the Strait of Hormuz: Iran is not Arabia
+  [[41.9, 15.6], [42.5, 14.5], [42.95, 13.6], [43.35, 12.75], [43.6, 12.3], [44.3, 11.9]], // Bab-el-Mandeb and the Red Sea's narrows: Yemen is not Eritrea or Djibouti
+  [[-6.2, 36.0], [-5.6, 35.95], [-5.0, 36.0]], // the Strait of Gibraltar: Spain is not Morocco
+  [[48.75, 29.95], [48.6, 29.6], [49.5, 28.6], [50.6, 27.4], [51.8, 26.6], [53.5, 26.2], [55.4, 26.25]], // the Persian Gulf: round by Basra
+  [[34.2, 27.6], [34.45, 28.1], [34.65, 28.7], [34.85, 29.35]], // the Gulf of Aqaba: round its head
+  [[34.0, 27.5], [33.5, 28.3], [32.9, 29.0], [32.6, 29.8]], // the Gulf of Suez: round by Suez
+  [[-58.5, -33.6], [-58.1, -34.3], [-57.2, -34.8], [-56.0, -35.2], [-55.0, -35.5]], // the Río de la Plata: round by Fray Bentos
+  [[-47.8, -0.4], [-48.9, -0.9], [-49.8, -0.2], [-50.6, 0.3], [-51.6, -0.6], [-52.6, -1.5], [-54.5, -2.4]], // the Amazon mouth: no bridge
+  [[103.8, 51.6], [104.6, 51.7], [105.6, 52.4], [106.8, 53.0], [108.3, 54.0], [109.4, 55.5]], // Lake Baikal
+  [[29.3, -3.4], [29.4, -4.6], [29.6, -5.8], [30.1, -6.8], [30.6, -7.6], [31.0, -8.6]], // Lake Tanganyika
+  [[34.0, -9.6], [34.3, -10.8], [34.5, -12.0], [34.5, -13.0], [34.8, -14.2]], // Lake Malawi
+];
+// Big lakes and inland seas the coastline leaves out, as rough rings: a cell mostly inside one is water.
+const LG_WATER = [
+  [[47.0, 44.8], [49.0, 46.6], [51.5, 47.0], [53.2, 46.7], [53.0, 45.3], [51.3, 44.5], [50.3, 44.3], [51.3, 43.2], [52.7, 42.5], [52.9, 41.0], [53.0, 40.0], [53.9, 39.0], [53.9, 37.4], [51.0, 36.7], [49.0, 37.6], [48.9, 38.4], [49.3, 39.6], [49.6, 40.3], [50.3, 40.4], [49.3, 40.8], [48.6, 41.8], [47.6, 42.9], [47.5, 43.9]], // the Caspian
+  [[-92.0, 46.7], [-89.5, 48.0], [-88.2, 48.9], [-86.5, 48.7], [-84.8, 47.5], [-84.6, 46.5], [-86.5, 46.4], [-88.5, 47.2], [-90.5, 46.6]], // Superior
+  [[-87.8, 41.7], [-87.5, 43.5], [-87.6, 44.9], [-86.2, 45.9], [-85.0, 45.9], [-85.6, 44.8], [-86.3, 43.5], [-86.5, 42.2]], // Michigan
+  [[-84.6, 45.8], [-83.5, 46.1], [-81.0, 46.0], [-80.0, 45.0], [-81.3, 44.3], [-81.7, 43.3], [-82.4, 43.0], [-83.4, 43.9], [-83.3, 44.8], [-84.0, 45.5]], // Huron
+  [[-83.4, 41.7], [-81.5, 41.6], [-79.2, 42.5], [-78.9, 42.9], [-80.5, 42.6], [-82.5, 42.0]], // Erie
+  [[-79.8, 43.3], [-79.2, 43.4], [-77.0, 43.3], [-76.2, 43.5], [-76.3, 44.1], [-77.5, 44.0], [-79.4, 43.7]], // Ontario
+  [[31.6, -0.3], [33.0, 0.4], [34.1, 0.0], [34.2, -1.0], [33.5, -2.1], [32.6, -2.6], [31.7, -1.8], [31.8, -1.0]], // Victoria
+  [[29.9, 60.0], [31.3, 59.9], [32.9, 60.5], [32.6, 61.2], [31.5, 61.6], [30.3, 61.3], [30.0, 60.6]], // Ladoga
+];
 
 const hav = (lo1, la1, lo2, la2) => {
   const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
@@ -47,6 +77,28 @@ function grid(rings, cities) {
     const i = ((Math.floor((lon + 180) / d) % w) + w) % w, j = Math.min(h - 1, Math.max(0, Math.floor((LG_N - lat) / d)));
     return j * w + i;
   };
+  // A line of cells, thick enough that no diagonal step slips past it.
+  const line = (pts, v) => {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / d * 8) + 1;
+      for (let k = 0; k <= n; k++) {
+        const lon = x0 + (x1 - x0) * k / n, lat = y0 + (y1 - y0) * k / n;
+        for (const [dx, dy] of [[0, 0], [d / 2, 0], [0, d / 2]]) land[cell(lon + dx, lat + dy)] = v;
+      }
+    }
+  };
+  for (const L of LG_JOIN) line(L, 1);
+  for (const L of LG_CUT) line(L, 0);
+  const inRing = (x, y, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const P = r[i], Q = r[j]; if ((P[1] > y) !== (Q[1] > y) && x < (Q[0] - P[0]) * (y - P[1]) / (Q[1] - P[1]) + P[0]) o = !o; } return o; };
+  for (const r of LG_WATER) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let lat = Math.floor(y0 / d) * d; lat < y1; lat += d) for (let lon = Math.floor(x0 / d) * d; lon < x1; lon += d) {
+      let n = 0;
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) if (inRing(lon + (a + 0.5) * d / k, lat + (b + 0.5) * d / k, r)) n++;
+      if (n * 2 > k * k) land[cell(lon + d / 2, lat + d / 2)] = 0;
+    }
+  }
   for (const C of cities) land[cell(C.lon, C.lat)] = 1;
   // Step lengths by row, in whole metres: along the row, to the row below, and diagonally to the row below.
   const H = new Float64Array(h), V = new Float64Array(h), G = new Float64Array(h);

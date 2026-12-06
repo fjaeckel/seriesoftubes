@@ -7,7 +7,7 @@
 //   node scripts/land-routes.js            write the file
 //   node scripts/land-routes.js --check    exit 1 when it is out of date
 //
-// Pairs between continents longer than STITCH_KM are never overland, so they are left out. Only pairs that run at least 1% longer than the straight line are written (0: land does not join them); every other
+// Pairs across borders off every corridor (LAND_CORR) are never overland, so they are left out. Only pairs that run at least 1% longer than the straight line are written (0: land does not join them); every other
 // pair of one landmass runs straight. Each city lists the cities after it by id, as id + km in three base-36 digits.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,11 +20,11 @@ function make() {
   const { ev } = load();
   const rings = ev('COAST_LL');
   const cities = ev('CITIES.map(C=>({id:C.id,lon:C.lon,lat:C.lat}))');
-  // Every pair the landmass test joins, a before b by id, but those between continents too far apart to sell overland at
-  // any length (landOk()).
+  // Every pair the landmass test joins, a before b by id, but those across borders off every corridor, which are never
+  // overland at any length (landOk()).
   const pairs = ev(`(()=>{const o=[],L=CITIES.slice().sort((x,y)=>x.id<y.id?-1:1);
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j];
-      if(landmass(A,B)&&!(xCont(A,B)&&kmBetween(A.id,B.id)>STITCH_KM))o.push([A.id,B.id]);}return o;})()`);
+      if(landmass(A,B)&&!(landNeedsCorr(A,B)&&!landCorr(A,B)))o.push([A.id,B.id]);}return o;})()`);
   const straight = new Map(ev(`(${JSON.stringify(pairs)}).map(([a,b])=>[a+'|'+b,kmBetween(a,b)])`));
   const fp = ev('landFp()');
   const km = landRoutes(rings, cities, pairs);

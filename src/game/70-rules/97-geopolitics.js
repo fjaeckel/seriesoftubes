@@ -17,6 +17,7 @@
 // Pairs of countries nobody sells a circuit between. Each one says why, in a label shown when you try.
 const GEO_FROZEN=[
  ['AF','PK',N_('geopolitics.frozen_af_pk')],
+ ['AM','AZ',N_('geopolitics.frozen_am_az')],
  ['AM','TR',N_('geopolitics.frozen_am_tr')],
  ['BD','IN',N_('geopolitics.frozen_bd_in')],
  ['BJ','NE',N_('geopolitics.frozen_bj_ne')],

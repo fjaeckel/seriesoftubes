@@ -7,15 +7,14 @@
 // map that leaves out what the puzzle does not need (far cities gone, idle stepping stones as nameless dots).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { load } = require('./harness');
 
-// Tour de Africa (2026-W45): content in Abidjan, eyeballs in Kinshasa, Accra and Dakar, Lagos as a stepping stone.
-const W45 = fs.readFileSync(path.join(__dirname, '..', 'site', 'puzzles', 'weekly', '2026-W45.json'), 'utf8');
+// A tour of West Africa, after the first 2026-W45 (kept here, as published weeks get re-solved when prices move): content
+// in Abidjan, eyeballs in Niamey, Accra and Dakar, Lagos as a stepping stone.
+const W45 = JSON.stringify({ v: 2, key: '2026-W45', theme: 'tour', cities: ['abj', 'nim', 'acc', 'dkr'], src: ['abj'], dem: [{ t: 'eye', a: 'nim', g: 20 }, { t: 'eye', a: 'acc', g: 10 }, { t: 'eye', a: 'dkr', g: 30 }], via: ['lag'], avoid: [], budget: 1850000, twist: {}, name: { l: 'puzzles_weekly.name_tour_de_reg', p: { reg: 'AF' } }, joke: { l: 'puzzles_weekly.joke_a_road_trip_for_photons', p: {} }, ref: { one: 1687496, three: 1800000 } });
 const begin = (ev) => ev(`pzBegin(pzWkValid(${W45},'2026-W45'));ACT.pzPop({city:'abj'})`);
 const L = (ev, a, b) => ev(`ACT.pzLinkTo({a:'${a}',b:'${b}'});ACT.pzLink({tier:1});closeModal()`);
-const tree = (ev) => { L(ev, 'abj', 'acc'); L(ev, 'acc', 'lag'); L(ev, 'lag', 'fih'); L(ev, 'abj', 'dkr'); ev('if(UI.pzMk)ACT.pzMkSkip();pzRender()'); };
+const tree = (ev) => { L(ev, 'abj', 'acc'); L(ev, 'acc', 'lag'); L(ev, 'lag', 'nim'); L(ev, 'abj', 'dkr'); ev('if(UI.pzMk)ACT.pzMkSkip();pzRender()'); };
 const box = (dom) => dom.window.document.getElementById('pzBox');
 
 test('the sheet is three goals in plain words, one per star, and the one to work on says what to do and shows where', () => {
@@ -26,13 +25,13 @@ test('the sheet is three goals in plain words, one per star, and the one to work
   const goals = () => [...top().querySelectorAll('.pzgoal')];
   const cur = () => top().querySelector('.pzgoal.cur');
   assert.equal(goals().length, 3);
-  assert.match(goals()[1].textContent, /Stay under budget.*of \$3\.10M/, 'the budget goal carries spent of budget');
-  assert.match(cur().textContent, /Get all the traffic there.*Nothing reaches (Kinshasa|Accra|Dakar) yet/, 'first: what does not arrive');
+  assert.match(goals()[1].textContent, /Stay under budget.*of \$1\.85M/, 'the budget goal carries spent of budget');
+  assert.match(cur().textContent, /Get all the traffic there.*Nothing reaches (Niamey|Accra|Dakar) yet/, 'first: what does not arrive');
   assert.ok(JSON.parse(cur().querySelector('.pzshow').dataset.args).c, 'Show me points at that city');
   assert.equal(ev('UI.pzMark.cities.length'), 1, 'and the map rings it');
   tree(ev);
   assert.equal(goals().filter((g) => g.classList.contains('done')).length, 2, 'delivered and within budget: two stars');
-  assert.match(cur().textContent, /Survive any one cut.*If .+ is cut, [\d.]+ Gbps is lost on the way to .*Kinshasa/, 'then the worst cut and who it hurts');
+  assert.match(cur().textContent, /Survive any one cut.*If .+ is cut, [\d.]+ Gbps is lost on the way to .*(Niamey|Accra)/, 'then the worst cut and who it hurts');
   const look = JSON.parse(cur().querySelector('.pzshow').dataset.args);
   assert.ok(look.u, 'Show me points at the cut');
   assert.ok(ev('!!UI.pzMark.link&&UI.pzMark.cities.length>=1'), 'the map marks the link and rings the cities');
@@ -53,7 +52,7 @@ test('the map leaves out far cities and quiets idle stepping stones, but not the
   assert.equal(ev("pzHide('tip')"), true, 'and not drawn');
   assert.equal(ev("pzKind('dla')"), 'off', 'Douala is close: a stepping stone');
   assert.equal(ev("pzQuiet('dla')"), true, 'a nameless dot while it has no part');
-  assert.equal(ev("pzQuiet('fih')||pzQuiet('abj')"), false, 'the puzzle\'s cities keep their names');
+  assert.equal(ev("pzQuiet('nim')||pzQuiet('abj')"), false, 'the puzzle\'s cities keep their names');
   ev("UI.sel={type:'city',id:'dla'}");
   assert.equal(ev("pzQuiet('dla')"), false, 'picked: named');
   ev("UI.sel=null;ACT.pzPop({city:'dla'})");
