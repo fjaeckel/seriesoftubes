@@ -327,6 +327,26 @@ test('#262 the biggest optic that fits the budget, and it never swaps what is al
   assert.deepEqual(a.errors, []); assert.deepEqual(b.errors, []);
 });
 
+// #536: each job's addition to the monthly bill was booked by adding up the whole network before and after it. A job
+// now starts from the bill the last one left, unless the page ran in between (a click may have changed it).
+test('#536 the shift books each optic onto the bill without two full bill passes per job', (t) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev(BASE);
+  h.ev(fiber(['zr4'], 0));
+  // With a spares shelf, every optic adds to the monthly bill.
+  h.ev("S.links.at(-1).spares=true;R.load.f=dfCap(S.links.at(-1))*20;window.__m0=opsMoNow();window.__n=0;window.__mo=opsMoNow;opsMoNow=()=>{__n++;return __mo()};" +
+    // A click while the day rests between two jobs: the fiber's lease goes up, and the page has run.
+    "window.__q=opsQuiet;window.__s=0;opsQuiet=f=>{if(++__s===3){S.links.at(-1).mo+=1000;RW.gap++;}return __q(f)};" +
+    "S.ops.on.optics=true;opsDay(S.day);opsQuiet=__q;opsMoNow=__mo");
+  const jobs = h.ev("S.ops.log[0].r.find(r=>r[0]==='optics')[1]");
+  assert.ok(jobs >= 4, 'several optics in one shift');
+  assert.ok(h.ev('__n') <= jobs + 2, 'about one bill pass per job, not two');
+  assert.ok(h.ev('S.ops.addMo.optics') > 0, 'the optics add to the bill');
+  assert.equal(h.ev('S.ops.addMo.optics'), h.ev('opsMoNow()-__m0-1000'), 'what the optics added, and not the click');
+  assert.deepEqual(h.errors, []);
+});
+
 })();
 
 // ─── intern-optics-sold-out ────────────────────────────────────────────────────────────────────────────────────────
