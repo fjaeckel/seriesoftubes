@@ -106,6 +106,21 @@ test('branched cables stay at sea, keep sane lengths and do not jump the seam', 
   assert.deepEqual(errors, []);
 });
 
+// Asia-Pacific landings as built: Singapore–Jakarta has many cables, the long-haul ones reach Jakarta on a branch off
+// their trunk (a cut on the Jakarta leg spares Singapore–Perth), and IAX sells Mumbai–Singapore straight through.
+test('Asia-Pacific: several cables between Singapore and Jakarta, Jakarta on a branch, India straight to Singapore', () => {
+  const { ev, errors } = load();
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  assert.ok(J("cablesFor('sin','jkt').length") >= 5, 'Singapore–Jakarta is a real choice');
+  for (const c of ['indigo', 'avo', 'echo', 'darwin']) {
+    const leg = J(`CABLE_SEGS.find(s=>s.cid==='${c}'&&(s.a==='jkt'||s.b==='jkt')).i`);
+    assert.ok(J(`cablePair('${c}','sin','jkt').segs`).includes(leg), `${c}: Singapore–Jakarta runs down the Jakarta leg`);
+    assert.ok(!J(`CABLE_PAIRS.filter(p=>p.cid==='${c}'&&p.a!=='jkt'&&p.b!=='jkt').some(p=>p.segs.includes(${leg}))`), `${c}: no other pair rides it`);
+  }
+  assert.ok(J("cablesFor('bom','sin').map(p=>p.cid)").includes('iax'));
+  assert.deepEqual(errors, []);
+});
+
 test('landings off the trunk: no trunk drawn twice, a branch cut spares the trunk, and moved landings keep old waves', () => {
   const { ev, errors } = load();
   const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
