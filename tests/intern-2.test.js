@@ -181,8 +181,9 @@ test('an old save without the order loads with it off, and a member still joins 
 
 // ─── intern-optical-upgrade ────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The intern upgrades optical transport: line systems up a size (only where the traffic gets around the day-long swap and
-// no customer rides the fiber), optics traded for bigger ones on full, hot fiber, or every fiber up to a chosen line system.
+// The intern upgrades optical transport: line systems up a size (only where the traffic gets around the day-long swap; with
+// a customer's waves on the fiber, on a night booked a week ahead), optics traded for bigger ones on full, hot fiber, or
+// every fiber up to a chosen line system.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -243,12 +244,44 @@ test('no way around, or a customer on the fiber: no swap; bigger optics instead,
   assert.ok(ev("S.spares.zr4") > 0, 'the old optics went on the shelf');
   assert.ok(cash0 - ev('S.cash') > 0);
   assert.match(ev('opsLine(S.ops.log[0])'), /swapped \d+ optics for bigger ones \(Frankfurt–Amsterdam 400G→800G\)/);
-  // A customer's wave on the fiber: the intern never swaps its line system, even with a way around.
+  // A customer's wave on the fiber: no swap today, even with a way around (it is booked for a night, below).
   const { ev: ev2 } = game(t, "S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:1})");
   order(ev2, { at: 80, swap: false });
   heat(ev2);
   ev2('opsDay(S.day)');
   assert.equal(fiber(ev2).sys, 'lite');
+  assert.equal(fiber(ev2).down, false);
+  assert.deepEqual(errors, []);
+});
+
+// #537: in a classic game a customer's wave held its fiber on the old line system forever. Now, as with Real optics, the
+// swap is booked for a night a week ahead, its customers credited a day and not counted down; dark pairs never hold it up.
+test('classic: with a customer on the fiber, the line system moves on a maintenance night booked a week ahead (#537)', t => {
+  const { ev, errors } = game(t, "S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  order(ev, { at: 80, swap: false });
+  heat(ev);
+  const c0 = ev('S.cash');
+  ev('opsDay(S.day)');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.links[0].mnt)')), { p: 0, y: 'roadm', day: ev('S.day') + 7 }, 'booked, not done');
+  assert.equal(fiber(ev).sys, 'lite');
+  assert.equal(fiber(ev).down, false, 'nothing dark today');
+  assert.equal(c0 - ev('S.cash'), ev("sysCost('roadm')"), 'the price of the click');
+  // A save keeps the booking.
+  assert.equal(ev('migrate(JSON.parse(JSON.stringify(S))).links[0].mnt.y'), 'roadm');
+  ev('S.day+=7;window.__c=S.cash;mntDay(S.day);compute()');
+  assert.equal(fiber(ev).sys, 'roadm');
+  assert.equal(fiber(ev).down, true, 'dark for the night');
+  assert.equal(ev('__c-S.cash'), 100, "a day's credit");
+  assert.ok(ev("fiberOk(S.biz.find(b=>b.id==='cw'))"), 'the customer knew: no outage counted against it');
+  ev('S.day++;compute()');
+  assert.equal(fiber(ev).down, false, 'back the next day');
+  // A dark pair sold whole rides other glass: it does not hold the swap up.
+  const { ev: ev2 } = game(t, "S.links[0].ch.length=16;S.biz.push({id:'dp',name:'Pair',city:'fra',city2:'ams',type:'dfpair',link:'f',bw:1,rate:3000});compute()");
+  order(ev2, { at: 80, swap: false });
+  heat(ev2);
+  ev2('opsDay(S.day)');
+  assert.equal(fiber(ev2).sys, 'roadm', 'swapped tonight, as without a customer');
+  assert.equal(ev2('S.links[0].mnt'), undefined);
   assert.deepEqual(errors, []);
 });
 

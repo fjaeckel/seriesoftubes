@@ -34,9 +34,19 @@ const pairSysCost=(l,p,y)=>p>=pN(l)?pairCost(l,y):sysCost(y)+(l.own&&!l.sub?Math
 // Pair p onto y now (already paid for): 'book' when customers ride a night of it, else what migPlan() said.
 function pairSysSet(l,p,y){const plan=migPlan(l,p,y);if(plan==='night'&&mntRiders(l).length){l.mnt={p,y,day:S.day+MNT_NOTICE};return 'book';}
   sysPOf(l)[p]=y;if(!p)l.sys=y;LPV++;if(plan==='night')l.pDown={p,until:S.day+1};return plan;}
+// One line system per fiber (no Real optics, or subsea): the swap to `to`, paid for. Under construction it simply
+// goes in; with customers' waves on it the night is booked MNT_NOTICE days ahead, as for a pair (#537); otherwise every
+// channel is dark until tomorrow. 'move', 'book' or 'night'.
+function sysUpSet(l,to){if(l.ready>S.day){l.sys=to;return 'move';}if(mntRiders(l).length){l.mnt={p:0,y:to,day:S.day+MNT_NOTICE};return 'book';}
+  l.sys=to;l.eqDown=S.day+1;return 'night';}
+// Its night: the fiber is dark until tomorrow, but the customers were told, so it is no outage to them (l.mntDn,
+// fiberOk()); each gets a day's credit. Gone if the fiber has moved on meanwhile.
+function mntDayOne(l,m,d){if(l.kind!=='df'||!DF_SYS[m.y]||sysNext(l)!==m.y)return;const rs=mntRiders(l);l.sys=m.y;
+  l.eqDown=Math.max(l.eqDown|0,d+1);l.mntDn=d+1;const c=rs.reduce((a,b)=>a+Math.round((b.rate||0)/30),0);S.cash-=c;
+  ntc('build',trn('line_systems.fiber_maintenance_night',rs.length,{a:CITY[l.a].name,b:CITY[l.b].name,sys:DF_SYS[m.y].n,price:fmt$(c)}),'warn',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
 // The booked nights come round: moved without a hit if room has turned up since, else the night with a day's credit each.
 // Checked again first: one that no longer fits (more lit since it was booked) is called off, its price paid back.
-function mntDay(d){for(const l of S.links){const m=l.mnt;if(!m||m.day>d)continue;delete l.mnt;if(l.kind!=='df'||!(m.p<pN(l))||!DF_SYS[m.y])continue;
+function mntDay(d){for(const l of S.links){const m=l.mnt;if(!m||m.day>d)continue;delete l.mnt;if(!optRw()||l.sub){mntDayOne(l,m,d);continue;}if(l.kind!=='df'||!(m.p<pN(l))||!DF_SYS[m.y])continue;
   const A=CITY[l.a].name,B=CITY[l.b].name,why=pairSysWhy(l,m.p,m.y);
   if(why){const c=pairSysCost(l,m.p,m.y);S.cash+=c;ntc('build',tr('line_systems.migration_called_off',{a:A,b:B,p:m.p+1,sys:DF_SYS[m.y].n,why,price:fmt$(c)}),'warn',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);continue;}
   const plan=migPlan(l,m.p,m.y),rs=mntRiders(l);sysPOf(l)[m.p]=m.y;if(!m.p)l.sys=m.y;LPV++;

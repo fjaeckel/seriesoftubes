@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Line systems now get upgraded even with customers on the fiber. When customers' waves ride a fiber, the swap is booked for a maintenance night a week ahead, and each of them gets a day's credit instead of an outage. This works for the optical team's upgrade order and for the Upgrade button, as Real optics already did, and dark fiber pairs sold whole no longer hold a swap up. (#537)
+
 - Consortium seats can now get premium submarine terminals, like your own cables, so long seats carry much more per optic: on Sydney–Los Angeles a 1.6T optic goes from 400G to 800G. Optical engineering stays with the consortium, and a seat's optics no longer suggest regen sites it can't have. (#541)
 
 - The intern's "PNI with the big ones" order can start new PNIs at 800G, 1.6T or 3.2T, so big networks no longer wait through every upgrade. Sizes show up once your routers can take them. (#544)

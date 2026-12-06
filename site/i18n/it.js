@@ -4668,6 +4668,8 @@
 "line_systems.dark_tonight":"spenta stanotte",
 "line_systems.dark_until_tomorrow":"La coppia {n} di {a}–{b} passa a {sys}: i suoi canali restano spenti fino a domani.",
 "line_systems.express_needs_roadm":"Su questa coppia viaggia una express wave: le serve un line system con ROADM.",
+"line_systems.fiber_booked_for_date":"{a}–{b} passa a {sys} il {date}: i clienti sono stati avvisati e ognuno riceve un giorno di credito.",
+"line_systems.fiber_maintenance_night":{"one":"Notte di manutenzione su {a}–{b}: la fibra passa a {sys} e resta spenta fino a domani. Il cliente è stato avvisato una settimana fa e riceve un giorno di credito ({price}).","other":"Notte di manutenzione su {a}–{b}: la fibra passa a {sys} e resta spenta fino a domani. I suoi {n} clienti sono stati avvisati una settimana fa e ricevono un giorno di credito ({price})."},
 "line_systems.grew_in_place":"La coppia {n} di {a}–{b} è cresciuta in {sys} sul posto: non si è spento nulla.",
 "line_systems.in_place_no_outage":"sul posto, nessuna interruzione",
 "line_systems.maintenance_night_tonight":{"one":"Notte di manutenzione su {a}–{b}: la coppia {p} passa a {sys}. Il cliente è stato avvisato una settimana fa e riceve un giorno di credito ({price}).","other":"Notte di manutenzione su {a}–{b}: la coppia {p} passa a {sys}. I suoi {n} clienti sono stati avvisati una settimana fa e ricevono un giorno di credito ({price})."},

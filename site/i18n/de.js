@@ -4670,6 +4670,8 @@
 "line_systems.dark_tonight":"heute Nacht dunkel",
 "line_systems.dark_until_tomorrow":"Paar {n} von {a}–{b} wechselt auf {sys}: Seine Kanäle sind bis morgen dunkel.",
 "line_systems.express_needs_roadm":"Auf diesem Paar läuft eine Express-Wave: Es braucht ein Line System mit ROADM.",
+"line_systems.fiber_booked_for_date":"{a}–{b} wechselt am {date} auf {sys}: Die Kunden wissen Bescheid, und jeder bekommt einen Tag gutgeschrieben.",
+"line_systems.fiber_maintenance_night":{"one":"Wartungsnacht auf {a}–{b}: Die Faser wechselt auf {sys} und bleibt bis morgen dunkel. Der Kunde wurde vor einer Woche informiert und bekommt einen Tag gutgeschrieben ({price}).","other":"Wartungsnacht auf {a}–{b}: Die Faser wechselt auf {sys} und bleibt bis morgen dunkel. Die {n} Kunden wurden vor einer Woche informiert und bekommen einen Tag gutgeschrieben ({price})."},
 "line_systems.grew_in_place":"Paar {n} von {a}–{b} ist an Ort und Stelle zu {sys} gewachsen: Nichts ist ausgefallen.",
 "line_systems.in_place_no_outage":"an Ort und Stelle, ohne Ausfall",
 "line_systems.maintenance_night_tonight":{"one":"Wartungsnacht auf {a}–{b}: Paar {p} wechselt auf {sys}. Der Kunde wurde vor einer Woche informiert und bekommt einen Tag gutgeschrieben ({price}).","other":"Wartungsnacht auf {a}–{b}: Paar {p} wechselt auf {sys}. Die {n} Kunden wurden vor einer Woche informiert und bekommen einen Tag gutgeschrieben ({price})."},

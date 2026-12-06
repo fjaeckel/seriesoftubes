@@ -4669,6 +4669,8 @@
 "line_systems.dark_tonight":"dark tonight",
 "line_systems.dark_until_tomorrow":"Pair {n} of {a}–{b} moves to {sys}: its channels are dark until tomorrow.",
 "line_systems.express_needs_roadm":"An express wave rides this pair: it needs a line system with a ROADM.",
+"line_systems.fiber_booked_for_date":"{a}–{b} moves to {sys} on {date}: its customers have been told, and each gets a day's credit.",
+"line_systems.fiber_maintenance_night":{"one":"Maintenance night on {a}–{b}: the fiber moves to {sys} and is dark until tomorrow. Its customer was told a week ago and gets a day's credit ({price}).","other":"Maintenance night on {a}–{b}: the fiber moves to {sys} and is dark until tomorrow. Its {n} customers were told a week ago and get a day's credit ({price})."},
 "line_systems.grew_in_place":"Pair {n} of {a}–{b} grew into {sys} in place: nothing went down.",
 "line_systems.in_place_no_outage":"in place, no outage",
 "line_systems.maintenance_night_tonight":{"one":"Maintenance night on {a}–{b}: pair {p} moves to {sys}. Its customer was told a week ago and gets a day's credit ({price}).","other":"Maintenance night on {a}–{b}: pair {p} moves to {sys}. Its {n} customers were told a week ago and get a day's credit ({price})."},

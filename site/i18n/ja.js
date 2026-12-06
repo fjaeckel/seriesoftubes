@@ -4671,6 +4671,8 @@
 "line_systems.dark_tonight":"今夜は消灯",
 "line_systems.dark_until_tomorrow":"{a}–{b}のペア{n}は{sys}へ移行します。チャネルは明日まで消灯します。",
 "line_systems.express_needs_roadm":"このペアにはエクスプレスウェーブが通っています。ROADM付きのラインシステムが必要です。",
+"line_systems.fiber_booked_for_date":"{a}–{b}は{date}に{sys}へ移行します。顧客には通知済みで、それぞれ1日分のクレジットを受け取ります。",
+"line_systems.fiber_maintenance_night":{"one":"{a}–{b}でメンテナンスの夜：ファイバーが{sys}へ移行し、明日まで停止します。顧客には1週間前に通知済みで、1日分のクレジット（{price}）を受け取ります。","other":"{a}–{b}でメンテナンスの夜：ファイバーが{sys}へ移行し、明日まで停止します。{n}社の顧客には1週間前に通知済みで、それぞれ1日分のクレジット（{price}）を受け取ります。"},
 "line_systems.grew_in_place":"{a}–{b}のペア{n}はその場で{sys}に拡張されました。何も停止していません。",
 "line_systems.in_place_no_outage":"その場で、停止なし",
 "line_systems.maintenance_night_tonight":{"one":"{a}–{b}でメンテナンスの夜：ペア{p}が{sys}へ移行します。顧客には1週間前に通知済みで、1日分のクレジット（{price}）を受け取ります。","other":"{a}–{b}でメンテナンスの夜：ペア{p}が{sys}へ移行します。{n}社の顧客には1週間前に通知済みで、それぞれ1日分のクレジット（{price}）を受け取ります。"},

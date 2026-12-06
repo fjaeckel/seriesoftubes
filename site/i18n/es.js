@@ -4668,6 +4668,8 @@
 "line_systems.dark_tonight":"apagado esta noche",
 "line_systems.dark_until_tomorrow":"El par {n} de {a}–{b} pasa a {sys}: sus canales quedan apagados hasta mañana.",
 "line_systems.express_needs_roadm":"Por este par va una express wave: necesita un line system con ROADM.",
+"line_systems.fiber_booked_for_date":"{a}–{b} pasa a {sys} el {date}: sus clientes ya están avisados y cada uno recibe un día de crédito.",
+"line_systems.fiber_maintenance_night":{"one":"Noche de mantenimiento en {a}–{b}: la fibra pasa a {sys} y queda a oscuras hasta mañana. Su cliente fue avisado hace una semana y recibe un día de crédito ({price}).","other":"Noche de mantenimiento en {a}–{b}: la fibra pasa a {sys} y queda a oscuras hasta mañana. Sus {n} clientes fueron avisados hace una semana y reciben un día de crédito ({price})."},
 "line_systems.grew_in_place":"El par {n} de {a}–{b} creció a {sys} sin moverse: no se cayó nada.",
 "line_systems.in_place_no_outage":"sin moverse, sin corte",
 "line_systems.maintenance_night_tonight":{"one":"Noche de mantenimiento en {a}–{b}: el par {p} pasa a {sys}. Su cliente fue avisado hace una semana y recibe un día de crédito ({price}).","other":"Noche de mantenimiento en {a}–{b}: el par {p} pasa a {sys}. Sus {n} clientes fueron avisados hace una semana y reciben un día de crédito ({price})."},

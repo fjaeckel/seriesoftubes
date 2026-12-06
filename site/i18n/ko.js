@@ -4670,6 +4670,8 @@
 "line_systems.dark_tonight":"오늘 밤 꺼짐",
 "line_systems.dark_until_tomorrow":"{a}–{b}의 페어 {n}이(가) {sys}(으)로 이전합니다. 채널은 내일까지 꺼집니다.",
 "line_systems.express_needs_roadm":"이 페어에는 익스프레스 웨이브가 지나갑니다: ROADM이 있는 라인 시스템이 필요합니다.",
+"line_systems.fiber_booked_for_date":"{a}–{b}은(는) {date}에 {sys}(으)로 이전합니다. 고객에게 알렸고, 각자 하루치 크레딧을 받습니다.",
+"line_systems.fiber_maintenance_night":{"one":"{a}–{b} 유지보수의 밤: 파이버가 {sys}(으)로 이전하며 내일까지 꺼집니다. 고객에게 일주일 전에 알렸고 하루치 크레딧({price})을 받습니다.","other":"{a}–{b} 유지보수의 밤: 파이버가 {sys}(으)로 이전하며 내일까지 꺼집니다. 고객 {n}곳에 일주일 전에 알렸고 각자 하루치 크레딧({price})을 받습니다."},
 "line_systems.grew_in_place":"{a}–{b}의 페어 {n}이(가) 그 자리에서 {sys}(으)로 확장되었습니다. 아무것도 끊기지 않았습니다.",
 "line_systems.in_place_no_outage":"그 자리에서, 중단 없음",
 "line_systems.maintenance_night_tonight":{"one":"{a}–{b} 유지보수의 밤: 페어 {p}이(가) {sys}(으)로 이전합니다. 고객에게 일주일 전에 알렸고 하루치 크레딧({price})을 받습니다.","other":"{a}–{b} 유지보수의 밤: 페어 {p}이(가) {sys}(으)로 이전합니다. 고객 {n}곳에 일주일 전에 알렸고 각자 하루치 크레딧({price})을 받습니다."},

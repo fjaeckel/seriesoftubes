@@ -144,7 +144,10 @@ function sanitize(s){
    for(const l of s.links){const ok=rw&&l.kind==='df'&&l.own&&!l.sub;if(l.straight!==undefined&&!(ok&&l.straight===true))delete l.straight;if(l.hc!==undefined&&!(ok&&l.hc===true&&l.km<=HC.km))delete l.hc;}
    // A line system per pair (39-line-systems.js): every pair of a land fiber gets one from l.sys, an unknown one becomes
    // the ROADMaster; pair 0 is l.sys. Without the mode, one line system per fiber as ever.
-   for(const l of s.links){if(l.kind!=='df'||!rw||l.sub){if(l.kind==='df'&&DF_SYS[l.sys].rw)l.sys='roadm';delete l.sysP;delete l.pDown;delete l.mnt;continue;}
+   // One line system per fiber: a swap booked for its customers (#537) is the next one up, at most MNT_NOTICE days away.
+   for(const l of s.links){if(l.mntDn!==undefined){if(l.kind==='df'&&Number.isFinite(l.mntDn)&&l.mntDn>s.day)l.mntDn=s.day+1;else delete l.mntDn;}
+    if(l.kind!=='df'||!rw||l.sub){if(l.kind==='df'&&DF_SYS[l.sys].rw)l.sys='roadm';delete l.sysP;delete l.pDown;const m=l.mnt;
+     if(m&&typeof m==='object'&&l.kind==='df'&&own(DF_SYS,m.y)&&m.y===({lite:'roadm',roadm:'cl'})[l.sys]&&Number.isFinite(m.day))l.mnt={p:0,y:m.y,day:Math.max(s.day,Math.min(Math.round(m.day),s.day+MNT_NOTICE))};else delete l.mnt;continue;}
     const n=l.own?Math.max(1,l.pairs|0):1,P=Array.isArray(l.sysP)?l.sysP:[];l.sysP=Array.from({length:n},(_,i)=>P[i]===undefined?l.sys:own(DF_SYS,P[i])?P[i]:'roadm');l.sys=l.sysP[0];
     const d=l.pDown,m=l.mnt,ix=p=>Number.isInteger(p)&&p>=0&&p<n;
     if(d!==undefined){if(d&&typeof d==='object'&&ix(d.p)&&Number.isFinite(d.until)&&d.until>s.day){l.pDown={p:d.p,until:Math.min(Math.round(d.until),s.day+3)};if(d.mnt)l.pDown.mnt=1;}else delete l.pDown;}

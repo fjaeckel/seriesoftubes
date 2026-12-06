@@ -288,8 +288,10 @@ const OPS_RUN={
            else if(X.pay('optup',()=>{ACT.pairSys({id:l.id,p,y:to});return sysYs(l)[p]===to||!!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+(l.mnt?' '+dateStr(l.mnt.day):''));yield;continue;}}}}
      // The line system: one step at a time up to the chosen one, or the next one where the fiber is full and hot.
      const want=optRw()&&!l.sub?null:goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
-     if(want&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
-       if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const ok=yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+     // With customers' waves on it, a night booked a week ahead (#537), as long as the traffic has a way around.
+     if(want&&!l.mnt&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
+       if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const rs=opsRides(l)&&l.ready<=S.day,ok=rs?opsAround(l):yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+         if(ok&&rs){if(X.pay('optup',()=>{ACT.upSys({id:l.id});return !!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+' '+dateStr(l.mnt.day));yield;}continue;}
          if(ok){const s0=l.sys,top=goal==='next'?to:goal;
            for(let k=0;k<2&&sysNext(l)&&SYS_RANK[l.sys]<SYS_RANK[top];k++){const nx=sysNext(l);
              if(!techOk('sys',nx,DF_SYS[nx].lvl)||!X.can('optup',sysUpCost(l))||!X.pay('optup',()=>{const s=l.sys;ACT.upSys({id:l.id});return l.sys!==s;}))break;}
@@ -394,8 +396,8 @@ function opsAround(l){const adj={};for(const x of S.links){if(x===l||linkDown(x)
 // is the yardstick (routed again first if this shift already changed the network). Both routings are steps the day
 // answers (OPS_ROUTE, then {dark}: opsDarkTrial(), in play in the route worker).
 const OPS_ROUTE={route:true};
-// Real optics: only customers whose waves ride its spectrum hold it up, not dark pairs sold whole (#537).
-const opsRides=l=>S.biz.some(b=>b.link===l.id&&(!optRw()||b.type==='wwave'||b.type==='mwave'));
+// Only customers whose waves ride its spectrum hold it up, not dark pairs sold whole (#537).
+const opsRides=l=>S.biz.some(b=>b.link===l.id&&(b.type==='wwave'||b.type==='mwave'));
 function* opsDark(l,X){if(opsRides(l)||!opsAround(l))return false;if(X.dirty){yield OPS_ROUTE;X.dirty=false;}
   return !!(yield {dark:l.id,s0:R.served,L0:R.l2||{}});}
 // The test itself, on the game it is given: R is put back after.

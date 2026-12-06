@@ -4668,6 +4668,8 @@
 "line_systems.dark_tonight":"éteinte cette nuit",
 "line_systems.dark_until_tomorrow":"La paire {n} de {a}–{b} passe sur {sys} : ses canaux sont éteints jusqu’à demain.",
 "line_systems.express_needs_roadm":"Une express wave passe par cette paire : il lui faut un line system avec ROADM.",
+"line_systems.fiber_booked_for_date":"{a}–{b} passe sur {sys} le {date} : ses clients sont prévenus et chacun reçoit un jour d’avoir.",
+"line_systems.fiber_maintenance_night":{"one":"Nuit de maintenance sur {a}–{b} : la fibre passe sur {sys} et reste éteinte jusqu’à demain. Son client a été prévenu il y a une semaine et reçoit un jour d’avoir ({price}).","other":"Nuit de maintenance sur {a}–{b} : la fibre passe sur {sys} et reste éteinte jusqu’à demain. Ses {n} clients ont été prévenus il y a une semaine et reçoivent un jour d’avoir ({price})."},
 "line_systems.grew_in_place":"La paire {n} de {a}–{b} est passée en {sys} sur place : rien n’est tombé.",
 "line_systems.in_place_no_outage":"sur place, sans coupure",
 "line_systems.maintenance_night_tonight":{"one":"Nuit de maintenance sur {a}–{b} : la paire {p} passe sur {sys}. Son client a été prévenu il y a une semaine et reçoit un jour d’avoir ({price}).","other":"Nuit de maintenance sur {a}–{b} : la paire {p} passe sur {sys}. Ses {n} clients ont été prévenus il y a une semaine et reçoivent un jour d’avoir ({price})."},
