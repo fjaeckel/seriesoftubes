@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-- Fiber over land now follows the land instead of a straight line across the sea, so Mumbai–Singapore runs 4,758 km round the Bay of Bengal instead of 3,904 km straight over it. The longer route sets what new waves, dark fiber and builds cost, how long digging takes and their latency. Where the land route is far longer than the straight line (San José to St. John's, Stockholm to Helsinki) or runs a long way between continents (Istanbul to Tehran), there is no overland option any more: take a cable. A long route across many borders outside Europe and North America is stitched together from several carriers and costs at least what the subsea route does. Links you already have keep their length, price and latency, and the order screens say how much longer the land route runs, or why there is none. (#527)
+- Fiber over land now follows the land instead of a straight line across the sea, so Mumbai–Dubai runs round the Arabian Sea instead of straight over it. The longer route sets what new waves, dark fiber and builds cost, how long digging takes and their latency. Where the land route runs much longer than the straight line (Mumbai–Singapore round the Bay of Bengal, San José–St. John's) or a long way between continents (Istanbul–Tehran), there is no direct overland link any more: build it hop by hop or take a cable. A long route across many borders outside Europe and North America is stitched together from several carriers and costs at least what the subsea route does. Links you already have keep their length, price and latency, and the order screens say how much longer the land route runs, or why there is none. (#527)
 
 ## [5.12.0] — 2026-12-06
 

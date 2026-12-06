@@ -1,15 +1,15 @@
 /* Land routes (#527). Fiber between two cities on one landmass follows the land, not the straight line: Mumbai to
-   Singapore goes round the Bay of Bengal. Each route's length was worked out ahead of time on a grid over the game's
+   Dubai goes round the Arabian Sea, and Mumbai to Singapore, round the Bay of Bengal, is too far to sell as one link. Each route's length was worked out ahead of time on a grid over the game's
    own coastline (scripts/lib/land-grid.js, written into LAND_KM by scripts/land-routes.js); the game only reads it,
    so nothing of it runs at load or in play.
    - landKm(a,b): the land route's km, never less than the straight line (kmBetween()).
    - overland(): one landmass (landmass()) and land really joins them (landOk()): a route exists, at most LAND_DETOUR
-     times the straight line or LAND_SLACK km longer (more means the sea is in the way: San José to St. John's), and
+     times the straight line or LAND_SLACK km longer (more means the sea is in the way: build it hop by hop), and
      between continents at most STITCH_KM long.
    - stitched(a,b): a long route across borders outside Europe and North America, or any route between continents, is
      put together from several carriers' pieces, so nobody sells it for less than the subsea route (stitchX()).
    A link keeps the km it was built with (l.km): only new quotes and new builds follow the land route. */
-const LAND_DETOUR=1.4,LAND_SLACK=300,STITCH_KM=1500,STITCH_FREE=['EU','AM'],STITCH_DF=WAVE_SUBX,LAND_NOTE=1.15;
+const LAND_DETOUR=1.2,LAND_SLACK=300,STITCH_KM=1500,STITCH_FREE=['EU','AM'],STITCH_DF=WAVE_SUBX,LAND_NOTE=1.15;
 let LANDM=null;
 // A pair's entry in LAND_KM, by city index: its km, 0 where land does not join them, undefined where it runs straight.
 function landRaw(i,j){if(!LANDM){LANDM=new Map();for(const id in LAND_KM){const u=CIDX[id];if(u===undefined)continue;

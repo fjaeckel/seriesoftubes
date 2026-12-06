@@ -254,7 +254,7 @@ test('W10: a land route follows the land: never shorter than the straight line, 
       for(const c of cablesOk(a,b)){UI.via=c.cid;const x=waveRoute(a,b,1,false);sea.push(Math.round(waveMo(x.km,true,t)*x.wm));}
       if(land<Math.max(...sea)-1)bad.push(a+'-'+b+' '+LT[t].n+': '+land+' < '+Math.max(...sea));}}}finally{UI.via=via;}return n>100?bad:['only '+n+' stitched pairs'];})()`);
   fail('W10', bad, 'stitchX() in 12-land-routes.js must price a stitched land route at least like the sea');
-  assert.ok(J("stitched('bom','sin')&&stitched('cai','tlv')&&!stitched('fra','mad')&&!stitched('nyc','mex')&&!stitched('per','syd')"), 'W10: stitched across borders outside Europe and North America, and between continents');
+  assert.ok(J("stitched('bom','dxb')&&stitched('cai','tlv')&&!stitched('fra','mad')&&!stitched('nyc','mex')&&!stitched('per','syd')"), 'W10: stitched across borders outside Europe and North America, and between continents');
 });
 
 // ---------- Networks ----------

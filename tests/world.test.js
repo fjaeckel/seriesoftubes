@@ -566,28 +566,32 @@ const start = "ACT.start({});S.cash=1e9;S.lvl=13;S.nextFail=S.nextEvent=1e9;for(
 const pop = c => `S.pops.${c}={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:3};`;
 const card = ev => ev("document.getElementById('modalCard').textContent");
 
-test('a wave round the Bay of Bengal is quoted, built and priced at its land length, and costs at least what the cable does', () => {
+test('a wave round the Arabian Sea is quoted, built and priced at its land length, and costs at least what the cable does', () => {
   const { ev, errors } = load();
-  ev(start + ['bom', 'sin', 'sjo', 'yyt'].map(pop).join('') + 'compute()');
-  assert.equal(ev("landKm('bom','sin')") > ev("kmBetween('bom','sin')") * 1.15, true, 'the land route runs round the bay');
-  ev("UI.via='land';UI.route='';UI.lmode='wave';window.innerWidth=360;openLinkModal('bom','sin')");
+  ev(start + ['bom', 'dxb', 'sin', 'sjo', 'yyt'].map(pop).join('') + 'compute()');
+  assert.equal(ev("landKm('bom','dxb')") > ev("kmBetween('bom','dxb')") * 1.15, true, 'the land route runs round the Arabian Sea');
+  ev("UI.via='land';UI.route='';UI.lmode='wave';window.innerWidth=360;openLinkModal('bom','dxb')");
   const m = card(ev);
-  assert.match(m, new RegExp(ev("landKm('bom','sin').toLocaleString()") + ' km'), 'the order screen shows the land length');
-  assert.ok(m.includes(ev("tr('land_routes.the_land_route_runs_x',{x:(landKm('bom','sin')/kmBetween('bom','sin')).toFixed(1)})")), 'and how much longer it runs');
+  assert.match(m, new RegExp(ev("landKm('bom','dxb').toLocaleString()") + ' km'), 'the order screen shows the land length');
+  assert.ok(m.includes(ev("tr('land_routes.the_land_route_runs_x',{x:(landKm('bom','dxb')/kmBetween('bom','dxb')).toFixed(1)})")), 'and how much longer it runs');
   assert.ok(m.includes(ev("tr('land_routes.stitched_from_several_carriers')")), 'and that it is stitched from several carriers');
   ev('ACT.buildLink({tier:0});closeModal()');
-  const l = JSON.parse(ev("JSON.stringify(S.links.find(l=>l.a==='bom'&&l.b==='sin'))"));
-  assert.equal(l.km, ev("landKm('bom','sin')"));
+  const l = JSON.parse(ev("JSON.stringify(S.links.find(l=>l.a==='bom'&&l.b==='dxb'))"));
+  assert.equal(l.km, ev("landKm('bom','dxb')"));
   assert.equal(l.sub, false);
-  const sea = ev("Math.min(...cablesOk('bom','sin').map(c=>{UI.via=c.cid;const w=waveRoute('bom','sin',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
+  const sea = ev("Math.min(...cablesOk('bom','dxb').map(c=>{UI.via=c.cid;const w=waveRoute('bom','dxb',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
   assert.ok(l.mo >= sea, `the land wave (${l.mo}) costs at least the cheapest cable's (${sea})`);
-  // Where the sea is in the way there is no overland option, and the order screens say why.
-  assert.equal(ev("isSub('sjo','yyt')"), true);
-  ev("UI.via='';UI.lmode='wave';openLinkModal('sjo','yyt')");
-  assert.ok(card(ev).includes(ev("tr('land_routes.no_land_route_the_sea_is')")));
-  ev("closeModal();UI.lmode='df';openLinkModal('sjo','yyt')");
-  assert.ok(card(ev).includes(ev("tr('land_routes.no_land_route_the_sea_is')")), 'the dark fiber tab too');
-  ev('closeModal();window.innerWidth=1280');
+  // Round the Bay of Bengal, or the Caribbean and the Gulf of St. Lawrence, is too far: no direct overland link (build
+  // it hop by hop), and the order screens say why.
+  for (const [a, b] of [['bom', 'sin'], ['sjo', 'yyt']]) {
+    assert.equal(ev(`isSub('${a}','${b}')`), true, `${a}–${b}`);
+    ev(`UI.via='';UI.lmode='wave';openLinkModal('${a}','${b}')`);
+    assert.ok(card(ev).includes(ev("tr('land_routes.no_land_route_the_sea_is')")), `${a}–${b} says why`);
+    ev(`closeModal();UI.lmode='df';openLinkModal('${a}','${b}')`);
+    assert.ok(card(ev).includes(ev("tr('land_routes.no_land_route_the_sea_is')")), `${a}–${b}: the dark fiber tab too`);
+    ev('closeModal()');
+  }
+  ev('window.innerWidth=1280');
   assert.deepEqual(errors, []);
 });
 
