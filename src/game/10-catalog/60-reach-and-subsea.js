@@ -21,6 +21,9 @@ const rchModes=(o,nw)=>nw&&(REACH_RW[o]||REACH_RW[Object.keys(REACH_RW).find(k=>
 const SUB_MAXKM=()=>subReach(1,1);
 // Upgrades improve long-haul modes, not the nominal 1.6T/3.2T rate.
 const SUB_UPGRADES={terminal:{n:N_('reach_and_subsea.premium_submarine_terminals'),cost:5000000,days:30},engineering:{n:N_('common.optical_engineering'),cost:12000000,days:180}};
+// A consortium seat takes premium terminals in the landing stations (#541), like any pair owner's own gear, but not optical
+// engineering: the cable under the sea is the consortium's design.
+const subUps=l=>Object.keys(SUB_UPGRADES).filter(k=>!l.seat||k==='terminal');
 const subUpgradeReady=(l,k)=>l.kind==='df'&&l.sub&&l.own&&Number.isFinite(l['sub'+k])&&l['sub'+k]<=S.day;
 const subUpgradeCost=(l,k)=>SUB_UPGRADES[k].cost+(k==='engineering'?Math.round(l.km*1000):0);
 // Pending transmission work follows the construction schedule. Keep the actual

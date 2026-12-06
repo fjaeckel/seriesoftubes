@@ -847,8 +847,8 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   // It lands and lights with your own optics.
   ev(`S.day=${l.ready};S.pops.syd.rgen=S.pops.akl.rgen=1;ACT.addCh({id:'${l.id}',o:'zr4'});compute()`);
   assert.ok(ev(`dfCap(S.links.find(l=>l.id==='${l.id}'))`) > 0, 'lit');
-  ev(`ACT.subUpgrade({id:'${l.id}',k:'terminal'})`);
-  assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subterminal`), undefined, 'the consortium owns the terminals');
+  ev(`S.lvl=LEVELS.length;ACT.subUpgrade({id:'${l.id}',k:'engineering'});S.lvl=2`);
+  assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subengineering`), undefined, 'the cable under the sea is the consortium\'s design');
   ev(`ACT.regen({id:'${l.id}',d:1})`);
   assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').regen|0`), 0, 'no regen sites on a consortium seat');
   // An older save's regens on a seat are cleared; an optic that cannot reach without them goes back to the shelf.
@@ -859,6 +859,29 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   // A cut on the cable cuts your share.
   ev(`S.links=S.links.filter(l=>l.id==='${l.id}');runNow(eval('('+failureRun.toString().replace('for(const o of opts){r-=o[1];if(r<=0){type=o[0];break;}}',\"type='cut';\")+')')())`);
   assert.ok(ev(`linkDown(S.links.find(l=>l.id==='${l.id}'))`), 'the cut takes your pairs down too');
+  assert.deepEqual(errors, []);
+});
+
+// #541: a long seat lit with 1.6T optics carried 400G each; premium terminals in the landing stations are the seat
+// holder's own gear, as on a cable of your own. Optical engineering stays the consortium's.
+test('#541 a consortium seat takes premium terminals, and its long-haul optics carry more', () => {
+  const { ev, errors } = load();
+  ev(start);
+  ev("S.lvl=LEVELS.length;S.cash=1e9;S.seatOff={a:'syd',b:'lax',name:'Southern Crossover',km:13000,exp:S.day+30};ACT.seatBuy({n:1})");
+  const id = ev("S.links.find(l=>l.seat).id"), L = `S.links.find(l=>l.id==='${id}')`;
+  ev(`S.day=${L}.ready;S.pops.syd.rgen=S.pops.lax.rgen=RG.findIndex(r=>r.maxLT>=6);ACT.addCh({id:'${id}',o:'tp16'});compute()`);
+  const before = ev(`optG('tp16',${L})`);
+  ev(`ACT.subUpgrade({id:'${id}',k:'engineering'})`);
+  assert.equal(ev(`${L}.subengineering`), undefined, 'no optical engineering on a seat');
+  const cash = ev('S.cash');
+  ev(`ACT.subUpgrade({id:'${id}',k:'terminal'})`);
+  assert.equal(cash - ev('S.cash'), ev(`subUpgradeCost(${L},'terminal')`), 'premium terminals at their price');
+  ev(`S.day=${L}.subterminal;compute()`);
+  assert.ok(ev(`optG('tp16',${L})`) > before, 'each optic carries more once they are in');
+  // Saves keep the terminals on a seat and drop engineering nobody could buy.
+  ev(`const o=JSON.parse(JSON.stringify(S));o.links.find(l=>l.id==='${id}').subengineering=1;window.__m=migrate(o)`);
+  assert.equal(ev(`Number.isFinite(__m.links.find(l=>l.id==='${id}').subterminal)`), true);
+  assert.equal(ev(`__m.links.find(l=>l.id==='${id}').subengineering`), undefined);
   assert.deepEqual(errors, []);
 });
 

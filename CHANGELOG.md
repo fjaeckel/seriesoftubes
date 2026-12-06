@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Consortium seats can now get premium submarine terminals, like your own cables, so long seats carry much more per optic: on Sydney–Los Angeles a 1.6T optic goes from 400G to 800G. Optical engineering stays with the consortium, and a seat's optics no longer suggest regen sites it can't have. (#541)
+
 - The intern's "PNI with the big ones" order can start new PNIs at 800G, 1.6T or 3.2T, so big networks no longer wait through every upgrade. Sizes show up once your routers can take them. (#544)
 
 - Busy NOC intern shifts on very large networks run faster. The intern no longer adds up the whole monthly bill twice for every job; each job now books only what it added to the bill. (#536)
