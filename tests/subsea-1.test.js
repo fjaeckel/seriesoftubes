@@ -290,7 +290,7 @@ test('#484 a cable may join landing stations the sea lies between, on one landma
     // The issue's routes, which used to be "on land": each now has a sea route and may be laid (Israel's from Tel Aviv,
     // where its cables land since Jerusalem stopped standing in for it).
     for (const [a, b] of [['tlv', 'ath'], ['bey', 'ath'], ['ist', 'cai'], ['ist', 'ath'], ['cai', 'sin']]) {
-      assert.equal(ev(`isSub('${a}','${b}')`), false, `${a}–${b} shares a landmass`);
+      assert.equal(ev(`landmass(CITY['${a}'],CITY['${b}'])`), true, `${a}–${b} shares a landmass`);
       assert.equal(why(a, b), '', `${a}–${b}: ${why(a, b)}`);
       assert.ok(ev(`ownCabKm('${a}','${b}')`) < 2 * ev(`kmBetween('${a}','${b}')`), `${a}–${b} goes by a sensible sea route`);
     }

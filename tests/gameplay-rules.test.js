@@ -235,6 +235,28 @@ test('W9: a subsea pair never carries more than its power allows (Real optics ga
   assert.deepEqual(g.errors, []);
 });
 
+test('W10: a land route follows the land: never shorter than the straight line, never across open sea, and stitched across borders it costs what the sea does (#527)', () => {
+  const fix = 'run node scripts/land-routes.js';
+  assert.equal(ev('landFp()'), ev('LAND_FP'), `W10: a city, a landmass or the coastline changed since the land routes were worked out: ${fix}`);
+  try { execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'land-routes.js'), '--check'], { encoding: 'utf8', stdio: 'pipe' }); }
+  catch (e) { assert.fail(`W10: src/game/20-world/68-land-routes.js is not what scripts/land-routes.js writes: ${fix}`); }
+  // Every pair of cities on one landmass: an overland one runs at least the straight line and not round the sea.
+  fail('W10', J(`(()=>{const bad=[];for(const A of CITIES)for(const B of CITIES){if(A.id>=B.id||!overland(A,B))continue;const s=kmBetween(A.id,B.id),k=landKm(A.id,B.id);
+    if(k<s||k>LAND_DETOUR*s&&k-s>LAND_SLACK)bad.push(A.id+'-'+B.id+': '+k+' km for '+s);}return bad;})()`), `landOk() and landKm() disagree; ${fix}`);
+  // The sea is in the way: these straight lines are mostly water, so overland they go the long way round or not at all.
+  fail('W10', J(`[['bom','sin'],['jed','sin'],['cpt','dkr'],['sjo','yyt'],['pkc','vvo'],['sto','hel'],['rom','tia']].filter(([a,b])=>!isSub(a,b)&&landKm(a,b)<kmBetween(a,b)*1.1).map(p=>p.join('-'))`), `a land route crosses open sea; ${fix}`);
+  fail('W10', J(`[['sjo','yyt'],['sto','hel'],['pkc','vvo'],['ist','thr'],['mos','pek'],['fra','hkg']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no overland option where land does not really join two cities, or between continents this far');
+  fail('W10', J(`[['fra','mad'],['nyc','lax'],['cai','jnb']].filter(([a,b])=>isSub(a,b)||landKm(a,b)!==kmBetween(a,b)).map(p=>p.join('-'))`), 'open land runs the straight line');
+  // Stitched routes: the land wave costs at least the subsea rate over its length and every cable's wave on the pair.
+  const bad = J(`(()=>{const bad=[],via=UI.via;let n=0;try{for(const A of CITIES)for(const B of CITIES){const a=A.id,b=B.id;if(a>=b||!stitched(a,b)||noTalk(a,b))continue;n++;
+    UI.via='land';const w=waveRoute(a,b,1,false),g=geoMult(a,b)*waveMarket(a,b,true).m;
+    for(const t of [0,LT.length-1]){const land=Math.round(waveMo(w.km,false,t)*w.wm),sea=[Math.round(waveMo(w.km,true,t)*g)];
+      for(const c of cablesOk(a,b)){UI.via=c.cid;const x=waveRoute(a,b,1,false);sea.push(Math.round(waveMo(x.km,true,t)*x.wm));}
+      if(land<Math.max(...sea)-1)bad.push(a+'-'+b+' '+LT[t].n+': '+land+' < '+Math.max(...sea));}}}finally{UI.via=via;}return n>100?bad:['only '+n+' stitched pairs'];})()`);
+  fail('W10', bad, 'stitchX() in 12-land-routes.js must price a stitched land route at least like the sea');
+  assert.ok(J("stitched('bom','sin')&&stitched('cai','tlv')&&!stitched('fra','mad')&&!stitched('nyc','mex')&&!stitched('per','syd')"), 'W10: stitched across borders outside Europe and North America, and between continents');
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {

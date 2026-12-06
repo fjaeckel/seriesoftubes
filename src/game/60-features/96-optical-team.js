@@ -36,7 +36,7 @@ const optxUps=km=>{const n=subNeed(km);return n?{terminal:n.includes('terminal')
 function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+'|'+b:b+'|'+a;
   let cost,days,km,up0,u=null;
   if(sub){if(ownCabWhy(a,b))return null;u=optxUps(seaQuote(a,b,'standard').km);if(!u)return null;const q=seaQuote(a,b,'standard',u);cost=q.cost;days=q.days;km=q.km;up0=Math.round(km*OWNCAB_OM);}
-  else{km=kmBetween(a,b);if(km>1500||!dfAllowed(a,b)||glassLvl()<2)return null;const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+  else{km=landKm(a,b);if(km>1500||!dfAllowed(a,b)||glassLvl()<2)return null;const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
     cost=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true);days=dfBuildDays(km);up0=Math.round(km*0.15);}
   // Only what the cable can carry: managed waves no optic lights this far are never sold there (#424).
   const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,sub,u))*mkt()*cmCut();
@@ -49,7 +49,7 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
 function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,c=[];
   for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k))continue;
-    if(!isSub(a,b)&&kmBetween(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
+    if(!isSub(a,b)&&landKm(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
   c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
   // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.

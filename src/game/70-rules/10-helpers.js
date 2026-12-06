@@ -27,14 +27,16 @@ function dateStr(d){const c=cal(d);return tr('helpers.y_y_mon_d',{y:c.y,mon:MONT
 function wrapDx(a,b){let dx=b-a;if(dx>W/2)dx-=W;if(dx<-W/2)dx+=W;return dx;}
 function kmBetween(a,b){const A=CITY[a],B=CITY[b];return Math.max(20,Math.round(hav(A.lon,A.lat,B.lon,B.lat)));}
 // Cities on a land bridge belong to two landmasses: Cairo reaches Asia overland across the Sinai, the way
-// Istanbul does across the Bosporus (#47). Overland between continents still costs the intercontinental price.
+// Istanbul does across the Bosporus (#47). Overland between continents is stitched from several carriers (stitched()).
 const lands=C=>C.land2?[C.land,C.land2]:[C.land];
 // On one landmass, so fiber can go overland: the same landmass, or two cities of one country on the land a no-road
 // landmass is really part of (Pevek and Moscow, Juneau and Seattle, Nuuk and Sisimiut).
 const LAND_ON=Object.fromEntries(LANDS_LL.filter(l=>l.on).map(l=>[l.id,l.on])),landOf=x=>LAND_ON[x]||x;
 // South Korea's only land border is the DMZ: everything out of the country goes by sea.
 const SEALED=['KR'];
-const overland=(A,B)=>{if(A.cc!==B.cc&&(SEALED.includes(A.cc)||SEALED.includes(B.cc)))return false;const P=lands(A),Q=lands(B);return P.some(x=>Q.includes(x))||A.cc===B.cc&&P.some(x=>Q.some(y=>landOf(x)===landOf(y)));};
+// The landmass test alone; whether land really joins the two (no sea in the way) is landOk() (12-land-routes.js, #527).
+const landmass=(A,B)=>{if(A.cc!==B.cc&&(SEALED.includes(A.cc)||SEALED.includes(B.cc)))return false;const P=lands(A),Q=lands(B);return P.some(x=>Q.includes(x))||A.cc===B.cc&&P.some(x=>Q.some(y=>landOf(x)===landOf(y)));};
+const overland=(A,B)=>landmass(A,B)&&landOk(A,B);
 const isSub=(a,b)=>!overland(CITY[a],CITY[b]);
 const popUp=c=>S.pops[c]&&!(S.pops[c].down>S.day);
 const regionsCount=()=>new Set(Object.keys(S.pops).map(c=>CITY[c].reg)).size;

@@ -16,12 +16,12 @@ function leaseSwaps(){const by={};
     // Waves and fabric circuits can also move onto a leased fiber pair: cheaper glass, but you buy the gear.
     const ws=ls.filter(l=>l.kind!=='df'),wmo=ws.reduce((s,l)=>s+(l.mo||0),0),sc=sub?subDfCable(a,b):null;x.iru=ls.find(l=>l.kind==='df');
     if(ws.length&&x.iru){x.fit=litOn(x.iru,leaseCap(ws));if(x.fit.fits)x.lit=wmo;}
-    else if(ws.length&&glassLvl()>=2&&(sub?sc:dfAllowed(a,b))){const km=sc?sc.km:kmBetween(a,b),sys=glassLvl()>=3?'roadm':'lite',wc=leaseCap(ws),op=swapOptics(km,wc,sub,sys);
-      if(!modeOn('autarky')&&op&&op.n<=(optRw()?Math.floor(DF_SYS[sys].ghz/optGhz(op.o)):DF_SYS[sys].max))x.opts.push(swapOpt('iru',DF_SYS[sys].cost+ampCount(km)*AMP_COST+op.up,dfLeaseMo(km)+ampCount(km)*AMP_MO+op.mo,leadDays(IRU_DAYS),wmo));}
+    else if(ws.length&&glassLvl()>=2&&(sub?sc:dfAllowed(a,b))){const km=sc?sc.km:landKm(a,b),sys=glassLvl()>=3?'roadm':'lite',wc=leaseCap(ws),op=swapOptics(km,wc,sub,sys);
+      if(!modeOn('autarky')&&op&&op.n<=(optRw()?Math.floor(DF_SYS[sys].ghz/optGhz(op.o)):DF_SYS[sys].max))x.opts.push(swapOpt('iru',DF_SYS[sys].cost+ampCount(km)*AMP_COST+op.up,dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+op.mo,leadDays(IRU_DAYS),wmo));}
     // Dig on land, lay a cable between landing stations (even ones that share a landmass), or both.
     const whys=[];for(const cab of [false,true]){if(cab?!seaCab(a,b):sub)continue;
       const why=cab?ownCabWhy(a,b):!dfAllowed(a,b)?tr('lease_swaps.nobody_lets_you_dig_on_this'):glassLvl()<2?tr('lease_swaps.digging_your_own_fiber_unlocks_at'):'';
-      if(why){whys.push(why);continue;}const km=cab?ownCabKm(a,b):kmBetween(a,b),op=swapOptics(km,cap,cab,'roadm');
+      if(why){whys.push(why);continue;}const km=cab?ownCabKm(a,b):landKm(a,b),op=swapOptics(km,cap,cab,'roadm');
       if(!op){whys.push(tr('lease_swaps.no_optic_you_can_buy_reaches',{km:km.toLocaleString()}));continue;}
       x.opts.push(swapOpt(cab?'cab':'own',(cab?ownCabCost(km):digCost(km)+DF_SYS.roadm.cost+ampCount(km)*ampUp(true))+op.up,(cab?ownCabMo(km):Math.round(km*0.15)+ampCount(km)*(optRw()?HUT_MO:AMP_MO))+op.mo,cab?ownCabDays(km):dfBuildDays(km),mo));}
     x.why=x.opts.some(o=>o.k!=='iru')?'':whys.join(' ');

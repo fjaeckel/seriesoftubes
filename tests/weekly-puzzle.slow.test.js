@@ -302,8 +302,9 @@ test('weekly puzzle in every language and on a 360 px phone', async () => {
 });
 
 // #419: the first 2026-W47 told players to avoid Seoul for cities in South-East Asia, and a plain 100G full mesh
-// between them earned three stars.
-const W47_OLD = {"v":2,"key":"2026-W47","theme":"detour","cities":["han","sgn","nyt","ktm"],"src":["han"],"dem":[{"t":"eye","a":"sgn","g":30},{"t":"eye","a":"nyt","g":60},{"t":"eye","a":"ktm","g":40}],"via":["bkk","pnh"],"avoid":["icn"],"budget":870000,"twist":{},"name":{"l":"puzzles_weekly.name_anywhere_but_hub","p":{"hub":"icn"}},"joke":{"l":"puzzles_weekly.joke_the_obvious_path_goes_through","p":{"hub":"icn"}},"ref":{"one":790064,"three":825264}};
+// between them earned three stars. Its budget is raised to what that mesh costs since land routes follow the land
+// (#527: these overland waves are stitched across borders now), so the mesh still fits it.
+const W47_OLD = {"v":2,"key":"2026-W47","theme":"detour","cities":["han","sgn","nyt","ktm"],"src":["han"],"dem":[{"t":"eye","a":"sgn","g":30},{"t":"eye","a":"nyt","g":60},{"t":"eye","a":"ktm","g":40}],"via":["bkk","pnh"],"avoid":["icn"],"budget":1210000,"twist":{},"name":{"l":"puzzles_weekly.name_anywhere_but_hub","p":{"hub":"icn"}},"joke":{"l":"puzzles_weekly.joke_the_obvious_path_goes_through","p":{"hub":"icn"}},"ref":{"one":797456,"three":968172}};
 
 test('#419 a puzzle a plain full mesh solves, or whose avoided hub is nowhere on the way, is refused', () => {
   const g = G.game(), W = G.world(g.ev);

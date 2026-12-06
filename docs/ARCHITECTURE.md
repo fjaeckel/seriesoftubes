@@ -27,7 +27,7 @@ hoisted across files, and top-level statements run in path order. Find code by n
 | --- | --- |
 | `00-core/` | `tr()`/`trn()`/`N_()` and the dictionary; version, release notes and the analytics counter |
 | `10-catalog/` | Prices and gear: POP and port costs, routers (`RG`), supply chain, port slots, dark fiber systems and optics (`OPT`), reach and subsea upgrades |
-| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), `CITIES`, `CABLES` |
+| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), `CITIES`, `CABLES`, land route lengths (`LAND_KM`, generated) |
 | `30-networks/` | Other ASes (`NETS`), rival exchanges (`XIX`), the long tail, traffic shares (`NSH`) |
 | `40-progress/` | Customer types (`BIZ_T`), `LEVELS` and their requirements, `GOALS`; the per-save ruleset (`S.rules`, `rule()`, `PRESETS`, `chaosMul()`, `leadDays()`) |
 | `50-state.js` | The globals `S`, `R`, `UI`; `emptyR()` |
@@ -79,6 +79,7 @@ Development runs on `npm run dev` (assembles the development page on every reque
 | `scripts/gpu-bench.js`, `scripts/lib/gpu-bench-client.js` | `npm run bench:gpu -- --save FILE`: the map in your own browser on your own graphics card, 2D against WebGL, scenario by scenario; the table shows in the page and in the terminal |
 | `scripts/mcp.js`, `scripts/lib/mcp-game.js`, `scripts/lib/mcp-headless.js`, `src/agent/` | The game as a local MCP server, on the official SDK over stdio or HTTP: typed tools to play, inspect and debug it from an AI client, headless or in the player's own tab ([MCP.md](MCP.md)) |
 | `scripts/agent/relay.js`, `scripts/lib/mcp-browser.js`, `scripts/lib/relay-client.js` | The agent relay `npm run dev` hosts at `/agent`, and the MCP server's side of it: how a tool reaches the game in the player's tab |
+| `scripts/land-routes.js`, `scripts/lib/land-grid.js` | Land routes (#527): the grid over the coastline and the shortest land path between every two cities of one landmass, written into `src/game/20-world/68-land-routes.js` (`--check` says whether it is current) |
 | `scripts/i18n-check.js`, `scripts/i18n-add.js`, `scripts/lib/dict.js` | Translation coverage and dictionary order; adding, renaming and removing entries |
 | `scripts/legacy/` | The splitter that made `src/` from the old `site/index.html` (and gave its text labels), and `port-branch.js`, which carries older branches over |
 | `tests/harness.js` | Loads the assembled page in jsdom with a seeded `Math.random` and a fake canvas: the players' page, or the development page with `{agent: true}`. The page's scripts run straight in the window (jsdom's parser is slow on 2 MB of script) |
@@ -140,6 +141,13 @@ notifications may keep to the NOC log) is set around every step (`dayStep()`), o
 A big autosave is packed, turned into text and compressed in the worker (`rwSave()`), the page only writes it. The
 diverse-paths map and the latency floors new offers need are worked out a millisecond a frame ahead (`diversityWarm()`,
 `latWarm()`). A rest waits for the next frame only when none was drawn just now (`rwLater()`).
+
+Land routes (#527): two cities on one landmass are joined over land (`overland()`, `isSub()`) only where land really
+joins them, and a land route's length is `landKm()`, the shortest path over land on a grid of the coastline, not the
+straight line. The grid never runs in the page: `scripts/land-routes.js` (model in `scripts/lib/land-grid.js`) writes
+the answers into `src/game/20-world/68-land-routes.js`, which `70-rules/12-land-routes.js` reads (also `stitched()`,
+the multi-carrier price floor). Run the script after adding or moving a city; gameplay rule W10 checks the table is
+current. Links keep the `km` they were built with.
 
 The daily mood check asks "a path without subsea" for each customer that wants one: during that loop the land-connected
 islands are worked out once (`TERR`, `terrIslands()`), and two cities have a land path when they share one.
