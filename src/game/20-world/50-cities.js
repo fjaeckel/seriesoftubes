@@ -322,7 +322,7 @@ const CITIES=[
  {id:'aas',name:'Aasiaat',x:0,y:0,land:'gla',reg:'AM',cc:'GL',P:0.3,blackout:true,ix:'',dc:'Iceberg View Rack'},
  // Central America, the Caribbean and the Guianas: every capital (and Sucre, Bolivia's constitutional one)
  {id:'anu',name:"Saint John's",x:0,y:0,land:'anu',reg:'AM',cc:'AG',capital:true,P:6,ix:'',dc:'Beach-a-Day Colo'},
- {id:'bas',name:'Basseterre',x:0,y:0,land:'kna',reg:'AM',cc:'KN',capital:true,P:3,ix:'Sugar-Train-IX',dc:'Sugar Mill Rack',note:tr('cities.four_cables_land_on_st_kitts')},
+ {id:'bas',name:'Basseterre',x:0,y:0,land:'kna',reg:'AM',cc:'KN',capital:true,P:3,ix:'Sugar-Train-IX',dc:'Sugar Mill Rack',note:tr('cities.three_cables_land_on_st_kitts')},
  {id:'dom',name:'Roseau',x:0,y:0,land:'dma',reg:'AM',cc:'DM',capital:true,P:3,ix:'Nature-Isle-IX',dc:'Boiling Lake DC'},
  {id:'slu',name:'Castries',x:0,y:0,land:'lca',reg:'AM',cc:'LC',capital:true,P:8,ix:'',dc:'Twin Pitons Colo'},
  {id:'svd',name:'Kingstown',x:0,y:0,land:'vct',reg:'AM',cc:'VC',capital:true,P:5,ix:'Vincy-IX',dc:'Grenadines Hop DC',note:tr('cities.a_cable_strings_the_grenadines_together')},
