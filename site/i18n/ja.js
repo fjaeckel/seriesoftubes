@@ -5765,6 +5765,7 @@
 "own_sys.bu_sits_off_city":"分岐装置は幹線上、{city}の沖約{km} kmにあります。",
 "own_sys.cancel_the_branch_to_city":"{city}への支線を中止",
 "own_sys.city_is_not_beyond_an_end":"{city}は{name}の端の先にはありません。支線として追加してください。",
+"own_sys.city_is_too_far_from_the_sea":"{city}は海から遠すぎてケーブルシステムを陸揚げできません({km} km超)。沿岸都市に陸揚げして、内陸へバックホールしてください。",
 "own_sys.city_km_away":"{city}（{km} km）",
 "own_sys.city_on_a_branch":"{city}（支線）",
 "own_sys.every_pair_is_lit":"すべての陸揚げ地の組み合わせがもう点灯しています。",

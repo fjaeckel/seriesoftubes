@@ -5764,6 +5764,7 @@
 "own_sys.bu_sits_off_city":"분기 장치는 간선 위 {city} 앞바다 약 {km}km에 있습니다.",
 "own_sys.cancel_the_branch_to_city":"{city} 지선 취소",
 "own_sys.city_is_not_beyond_an_end":"{city}은(는) {name}의 끝 너머에 있지 않아요. 지선으로 추가하세요.",
+"own_sys.city_is_too_far_from_the_sea":"{city}은(는) 바다에서 너무 멀어 케이블 시스템을 육양할 수 없습니다({km} km 초과). 해안 도시에 육양한 뒤 내륙으로 백홀하세요.",
 "own_sys.city_km_away":"{city}, {km}km 거리",
 "own_sys.city_on_a_branch":"{city} (지선)",
 "own_sys.every_pair_is_lit":"모든 육양지 쌍이 이미 켜져 있어요.",

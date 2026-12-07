@@ -5762,6 +5762,7 @@
 "own_sys.bu_sits_off_city":"A unidade de derivação fica no tronco a cerca de {km} km de {city}.",
 "own_sys.cancel_the_branch_to_city":"Cancelar o ramal para {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} não fica além de uma ponta do {name}: adicione-a como ramal.",
+"own_sys.city_is_too_far_from_the_sea":"{city} fica longe demais do mar para um sistema de cabo (mais de {km} km): faça a ancoragem numa cidade costeira e leve-o por terra.",
 "own_sys.city_km_away":"{city}, a {km} km",
 "own_sys.city_on_a_branch":"{city} (ramal)",
 "own_sys.every_pair_is_lit":"Todos os pares de pontos de amarração já estão acesos.",

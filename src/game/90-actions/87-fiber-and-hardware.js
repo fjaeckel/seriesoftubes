@@ -34,7 +34,7 @@ Object.assign(ACT,{
  sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
    toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
  // The planner (83-sys-planner.js): picks only change UI.sp, buildSys lays it.
- sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&spOk(c));
+ sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&landing(c)&&!cnCity(c)&&cityOn(c));
    UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};sysPlanModal();},
  spAdd:({v})=>{const P=UI.sp;if(!P||!isCity(v)||!spOk(v)||P.lands.includes(v)||P.lands.length>=OWNSYS_MAX)return;P.lands.splice(spInsertAt(P.lands,v),0,v);P.stubs=P.stubs.filter(c=>c!==v);sysPlanModal();},
  spMove:({i,d})=>{const P=UI.sp,j=i+d;if(!P||!Number.isInteger(i)||(d!==1&&d!==-1)||i<0||j<0||j>=P.lands.length)return;[P.lands[i],P.lands[j]]=[P.lands[j],P.lands[i]];sysPlanModal();},

@@ -5764,6 +5764,7 @@
 "own_sys.bu_sits_off_city":"Die Branching Unit liegt am Hauptstrang etwa {km} km vor {city}.",
 "own_sys.cancel_the_branch_to_city":"Abzweig nach {city} abbrechen",
 "own_sys.city_is_not_beyond_an_end":"{city} liegt nicht hinter einem Ende von {name}: Leg stattdessen einen Abzweig.",
+"own_sys.city_is_too_far_from_the_sea":"{city} liegt zu weit vom Meer für ein Kabelsystem (mehr als {km} km): lande es in einer Küstenstadt und führe es über Land weiter.",
 "own_sys.city_km_away":"{city}, {km} km entfernt",
 "own_sys.city_on_a_branch":"{city} (Abzweig)",
 "own_sys.every_pair_is_lit":"Jedes Paar von Anlandungen ist schon beleuchtet.",

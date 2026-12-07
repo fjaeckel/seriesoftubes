@@ -5762,6 +5762,7 @@
 "own_sys.bu_sits_off_city":"L’unité de dérivation se trouve sur le tronc à environ {km} km au large de {city}.",
 "own_sys.cancel_the_branch_to_city":"Annuler la branche vers {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} ne se trouve pas au-delà d’un bout de {name} : ajoutez-la plutôt en branche.",
+"own_sys.city_is_too_far_from_the_sea":"{city} est trop loin de la mer pour un système de câble (plus de {km} km) : fais-le atterrir dans une ville côtière et prolonge-le par voie terrestre.",
 "own_sys.city_km_away":"{city}, à {km} km",
 "own_sys.city_on_a_branch":"{city} (branche)",
 "own_sys.every_pair_is_lit":"Chaque paire d’atterrissements est déjà allumée.",

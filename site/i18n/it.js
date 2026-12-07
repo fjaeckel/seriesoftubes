@@ -5762,6 +5762,7 @@
 "own_sys.bu_sits_off_city":"L’unità di diramazione sta sul tronco a circa {km} km da {city}.",
 "own_sys.cancel_the_branch_to_city":"Annulla la diramazione per {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} non sta oltre un capo di {name}: aggiungila come diramazione.",
+"own_sys.city_is_too_far_from_the_sea":"{city} è troppo lontana dal mare per un sistema di cavi (oltre {km} km): fallo approdare in una città costiera e prosegui via terra.",
 "own_sys.city_km_away":"{city}, a {km} km",
 "own_sys.city_on_a_branch":"{city} (diramazione)",
 "own_sys.every_pair_is_lit":"Ogni coppia di approdi è già accesa.",

@@ -1253,10 +1253,10 @@ test('an alien wave on a route over a branch rides that leg: its cut takes the w
 });
 })();
 
-// ─── extending a system from an end, and landing in inland hubs ─────────────────────────────────────────────────────────
+// ─── extending a system from an end, and landing near the sea ──────────────────────────────────────────────────────────
 (() => {
 // A city beyond an end of the trunk is reached by extending the cable from that end (82-own-systems.js sysExtFrom), and
-// the pickers and quotes of a system offer every cable landing, inland hubs included (#552).
+// the pickers and quotes of a system offer coastal cities and inland hubs near the sea (#552).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -1322,18 +1322,21 @@ test('extending from the first end keeps the new landing first; a city along the
   assert.deepEqual([errors, l2.errors], [[], []]);
 });
 
-test('#552 a system lands in inland cable hubs too, as London does: the planner keeps Paris, quotes and branches to it', () => {
+test('#552 a system lands in inland hubs near the sea (Paris), not far inland (Frankfurt), and the planner says why', () => {
   const { ev, errors } = load();
-  ev(START + "for(const c of ['per','syd','mba','par','lon'])ACT.buildPop({city:c})");
+  ev(START + "for(const c of ['per','syd','mba','par','lon','fra','hel'])ACT.buildPop({city:c})");
   ev("ACT.sysPlan({a:'per',b:'syd'})");
   const opts = J(ev, `[...$('modalCard').querySelectorAll('select[data-chg="spAdd"] option')].map(o=>o.value)`);
-  for (const c of ['mba', 'lon', 'par', 'nbo', 'mil', 'cai', 'scl']) assert.ok(opts.includes(c), c);
+  for (const c of ['mba', 'lon', 'par', 'mil', 'cai', 'scl']) assert.ok(opts.includes(c), c);
+  for (const c of ['fra', 'jnb', 'nbo']) assert.ok(!opts.includes(c), c);
   ev("ACT.sysPlan({a:'par',b:'lon'})");
   assert.deepEqual(J(ev, 'UI.sp.lands'), ['par', 'lon'], 'the planner keeps Paris from the order it came from');
-  assert.equal(ev("sysQuote({lands:['mba','nbo','per'],routes:'mba-per'}).why"), '');
   assert.equal(ev("sysQuote({lands:['bio','bod','nte','par','ams'],routes:'bio-ams'}).why"), '');
+  ev("ACT.sysPlan({a:'fra',b:'hel'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['fra', 'hel'], 'and Frankfurt too, though only as a plain cable');
+  assert.ok(ev("sysQuote({lands:['fra','ham','hel'],routes:'fra-hel'}).why").includes(ev('CITY.fra.name')));
   const id = cable(ev, 'dar', 'mba', []);
-  assert.equal(ev(`sysBranchQuote('${id}','nbo').why`), '');
+  assert.notEqual(ev(`sysBranchQuote('${id}','nbo').why`), '');
   assert.deepEqual(errors, []);
 });
 

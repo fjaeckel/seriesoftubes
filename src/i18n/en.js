@@ -5763,6 +5763,7 @@
 "own_sys.bu_sits_off_city":"The branching unit sits on the trunk about {km} km off {city}.",
 "own_sys.cancel_the_branch_to_city":"Cancel the branch to {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} does not lie beyond an end of {name}: add it as a branch instead.",
+"own_sys.city_is_too_far_from_the_sea":"{city} is too far from the sea for a cable system (more than {km} km): land it at a coastal city and backhaul inland.",
 "own_sys.city_km_away":"{city}, {km} km away",
 "own_sys.city_on_a_branch":"{city} (branch)",
 "own_sys.every_pair_is_lit":"Every pair of landings is already lit.",

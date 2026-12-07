@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Cable systems of your own land only in inland hubs within 200 km of the sea, such as Paris, Milan or Berlin; for Frankfurt, Madrid, Nairobi or Johannesburg, land at the coast and run on overland. A plain cable between two cities can still reach any of them, and the planner now explains why a hub is too far inland. (#552)
+
 ## [5.13.0] — 2026-12-07
 
 - Fiber over land now follows the land instead of a straight line across the sea, so Hong Kong–Singapore runs round the South China Sea instead of straight over it. The longer route sets what new waves, dark fiber and builds cost, how long digging takes and their latency. Across borders, land routes now follow the corridors carriers really built (Europe to China through Russia, Cape to Cairo, Turkey to Iran and Iraq, Mexico to Panama…); elsewhere, such as Delhi–Bangkok or Mumbai–Singapore, and across borders where the land route is far longer than the straight line (Stockholm–Warsaw), there is no direct overland link: build it hop by hop or take a cable. A long route across many borders outside Europe and North America is stitched together from several carriers and costs at least what the subsea route does. Links you already have keep their length, price and latency, and the order screens say how much longer the land route runs, or why there is none. (#527)
