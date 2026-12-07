@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.13.1] — 2026-12-07
+
 - Cable systems of your own land only in inland hubs within 200 km of the sea, such as Paris, Milan or Berlin; for Frankfurt, Madrid, Nairobi or Johannesburg, land at the coast and run on overland. A plain cable between two cities can still reach any of them, and the planner now explains why a hub is too far inland. (#552)
 
 ## [5.13.0] — 2026-12-07
