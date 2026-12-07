@@ -20,7 +20,7 @@ const SPX_BLOCKS=[1,2,3,4,8,16],SPX_TERMS=[1,2,3],SPX_TERM_X={1:1,2:0.9,3:0.8},S
 // The route's host, the same in every game, and the glass it rents out: a pair on the cable where dark fiber is sold at sea.
 const rsHost=(a,b)=>hstr(edgeKey({a,b})+'|spec')%SPX_HOSTS.length,rsH=l=>SPX_HOSTS[l.host]||SPX_HOSTS[0],
   rsSys=(h,km)=>{const ys=(SPX_HOSTS[h]||SPX_HOSTS[0]).sys;return ys.find(y=>km<=(DF_SYS[y].maxSpan||Infinity))||ys.at(-1);};
-const rsKm=(a,b)=>{const sc=isSub(a,b)?subDfCable(a,b):null;return {km:sc?sc.km:kmBetween(a,b),sc};};
+const rsKm=(a,b)=>{const sc=isSub(a,b)?subDfCable(a,b):null;return {km:sc?sc.km:landKm(a,b),sc};};
 const rsTrench=(a,b,h)=>'spec:'+h+':'+edgeKey({a,b});
 // Why nothing is for rent here: only in Real optics games, and only where dark fiber is for sale (5.11 geopolitics included).
 const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')?tr('spectrum.only_in_real_optics'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';

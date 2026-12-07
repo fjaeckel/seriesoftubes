@@ -32,7 +32,7 @@ const AR_RUNS=[
   {add:['dal','sjc'],t:tr('architect.usa_5')},
   {gold:['sjc'],t:tr('architect.usa_6')},
  ]},
- {id:'pacific',n:tr('architect.pacific_rim'),j:tr('architect.pacific_rim_joke'),hq:'tok',via:[],budget:2350000,briefs:[
+ {id:'pacific',n:tr('architect.pacific_rim'),j:tr('architect.pacific_rim_joke'),hq:'tok',via:[],budget:2600000,briefs:[
   {add:['hkg'],t:tr('architect.pac_1')},
   {add:['sin'],t:tr('architect.pac_2')},
   {gold:['hkg'],t:tr('architect.pac_3')},

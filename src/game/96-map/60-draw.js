@@ -98,7 +98,7 @@ function drawFrame(now){
     if(G)try{glDrag(ax,ay,tx,ty,now);}catch(e){throw glErr(e);}
     else{ctx.strokeStyle='#1E2640';ctx.lineWidth=7;ctx.lineCap='round';ctx.setLineDash(LDASH[7]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(tx,ty);ctx.stroke();
       ctx.strokeStyle='#FF4F9A';ctx.lineWidth=4;ctx.lineDashOffset=-now/30;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;}
-    if(UI.snap&&UI.snap.id!==UI.drag.from){const b=UI.snap.id,km=kmBetween(UI.drag.from,b),sub=isSub(UI.drag.from,b);
+    if(UI.snap&&UI.snap.id!==UI.drag.from){const b=UI.snap.id,km=linkKm(UI.drag.from,b),sub=isSub(UI.drag.from,b);
       const t=`${km.toLocaleString()} km${sub?' · '+tr('common.subsea'):''} · ${sub&&!cablesFor(UI.drag.from,b).length?tr('draw.no_cable_lands_here'):tr('draw.from_price_mo',{price:fmt$(waveMo(km,sub,0))})}`;
       ctx.font='800 13px "Baloo 2", sans-serif';tip=[t,ctx.font,ctx.measureText(t).width+18,(ax+tx)/2,(ay+ty)/2-22];}
   }

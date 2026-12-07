@@ -25,7 +25,7 @@ test('UAE: duopoly fiber only, no dark fiber, free-zone license', () => {
   const { ev, errors } = load();
   start(ev);
   assert.equal(ev("dfAllowed('dxb','auh')"), false);
-  assert.equal(ev("dfAllowed('dxb','bom')"), true);
+  assert.equal(ev("dfAllowed('dxb','ruh')"), true);
   assert.equal(ev("landMult('dxb','fuj')"), 3);
   assert.equal(ev("popCost('auh')-popCost('fra')"), ev('UAE_LIC'));
   ev("ACT.buildPop({city:'dxb'});UI.lmode='df';openLinkModal('dxb','auh')");

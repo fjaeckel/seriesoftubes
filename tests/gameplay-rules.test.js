@@ -113,7 +113,7 @@ const REAL_NAMES = [
   // exchanges and data centers
   'AMS-IX', 'ANIX', 'Any2', 'ArmIX', 'BALT-IX', 'BCIX', 'BENIN-IX', 'BFIX', 'BHNIX', 'Borneo-IX', 'btIX', 'BY-IX', 'CAMIX', 'CIX', 'CNX', 'CoreSite', 'CyIX', 'DANIX', 'DE-CIX', 'DigiCo', 'Digital Realty', 'Equinix', 'France-IX', 'GABIX', 'GREX', 'HIX', 'Interxion', 'IRAQ-IXP', 'iseek', 'IX.br', 'ix.kw', 'IXP-GUINEE', 'IXP-HN', 'IXP.ge', 'IXP.mk', 'IXPN', 'JPIX', 'KAZ-GOV-IX', 'KG-IX', 'KIVIX', 'LebIX', 'LINX', 'LIONEX1', 'Manama IX', 'MD-IX', 'Michcom-IX', 'MISPA-IXP', 'MIXP', 'MLIX', 'NAPAfrica', 'NetIX', 'NEXTDC', 'NIX', 'NIX.SK', 'NIXA', 'NL-ix', 'npIX', 'RegPEX', 'SIX', 'SIX.SK', 'SIXP', 'SKNIX', 'SNS-IX', 'SUR-IX', 'SVGIX', 'Tehran IX', 'Telehouse', 'TGIX', 'TIX', 'TJ-IX', 'VIX.VU', 'VNIX-HN', 'WIX-NZ', 'WLG-IX',
   // cables
-  '2Africa', 'Amitié', 'BDSNi', 'CADMOS', 'CARCIP', 'Ceiba-1', 'Ceiba-2', 'DARE1', 'Darwin-Jakarta-Singapore Cable', 'Deep Blue One', 'Dunant', 'East Micronesia Cable', 'Eastern Caribbean Fiber System', 'EllaLink', 'Epic Malta-Sicily Cable System', 'Equiano', 'FALCON', 'Fibralink', 'GO-1', 'Grace Hopper', 'Greenland Connect', 'Greenland Connect North', 'Hibernia Express', 'ICN1', 'Interchange Cable Network 1', 'Jupiter', 'MAREA', 'MedNautilus', 'Melita 1', 'North West Cable System', 'PEACE', 'SEA-ME-WE 6', 'SG-SCS', 'Southern Caribbean Fiber', 'TLSSC', 'Tuvalu Vaka Cable', 'UGARIT', 'Vaka', 'X-Link',
+  '2Africa', 'Amitié', 'B3JS', 'BDSNi', 'CADMOS', 'CARCIP', 'Ceiba-1', 'Ceiba-2', 'DARE1', 'Darwin-Jakarta-Singapore Cable', 'Deep Blue One', 'Dunant', 'East Micronesia Cable', 'Eastern Caribbean Fiber System', 'EllaLink', 'Epic Malta-Sicily Cable System', 'Equiano', 'FALCON', 'Fibralink', 'GO-1', 'Gondwana-2', 'Grace Hopper', 'Greenland Connect', 'Greenland Connect North', 'Hibernia Express', 'ICN1', 'Indonesia Global Gateway', 'Interchange Cable Network 1', 'JUNO', 'Jupiter', 'MAREA', 'Matrix', 'Matrix Cable System', 'MedNautilus', 'Melita 1', 'North West Cable System', 'Pacific Crossing', 'PC-1', 'PEACE', 'Pipe Pacific Cable', 'PPC-1', 'SEA-H2X', 'SEA-ME-WE 6', 'SG-SCS', 'Southern Caribbean Fiber', 'TGN-Pacific', 'Thailand-Indonesia-Singapore', 'TIS', 'TLSSC', 'Tuvalu Vaka Cable', 'UGARIT', 'Vaka', 'X-Link',
   // cable ships, their operators and maintenance clubs
   'ACMA', 'ASEAN Explorer', 'ASEAN Protector', 'ASEAN Restorer', 'Cable Innovator', 'Cable Retriever', 'Global Marine', 'Léon Thévenin', 'MECMA', 'Orange Marine', 'Pierre de Fermat', 'René Descartes', 'SEAIOCMA', 'Sophie Germain', 'Sovereign', 'Wave Sentinel', 'Yokohama Zone',
   // rockets and satellite networks (Pie in the Sky)
@@ -233,6 +233,49 @@ test('W9: a subsea pair never carries more than its power allows (Real optics ga
   assert.ok(GJ("S.links.filter(l=>l.id.startsWith('w9')).every(l=>l.ch.length>0)&&S.links.some(l=>l.id.startsWith('w9')&&pwrFull(l))"), 'W9: the check lit optics up to the power limit');
   assert.ok(GJ("S.links.some(l=>l.id.startsWith('w9')&&lpGOn(l)>0)"), 'W9: the check lit express waves on the cables too');
   assert.deepEqual(g.errors, []);
+});
+
+test('W10: a land route follows the land: never shorter than the straight line, never across open sea, across borders only along a real corridor, and stitched it costs what the sea does (#527)', () => {
+  const fix = 'run node scripts/land-routes.js';
+  assert.equal(ev('landFp()'), ev('LAND_FP'), `W10: a city, a landmass or the coastline changed since the land routes were worked out: ${fix}`);
+  try { execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'land-routes.js'), '--check'], { encoding: 'utf8', stdio: 'pipe' }); }
+  catch (e) { assert.fail(`W10: src/game/20-world/68-land-routes.js is not what scripts/land-routes.js writes: ${fix}`); }
+  // Every pair of cities on one landmass: an overland one runs at least the straight line, and not round the sea, except
+  // inside one country, where it may run up to twice the straight line (Palermo to Rome by Messina).
+  fail('W10', J(`(()=>{const bad=[];for(const A of CITIES)for(const B of CITIES){if(A.id>=B.id||!overland(A,B))continue;const s=kmBetween(A.id,B.id),k=landKm(A.id,B.id);
+    if(k<s||(A.cc===B.cc?k>2*s:k>LAND_DETOUR*s&&k-s>LAND_SLACK))bad.push(A.id+'-'+B.id+': '+k+' km for '+s);}return bad;})()`), `landOk() and landKm() disagree; ${fix}`);
+  // The sea is in the way: these straight lines are mostly water, so overland they go the long way round or not at all.
+  fail('W10', J(`[['bom','sin'],['jed','sin'],['cpt','dkr'],['sjo','yyt'],['pkc','vvo'],['sto','hel'],['rom','tia']].filter(([a,b])=>!isSub(a,b)&&landKm(a,b)<kmBetween(a,b)*1.1).map(p=>p.join('-'))`), `a land route crosses open sea; ${fix}`);
+  fail('W10', J(`[['sjo','yyt'],['sto','hel'],['sto','waw']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no overland option where land does not really join two cities');
+  // Across borders, land routes follow the corridors carriers really sell (LAND_CORR); elsewhere it is by sea or hop by hop.
+  fail('W10', J(`[['del','bkk'],['del','khi'],['bom','sin'],['jed','sin'],['cpt','dkr']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no corridor, no cross-border overland link');
+  fail('W10', J(`[['mos','pek'],['cai','jnb'],['mia','mex'],['ist','thr'],['fra','hkg'],['fih','bzv'],['asb','thr']].filter(([a,b])=>isSub(a,b)).map(p=>p.join('-'))`), 'a real terrestrial corridor is overland');
+  // Straits set by hand (LG_JOIN, LG_CUT in scripts/lib/land-grid.js): Sicily's land reaches Rome round by Messina, and
+  // no land route crosses Hormuz.
+  assert.ok(J("landRaw(CIDX.pmo,CIDX.rom)>0&&landKm('pmo','rom')<2*kmBetween('pmo','rom')"), 'W10: Sicily is joined to Calabria across the Strait of Messina');
+  assert.ok(J("!isSub('pmo','rom')"), 'W10: inside one country a route runs round a bay: Palermo to Rome is overland');
+  const LG = require('../scripts/lib/land-grid'), cs = J('CITIES.map(C=>({id:C.id,lon:C.lon,lat:C.lat}))');
+  const straits = LG.landRoutes(J('COAST_LL'), cs, [['bnd', 'dxb'], ['jib', 'sah'], ['cas', 'mad']]);
+  assert.deepEqual([...straits.values()], [0, 0, 0], 'W10: no land route across Hormuz, Bab-el-Mandeb or Gibraltar');
+  // Real places at narrow water and lakes the coastline leaves out ([lon, lat]): round the water (at least 1.5 times the
+  // straight line), or no land route at all (0).
+  const at = { bak: [49.87, 40.41], akt: [51.17, 43.65], ba: [-58.38, -34.6], mvd: [-56.16, -34.9], kla: [32.58, 0.35], mwz: [32.9, -2.52], mke: [-87.9, 43.04], grr: [-85.67, 42.96],
+    ikt: [104.3, 52.29], uud: [107.6, 51.83], kwi: [47.98, 29.37], bus: [50.84, 28.97], aqj: [35.0, 29.53], shm: [34.33, 27.92], cph: [12.57, 55.68], mmx: [13.0, 55.6] };
+  const pr = [['bak', 'akt', 0], ['ba', 'mvd', 0], ['aqj', 'shm', 0], ['kla', 'mwz', 1.5], ['mke', 'grr', 1.5], ['ikt', 'uud', 1.5], ['kwi', 'bus', 1.5], ['cph', 'mmx', 1]];
+  const hv = (p, q) => { const R = Math.PI / 180, h = Math.sin((q[1] - p[1]) * R / 2) ** 2 + Math.cos(p[1] * R) * Math.cos(q[1] * R) * Math.sin((q[0] - p[0]) * R / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  const got = LG.landRoutes(J('COAST_LL'), Object.entries(at).map(([id, [lon, lat]]) => ({ id, lon, lat })), pr.map(([a, b]) => [a, b]));
+  fail('W10', pr.filter(([a, b, x]) => { const k = got.get(a + '|' + b), s = hv(at[a], at[b]); return x === 0 ? k !== 0 : !(k >= x * s - 1 && (x > 1 || k <= s * 1.05)); }).map(([a, b]) => `${a}-${b}: ${got.get(a + '|' + b)} km`),
+    'a strait or lake in scripts/lib/land-grid.js (LG_JOIN, LG_CUT, LG_WATER) no longer does its job');
+  assert.equal(J("isSub('dxb','bnd')"), true);
+  fail('W10', J(`[['fra','mad'],['nyc','lax'],['cai','jnb']].filter(([a,b])=>isSub(a,b)||landKm(a,b)!==kmBetween(a,b)).map(p=>p.join('-'))`), 'open land runs the straight line');
+  // Stitched routes: the land wave costs at least the subsea rate over its length and every cable's wave on the pair.
+  const bad = J(`(()=>{const bad=[],via=UI.via;let n=0;try{for(const A of CITIES)for(const B of CITIES){const a=A.id,b=B.id;if(a>=b||!stitched(a,b)||noTalk(a,b))continue;n++;
+    UI.via='land';const w=waveRoute(a,b,1,false),g=geoMult(a,b)*waveMarket(a,b,true).m;
+    for(const t of [0,LT.length-1]){const land=Math.round(waveMo(w.km,false,t)*w.wm),sea=[Math.round(waveMo(w.km,true,t)*g)];
+      for(const c of cablesOk(a,b)){UI.via=c.cid;const x=waveRoute(a,b,1,false);sea.push(Math.round(waveMo(x.km,true,t)*x.wm));}
+      if(land<Math.max(...sea)-1)bad.push(a+'-'+b+' '+LT[t].n+': '+land+' < '+Math.max(...sea));}}}finally{UI.via=via;}return n>100?bad:['only '+n+' stitched pairs'];})()`);
+  fail('W10', bad, 'stitchX() in 12-land-routes.js must price a stitched land route at least like the sea');
+  assert.ok(J("stitched('mos','pek')&&stitched('hkg','sin')&&!stitched('fra','mad')&&!stitched('nyc','mex')&&!stitched('per','syd')"), 'W10: stitched across borders outside Europe and North America, and between continents');
 });
 
 // ---------- Networks ----------

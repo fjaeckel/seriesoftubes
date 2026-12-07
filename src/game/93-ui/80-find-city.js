@@ -101,7 +101,7 @@ function findRows(q,from){
   if(from){const ids=findCities(q,from);
     if(!ids.length)return `<p class="meta" style="margin:10px 0">${q.trim()?tr('find.no_city_matches_q',{q:esc(q.trim())}):tr('find.type_a_city_a_country')}</p>`;
     return ids.map((c,i)=>{const C=CITY[c],p=S.pops[c],land=(findIndex().find(e=>e.id===c)||{}).land||'';
-      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(C.name)}</span><span class="meta">${esc([land,C.ix,kmBetween(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
+      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(C.name)}</span><span class="meta">${esc([land,C.ix,linkKm(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
   if(!fold(q))return findStart();
   const gs=findAll(q);if(!gs.length)return `<p class="meta" style="margin:10px 0">${tr('find.nothing_matches_q',{q:esc(q.trim())})}</p>`;
   let n=0;return gs.map(({g,rows})=>{const cap=UI.findMore===g?FIND_ALL:FIND_CAP,more=Math.min(rows.length,FIND_ALL)-cap;

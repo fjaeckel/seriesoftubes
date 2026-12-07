@@ -440,7 +440,7 @@ const CITIES=[
  {id:'gvl',name:'Gävle',x:0,y:0,land:'eu',reg:'EU',cc:'SE',P:10,ix:'',dc:'Straw Goat Hall',campus:true,note:tr('cities.two_hours_north_of_stockholm_a')},
  {id:'hmn',name:'Hamina',x:0,y:0,land:'eu',reg:'EU',cc:'FI',P:2,ix:'',dc:'Paper Mill Cloud',campus:true,note:tr('cities.an_old_paper_mill_by_the')},
  {id:'inz',name:'Inzai',x:0,y:0,land:'jp',reg:'AS',cc:'JP',P:10,ix:'',dc:'Rice Paddy Rack Park',campus:true,note:tr('cities.rice_paddies_and_data_halls_the')},
- {id:'jhb',name:'Johor Bahru',x:0,y:0,land:'eu',reg:'AS',cc:'MY',P:45,ix:'',dc:'Causeway Compute',campus:true,note:tr('cities.across_the_causeway_from_singapore_with')},
+ {id:'jhb',off:true,name:'Johor Bahru',x:0,y:0,land:'eu',reg:'AS',cc:'MY',P:45,ix:'',dc:'Causeway Compute',campus:true,note:tr('cities.across_the_causeway_from_singapore_with')},
  {id:'lla',name:'Luleå',x:0,y:0,land:'eu',reg:'EU',cc:'SE',P:4,ix:'',dc:'Arctic Circle Racks',campus:true,note:tr('cities.by_the_arctic_circle_on_cheap')},
  {id:'mck',name:'Moncks Corner',x:0,y:0,land:'am',reg:'AM',cc:'US',P:3,ix:'',dc:'Lowcountry Lambda Farm',campus:true,note:tr('cities.lowcountry_pines_cheap_power_and_a')},
  {id:'mtp',name:'Mount Pleasant',x:0,y:0,land:'am',reg:'AM',cc:'US',P:3,ix:'',dc:'Fairweather Campus',campus:true,note:tr('cities.farmland_by_lake_michigan_turned_into')},
