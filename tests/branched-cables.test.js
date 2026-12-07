@@ -121,6 +121,20 @@ test('Asia-Pacific: several cables between Singapore and Jakarta, Jakarta on a b
   assert.deepEqual(errors, []);
 });
 
+// Caribbean landings as built: the busy pairs to Florida are a real choice, ARCOS is the whole ring round to Cancún
+// (Venezuela and Central America on it, each landing on its own leg), and Cuba stays on two cables.
+test('Caribbean: real choices to Florida and Bermuda, ARCOS the whole ring, Cuba still thin', () => {
+  const { ev, errors } = load();
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  for (const [a, b, n] of [['mia', 'sju', 4], ['mia', 'sdq', 2], ['sju', 'sdq', 4], ['bda', 'nyc', 2], ['ctg', 'pan', 3]]) assert.ok(J(`cablesFor('${a}','${b}').length`) >= n, `${a}–${b} is a real choice`);
+  assert.ok(J("['ccs','mga','tgu','bcv'].every(c=>CABLE_PAIRS.some(p=>p.cid==='arcos'&&(p.a===c||p.b===c)))"), 'ARCOS lands in Venezuela and Central America');
+  const leg = J("CABLE_SEGS.find(s=>s.cid==='arcos'&&(s.a==='mga'||s.b==='mga')).i");
+  assert.ok(!J(`cablePair('arcos','mia','nas').segs`).includes(leg), 'a cut off Nicaragua spares Miami–Nassau');
+  assert.ok(J("cablePair('arcos','sjo','gua').segs").length > 2, 'Costa Rica to Guatemala runs up the coast');
+  assert.equal(J("new Set(CABLE_PAIRS.filter(p=>p.a==='hav'||p.b==='hav').map(p=>p.cid)).size"), 2);
+  assert.deepEqual(errors, []);
+});
+
 test('landings off the trunk: no trunk drawn twice, a branch cut spares the trunk, and moved landings keep old waves', () => {
   const { ev, errors } = load();
   const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));

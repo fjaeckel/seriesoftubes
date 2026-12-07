@@ -216,7 +216,7 @@ const CITIES=[
  {id:'sju',name:'San Juan',x:0,y:0,land:'pr',reg:'AM',cc:'PR',P:120,ix:'Mofongo-IX',dc:'El Morro Colo',note:tr('cities.puerto_rico_s_capital_where_a')},
  {id:'sdq',name:'Santo Domingo',x:0,y:0,land:'hs',reg:'AM',cc:'DO',P:150,ix:'',dc:'Merengue Racks',note:tr('cities.the_dominican_republic_s_capital_the')},
  {id:'kin',name:'Kingston',x:0,y:0,land:'jm',reg:'AM',cc:'JM',P:60,ix:'Jerk-IX',dc:'Blue Mountain Colo',note:tr('cities.jamaica_s_capital_with_cables_to')},
- {id:'hav',name:'Havana',x:0,y:0,land:'cu',reg:'AM',cc:'CU',P:40,arpu:0.3,ix:'',dc:'1957 Chevy Server Room',note:tr('cities.cuba_s_only_cable_comes_from')},
+ {id:'hav',name:'Havana',x:0,y:0,land:'cu',reg:'AM',cc:'CU',P:40,arpu:0.3,ix:'',dc:'1957 Chevy Server Room',note:tr('cities.cuba_s_two_cables_come_from')},
  {id:'nas',name:'Nassau',x:0,y:0,land:'bs',reg:'AM',cc:'BS',P:20,ix:'',dc:'Conch Shell Colo',note:tr('cities.the_bahamas_capital_a_short_hop')},
  {id:'pos',name:'Port of Spain',x:0,y:0,land:'tt',reg:'AM',cc:'TT',P:40,ix:'Doubles-IX',dc:'Steelpan Server Hall',note:tr('cities.trinidad_s_capital_at_the_southern')},
  {id:'bgi',name:'Bridgetown',x:0,y:0,land:'bb',reg:'AM',cc:'BB',P:15,ix:'',dc:'Rum Shop Racks',note:tr('cities.barbados_sits_out_east_of_the')},
