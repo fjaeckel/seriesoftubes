@@ -977,6 +977,7 @@
 "cities.oil_gas_and_hurricanes_the":"Petróleo, gás e furacões. Os geradores aqui são dimensionados para uma semana, e já precisaram disso.",
 "cities.oman_s_capital_just_outside_the":"A capital de Omã, logo na saída do Estreito de Ormuz, onde metade dos cabos da Europa para a Ásia faz uma parada.",
 "cities.on_an_island_so_every_link":"Fica numa ilha, então todo link pra fora é cabo submarino.",
+"cities.on_the_fiber_between_new_york":"No caminho da fibra entre Nova York e Ashburn, com um carrier hotel na North Broad Street.",
 "cities.on_the_finnish_border_twinned_with":"Geminada com Tornio, do outro lado do rio: a rota terrestre entre a Suécia e a Finlândia passa por aqui.",
 "cities.one_cable_and_a_whole_country":"Um cabo para um país inteiro: a Gâmbia depende do ACE, então um único corte pode deixar quase tudo offline.",
 "cities.one_foot_in_europe_one_in":"Um pé na Europa, outro na Ásia. Toda rota terrestre entre as duas passa por aqui.",

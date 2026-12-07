@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- New city: Philadelphia, on the fiber between New York and Ashburn, with its own exchange, the Jawn-IX. Level Tree, Cogentle and Drizzle Electric sell transit there, and Comecast and Very-Zone bring their customers.
+
 ## [5.12.0] — 2026-12-06
 
 - A new challenge, Real optics, reworks the optical layer: fiber pairs hold what their spectrum and power allow, and optics reach what ships today. Turn it on under Challenges when you start a Normal game. It brings a menu of line systems for each fiber pair, optics from different vendors, express waves across your ROADMs, and power limits on subsea pairs.

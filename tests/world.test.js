@@ -498,6 +498,7 @@ test('who sells transit in the new cities', () => {
   for (const c of ['was', 'aus', 'pir', 'mpv']) assert.ok(sellers(c).includes('lvl'), `${c}: Level Tree`);
   for (const c of ['yeg', 'ywg', 'yxe', 'yqb']) assert.ok(sellers(c).includes('drz'), `${c}: on its exchange, per PeeringDB`);
   assert.ok(sellers('yqr').includes('skt'), 'Regina: SaskTell-Tale');
+  for (const n of ['lvl', 'cog', 'drz']) assert.ok(sellers('phl').includes(n), `Philadelphia: ${n}`);
   for (const c of ['yfc', 'yyg', 'yyt']) assert.ok(sellers(c).includes('bal'), `${c}: Bell Alien`);
   for (const c of ['yxy', 'yzf']) assert.deepEqual(sellers(c), ['nwt'], `${c}: only the north's carrier`);
   for (const c of ['nuk', 'qaq', 'sis', 'aas']) assert.deepEqual(sellers(c), ['tus'], `${c}: only Too Sassy`);

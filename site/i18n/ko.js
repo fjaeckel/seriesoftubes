@@ -979,6 +979,7 @@
 "cities.oil_gas_and_hurricanes_the":"석유, 가스, 그리고 허리케인. 여기 발전기는 1주일 버티도록 설계됐고, 실제로 그럴 일이 있었어요.",
 "cities.oman_s_capital_just_outside_the":"호르무즈 해협 바로 바깥의 오만 수도로, 유럽에서 아시아로 가는 케이블의 절반이 지나가며 들르는 곳이에요.",
 "cities.on_an_island_so_every_link":"섬이라서, 밖으로 나가는 링크는 모두 해저 케이블이에요.",
+"cities.on_the_fiber_between_new_york":"뉴욕과 애쉬번을 잇는 광케이블 위에 있고, 노스 브로드 스트리트에 캐리어 호텔이 있어요.",
 "cities.on_the_finnish_border_twinned_with":"강 건너 토르니오와 쌍둥이 도시예요. 스웨덴과 핀란드를 잇는 육상 경로가 여기를 지나요.",
 "cities.one_cable_and_a_whole_country":"케이블 하나에 나라 전체: 감비아는 ACE 하나에 매달려 있어서, 한 번만 끊겨도 대부분이 오프라인이 될 수 있어요.",
 "cities.one_foot_in_europe_one_in":"한 발은 유럽에, 한 발은 아시아에. 둘을 잇는 육상 경로는 모두 여기를 지나요.",

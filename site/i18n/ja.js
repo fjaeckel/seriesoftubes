@@ -980,6 +980,7 @@
 "cities.oil_gas_and_hurricanes_the":"石油、ガス、そしてハリケーン。ここの発電機は1週間分の容量があり、実際にそれが必要になったこともあります。",
 "cities.oman_s_capital_just_outside_the":"ホルムズ海峡のすぐ外にあるオマーンの首都。ヨーロッパからアジアへのケーブルの半分が途中でここに立ち寄ります。",
 "cities.on_an_island_so_every_link":"島にあるので、外へ出るリンクはすべて海底ケーブルです。",
+"cities.on_the_fiber_between_new_york":"ニューヨークとアッシュバーンを結ぶファイバーの途中にあり、ノース・ブロード・ストリートにはキャリアホテルがあります。",
 "cities.on_the_finnish_border_twinned_with":"川向こうのトルニオと姉妹都市。スウェーデンとフィンランドを結ぶ陸路はここを通ります。",
 "cities.one_cable_and_a_whole_country":"ケーブル1本に国がまるごと。ガンビアはACEに頼りきりなので、1回の切断で国の大半がオフラインになりかねません。",
 "cities.one_foot_in_europe_one_in":"片足はヨーロッパ、もう片足はアジア。両者を結ぶ陸路はすべてここを通ります。",

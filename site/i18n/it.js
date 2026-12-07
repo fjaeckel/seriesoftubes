@@ -977,6 +977,7 @@
 "cities.oil_gas_and_hurricanes_the":"Petrolio, gas e uragani. I generatori qui sono dimensionati per una settimana, e ce n’è stato bisogno.",
 "cities.oman_s_capital_just_outside_the":"La capitale dell’Oman, appena fuori dallo Stretto di Hormuz, dove metà dei cavi dall’Europa all’Asia fa tappa.",
 "cities.on_an_island_so_every_link":"È su un’isola, quindi ogni link in uscita è un cavo sottomarino.",
+"cities.on_the_fiber_between_new_york":"Sulla fibra tra New York e Ashburn, con un carrier hotel su North Broad Street.",
 "cities.on_the_finnish_border_twinned_with":"Gemellata con Tornio, oltre il fiume: qui passa la via di terra tra Svezia e Finlandia.",
 "cities.one_cable_and_a_whole_country":"Un cavo per un intero paese: il Gambia dipende da ACE, quindi un solo taglio può mandarne offline quasi tutto.",
 "cities.one_foot_in_europe_one_in":"Un piede in Europa, uno in Asia. Ogni rotta terrestre tra le due passa di qui.",

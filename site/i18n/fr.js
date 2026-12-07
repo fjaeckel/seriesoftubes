@@ -977,6 +977,7 @@
 "cities.oil_gas_and_hurricanes_the":"Pétrole, gaz et ouragans. Ici, les groupes électrogènes sont dimensionnés pour une semaine, et ça a déjà servi.",
 "cities.oman_s_capital_just_outside_the":"La capitale d’Oman, juste à la sortie du détroit d’Ormuz, où la moitié des câbles entre l’Europe et l’Asie fait escale.",
 "cities.on_an_island_so_every_link":"Sur une île, donc chaque lien qui en part est un câble sous-marin.",
+"cities.on_the_fiber_between_new_york":"Sur la fibre entre New York et Ashburn, avec un carrier hotel sur North Broad Street.",
 "cities.on_the_finnish_border_twinned_with":"Jumelée avec Tornio, de l'autre côté de la rivière : la route terrestre entre la Suède et la Finlande passe ici.",
 "cities.one_cable_and_a_whole_country":"Un câble pour tout un pays : la Gambie dépend d’ACE, et une seule coupure peut mettre presque tout hors ligne.",
 "cities.one_foot_in_europe_one_in":"Un pied en Europe, un en Asie. Toutes les routes terrestres entre les deux passent par ici.",

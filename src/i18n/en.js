@@ -978,6 +978,7 @@
 "cities.oil_gas_and_hurricanes_the":"Oil, gas and hurricanes. The generators here are sized for a week, and they have needed it.",
 "cities.oman_s_capital_just_outside_the":"Oman’s capital, just outside the Strait of Hormuz, where half the cables from Europe to Asia stop on the way.",
 "cities.on_an_island_so_every_link":"On an island, so every link off it is a subsea cable.",
+"cities.on_the_fiber_between_new_york":"On the fiber between New York and Ashburn, with a carrier hotel on North Broad Street.",
 "cities.on_the_finnish_border_twinned_with":"Twinned with Tornio across the river: the land route between Sweden and Finland crosses here.",
 "cities.one_cable_and_a_whole_country":"One cable and a whole country: The Gambia hangs on ACE, so a single cut can take most of it offline.",
 "cities.one_foot_in_europe_one_in":"One foot in Europe, one in Asia. Every land route between them crosses here.",

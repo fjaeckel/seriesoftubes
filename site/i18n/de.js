@@ -979,6 +979,7 @@
 "cities.oil_gas_and_hurricanes_the":"Öl, Gas und Hurrikans. Die Generatoren hier sind auf eine Woche ausgelegt, und das war auch nötig.",
 "cities.oman_s_capital_just_outside_the":"Omans Hauptstadt, knapp außerhalb der Straße von Hormus, wo die Hälfte der Kabel von Europa nach Asien unterwegs Halt macht.",
 "cities.on_an_island_so_every_link":"Auf einer Insel, also ist jeder Link nach draußen ein Seekabel.",
+"cities.on_the_fiber_between_new_york":"An der Glasfaser zwischen New York und Ashburn, mit einem Carrier-Hotel an der North Broad Street.",
 "cities.on_the_finnish_border_twinned_with":"Zwillingsstadt von Tornio auf der anderen Flussseite: Hier überquert der Landweg zwischen Schweden und Finnland die Grenze.",
 "cities.one_cable_and_a_whole_country":"Ein Kabel für ein ganzes Land: Gambia hängt an ACE, ein einziger Schnitt kann fast alles offline nehmen.",
 "cities.one_foot_in_europe_one_in":"Ein Fuß in Europa, einer in Asien. Jede Landroute zwischen beiden führt hier durch.",
