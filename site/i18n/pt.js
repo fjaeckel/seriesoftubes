@@ -5752,7 +5752,6 @@
 "own_sys.cancel_the_branch_to_city":"Cancelar o ramal para {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} não fica além de uma ponta do {name}: adicione-a como ramal.",
 "own_sys.city_km_away":"{city}, a {km} km",
-"own_sys.city_lies_inland":"{city} fica no interior: um sistema de cabo aterra na costa. Aterre-o numa cidade costeira e leve um backhaul para o interior.",
 "own_sys.city_on_a_branch":"{city} (ramal)",
 "own_sys.every_pair_is_lit":"Todos os pares de pontos de amarração já estão acesos.",
 "own_sys.extend_from_city":"Prolongar a partir de {city}",

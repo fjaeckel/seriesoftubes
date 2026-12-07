@@ -5755,7 +5755,6 @@
 "own_sys.cancel_the_branch_to_city":"{city}への支線を中止",
 "own_sys.city_is_not_beyond_an_end":"{city}は{name}の端の先にはありません。支線として追加してください。",
 "own_sys.city_km_away":"{city}（{km} km）",
-"own_sys.city_lies_inland":"{city}は内陸にあります。ケーブルシステムは海岸に陸揚げします。沿岸の都市に陸揚げして、内陸へバックホールを引いてください。",
 "own_sys.city_on_a_branch":"{city}（支線）",
 "own_sys.every_pair_is_lit":"すべての陸揚げ地の組み合わせがもう点灯しています。",
 "own_sys.extend_from_city":"{city}から延伸",

@@ -5754,7 +5754,6 @@
 "own_sys.cancel_the_branch_to_city":"{city} 지선 취소",
 "own_sys.city_is_not_beyond_an_end":"{city}은(는) {name}의 끝 너머에 있지 않아요. 지선으로 추가하세요.",
 "own_sys.city_km_away":"{city}, {km}km 거리",
-"own_sys.city_lies_inland":"{city}은(는) 내륙에 있어요. 케이블 시스템은 해안에 육양해요. 해안 도시에 육양하고 내륙으로 백홀을 끌어오세요.",
 "own_sys.city_on_a_branch":"{city} (지선)",
 "own_sys.every_pair_is_lit":"모든 육양지 쌍이 이미 켜져 있어요.",
 "own_sys.extend_from_city":"{city}에서 연장",

@@ -5754,7 +5754,6 @@
 "own_sys.cancel_the_branch_to_city":"Abzweig nach {city} abbrechen",
 "own_sys.city_is_not_beyond_an_end":"{city} liegt nicht hinter einem Ende von {name}: Leg stattdessen einen Abzweig.",
 "own_sys.city_km_away":"{city}, {km} km entfernt",
-"own_sys.city_lies_inland":"{city} liegt im Landesinneren: Ein Kabelsystem landet an der Küste. Lande es in einer Küstenstadt und führ einen Backhaul ins Landesinnere.",
 "own_sys.city_on_a_branch":"{city} (Abzweig)",
 "own_sys.every_pair_is_lit":"Jedes Paar von Anlandungen ist schon beleuchtet.",
 "own_sys.extend_from_city":"Ab {city} verlängern",

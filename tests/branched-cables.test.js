@@ -1239,10 +1239,10 @@ test('an alien wave on a route over a branch rides that leg: its cut takes the w
 });
 })();
 
-// ─── extending a system from an end, and systems land on the coast ───────────────────────────────────────────────────────
+// ─── extending a system from an end, and landing in inland hubs ─────────────────────────────────────────────────────────
 (() => {
 // A city beyond an end of the trunk is reached by extending the cable from that end (82-own-systems.js sysExtFrom), and
-// the pickers and quotes of a system offer coastal cities only (spCoast).
+// the pickers and quotes of a system offer every cable landing, inland hubs included (#552).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -1308,23 +1308,18 @@ test('extending from the first end keeps the new landing first; a city along the
   assert.deepEqual([errors, l2.errors], [[], []]);
 });
 
-test('a system lands on the coast: inland hubs are not offered or quoted, a plain cable may still backhaul to one', () => {
+test('#552 a system lands in inland cable hubs too, as London does: the planner keeps Paris, quotes and branches to it', () => {
   const { ev, errors } = load();
-  ev(START + "for(const c of ['per','syd','mba'])ACT.buildPop({city:c})");
+  ev(START + "for(const c of ['per','syd','mba','par','lon'])ACT.buildPop({city:c})");
   ev("ACT.sysPlan({a:'per',b:'syd'})");
   const opts = J(ev, `[...$('modalCard').querySelectorAll('select[data-chg="spAdd"] option')].map(o=>o.value)`);
-  for (const c of ['mba', 'lon']) assert.ok(opts.includes(c), c);
-  for (const c of ['nbo', 'mil']) assert.ok(!opts.includes(c), c);
-  assert.match(ev("sysQuote({lands:['mba','nbo','per'],routes:'mba-per'}).why"), /inland/);
-  assert.doesNotMatch(ev("sysQuote({lands:['mba','nbo'],routes:'mba-nbo'}).why"), /inland/, 'two landings: the order as before (#416)');
+  for (const c of ['mba', 'lon', 'par', 'nbo', 'mil', 'cai', 'scl']) assert.ok(opts.includes(c), c);
+  ev("ACT.sysPlan({a:'par',b:'lon'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['par', 'lon'], 'the planner keeps Paris from the order it came from');
+  assert.equal(ev("sysQuote({lands:['mba','nbo','per'],routes:'mba-per'}).why"), '');
+  assert.equal(ev("sysQuote({lands:['bio','bod','nte','par','ams'],routes:'bio-ams'}).why"), '');
   const id = cable(ev, 'dar', 'mba', []);
-  assert.match(ev(`sysBranchQuote('${id}','nbo').why`), /inland/);
-  // a country with no coastal city lands at the inland city that stands in for it: Cairo for Alexandria and Suez
-  for (const c of ['cai', 'scl']) assert.ok(opts.includes(c), c);
-  ev("for(const c of ['jed','jib','cai'])ACT.buildPop({city:c});ACT.sysPlan({a:'jed',b:'cai'})");
-  assert.deepEqual(J(ev, 'UI.sp.lands').slice().sort(), ['cai', 'jed'], 'the planner keeps Cairo from the order it came from');
-  const j = cable(ev, 'jed', 'jib', []);
-  assert.equal(ev(`sysBranchQuote('${j}','cai').why`), '');
+  assert.equal(ev(`sysBranchQuote('${id}','nbo').why`), '');
   assert.deepEqual(errors, []);
 });
 

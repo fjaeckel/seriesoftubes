@@ -5752,7 +5752,6 @@
 "own_sys.cancel_the_branch_to_city":"Annulla la diramazione per {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} non sta oltre un capo di {name}: aggiungila come diramazione.",
 "own_sys.city_km_away":"{city}, a {km} km",
-"own_sys.city_lies_inland":"{city} è nell’entroterra: un sistema di cavi approda sulla costa. Fallo approdare in una città costiera e porta un backhaul verso l’interno.",
 "own_sys.city_on_a_branch":"{city} (diramazione)",
 "own_sys.every_pair_is_lit":"Ogni coppia di approdi è già accesa.",
 "own_sys.extend_from_city":"Prolunga da {city}",

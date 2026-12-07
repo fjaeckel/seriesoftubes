@@ -304,3 +304,25 @@ test('#198 ordering a cable: useless upgrades can not be picked, and stale picks
   } finally { dom.window.close(); }
 });
 })();
+
+// ─── survey-redraw ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #552: in a dark fiber window (Paris to London: an IRU on a real cable), "lay your own subsea cable" is greyed out
+// while the sea survey runs in its worker, and stayed so until something else redrew the window.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('#552 the dark fiber window redraws its own-cable button when the sea survey comes back', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;for(const g of GOALS)S.done[g.id]=0;for(const city of ['par','lon'])ACT.buildPop({city})");
+  // a worker that answers only when told to, as a browser's does a moment later
+  ev("URL.createObjectURL=()=>'blob:x';URL.revokeObjectURL=()=>{};window.__q=[];window.Worker=class{postMessage(m){__q.push([this,m]);}terminate(){}}");
+  ev("UI.lmode='df';UI.dfSrc='lease';UI.pending={a:'par',b:'lon'};openLinkModal('par','lon')");
+  const own = () => [...ev('document').querySelectorAll('#modalCard [data-act="ownCab"]')][0];
+  assert.ok(own().disabled, 'greyed out while surveying');
+  ev("for(const [w,m] of __q.splice(0))w.onmessage({data:{key:m.key,routes:seaRoutes(m.a,m.b)}})");
+  assert.equal(own().disabled, false, 'ready once the survey is back, with no other click');
+  assert.deepEqual(errors, []);
+});
+})();

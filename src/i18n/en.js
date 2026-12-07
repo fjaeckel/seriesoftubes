@@ -5753,7 +5753,6 @@
 "own_sys.cancel_the_branch_to_city":"Cancel the branch to {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} does not lie beyond an end of {name}: add it as a branch instead.",
 "own_sys.city_km_away":"{city}, {km} km away",
-"own_sys.city_lies_inland":"{city} lies inland: a cable system lands on the coast. Land it at a coastal city and run a backhaul inland.",
 "own_sys.city_on_a_branch":"{city} (branch)",
 "own_sys.every_pair_is_lit":"Every pair of landings is already lit.",
 "own_sys.extend_from_city":"Extend from {city}",

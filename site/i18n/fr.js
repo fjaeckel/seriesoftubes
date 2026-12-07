@@ -5752,7 +5752,6 @@
 "own_sys.cancel_the_branch_to_city":"Annuler la branche vers {city}",
 "own_sys.city_is_not_beyond_an_end":"{city} ne se trouve pas au-delà d’un bout de {name} : ajoutez-la plutôt en branche.",
 "own_sys.city_km_away":"{city}, à {km} km",
-"own_sys.city_lies_inland":"{city} est à l’intérieur des terres : un système de câble atterrit sur la côte. Faites-le atterrir dans une ville côtière et tirez un backhaul vers l’intérieur.",
 "own_sys.city_on_a_branch":"{city} (branche)",
 "own_sys.every_pair_is_lit":"Chaque paire d’atterrissements est déjà allumée.",
 "own_sys.extend_from_city":"Prolonger depuis {city}",
