@@ -13,8 +13,8 @@ name: Federation liveness
 #
 # The pull request always comes from the branch federation-liveness, force-pushed each run, so there is never more than
 # one. Opening it with the workflow token needs "Allow GitHub Actions to create and approve pull requests" in the
-# repository's Actions settings. Pull requests made with that token start no workflows, so CI does not run on it: this
-# job has just run the relay's full check on every file.
+# repository's Actions settings. Pull requests made with that token start no workflows of their own; when CI does run
+# on it (re-run or branch updated by hand), its registry job checks that only the stamps changed and the files offline.
 on:
   schedule:
     - cron: '19 4 * * 3'
@@ -71,7 +71,8 @@ jobs:
           { echo "## Federation liveness"; echo; } >> "$GITHUB_STEP_SUMMARY"
           for f in federation/servers/*.json; do
             total=$((total + 1)); id=$(basename "$f" .json)
-            out=$("$RUNNER_TEMP/relay" check-registry "$f" 2>&1); code=$?
+            # Actions runs this with bash -e: without the `||`, the first silent server would end the whole run.
+            code=0; out=$("$RUNNER_TEMP/relay" check-registry "$f" 2>&1) || code=$?
             echo "::stop-commands::$stop"; echo "----- $f"; echo "$out"; echo "::$stop::"
             if [ "$code" = 0 ]; then answered="$answered $id"; echo "- \`$id\`: answered" >> "$GITHUB_STEP_SUMMARY"
             else echo "- \`$id\`: **no answer** ($(echo "$out" | grep -m1 . | cut -c1-200))" >> "$GITHUB_STEP_SUMMARY"; fi
@@ -116,7 +117,7 @@ jobs:
             echo
             echo "**Silent, kept for now:**"; list silent; [ "$(jq '.silent|length' "$r")" = 0 ] && echo "- none"
             echo
-            echo "This job ran \`relay check-registry\` with the live challenge on every file; CI does not run on pull requests made with the workflow token. Review and merge by hand: it is never merged automatically. Next week's run replaces this pull request."
+            echo "This job ran \`relay check-registry\` with the live challenge on every file; if CI runs on it, it checks that nothing but the stamps changed. Review and merge by hand: it is never merged automatically. Next week's run replaces this pull request."
           } > "$RUNNER_TEMP/body.md"
           git switch -C "$BRANCH"
           git add -A federation/servers

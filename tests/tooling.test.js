@@ -328,6 +328,20 @@ test('the registry check runs a relay built from the base branch, never from the
   assert.match(job, /::stop-commands::\$stop/);
   assert.match(job, /FILES: \$\{\{ steps\.files\.outputs\.files \}\}/);
   assert.doesNotMatch(job, /run:[^\n]*\$\{\{/, 'no expressions inside run scripts');
+  // The weekly liveness pull request: only its stamps may change, and then the files are checked offline.
+  assert.match(job, /HEAD_REF" = federation-liveness/);
+  assert.match(job, /jq -cS "\$strip" "\$f"/);
+  assert.match(job, /how=\(--offline\); else how=\(--base HEAD\^1\)/);
+});
+
+// Actions runs `run:` with bash -e, which set -uo pipefail does not undo: `out=$(cmd); code=$?` would end the step at
+// the first failing file, before printing why (or, weekly, at the first silent server).
+test('the registry checks survive a failing file', () => {
+  for (const f of ['ci.yml', 'federation-liveness.yml']) {
+    const w = code('.github/workflows/' + f);
+    assert.doesNotMatch(w, /out=\$\([^\n]*\); code=\$\?/, f);
+    assert.match(w, /code=0; out=\$\("\$RUNNER_TEMP\/relay" check-registry [^\n]*\) \|\| code=\$\?/, f);
+  }
 });
 
 test('the entrypoint: both modes, a token unless told otherwise, and the servers run directly', () => {

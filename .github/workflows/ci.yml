@@ -177,6 +177,9 @@ jobs:
 
   # A pull request that adds or changes a server file in the registry (federation/servers/, docs/FEDERATION-PROTOCOL.md
   # 11.2): the relay checks each one, including that a node answers the live challenge. Deleting a file needs no check.
+  # The weekly liveness pull request (federation-liveness.yml) is the one that may change `listed` and `answered`, which
+  # step 8 refuses: for it, CI checks that nothing but those stamps changed, and the files offline (that job has just
+  # challenged every server, and a silent server it keeps is meant to fail the challenge).
   registry:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -189,6 +192,10 @@ jobs:
           persist-credentials: false
       - id: files
         name: Server files in this pull request
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           set -f   # file names come from the pull request: split them, never glob them
@@ -202,7 +209,21 @@ jobs:
           done
           [ "$bad" = 0 ] || exit 1
           json=$(printf '%s\n' $files | grep '\.json$' | paste -sd ' ' || true)
+          stamps=false
+          if [ "$HEAD_REPO" = "$REPO" ] && [ "$HEAD_REF" = federation-liveness ]; then
+            stamps=true
+            for f in $json; do
+              strip='del(.listed, .answered)'
+              if ! git show "HEAD^1:$f" >/dev/null 2>&1; then echo "::error file=$f::The liveness pull request adds no server files"; bad=1
+              elif [ "$(git show "HEAD^1:$f" | jq -cS "$strip")" != "$(jq -cS "$strip" "$f")" ]; then
+                echo "::error file=$f::The liveness pull request may change only listed and answered"; bad=1
+              fi
+            done
+            [ "$bad" = 0 ] || exit 1
+            [ -z "$json" ] || echo "Liveness pull request: only listed and answered changed."
+          fi
           echo "files=$json" >> "$GITHUB_OUTPUT"
+          echo "stamps=$stamps" >> "$GITHUB_OUTPUT"
           if [ -z "$json" ]; then echo "No server files added or changed: nothing to check."; else echo "To check: $json"; fi
       # The checker is built from the base branch, never from the pull request: a pull request that changed both
       # relay/ and federation/servers/ could otherwise pass its own check. The base is checked out outside the
@@ -219,6 +240,7 @@ jobs:
         if: steps.files.outputs.files != ''
         env:
           FILES: ${{ steps.files.outputs.files }}
+          STAMPS: ${{ steps.files.outputs.stamps }}
           GOWORK: 'off'
           GOFLAGS: -mod=readonly
         run: |
@@ -229,8 +251,10 @@ jobs:
           stop="stop-$(openssl rand -hex 16)"
           failed=0
           { echo "## Registry check"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STAMPS" = true ]; then how=(--offline); else how=(--base HEAD^1); fi
           for f in $FILES; do
-            out=$("$RUNNER_TEMP/relay" check-registry --base HEAD^1 "$f" 2>&1); code=$?
+            # Actions runs this with bash -e: without the `||`, the first failing file would end the step unprinted.
+            code=0; out=$("$RUNNER_TEMP/relay" check-registry "${how[@]}" "$f" 2>&1) || code=$?
             echo "::stop-commands::$stop"
             echo "----- $f"; echo "$out"
             echo "::$stop::"
