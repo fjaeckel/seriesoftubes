@@ -8,7 +8,7 @@
    the shared rule (fedDeal, §10.10) checks only that an offer takes the published card. */
 const fedWaveT=g=>LT.findIndex(x=>x.g===g);
 // What a computer-run vendor charges a month for a wave of g Gbps between two cities.
-const fedWaveCeil=(a,b,g)=>waveMo(kmBetween(a,b),isSub(a,b),Math.max(0,fedWaveT(g)));
+const fedWaveCeil=(a,b,g)=>waveMo(linkKm(a,b),isSub(a,b),Math.max(0,fedWaveT(g)));
 // The highest price for a size on a card: the cheapest route's computer-run price (Infinity without routes).
 const fedWaveCeilCard=(routes,g)=>routes.reduce((m,r)=>Math.min(m,fedWaveCeil(r.a,r.b,g)),Infinity);
 // Routes this network can sell waves on: its own ready fiber with optics lit, "a|b" with a < b. A Hyperscaler sells
@@ -35,7 +35,7 @@ function fedWaveLinks(s){const f=s.fed;if(!f)return false;const want=new Map();
   for(const d of f.deals)if(d.on&&d.deal==='wave'&&d.role==='buy'&&s.pops[d.terms.a]&&s.pops[d.terms.b])want.set(d.id,d);
   let ch=false;const n0=s.links.length;s.links=s.links.filter(l=>!l.fwv||want.has(l.fwv));if(s.links.length!==n0)ch=true;
   for(const [id,d] of want){if(s.links.some(l=>l.fwv===id))continue;const T=d.terms,tier=fedWaveT(T.gbps);if(tier<0)continue;
-    s.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:kmBetween(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fwv:'+id,cut:0,day:s.day,fwv:id});ch=true;}
+    s.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fwv:'+id,cut:0,day:s.day,fwv:id});ch=true;}
   if(ch)CM_V++;return ch;}
 // The deal behind a wave link bought from a player (the link panel).
 const fedWaveDeal=l=>l&&l.fwv&&S.fed?S.fed.deals.find(d=>d.id===l.fwv)||null:null;

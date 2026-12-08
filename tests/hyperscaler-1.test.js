@@ -87,7 +87,8 @@ const { load } = require('./harness');
 function start(fraDoor) {
   const page = load({ seed: 5 });
   page.ev(`ACT.start({});ACT.charter({k:'hyper'});S.cash=1e12;S.nextFail=S.nextEvent=1e9;ACT.hsLaunch({cc:'DE'});${fraDoor ? "ACT.buyTransit({city:S.home,net:'cog',tier:1});" : ''}compute()`);
-  page.ev("ACT.buildPop({city:'sin'});UI.via=null;UI.route=null;openLinkModal(S.home,'sin');ACT.buildLink({tier:1});closeModal();ACT.buyTransit({city:'sin',net:'cog',tier:1});ACT.hsLaunch({cc:'SG'});after()");
+  // The wave is one a save from before #527 has: overland Frankfurt–Singapore is no longer sold, and it keeps working.
+  page.ev("ACT.buildPop({city:'sin'});S.links.push({id:'fsin',a:S.home,b:'sin',kind:'wave',border:false,premium:false,tier:1,km:kmBetween(S.home,'sin'),sub:false,cable:null,mo:1000,mult:1,trench:'fsin',cut:0,day:S.day});ACT.buyTransit({city:'sin',net:'cog',tier:1});ACT.hsLaunch({cc:'SG'});after()");
   return page;
 }
 const modal = ev => ev("document.getElementById('modal').textContent").replace(/\s+/g, ' ');

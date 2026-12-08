@@ -139,12 +139,15 @@ const start = "ACT.start({});S.cash=1e9;S.lvl=13;S.nextFail=S.nextEvent=1e9;for(
 test('cities of one country on one piece of land can build terrestrial fiber between them', () => {
   const { ev, errors } = load();
   ev(start);
-  for (const [a, b, why] of [['pvs', 'dyr', 'Pevek–Anadyr, both Chukotka'], ['pvs', 'mos', 'Pevek–Moscow, across Russia'], ['pkc', 'vvo', 'Kamchatka–Vladivostok'],
+  for (const [a, b, why] of [['pvs', 'dyr', 'Pevek–Anadyr, both Chukotka'], ['pvs', 'mos', 'Pevek–Moscow, across Russia'], ['pkc', 'dyr', 'Kamchatka–Anadyr'],
     ['jnu', 'sea', 'Juneau–Seattle, both US'], ['brw', 'ome', "Alaska's Arctic coast"], ['nuk', 'sis', "Greenland's towns, one island"]]) {
     assert.equal(ev(`isSub('${a}','${b}')`), false, `${why}: over land`);
     assert.equal(ev(`dfAllowed('${a}','${b}')`), true, `${why}: dark fiber can be built`);
     assert.equal(ev(`landMult('${a}','${b}')`) < 45, true, `${why}: not priced as a crossing between continents`);
   }
+  // Inside one country the route may run the long way round (#527): Kamchatka to Vladivostok, round the Sea of Okhotsk.
+  assert.equal(ev("isSub('pkc','vvo')"), false, 'Kamchatka–Vladivostok: Russia may dig round the Sea of Okhotsk');
+  assert.ok(ev("landKm('pkc','vvo')") > 1.5 * ev("kmBetween('pkc','vvo')"), 'Kamchatka–Vladivostok runs round the sea');
   ev("UI.lmode='wave';openLinkModal('pvs','dyr')");
   assert.match(ev("document.getElementById('modalCard').textContent"), /Terrestrial/);
   assert.deepEqual(errors, []);
@@ -318,8 +321,8 @@ test('a wave into mainland China is leased only from Hong Kong or Seoul', (t) =>
   assert.equal(links(ev, 'hkg', 'pek'), 1, 'Hong Kong–Beijing over land');
   wave(ev, 'icn', 'sha');
   assert.equal(links(ev, 'icn', 'sha'), 1, 'Seoul–Shanghai under the sea');
-  wave(ev, 'fra', 'hkg');
-  assert.equal(links(ev, 'fra', 'hkg'), 1, 'Hong Kong itself is open to everyone');
+  wave(ev, 'sin', 'hkg');
+  assert.equal(links(ev, 'sin', 'hkg'), 1, 'Hong Kong itself is open to everyone');
   // Inside China, from China: no border, no gate needed.
   wave(ev, 'pek', 'sha');
   assert.equal(links(ev, 'pek', 'sha'), 1);
@@ -498,6 +501,7 @@ test('who sells transit in the new cities', () => {
   for (const c of ['was', 'aus', 'pir', 'mpv']) assert.ok(sellers(c).includes('lvl'), `${c}: Level Tree`);
   for (const c of ['yeg', 'ywg', 'yxe', 'yqb']) assert.ok(sellers(c).includes('drz'), `${c}: on its exchange, per PeeringDB`);
   assert.ok(sellers('yqr').includes('skt'), 'Regina: SaskTell-Tale');
+  for (const n of ['lvl', 'cog', 'drz']) assert.ok(sellers('phl').includes(n), `Philadelphia: ${n}`);
   for (const c of ['yfc', 'yyg', 'yyt']) assert.ok(sellers(c).includes('bal'), `${c}: Bell Alien`);
   for (const c of ['yxy', 'yzf']) assert.deepEqual(sellers(c), ['nwt'], `${c}: only the north's carrier`);
   for (const c of ['nuk', 'qaq', 'sis', 'aas']) assert.deepEqual(sellers(c), ['tus'], `${c}: only Too Sassy`);
@@ -547,6 +551,64 @@ test('Davao: a saved link on a Bi-Frosted or SEA-US pair that moved keeps workin
   assert.equal(ev("__o.links.find(l=>l.b==='hkg').cable"), 'sjcph', 'a pair that still exists keeps its cable');
   ev('S=__o;after();compute()');
   ev('cam.z=1;draw(0)');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── land-routes ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Land routes follow the land (#527): a land route's length is the way round the sea, priced at least like the sea when
+// it is stitched across many borders, and where land does not really join two cities there is no overland option. Links
+// a save already has keep their length, price and latency.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = "ACT.start({});S.cash=1e9;S.lvl=13;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;";
+const pop = c => `S.pops.${c}={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:3};`;
+const card = ev => ev("document.getElementById('modalCard').textContent");
+
+test('a wave round the South China Sea is quoted, built and priced at its land length, and costs at least what the cable does', () => {
+  const { ev, errors } = load();
+  ev(start + ['hkg', 'sin', 'bom', 'del', 'bkk', 'pkc', 'vvo'].map(pop).join('') + 'compute()');
+  assert.equal(ev("landKm('hkg','sin')") > ev("kmBetween('hkg','sin')") * 1.15, true, 'the land route runs round the South China Sea');
+  ev("UI.via='land';UI.route='';UI.lmode='wave';window.innerWidth=360;openLinkModal('hkg','sin')");
+  const m = card(ev);
+  assert.match(m, new RegExp(ev("landKm('hkg','sin').toLocaleString()") + ' km'), 'the order screen shows the land length');
+  assert.ok(m.includes(ev("tr('land_routes.the_land_route_runs_x',{x:(landKm('hkg','sin')/kmBetween('hkg','sin')).toFixed(1)})")), 'and how much longer it runs');
+  assert.ok(m.includes(ev("tr('land_routes.stitched_from_several_carriers')")), 'and that it is stitched from several carriers');
+  ev('ACT.buildLink({tier:0});closeModal()');
+  const l = JSON.parse(ev("JSON.stringify(S.links.find(l=>l.a==='hkg'&&l.b==='sin'))"));
+  assert.equal(l.km, ev("landKm('hkg','sin')"));
+  assert.equal(l.sub, false);
+  const sea = ev("Math.min(...cablesOk('hkg','sin').map(c=>{UI.via=c.cid;const w=waveRoute('hkg','sin',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
+  assert.ok(l.mo >= sea, `the land wave (${l.mo}) costs at least the cheapest cable's (${sea})`);
+  // Stockholm to Warsaw round the Baltic is too far across borders, and India to Singapore or Thailand is on no corridor a
+  // carrier sells: no direct overland link (build it hop by hop), and the order screens say why.
+  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_the_sea_is'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_sells']]) {
+    assert.equal(ev(`isSub('${a}','${b}')`), true, `${a}–${b}`);
+    ev(`UI.via='';UI.lmode='wave';openLinkModal('${a}','${b}')`);
+    assert.ok(card(ev).includes(ev(`tr('${why}')`)), `${a}–${b} says why`);
+    ev(`closeModal();UI.lmode='df';openLinkModal('${a}','${b}')`);
+    assert.ok(card(ev).includes(ev(`tr('${why}')`)), `${a}–${b}: the dark fiber tab too`);
+    ev('closeModal()');
+  }
+  ev('window.innerWidth=1280');
+  assert.deepEqual(errors, []);
+});
+
+test('links a save already has keep their length, price and latency, even where land no longer joins the cities', () => {
+  const { ev, errors } = load();
+  ev(start + ['bom', 'sin', 'sto', 'hel'].map(pop).join(''));
+  // As an old save had them: straight across the bay, and Stockholm–Helsinki overland across the Baltic.
+  ev("S.links.push({id:'old1',a:'bom',b:'sin',kind:'wave',border:false,premium:false,tier:1,km:kmBetween('bom','sin'),sub:false,cable:null,mo:6700,mult:1.7,trench:'old1',cut:0,day:0})");
+  ev("S.links.push({id:'old2',a:'sto',b:'hel',kind:'df',own:true,sys:'lite',ch:['zr4'],km:kmBetween('sto','hel'),sub:false,cable:null,mo:59,trench:'old2',cut:0,day:0,ready:0})");
+  const before = JSON.parse(ev("JSON.stringify(S.links.map(l=>[l.km,l.mo,linkLat(l)]))"));
+  ev("(()=>{const q=parseSave(JSON.stringify(packSave(S)));S=migrate(q.s);compute()})()");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.map(l=>[l.km,l.mo,linkLat(l)]))")), before, 'nothing moved');
+  assert.equal(ev("isSub('sto','hel')"), true, 'a new link there needs a cable');
+  assert.ok(ev("R.load.old2>=0&&!linkDown(S.links.find(l=>l.id==='old2'))"), 'the old one still carries traffic');
+  assert.equal(ev("Math.round(waveMo(S.links[0].km,false,2)*S.links[0].mult)"), ev("Math.round(waveMo(kmBetween('bom','sin'),false,2)*1.7)"), 'an upgrade is priced on the length it was built with');
   assert.deepEqual(errors, []);
 });
 })();

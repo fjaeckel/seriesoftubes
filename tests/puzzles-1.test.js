@@ -7,15 +7,14 @@
 // map that leaves out what the puzzle does not need (far cities gone, idle stepping stones as nameless dots).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { load } = require('./harness');
 
-// Tour de Africa (2026-W45): content in Abidjan, eyeballs in Kinshasa, Accra and Dakar, Lagos as a stepping stone.
-const W45 = fs.readFileSync(path.join(__dirname, '..', 'site', 'puzzles', 'weekly', '2026-W45.json'), 'utf8');
+// A tour of West Africa, after the first 2026-W45 (kept here, as published weeks get re-solved when prices move): content
+// in Abidjan, eyeballs in Niamey, Accra and Dakar, Lagos as a stepping stone.
+const W45 = JSON.stringify({ v: 2, key: '2026-W45', theme: 'tour', cities: ['abj', 'nim', 'acc', 'dkr'], src: ['abj'], dem: [{ t: 'eye', a: 'nim', g: 20 }, { t: 'eye', a: 'acc', g: 10 }, { t: 'eye', a: 'dkr', g: 30 }], via: ['lag'], avoid: [], budget: 1850000, twist: {}, name: { l: 'puzzles_weekly.name_tour_de_reg', p: { reg: 'AF' } }, joke: { l: 'puzzles_weekly.joke_a_road_trip_for_photons', p: {} }, ref: { one: 1687496, three: 1800000 } });
 const begin = (ev) => ev(`pzBegin(pzWkValid(${W45},'2026-W45'));ACT.pzPop({city:'abj'})`);
 const L = (ev, a, b) => ev(`ACT.pzLinkTo({a:'${a}',b:'${b}'});ACT.pzLink({tier:1});closeModal()`);
-const tree = (ev) => { L(ev, 'abj', 'acc'); L(ev, 'acc', 'lag'); L(ev, 'lag', 'fih'); L(ev, 'abj', 'dkr'); ev('if(UI.pzMk)ACT.pzMkSkip();pzRender()'); };
+const tree = (ev) => { L(ev, 'abj', 'acc'); L(ev, 'acc', 'lag'); L(ev, 'lag', 'nim'); L(ev, 'abj', 'dkr'); ev('if(UI.pzMk)ACT.pzMkSkip();pzRender()'); };
 const box = (dom) => dom.window.document.getElementById('pzBox');
 
 test('the sheet is three goals in plain words, one per star, and the one to work on says what to do and shows where', () => {
@@ -26,13 +25,13 @@ test('the sheet is three goals in plain words, one per star, and the one to work
   const goals = () => [...top().querySelectorAll('.pzgoal')];
   const cur = () => top().querySelector('.pzgoal.cur');
   assert.equal(goals().length, 3);
-  assert.match(goals()[1].textContent, /Stay under budget.*of \$1\.75M/, 'the budget goal carries spent of budget');
-  assert.match(cur().textContent, /Get all the traffic there.*Nothing reaches (Kinshasa|Accra|Dakar) yet/, 'first: what does not arrive');
+  assert.match(goals()[1].textContent, /Stay under budget.*of \$1\.85M/, 'the budget goal carries spent of budget');
+  assert.match(cur().textContent, /Get all the traffic there.*Nothing reaches (Niamey|Accra|Dakar) yet/, 'first: what does not arrive');
   assert.ok(JSON.parse(cur().querySelector('.pzshow').dataset.args).c, 'Show me points at that city');
   assert.equal(ev('UI.pzMark.cities.length'), 1, 'and the map rings it');
   tree(ev);
   assert.equal(goals().filter((g) => g.classList.contains('done')).length, 2, 'delivered and within budget: two stars');
-  assert.match(cur().textContent, /Survive any one cut.*If .+ is cut, [\d.]+ Gbps is lost on the way to .*Kinshasa/, 'then the worst cut and who it hurts');
+  assert.match(cur().textContent, /Survive any one cut.*If .+ is cut, [\d.]+ Gbps is lost on the way to .*(Niamey|Accra)/, 'then the worst cut and who it hurts');
   const look = JSON.parse(cur().querySelector('.pzshow').dataset.args);
   assert.ok(look.u, 'Show me points at the cut');
   assert.ok(ev('!!UI.pzMark.link&&UI.pzMark.cities.length>=1'), 'the map marks the link and rings the cities');
@@ -53,7 +52,7 @@ test('the map leaves out far cities and quiets idle stepping stones, but not the
   assert.equal(ev("pzHide('tip')"), true, 'and not drawn');
   assert.equal(ev("pzKind('dla')"), 'off', 'Douala is close: a stepping stone');
   assert.equal(ev("pzQuiet('dla')"), true, 'a nameless dot while it has no part');
-  assert.equal(ev("pzQuiet('fih')||pzQuiet('abj')"), false, 'the puzzle\'s cities keep their names');
+  assert.equal(ev("pzQuiet('nim')||pzQuiet('abj')"), false, 'the puzzle\'s cities keep their names');
   ev("UI.sel={type:'city',id:'dla'}");
   assert.equal(ev("pzQuiet('dla')"), false, 'picked: named');
   ev("UI.sel=null;ACT.pzPop({city:'dla'})");
@@ -90,13 +89,13 @@ const REF = {
   edgelord: { one: [['@rt', 'ams', 5, 1], ['@rt', 'lon', 5, 1], ['ams', 'lon', 'nshuttle', 2], ['ams', 'lon', 'circe', 1]], three: [['@rt', 'ams', 5, 1], ['@rt', 'lon', 5, 1], ['ams', 'lon', 'concerto', 2], ['ams', 'lon', 'nshuttle', 2], ['ams', 'lon', 'circe', 1]] },
   hubcap: { one: [['@rt', 'lon', 5, 1], ['lon', 'par', 'pasdc', 1], ['lon', 'ams', 'concerto', 1], ['lon', 'ams', 'circe', 1], ['lon', 'ams', 'nshuttle', 1], ['lon', 'par', 'pasdc', 1], ['ams', 'fra', 'land', 1], ['ams', 'fra', 'land', 1]], three: [['@rt', 'lon', 5, 1], ['lon', 'par', 'chn', 1], ['lon', 'par', 'pasdc', 1], ['ams', 'fra', 'land', 1], ['lon', 'ams', 'concerto', 1], ['lon', 'ams', 'circe', 1], ['lon', 'ams', 'nshuttle', 1], ['lon', 'par', 'chn', 1], ['lon', 'par', 'pasdc', 1], ['ams', 'fra', 'land', 1], ['ams', 'fra', 'land', 1], ['lon', 'ams', 'uly', 1]] },
   flash: { one: [['nyc', 'lon', 'hibx', 1]], three: [['nyc', 'lon', 'grace', 1], ['nyc', 'lon', 'hibx', 0]] },
-  baltic: { one: [['fra', 'hel', 'clion', 1], ['tll', 'hel', 'land', 1], ['@route', 1, 'fast']], three: [['fra', 'hel', 'clion', 1], ['tll', 'hel', 'land', 1], ['fra', 'tll', 'land', 1], ['@route', 1, 'fast']] },
-  fjord: { one: [['par', 'lon', 'pasdc', 1], ['svg', 'lon', 'tampn', 1], ['@route', 1, 'fast']], three: [['par', 'svg', 'land', 1], ['par', 'lon', 'pasdc', 1], ['svg', 'lon', 'tampn', 1], ['@route', 1, 'fast']] },
+  baltic: { one: [['fra', 'hel', 'clion', 1], ['tll', 'hel', 'elisa', 1], ['@route', 1, 'fast']], three: [['fra', 'hel', 'clion', 1], ['tll', 'hel', 'elisa', 1], ['fra', 'tll', 'land', 1], ['@route', 1, 'fast']] },
+  fjord: { one: [['par', 'lon', 'pasdc', 1], ['svg', 'lon', 'tampn', 1], ['@route', 1, 'fast']], three: [['par', 'lon', 'pasdc', 1], ['svg', 'lon', 'tampn', 1], ['par', 'cph', 'land', 1], ['cph', 'svg', 'land', 1], ['@route', 1, 'fast']] },
   braces: { one: [['nyc', 'dub', 'havf', 1], ['lon', 'dub', 'celtix', 1]], three: [['nyc', 'lon', 'grace', 1], ['nyc', 'dub', 'havf', 1], ['lon', 'dub', 'celtix', 1]] },
   sharks: { one: [['lis', 'mad', 'land', 1], ['lis', 'bcn', 'land', 1], ['par', 'mil', 'land', 1], ['par', 'mrs', 'land', 1], ['bcn', 'mrs', 'land', 1]], three: [['lis', 'mad', 'land', 1], ['lis', 'mad', 'land', 1], ['lis', 'bcn', 'land', 1], ['mad', 'bcn', 'land', 1], ['par', 'mil', 'land', 1], ['par', 'mrs', 'land', 1], ['mil', 'bcn', 'land', 1], ['bcn', 'mrs', 'land', 1]] },
   nofra: { one: [['ams', 'dus', 'land', 1], ['ams', 'dus', 'land', 1], ['ber', 'ham', 'land', 1], ['muc', 'zrh', 'land', 1], ['muc', 'dus', 'land', 1], ['ham', 'dus', 'land', 1]], three: [['ams', 'ham', 'land', 1], ['ams', 'dus', 'land', 1], ['ams', 'dus', 'land', 1], ['ber', 'ham', 'land', 1], ['ber', 'ham', 'land', 1], ['muc', 'zrh', 'land', 1], ['muc', 'dus', 'land', 1], ['zrh', 'dus', 'land', 1], ['ham', 'dus', 'land', 1]] },
-  fire: { one: [['tok', 'hkg', 'adc', 1], ['hkg', 'sin', 'land', 1], ['sin', 'syd', 'indigo', 1], ['syd', 'tok', 'guam', 1]], three: [['tok', 'hkg', 'adc', 1], ['hkg', 'sin', 'land', 1], ['sin', 'syd', 'indigo', 1], ['syd', 'tok', 'guam', 1]] },
-  suez: { one: [['fra', 'mrs', 'land', 1], ['sin', 'mrs', 'peace', 1]], three: [['fra', 'mrs', 'land', 1], ['fra', 'mrs', 'land', 0], ['sin', 'mrs', 'peace', 1], ['sin', 'bom', 'land', 0], ['mrs', 'bom', 'twoaf', 0]] },
+  fire: { one: [['tok', 'hkg', 'adc', 1], ['hkg', 'sin', 'sjc2', 1], ['sin', 'syd', 'indigo', 1], ['syd', 'tok', 'guam', 1]], three: [['tok', 'hkg', 'adc', 1], ['hkg', 'sin', 'sjc2', 1], ['sin', 'syd', 'indigo', 1], ['syd', 'tok', 'guam', 1]] },
+  suez: { one: [['fra', 'mrs', 'land', 1], ['sin', 'mrs', 'peace', 1]], three: [['fra', 'mrs', 'land', 1], ['fra', 'mrs', 'land', 0], ['sin', 'mrs', 'peace', 1], ['sin', 'bom', 'smw6', 0], ['mrs', 'bom', 'twoaf', 0]] },
   kiwi: { one: [['sea', 'lax', 'land', 1], ['akl', 'syd', 'tasman', 1], ['akl', 'hnl', 'hwk', 1], ['hnl', 'lax', 'seaus', 1]], three: [['sea', 'hnl', 'hwk', 1], ['sea', 'lax', 'land', 1], ['akl', 'syd', 'scx', 1], ['akl', 'syd', 'tasman', 1], ['akl', 'hnl', 'hwk', 1], ['akl', 'suv', 'scx', 1], ['hnl', 'suv', 'scx', 1], ['hnl', 'lax', 'seaus', 1]] },
   samba: { one: [['mia', 'for', 'monet', 1], ['sao', 'rio', 'land', 1], ['sao', 'for', 'land', 1]], three: [['mia', 'for', 'monet', 1], ['mia', 'for', 'sam1', 1], ['sao', 'rio', 'land', 1], ['sao', 'for', 'land', 1], ['rio', 'for', 'land', 1]] },
   ports: { one: [['@rt', 'zrh', 4, 1], ['zrh', 'mil', 'land', 0], ['zrh', 'mil', 'land', 0], ['zrh', 'muc', 'land', 0], ['zrh', 'muc', 'land', 0], ['zrh', 'fra', 'land', 0], ['zrh', 'fra', 'land', 0], ['zrh', 'par', 'land', 0], ['zrh', 'par', 'land', 0], ['zrh', 'vie', 'land', 0], ['zrh', 'vie', 'land', 0], ['zrh', 'prg', 'land', 0], ['zrh', 'prg', 'land', 0]], three: [['@rt', 'zrh', 5, 1], ['zrh', 'mil', 'land', 0], ['zrh', 'mil', 'land', 0], ['zrh', 'mil', 'land', 0], ['zrh', 'muc', 'land', 0], ['zrh', 'muc', 'land', 0], ['zrh', 'muc', 'land', 0], ['zrh', 'fra', 'land', 0], ['zrh', 'fra', 'land', 0], ['zrh', 'fra', 'land', 0], ['zrh', 'par', 'land', 0], ['zrh', 'par', 'land', 0], ['zrh', 'par', 'land', 0], ['zrh', 'vie', 'land', 0], ['zrh', 'vie', 'land', 0], ['zrh', 'vie', 'land', 0], ['zrh', 'prg', 'land', 0], ['zrh', 'prg', 'land', 0], ['zrh', 'prg', 'land', 0]] },

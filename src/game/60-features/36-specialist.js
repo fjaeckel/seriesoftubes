@@ -85,7 +85,7 @@ const glassLvl=()=>broker()?LEVELS.length:lvl();
 const RG_GLASS=Math.max(...Object.values(OPT).map(o=>o.rg)),rgGlass=g=>broker()&&!!RG[g]&&RG[g].cls<=RG_GLASS,rgOpen=g=>!!RG[g]&&(RG[g].lvl<=lvl()||rgGlass(g));
 const latPay=()=>charter()==='boutique'?LAT_PAY:1;
 // The fastest a leased wave or fiber gets between two cities: overland, or the quickest cable on the route.
-function leasedLat(a,b){let best=isSub(a,b)?Infinity:kmBetween(a,b)*1.25/200;for(const c of cablesFor(a,b))best=Math.min(best,c.km*Math.min(CAB[c.cid].lat||1,1.25)/200);return best;}
+function leasedLat(a,b){let best=isSub(a,b)?Infinity:landKm(a,b)*1.25/200;for(const c of cablesFor(a,b))best=Math.min(best,c.km*Math.min(CAB[c.cid].lat||1,1.25)/200);return best;}
 const ownGlass=l=>l.kind==='df'&&l.own&&dfOn(l);
 let SOLC=null;
 function solRoutes(){const k=S.day+'|'+S.links.length+'|'+S.links.reduce((n,l)=>n+(l.ch||[]).length,0);if(SOLC&&SOLC.s===S&&SOLC.k===k)return SOLC.v;

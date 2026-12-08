@@ -34,7 +34,7 @@ Object.assign(ACT,{
  sysPairs:({id,n})=>{if(pzOn())return;const l=S.links.find(x=>x.id===id),q=sysPairsQuote(id,n);if(q.why){toast(esc(q.why),'bad');sfx('err');return;}if(!spend(q.cost))return;sysPairsGo(l,q);
    toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
  // The planner (83-sys-planner.js): picks only change UI.sp, buildSys lays it.
- sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&spOk(c));
+ sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&landing(c)&&!cnCity(c)&&cityOn(c));
    UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};sysPlanModal();},
  spAdd:({v})=>{const P=UI.sp;if(!P||!isCity(v)||!spOk(v)||P.lands.includes(v)||P.lands.length>=OWNSYS_MAX)return;P.lands.splice(spInsertAt(P.lands,v),0,v);P.stubs=P.stubs.filter(c=>c!==v);sysPlanModal();},
  spMove:({i,d})=>{const P=UI.sp,j=i+d;if(!P||!Number.isInteger(i)||(d!==1&&d!==-1)||i<0||j<0||j>=P.lands.length)return;[P.lands[i],P.lands[j]]=[P.lands[j],P.lands[i]];sysPlanModal();},
@@ -53,14 +53,14 @@ Object.assign(ACT,{
    s.bus.forEach((b,i)=>{if(b.c)return;const d=hav(b.p[0],b.p[1],C.lon,C.lat);if(d<bd){bd=d;o.bu=i;}});if(sysExtFrom(s,v))o.bu='ext';sysBranchModal();},
  sbBu:({bu})=>{const o=UI.sb,s=o&&sysGet(o.id);if(!s||!(bu===-1||bu==='ext'&&sysExtFrom(s,o.c)||Number.isInteger(bu)&&s.bus[bu]&&!s.bus[bu].c))return;o.bu=bu;sysBranchModal();},
  sbTo:({c})=>{const o=UI.sb,s=o&&sysGet(o.id);if(!s||!s.lands.includes(c))return;o.to=o.to.includes(c)?o.to.filter(x=>x!==c):[...o.to,c];if(!o.to.length)o.to=[c];sysBranchModal();},
- orderDf:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(modeOn('autarky')&&(UI.dfSrc!=='build'||isSub(a,b)))return;if(!dfAllowed(a,b)||!linkFromOk(a,1)||!linkToOk(b))return;const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:kmBetween(a,b);
+ orderDf:()=>{const p=UI.pending;if(!p||noTalk(p.a,p.b))return;const {a,b}=p;if(modeOn('autarky')&&(UI.dfSrc!=='build'||isSub(a,b)))return;if(!dfAllowed(a,b)||!linkFromOk(a,1)||!linkToOk(b))return;const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:landKm(a,b);
    const own=UI.dfSrc==='build'&&!sc,sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:tplSys();if(glassLvl()<2)return;
    const st=own&&!!UI.dfStr&&optRw(),hc=own&&!!UI.dfHc&&hcOk(km);
    if(!sysSpanOk(sys,km)){toast(tr('line_systems.spans_km_at_most',{sys:DF_SYS[sys].n,max:DF_SYS[sys].maxSpan,km:km.toLocaleString()}),'bad');sfx('err');return;}
    const up=(own?Math.round(digCost(km)*dfDigX(st,hc)):0)+sysCost(sys)+ampCount(km)*ampUp(own)*sysHx(sys)+(S.pops[b]||osOn(b)?0:popCost(b));if(!spend(up))return;
    if(!S.pops[b]&&!osOn(b)){S.pops[b]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(b);}
    const sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),id=uid();
-   const l={id,a,b,kind:'df',own,sys,ch:[],km,sub:!!sc,cable:sc?sc.cid:null,mo:own?Math.round(km*0.15):dfLeaseMo(km),trench:sc?'cab:'+sc.cid:id,cut:0,day:S.day,ready:S.day+(own?dfBuildDays(km,st):leadDays(IRU_DAYS)),spares:false};if(optRw()&&!sc)l.sysP=[sys];if(st)l.straight=true;if(hc)l.hc=true;UI.dfStr=UI.dfHc=false;
+   const l={id,a,b,kind:'df',own,sys,ch:[],km,sub:!!sc,cable:sc?sc.cid:null,mo:own?Math.round(km*0.15):dfLeaseAB(a,b,km),trench:sc?'cab:'+sc.cid:id,cut:0,day:S.day,ready:S.day+(own?dfBuildDays(km,st):leadDays(IRU_DAYS)),spares:false};if(optRw()&&!sc)l.sysP=[sys];if(st)l.straight=true;if(hc)l.hc=true;UI.dfStr=UI.dfHc=false;
    S.links.push(l);tplApply(l);closeModal();UI.sel={type:'link',id};
    toast(own?tr('fiber_and_hardware.groundbreaking_your_own_fiber_from_a',{a:CITY[a].name,b:CITY[b].name,n:dfBuildDays(km,st)}):tr('fiber_and_hardware.dark_fiber_iru_signed_a_b',{a:CITY[a].name,b:CITY[b].name}),'goal');after();},
  regen:({id,d})=>{d=+d;const l=S.links.find(x=>x.id===id);if(!l||l.kind!=='df'||l.sub||(d!==1&&d!==-1))return;const n=(l.regen|0)+d;if(n<0||n>REGEN_MAX)return;

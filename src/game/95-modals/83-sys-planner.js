@@ -3,8 +3,8 @@
    Each route is given its fiber pairs from POP to POP when it is planned or lit, so each of these picks a pair count
    too. Every price and refusal comes from sysQuote / sysLightQuote / sysBranchQuote, so the windows only show and pick.
    The whole system's panel is 85-sys-panel.js. */
-// A city a cable system of yours could land in: on the coast (spCoast, 82-own-systems.js).
-const spOk=c=>landing(c)&&spCoast(c)&&!cnCity(c)&&cityOn(c);
+// A city a cable system of yours could land in: on the coast or an inland hub near it (spLand, 82-own-systems.js).
+const spOk=c=>landing(c)&&spLand(c)&&!cnCity(c)&&cityOn(c);
 // A route's name, in landing order when the system's landings are given (routes are two-way, see sysOrd).
 const sysAB=(a,b,lands)=>{if(lands)[a,b]=sysOrd(lands,a,b);return tr('own_sys.a_b',{a:CITY[a].name,b:CITY[b].name});};
 const sysListFmt=parts=>{try{return new Intl.ListFormat(LANG,{type:'conjunction'}).format(parts);}catch(e){return parts.join(', ');}};

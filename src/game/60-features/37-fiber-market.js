@@ -51,9 +51,9 @@ const cmHits=(x,r)=>x.k?x.k===r.k:x.c?x.c===r.a||x.c===r.b:!!x.sub&&r.sub;
 function cmShock(r,p,d){let m=1;for(const x of S.cm.sh)if(cmHits(x,r)&&(!x.p||x.p.includes(p))){const f=cmShockF(x,d);if(f)m*=1+(x.m-1)*f;}return m;}
 function cmHeat(r,p,d,fc){return clamp(cmCycle(r.k,d)*(fc?1:cmNoise(r.k,d))*cmShock(r,p,d),0.3,CM_HMAX);}
 // What a route is: its cities, its fiber (yours, if any), how far and how fast. Without fiber, as you could dig it
-// (straight, at your own fiber's 1.1 path factor).
-function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(...ls.map(l=>l.km)):kmBetween(a,b),sub=ls.length?ls.some(l=>l.sub):isSub(a,b);
-  const lat=ls.length?Math.min(...ls.map(linkLat)):kmBetween(a,b)*1.1/200,gc=kmBetween(a,b)/200,st=gc>0?lat/gc:2,fin=CM_FIN.includes(a)&&CM_FIN.includes(b);
+// (over land where it can be, at your own fiber's 1.1 path factor).
+function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(...ls.map(l=>l.km)):linkKm(a,b),sub=ls.length?ls.some(l=>l.sub):isSub(a,b);
+  const lat=ls.length?Math.min(...ls.map(linkLat)):km*1.1/200,gc=kmBetween(a,b)/200,st=gc>0?lat/gc:2,fin=CM_FIN.includes(a)&&CM_FIN.includes(b);
   // Latency is dominated by the length of the route: a short, straight one sells fast waves at a premium (up to +50%,
   // +80% between two trading cities).
   const lp=1+0.5*clamp((1.5-st)/0.4,0,1)*(fin?1.6:1);
@@ -205,7 +205,7 @@ function cmBuildG(km,sub,up){const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'r
 // Routes a Cable broker could build between two of its POPs, the most wanted first.
 function cmScout(n=6){const ps=Object.keys(S.pops),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),out=[];
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a<b?a+'|'+b:b+'|'+a;if(have.has(k))continue;
-    const sub=isSub(a,b);if(sub?!seaCab(a,b):kmBetween(a,b)>1500||!dfAllowed(a,b))continue;const r=cmRoute(a,b);
+    const sub=isSub(a,b);if(sub?!seaCab(a,b):landKm(a,b)>1500||!dfAllowed(a,b))continue;const r=cmRoute(a,b);
     out.push({r,v:cmBuildVal(r,cmBuildG(sub?seaQuote(a,b,'standard').km:r.km,sub))});}
   return out.sort((x,y)=>y.v-x.v).slice(0,n).map(x=>x.r);}
 // Saves: everything checked, old saves get the defaults.

@@ -226,7 +226,7 @@ function ownCabWhy(a,b){if(!seaCab(a,b))return tr('own_cable.this_route_is_on_la
   if(!seaReady(a,b))return tr('own_cable.surveying_a_sea_route');
   const routes=seaRoutes(a,b);if(!routes.length)return tr('own_cable.no_navigable_sea_route_connects');
   const km=Math.min(...routes.map(r=>r.km));
-  if(!isSub(a,b)&&!cablesFor(a,b).length&&km>SEA_DETOUR*kmBetween(a,b))return tr('own_cable.the_sea_way_round_is_a_detour',{km:km.toLocaleString(),land:kmBetween(a,b).toLocaleString()});
+  if(!isSub(a,b)&&!cablesFor(a,b).length&&km>SEA_DETOUR*landKm(a,b))return tr('own_cable.the_sea_way_round_is_a_detour',{km:km.toLocaleString(),land:landKm(a,b).toLocaleString()});
   if(!subNeed(km))return tr('own_cable.km_km_is_more_than_any',{km:km.toLocaleString(),max:Math.round(SUB_MAXKM()).toLocaleString()});
   return '';}
 function ownCabTeaser(a,b){const why=ownCabWhy(a,b);return `<div class="btns" style="margin-top:8px">${btn(cabOpen()?tr('modals.lay_your_own_subsea_cable'):tr('modals.your_own_subsea_cable_level_n',{n:CAB_LV}),'ownCab',{},cabOpen()&&!why?'pink':'ghost',!!why)}</div>${why&&cabOpen()?`<p class="note" ${seaSurveyAttr(a,b)}>${esc(why)}</p>`:''}`;}

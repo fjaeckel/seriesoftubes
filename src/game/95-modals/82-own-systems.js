@@ -23,11 +23,15 @@
    cable extended to it: new trunk from that landing, which becomes in line; no BU, no splice, no outage. */
 // OWNSYS_PAIRS: fiber pairs in the glass of a system laid now (older glass keeps its 8, the cap stored per segment).
 const OWNSYS_PAIRS=24,OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_SEA=8,OWNSYS_SPLICE=4,OWNSYS_PAIR_FEE=250000,OWNSYS_EXT_KM=50;
-// A system lands on the coast: open sea (a navigable grid node) within SP_COAST km of the city. Inland hubs (Nairobi,
-// Milan, Paris) have catalog cables that reach them overland; a plain cable of two landings may still backhaul there
-// (#416), a system not. A few rings of the sea grid round the city, worked out once per city.
+// A spare branching unit goes near the coast: open sea (a navigable grid node) within SP_COAST km of the city. A system
+// may land in an inland hub within SP_INLAND km of the sea (Paris, Milan, Berlin), coming ashore and running on overland,
+// as real ones backhaul from Le Havre, Genoa or Rostock (#552); farther in (Frankfurt, Johannesburg) it lands at the coast.
+// A plain cable of two landings may still backhaul to any hub (#416).
+// A few rings of the sea grid round the city, worked out once per city.
 // A country with no coastal city in the game lands its cables at the inland city that stands in for it (Cairo for
 // Alexandria and Suez, Santiago for Valparaíso, Dhaka for Cox's Bazar): the one most catalog cables land at counts as coastal.
+const SP_INLAND=200,spLand=c=>spCoast(c)||(seaPorts(c)[0]?.d??Infinity)<=SP_INLAND;
+const sysFar=c=>tr('own_sys.city_is_too_far_from_the_sea',{city:CITY[c].name,km:SP_INLAND});
 const SP_COAST=65,SP_COAST_C=new Map(),SP_SHORE_C=new Map();
 function spCoast(c){let v=SP_COAST_C.get(c);if(v!==undefined)return v;
   v=spShore(c);if(!v){const cc=CITY[c].cc,ls=CITIES.filter(x=>x.cc===cc&&landing(x.id));
@@ -38,7 +42,6 @@ function spShore(c){let v=SP_SHORE_C.get(c);if(v!==undefined)return v;const C=CI
   for(let r=0;r<=Math.ceil(SP_COAST/k)+1&&!v;r++)for(let dy=-r;dy<=r&&!v;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
     const x=(cx+dx+SEA_NAV.nx)%SEA_NAV.nx,y=cy+dy,id=y*SEA_NAV.nx+x;if(seaWater(x,y)&&seaNode(x,y)&&hav(C.lon,C.lat,...seaPoint(id))<=SP_COAST&&seaOpen(id)){v=true;break;}}
   SP_SHORE_C.set(c,v);return v;}
-const sysInland=c=>tr('own_sys.city_lies_inland',{city:CITY[c].name});
 // A system by id, or null: ids come from saves, the agent facade and data-args, so never a key inherited from Object.
 const sysGet=id=>typeof id==='string'&&S&&S.cabsys&&own(S.cabsys,id)?S.cabsys[id]:null;
 const sysOf=l=>l&&sysGet(l.cs);
@@ -184,7 +187,7 @@ const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)con
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(n>2&&!spCoast(c))return no(sysInland(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
+  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(n>2&&!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
   if(n===2?!S.pops[lands[0]]:!lands.some(c=>S.pops[c]))return no(linkFromWhy(lands[0]));
   if(!routes.length)return no(tr('own_sys.light_at_least_one_route'));
   for(const [a,b] of routes){const nt=noTalk(a,b);if(nt)return no(tr(nt));}
@@ -280,7 +283,7 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   if(sysBuilding(s).length)return no(tr('own_sys.a_ship_is_already_working_on',{name}));
   if(!isCity(c)||s.lands.includes(c))return no(tr('own_sys.pick_a_city_that_is_not',{name}));
   if(s.lands.length>=OWNSYS_MAX)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(!spCoast(c))return no(sysInland(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
+  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
   if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));
   const T=sysTrunk(s),ends=[T[0],T[T.length-1]],dst=[...new Set(Array.isArray(to)&&to.length?to:ends)];if(!dst.every(x=>s.lands.includes(x)))return no(tr('own_sys.pick_two_landings_of_name',{name}));
   for(const x of dst){const nt=noTalk(x,c);if(nt)return no(tr(nt));}

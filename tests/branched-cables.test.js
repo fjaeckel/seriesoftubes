@@ -106,6 +106,35 @@ test('branched cables stay at sea, keep sane lengths and do not jump the seam', 
   assert.deepEqual(errors, []);
 });
 
+// Asia-Pacific landings as built: Singapore–Jakarta has many cables, the long-haul ones reach Jakarta on a branch off
+// their trunk (a cut on the Jakarta leg spares Singapore–Perth), and IAX sells Mumbai–Singapore straight through.
+test('Asia-Pacific: several cables between Singapore and Jakarta, Jakarta on a branch, India straight to Singapore', () => {
+  const { ev, errors } = load();
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  assert.ok(J("cablesFor('sin','jkt').length") >= 5, 'Singapore–Jakarta is a real choice');
+  for (const c of ['indigo', 'avo', 'echo', 'darwin']) {
+    const leg = J(`CABLE_SEGS.find(s=>s.cid==='${c}'&&(s.a==='jkt'||s.b==='jkt')).i`);
+    assert.ok(J(`cablePair('${c}','sin','jkt').segs`).includes(leg), `${c}: Singapore–Jakarta runs down the Jakarta leg`);
+    assert.ok(!J(`CABLE_PAIRS.filter(p=>p.cid==='${c}'&&p.a!=='jkt'&&p.b!=='jkt').some(p=>p.segs.includes(${leg}))`), `${c}: no other pair rides it`);
+  }
+  assert.ok(J("cablesFor('bom','sin').map(p=>p.cid)").includes('iax'));
+  assert.deepEqual(errors, []);
+});
+
+// Caribbean landings as built: the busy pairs to Florida are a real choice, ARCOS is the whole ring round to Cancún
+// (Venezuela and Central America on it, each landing on its own leg), and Cuba stays on two cables.
+test('Caribbean: real choices to Florida and Bermuda, ARCOS the whole ring, Cuba still thin', () => {
+  const { ev, errors } = load();
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  for (const [a, b, n] of [['mia', 'sju', 4], ['mia', 'sdq', 2], ['sju', 'sdq', 4], ['bda', 'nyc', 2], ['ctg', 'pan', 3]]) assert.ok(J(`cablesFor('${a}','${b}').length`) >= n, `${a}–${b} is a real choice`);
+  assert.ok(J("['ccs','mga','tgu','bcv'].every(c=>CABLE_PAIRS.some(p=>p.cid==='arcos'&&(p.a===c||p.b===c)))"), 'ARCOS lands in Venezuela and Central America');
+  const leg = J("CABLE_SEGS.find(s=>s.cid==='arcos'&&(s.a==='mga'||s.b==='mga')).i");
+  assert.ok(!J(`cablePair('arcos','mia','nas').segs`).includes(leg), 'a cut off Nicaragua spares Miami–Nassau');
+  assert.ok(J("cablePair('arcos','sjo','gua').segs").length > 2, 'Costa Rica to Guatemala runs up the coast');
+  assert.equal(J("new Set(CABLE_PAIRS.filter(p=>p.a==='hav'||p.b==='hav').map(p=>p.cid)).size"), 2);
+  assert.deepEqual(errors, []);
+});
+
 test('landings off the trunk: no trunk drawn twice, a branch cut spares the trunk, and moved landings keep old waves', () => {
   const { ev, errors } = load();
   const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
@@ -1224,10 +1253,10 @@ test('an alien wave on a route over a branch rides that leg: its cut takes the w
 });
 })();
 
-// ─── extending a system from an end, and systems land on the coast ───────────────────────────────────────────────────────
+// ─── extending a system from an end, and landing near the sea ──────────────────────────────────────────────────────────
 (() => {
 // A city beyond an end of the trunk is reached by extending the cable from that end (82-own-systems.js sysExtFrom), and
-// the pickers and quotes of a system offer coastal cities only (spCoast).
+// the pickers and quotes of a system offer coastal cities and inland hubs near the sea (#552).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -1293,23 +1322,21 @@ test('extending from the first end keeps the new landing first; a city along the
   assert.deepEqual([errors, l2.errors], [[], []]);
 });
 
-test('a system lands on the coast: inland hubs are not offered or quoted, a plain cable may still backhaul to one', () => {
+test('#552 a system lands in inland hubs near the sea (Paris), not far inland (Frankfurt), and the planner says why', () => {
   const { ev, errors } = load();
-  ev(START + "for(const c of ['per','syd','mba'])ACT.buildPop({city:c})");
+  ev(START + "for(const c of ['per','syd','mba','par','lon','fra','hel'])ACT.buildPop({city:c})");
   ev("ACT.sysPlan({a:'per',b:'syd'})");
   const opts = J(ev, `[...$('modalCard').querySelectorAll('select[data-chg="spAdd"] option')].map(o=>o.value)`);
-  for (const c of ['mba', 'lon']) assert.ok(opts.includes(c), c);
-  for (const c of ['nbo', 'mil']) assert.ok(!opts.includes(c), c);
-  assert.match(ev("sysQuote({lands:['mba','nbo','per'],routes:'mba-per'}).why"), /inland/);
-  assert.doesNotMatch(ev("sysQuote({lands:['mba','nbo'],routes:'mba-nbo'}).why"), /inland/, 'two landings: the order as before (#416)');
+  for (const c of ['mba', 'lon', 'par', 'mil', 'cai', 'scl']) assert.ok(opts.includes(c), c);
+  for (const c of ['fra', 'jnb', 'nbo']) assert.ok(!opts.includes(c), c);
+  ev("ACT.sysPlan({a:'par',b:'lon'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['par', 'lon'], 'the planner keeps Paris from the order it came from');
+  assert.equal(ev("sysQuote({lands:['bio','bod','nte','par','ams'],routes:'bio-ams'}).why"), '');
+  ev("ACT.sysPlan({a:'fra',b:'hel'})");
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['fra', 'hel'], 'and Frankfurt too, though only as a plain cable');
+  assert.ok(ev("sysQuote({lands:['fra','ham','hel'],routes:'fra-hel'}).why").includes(ev('CITY.fra.name')));
   const id = cable(ev, 'dar', 'mba', []);
-  assert.match(ev(`sysBranchQuote('${id}','nbo').why`), /inland/);
-  // a country with no coastal city lands at the inland city that stands in for it: Cairo for Alexandria and Suez
-  for (const c of ['cai', 'scl']) assert.ok(opts.includes(c), c);
-  ev("for(const c of ['jed','jib','cai'])ACT.buildPop({city:c});ACT.sysPlan({a:'jed',b:'cai'})");
-  assert.deepEqual(J(ev, 'UI.sp.lands').slice().sort(), ['cai', 'jed'], 'the planner keeps Cairo from the order it came from');
-  const j = cable(ev, 'jed', 'jib', []);
-  assert.equal(ev(`sysBranchQuote('${j}','cai').why`), '');
+  assert.notEqual(ev(`sysBranchQuote('${id}','nbo').why`), '');
   assert.deepEqual(errors, []);
 });
 
