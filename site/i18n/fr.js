@@ -523,6 +523,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Pose ton câble de {a} à {b} : {km} sur {of} km sur le fond.",
 "cable_ships.laying_starts_in_n_days":{"one":"La pose commence dans {n} jour","other":"La pose commence dans {n} jours"},
 "cable_ships.money_only_goes_so_far":"Les avocats et les heures sup' ont leurs limites : le câble doit quand même être fabriqué. Pour celui-ci, au plus tôt {n} jours après la commande, puis les navires appareillent.",
+"cable_ships.n_of_those_days_are_the":"{n} de ces jours sont le relevé et les permis en eaux contestées, et les gouvernements ne font d'heures sup' pour personne.",
 "cable_ships.private_at_anchor":"au mouillage devant {home}, à affréter pour qui paie.",
 "cable_ships.private_operator":"Opérateur privé",
 "cable_ships.sailing_home_to_home":{"one":"rentre à {home}, libre dans {n} jour.","other":"rentre à {home}, libre dans {n} jours."},
