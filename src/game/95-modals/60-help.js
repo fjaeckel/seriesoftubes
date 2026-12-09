@@ -1,33 +1,38 @@
 /* How to play: the controls, then a glossary of every term as an index of closed topics (two columns of headings; a tap
-   opens one) with a search box on top that filters them as you type. One topic per line: [heading, text]. */
-const HELP_G=()=>[
+   opens one) with a search box on top that filters them as you type. One topic per line: [heading, text].
+   A challenge rules things out, so with one on, the topics it touches say what is true in this game: a note naming the
+   challenge, in place of the advice it makes impossible (#558). Without challenges, help is the same as ever. */
+const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('perseverance'),
+  AU=t=>tr('help.challenge_note',{mode:tr('title.autarky_mode'),t}),OC=t=>tr('help.challenge_note',{mode:tr('title.outcast_mode'),t}),
+  PV=t=>tr('help.challenge_note',{mode:tr('title.perseverance_mode'),t});
+ return [
  [tr('common.eyeballs'),tr('help.home_broadband_users_they_mostly')],
  ['POP',tr('help.point_of_presence_your_router_in')],
  [tr('common.ip_transit'),tr('help.you_pay_a_bigger_network_per')],
  ['Tier 1 / Tier 2',tr('help.tier_1s_reach_the_whole_internet_cones')],
  ['CDN',tr('help.content_networks_like_netchill_and')],
- [tr('help.ix_internet_exchange'),tr('help.a_shared_switch_in_a_city')],
+ [tr('help.ix_internet_exchange'),oc?OC(tr('help.outcast_ix')):tr('help.a_shared_switch_in_a_city')],
  ['PNI',tr('help.private_network_interconnect_a_cable')],
  [tr('help.pni_lead_times'),tr('help.a_cross_connect_with_a_small')],
  [tr('common.supply_chain'),tr('help.routers_optics_and_new_builds_get')],
  [tr('common.backhaul_latency'),tr('help.users_feel_the_round_trip_to')],
- [tr('common.peering_policy'),tr('help.every_ix_port_brings_requests')],
+ [tr('common.peering_policy'),tr('help.every_ix_port_brings_requests')+(oc?' '+OC(tr('help.outcast_peering_policy')):'')],
  [tr('common.embedded_cache'),tr('help.a_cdn_s_server_in_your')],
- ['DE-KICKS',tr('help.the_group_behind_several_big')],
- [tr('common.remote_peering'),tr('help.reach_an_ix_over_a_fabric')],
+ ['DE-KICKS',oc?OC(tr('help.outcast_de_kicks')):tr('help.the_group_behind_several_big')],
+ [tr('common.remote_peering'),au||oc?[au?AU(tr('help.autarky_remote_peering')):'',oc?OC(tr('help.outcast_no_remote_peering')):''].filter(Boolean).join(' '):tr('help.reach_an_ix_over_a_fabric')],
  [tr('help.how_other_networks_peer'),tr('help.open_peers_with_anyone_selective')],
- [tr('common.waves'),tr('help.your_fiber_links_are_leased_waves')],
+ [tr('common.waves'),au?AU(tr('help.autarky_waves')):tr('help.your_fiber_links_are_leased_waves')],
  [tr('common.95th_percentile'),tr('help.transit_bills_sample_your_usage')],
  [tr('common.routers'),tr('help.each_pop_s_router_model_caps')],
- [tr('common.dark_fiber'),tr('help.lease_an_iru_or_build_your')],
- [tr('common.subsea_cables'),tr('help.subsea_waves_can_only_follow_cable')],
+ [tr('common.dark_fiber'),au?AU(tr('help.autarky_dark_fiber')):tr('help.lease_an_iru_or_build_your')],
+ [tr('common.subsea_cables'),au?AU(tr('help.autarky_subsea')):tr('help.subsea_waves_can_only_follow_cable')],
  [tr('common.latency'),tr('help.every_link_has_latency_high')],
  [tr('common.noc_dashboard'),tr('help.the_chart_button_or_open_noc_dashboard')],
  [tr('common.asia'),tr('help.a_weird_underserved_market_transit')],
  [tr('common.russia'),tr('help.moscow_needs_a_mandatory_government')],
  [tr('help.events_chains_and_wholesale'),tr('help.event_networks_a_final_a_festival')],
  [tr('common.bank'),tr('help.tap_your_cash_to_open_the')],
- [tr('common.lags'),tr('help.out_of_port_speed_bundle_up')],
+ [tr('common.lags'),tr('help.out_of_port_speed_bundle_up')+(oc?' '+OC(tr('help.outcast_lags')):'')],
  [tr('common.traffic_engineering'),tr('help.tap_a_link_to_see_which')],
  [tr('common.china'),tr('help.mainland_china_needs_a_license_and')],
  [tr('common.weird_requirements'),tr('help.some_customers_come_with_conditions')],
@@ -35,7 +40,7 @@ const HELP_G=()=>[
  [tr('help.l2vpn_ddos_protection'),tr('help.businesses_may_want_a_private')],
  [tr('common.ddos_attack'),tr('help.ddos_a_flood_comes_from')],
  [tr('common.scrubbing_centers'),tr('help.scrubbing_a_center_pulls_floods')],
- [tr('common.nni_fabrics'),tr('help.megapork_pocketfabric_and')],
+ [tr('common.nni_fabrics'),au?AU(tr('help.autarky_fabrics')):oc?tr('help.fabrics_sell_a_port_small_links')+' '+OC(tr('help.outcast_no_remote_peering')):tr('help.megapork_pocketfabric_and')],
  [tr('common.conferences'),tr('help.nanog_ripe_denog_and_friends_come')],
  [tr('common.modes'),tr('help.one_game_four_doors_and_the')],
  [tr('hyper.hyperscaler'),tr('hyper_story.help',{p:pct(HS_EDGE),ct:HS_C9_CT,g:fmtG(HS_C9_BTW)})],
@@ -45,11 +50,11 @@ const HELP_G=()=>[
  ['RouteScript',tr('help.rules_for_your_auto_te_controller')+' '+tr('help.once_auto_te_is_installed_you')],
  ['Auto-TE',tr('help.traffic_follows_the_shortest_path_by')],
  [tr('common.metro_diversity'),tr('help.a_pop_is_one_building_until')],
- [tr('common.wave_markets'),tr('help.what_a_wave_costs_depends_on')],
+ [tr('common.wave_markets'),au?AU(tr('help.autarky_wave_markets')):tr('help.what_a_wave_costs_depends_on')],
  [tr('common.regional_quirks'),tr('help.in_the_gulf_saudi_pops_need')],
  [tr('common.boot_times'),tr('help.some_routers_take_forever_to_boot')],
- [tr('common.failures'),tr('help.things_break_all_the_time_fiber')],
-];
+ [tr('common.failures'),pv?tr('help.things_break_no_rushing')+' '+PV(tr('help.perseverance_failures')):tr('help.things_break_all_the_time_fiber')],
+];};
 function showHelp(){
   openModal(`<div class="mhead"><div style="display:flex;align-items:center"><h2 class="helph">${tr('help.how_the_internet_works_here')}</h2><button class="x" data-act="helpClose" aria-label="${tr('common.close')}">×</button></div>
   <input class="t helpq" id="helpQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔍 ${esc(tr('help.search_transit_ix_lag'))}" aria-label="${esc(tr('help.search_transit_ix_lag'))}" aria-controls="helpGl"></div>

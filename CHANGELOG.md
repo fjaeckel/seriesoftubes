@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The project follows
 
 - Express waves now use the regen sites inside the fibers they cross, so a long fiber with its own regens no longer slows an express wave down or needs an extra regen at a POP. Each of those sites takes a regen card for the wave, as it does for an optic lit on that fiber, and a regen site an express wave needs can no longer be removed from under it. (#560)
 - In Geopolitics, customers no longer ask for a latency only a cable across a frozen border could deliver, such as Karachi to Mumbai over the direct cable. Hurrying your own cable no longer buys away the survey and permit days in contested waters either, and the cable's panel says how many of those days money cannot shorten. (#557)
+- With Autarky, Outcast or Perseverance on, the help now explains what that challenge allows instead of things you can't do, such as leasing waves, public IX ports or paying to rush repairs. Each changed topic names its challenge, and help without challenges is unchanged. (#558)
 
 ## [5.13.1] — 2026-12-07
 
