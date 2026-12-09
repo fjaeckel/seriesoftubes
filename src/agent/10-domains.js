@@ -61,7 +61,7 @@ const API_DOMAINS={
   pzRouteMode:{kind:'enum',values:['normal','fast']},
   // The bulk PNI order takes one network or null for every network at every shared POP (ACT.pniAll).
   pniAllNet:{kind:'fn',ok:v=>v===null||(typeof v==='string'&&!!NET[v])},
-  dashTab:{kind:'enum',values:()=>{hsDtabSync();return DTABS.slice();}},
+  dashTab:{kind:'enum',values:()=>{hsDtabSync();return DTABS.filter(k=>k!=='lease'||!dtabOff(k));}},
   dashSortKey:{kind:'enum',values:['name','asn','type','traffic','cost','lost']},
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},

@@ -42,8 +42,8 @@ function pmIxHtml(rows){const l=pmIxWorth(rows);if(!l.length)return '';
     return `<div class="row pmx"><div class="grow"><div class="nm">${esc(ixName(q.x))} <span class="meta">${esc(CITY[q.c].name)}</span></div><div class="meta">${trn('pm.ix_reaches',q.ids.length,{list:who,g:fmtG(q.g)})}</div><div class="${q.net>=0?'meta':'why'}">${(q.net+q.mo>=1?tr('pm.ix_money',{saved:fmt$(q.net+q.mo),port:PORT[q.t].n,price:portMo(q.mo)}):tr('pm.ix_port',{port:PORT[q.t].n,price:portMo(q.mo)}))}</div></div>${btn(tr('pm.ix_join',{port:PORT[q.t].n}),'pmJoin',{x:q.x,tier:q.t},q.net>=0?'pink sm':'sm',S.cash<q.mo)}${btn(tr('common.open'),'pmIxGo',{city:q.c},'ghost sm')}</div>`;}).join('')+`</section>`;}
 // The bulk buttons on top (they used to be in Utilities), each exchange's counts and refusals at the end.
 function pmBulkHtml(rows){const n=rows.reduce((v,r)=>v+r.requests.length,0),rs=utilityRouteServers().length;
-  return `<section><div class="btns">${btn(tr('utilities.join_route_servers',{n:rs}),'utilityRouteServers',{},'pink sm',!rs)}${btn(tr('utilities.request_all',{n}),'utilityPeers',{},'sm',!n)}${btn(tr('pni_all.peer_all_networks'),'pniAllOpen',{net:null},'ghost sm')}</div>
-    <p class="meta">${tr('utilities.peering_note')} ${tr('utilities.route_server_note')}</p>
+  return `<section><div class="btns">${modeOn('outcast')?'':btn(tr('utilities.join_route_servers',{n:rs}),'utilityRouteServers',{},'pink sm',!rs)}${btn(tr('utilities.request_all',{n}),'utilityPeers',{},'sm',!n)}${btn(tr('pni_all.peer_all_networks'),'pniAllOpen',{net:null},'ghost sm')}</div>
+    <p class="meta">${tr('utilities.peering_note')}${modeOn('outcast')?'':' '+tr('utilities.route_server_note')}</p>
     ${ppol()!=='open'?`<p class="why">${tr('link_panels.off_while_your_peering_policy_is',{pol:tr(PPOL_N[ppol()])})}</p>${btn(tr('common.peering_policy'),'leftTab',{t:'nets'},'ghost sm')}`:''}</section>`;}
 function pmByIxHtml(rows){if(!rows.length)return '';
   return `<section><h3>${tr('utilities.ix_peering')}</h3>${rows.map(r=>`<details><summary>${esc(ixName(r.ix))} · ${tr('utilities.peer_counts',{ready:r.requests.length,existing:r.existing,blocked:r.blocked.length})}</summary>
