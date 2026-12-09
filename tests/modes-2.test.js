@@ -655,3 +655,48 @@ test('saves: kept, repaired, and an old save starts from the history it still ho
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── challenge-help ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Helpful','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip()`);
+// Each topic a challenge touches: its heading, its text without challenges, and the challenges that change it.
+const TOPICS = [
+  ["tr('help.ix_internet_exchange')", 'help.a_shared_switch_in_a_city', 'outcast'],
+  ["tr('common.peering_policy')", 'help.every_ix_port_brings_requests', 'outcast'],
+  ["'DE-KICKS'", 'help.the_group_behind_several_big', 'outcast'],
+  ["tr('common.lags')", 'help.out_of_port_speed_bundle_up', 'outcast'],
+  ["tr('common.remote_peering')", 'help.reach_an_ix_over_a_fabric', 'autarky outcast'],
+  ["tr('common.nni_fabrics')", 'help.megapork_pocketfabric_and', 'autarky outcast'],
+  ["tr('common.waves')", 'help.your_fiber_links_are_leased_waves', 'autarky'],
+  ["tr('common.dark_fiber')", 'help.lease_an_iru_or_build_your', 'autarky'],
+  ["tr('common.subsea_cables')", 'help.subsea_waves_can_only_follow_cable', 'autarky'],
+  ["tr('common.wave_markets')", 'help.what_a_wave_costs_depends_on', 'autarky'],
+  ["tr('common.failures')", 'help.things_break_all_the_time_fiber', 'perseverance'],
+];
+const help = ev => new Map(JSON.parse(ev('JSON.stringify(HELP_G())')));
+
+test('Help only explains what this game allows: each challenge names itself on the topics it changes, a plain game reads as before (#558)', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  const plain = help(ev), heads = TOPICS.map(([h]) => ev(h));
+  for (const [h, label] of TOPICS) assert.equal(plain.get(ev(h)), ev(`tr('${label}')`), `${label}: unchanged without challenges`);
+  for (const mod of ['autarky', 'outcast', 'perseverance']) {
+    start(ev, [mod]);
+    const got = help(ev), note = ev(`tr('help.challenge_note',{mode:tr('title.${mod}_mode'),t:''})`).trim();
+    assert.deepEqual([...got.keys()], [...plain.keys()], `${mod}: the same topics, in the same order`);
+    for (const [h, label, by] of TOPICS) {
+      const t = got.get(ev(h));
+      if (!by.split(' ').includes(mod)) { assert.equal(t, plain.get(ev(h)), `${label}: untouched by ${mod}`); continue; }
+      assert.ok(t.includes(note), `${label}: names ${mod}`);
+      assert.notEqual(t, plain.get(ev(h)), `${label}: changed by ${mod}`);
+    }
+    for (const [h, t] of got) if (!heads.includes(h)) assert.equal(t, plain.get(h), `${h}: no other topic changes under ${mod}`);
+  }
+  assert.ok(!help(ev).get(ev("tr('common.failures')")).includes(ev("tr('help.things_break_all_the_time_fiber')")), 'Perseverance: no paying to rush repairs');
+  assert.deepEqual(errors, []);
+});
+})();
