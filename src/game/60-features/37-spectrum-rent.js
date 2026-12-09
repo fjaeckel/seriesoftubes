@@ -23,7 +23,7 @@ const rsHost=(a,b)=>hstr(edgeKey({a,b})+'|spec')%SPX_HOSTS.length,rsH=l=>SPX_HOS
 const rsKm=(a,b)=>{const sc=isSub(a,b)?subDfCable(a,b):null;return {km:sc?sc.km:landKm(a,b),sc};};
 const rsTrench=(a,b,h)=>'spec:'+h+':'+edgeKey({a,b});
 // Why nothing is for rent here: only in Real optics games, and only where dark fiber is for sale (5.11 geopolitics included).
-const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')?tr('spectrum.only_in_real_optics'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';
+const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')?tr('spectrum.autarky_no_renting'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';
 // A block a month: the route market's list price for spectrum (what carriers pay you for an alien wave), its heat today and
 // the market, a little off for a longer term.
 function rsBlockMo(a,b,t){const k=rsKm(a,b),r=cmRoute(a,b);r.km=k.km;r.sub=!!k.sc;

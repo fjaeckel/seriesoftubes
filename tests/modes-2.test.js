@@ -655,3 +655,114 @@ test('saves: kept, repaired, and an old save starts from the history it still ho
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── autarky-no-leases ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// #554: under Autarky the game offers nothing Autarky forbids; without it everything stays as it was.
+test('Autarky offers nothing it forbids: no circuit button, no Leased lines tab, the right reason for spectrum rent', () => {
+  for (const aut of [true, false]) {
+    const { ev, dom, errors } = load();
+    const mods = JSON.stringify(aut ? ['autarky', 'optics'] : ['optics']);
+    ev(`beginGame('Autarky','fra',{mode:'normal',preset:'oncall',rules:{mods:${mods}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length`);
+    const doc = dom.window.document, say = aut ? 'with Autarky' : 'without Autarky';
+    // London from a Frankfurt start: an IX and a fabric, no POP of yours.
+    assert.equal(ev("!!ixName('lon')&&FABS.some(f=>f.cities.includes('lon'))&&!S.pops.lon"), true);
+    const city = ev("cityPanel('lon')");
+    assert.equal(/data-act="openVxc"/.test(city), !aut, `the remote peering button ${say}`);
+
+    ev('ACT.dash()');
+    const tabs = () => [...doc.querySelectorAll('#dashCard .dtabs [data-act="dashTab"]')].map(b => JSON.parse(b.dataset.args).k);
+    assert.equal(tabs().includes('lease'), !aut, `the Leased lines tab ${say}`);
+    ev("ACT.dashTab({k:'lease'})");
+    assert.equal(ev("UI.dtab||'overview'"), aut ? 'overview' : 'lease', `the tab's action ${say}`);
+    ev("UI.dtab='lease';renderDash()");
+    assert.equal(ev('UI.dtab'), aut ? 'overview' : 'lease', `a stale tab falls back ${say}`);
+    assert.equal(ev("FIND_GO.some(g=>g.id==='d-lease'&&(!g.ok||g.ok()))"), !aut, `Find offers Leased lines ${say}`);
+
+    if (aut) assert.equal(ev("rsWhy('fra','ams')"), ev("tr('spectrum.autarky_no_renting')"), 'spectrum rent names Autarky');
+    else assert.equal(ev("rsWhy('fra','ams')"), '', 'spectrum can be rented without Autarky');
+    assert.deepEqual(errors, []);
+  }
+});
+})();
+
+// ─── geopolitics-floors ────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #557: under Geopolitics a frozen border closes the cable between too, so no offer gets a latency ceiling only that
+// cable could meet; and money hurries the factory, never the survey and permits in contested waters.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Diplomats','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;S.day=200;S.nextFail=S.nextEvent=1e8;UI.via=''`);
+const own = "S.links=[{id:'own',a:'mrs',b:'bom',kind:'df',own:true,sub:true,sys:'roadm',km:8000,ch:[],day:200,ready:900,cut:0,mo:1}];";
+
+test('#557 Geopolitics: a frozen border closes the cable between too, and money cannot hurry a survey in contested waters', () => {
+  const { ev, dom, errors } = load();
+  start(ev, []);
+  const plain = ev("latFloor('khi','bom')"), plainMin = ev(own + 'prepMin(S.links[0])');
+  start(ev, ['geopolitics']);
+  assert.ok(ev("latFloor('khi','bom')") > plain + 5, 'Karachi–Mumbai goes round through a third country, not over the direct cable');
+  ev("LATF.clear();LATW=null;for(let i=0;i<5000&&!LATF.has('bom');i++)latWarm(1)");
+  assert.ok(ev("latFloor('bom','khi')") > plain + 5, 'floors worked out ahead in idle frames follow the same rule');
+  const survey = ev("geoSurveyDays('mrs','bom')");
+  assert.ok(survey > 0, 'Marseille–Mumbai runs through the Red Sea');
+  ev(own + "ACT.seaRush({id:'own',all:1})");
+  assert.equal(ev('layStart(S.links[0])'), 200 + plainMin + survey, 'all the money in the world still waits for the permits');
+  ev("S.links[0].ready=900;UI.sel={type:'link',id:'own'};renderPanel()");
+  assert.ok(dom.window.document.querySelector('#panelBody').textContent.includes(ev(`tr('cable_ships.n_of_those_days_are_the',{n:${survey}})`)), 'the panel says which days money cannot buy');
+  start(ev, []);
+  assert.equal(ev("latFloor('khi','bom')"), plain, 'a normal game gets its old floor back');
+  assert.equal(ev(own + 'prepMin(S.links[0])'), plainMin, 'and its old rush floor');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── challenge-help ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Helpful','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip()`);
+// Each topic a challenge touches: its heading, its text without challenges, and the challenges that change it.
+const TOPICS = [
+  ["tr('help.ix_internet_exchange')", 'help.a_shared_switch_in_a_city', 'outcast'],
+  ["tr('common.peering_policy')", 'help.every_ix_port_brings_requests', 'outcast'],
+  ["'DE-KICKS'", 'help.the_group_behind_several_big', 'outcast'],
+  ["tr('common.lags')", 'help.out_of_port_speed_bundle_up', 'outcast'],
+  ["tr('common.remote_peering')", 'help.reach_an_ix_over_a_fabric', 'autarky outcast'],
+  ["tr('common.nni_fabrics')", 'help.megapork_pocketfabric_and', 'autarky outcast'],
+  ["tr('common.waves')", 'help.your_fiber_links_are_leased_waves', 'autarky'],
+  ["tr('common.dark_fiber')", 'help.lease_an_iru_or_build_your', 'autarky'],
+  ["tr('common.subsea_cables')", 'help.subsea_waves_can_only_follow_cable', 'autarky'],
+  ["tr('common.wave_markets')", 'help.what_a_wave_costs_depends_on', 'autarky'],
+  ["tr('common.failures')", 'help.things_break_all_the_time_fiber', 'perseverance'],
+];
+const help = ev => new Map(JSON.parse(ev('JSON.stringify(HELP_G())')));
+
+test('Help only explains what this game allows: each challenge names itself on the topics it changes, a plain game reads as before (#558)', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  const plain = help(ev), heads = TOPICS.map(([h]) => ev(h));
+  for (const [h, label] of TOPICS) assert.equal(plain.get(ev(h)), ev(`tr('${label}')`), `${label}: unchanged without challenges`);
+  for (const mod of ['autarky', 'outcast', 'perseverance']) {
+    start(ev, [mod]);
+    const got = help(ev), note = ev(`tr('help.challenge_note',{mode:tr('title.${mod}_mode'),t:''})`).trim();
+    assert.deepEqual([...got.keys()], [...plain.keys()], `${mod}: the same topics, in the same order`);
+    for (const [h, label, by] of TOPICS) {
+      const t = got.get(ev(h));
+      if (!by.split(' ').includes(mod)) { assert.equal(t, plain.get(ev(h)), `${label}: untouched by ${mod}`); continue; }
+      assert.ok(t.includes(note), `${label}: names ${mod}`);
+      assert.notEqual(t, plain.get(ev(h)), `${label}: changed by ${mod}`);
+    }
+    for (const [h, t] of got) if (!heads.includes(h)) assert.equal(t, plain.get(h), `${h}: no other topic changes under ${mod}`);
+  }
+  assert.ok(!help(ev).get(ev("tr('common.failures')")).includes(ev("tr('help.things_break_all_the_time_fiber')")), 'Perseverance: no paying to rush repairs');
+  assert.deepEqual(errors, []);
+});
+})();

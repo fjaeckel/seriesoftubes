@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The project follows
 
 - Express waves now use the regen sites inside the fibers they cross, so a long fiber with its own regens no longer slows an express wave down or needs an extra regen at a POP. Each of those sites takes a regen card for the wave, as it does for an optic lit on that fiber, and a regen site an express wave needs can no longer be removed from under it. (#560)
 - With the Outcast challenge, tips and buttons no longer send you to public exchange ports, route servers or LAG members you can never have. Hot ports on your own exchange suggest a bigger fabric, link panels point to PNIs and the exchanges you founded, and the peering manager, Ops, city panels, goals and RouteScript only offer what Outcast allows. (#555)
+- With Autarky on, the game no longer offers leases you cannot buy. The city panel's remote peering has no dead "Order circuit anyway" button, the NOC dashboard drops its always empty Leased lines tab, and the link, fiber, cable, Hyperscaler, goal and spectrum texts point at your own fiber, your own cable or a POP instead of a leased wave. (#554)
+- In Geopolitics, customers no longer ask for a latency only a cable across a frozen border could deliver, such as Karachi to Mumbai over the direct cable. Hurrying your own cable no longer buys away the survey and permit days in contested waters either, and the cable's panel says how many of those days money cannot shorten. (#557)
+- With Autarky, Outcast or Perseverance on, the help now explains what that challenge allows instead of things you can't do, such as leasing waves, public IX ports or paying to rush repairs. Each changed topic names its challenge, and help without challenges is unchanged. (#558)
 
 ## [5.13.1] — 2026-12-07
 

@@ -35,7 +35,7 @@ function hpFix(x){const c=x.c,util=x.c?tr(hsUtil(c)):'',T=x.t!==undefined?HS_T[x
     case 'move':return tr('hyper_plan.fix_move',{name:N,lead:hpLead(x.lead)});
     case 'colo':return tr('hyper_plan.fix_colo',{prov:tr(hsColoP(c)),city:hpCity(c),lead:hpLead(x.lead),mo:fmt$(HS_T[HS_CAGE].mo)});
     case 'zone':return tr('hyper_plan.fix_zone',{cost:fmt$(hsAzCost(c)),lead:hpLead(x.lead)});
-    default:return tr('hyper_plan.fix_wave',{a:hpCity(c),b:hpCity(x.b)});}}
+    default:return modeOn('autarky')?tr('hyper_plan.fix_glass',{a:hpCity(c),b:hpCity(x.b)}):tr('hyper_plan.fix_wave',{a:hpCity(c),b:hpCity(x.b)});}}
 // The fix's button (or ''), and the city's.
 function hpFixBtn(x,cls){const c=x.c;cls=cls||'sm';
   if(x.fix==='up'){const N=HS_T[x.t];return btn(tr('hyper_plan.b_grow',{name:tr(N.n),cost:fmt$(hsCost(x.t))}),'hsRegion',{city:c},cls,S.cash<hsCost(x.t)||chFrozen()!==null);}
@@ -104,9 +104,9 @@ function hpNextHtml(){const x=hpUrgent();if(!x||x.fix==='coming'&&!x.red||x.lead
   else if(x.k==='colo')t=tr('hyper_plan.nx_colo',{city:hpCity(x.b),n,at:v.city,prov:tr(hsColoP(c)),lead:x.lead});
   else if(x.k==='grid')t=tr('hyper_plan.nx_grid',{city:v.city});
   else if(x.k==='door')t=tr('hyper_plan.nx_door',v);
-  else if(x.k==='lag')t=tr('hyper_plan.nx_lag',{a:v.city,b:hpCity(x.b),n,tb:HS_RISK});
-  else if(x.k==='rep')t=tr('hyper_plan.nx_rep',{a:v.city,b:hpCity(x.b),n});
-  else{const j=hsRuns().find(j=>j.id===x.id);t=tr('hyper_plan.nx_run',{run:j?esc(hsRunName(j)):'',a:v.city,b:hpCity(x.b)});}
+  else if(x.k==='lag')t=modeOn('autarky')?tr('hyper_plan.nx_lag_glass',{a:v.city,b:hpCity(x.b),n,tb:HS_RISK}):tr('hyper_plan.nx_lag',{a:v.city,b:hpCity(x.b),n,tb:HS_RISK});
+  else if(x.k==='rep')t=modeOn('autarky')?tr('hyper_plan.nx_rep_glass',{a:v.city,b:hpCity(x.b),n}):tr('hyper_plan.nx_rep',{a:v.city,b:hpCity(x.b),n});
+  else{const j=hsRuns().find(j=>j.id===x.id);{const w={run:j?esc(hsRunName(j)):'',a:v.city,b:hpCity(x.b)};t=modeOn('autarky')?tr('hyper_plan.nx_run_glass',w):tr('hyper_plan.nx_run',w);}}
   const go=x.fix==='coming'||x.fix==='pwq'?'':x.red?tr('hyper_plan.start_now'):trn('hyper_plan.start_within',Math.max(1,x.d-x.lead));
   return `<div class="hsc-nx${x.red?' bad':''}"><b>👉 ${t}${go?' '+go:''}</b></div>${hsBtns(hpFixBtn(x,'pink sm'),hpOpenBtn(x))}`;}
 /* The Cloud tab. */
