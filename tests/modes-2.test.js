@@ -655,3 +655,37 @@ test('saves: kept, repaired, and an old save starts from the history it still ho
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── autarky-no-leases ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// #554: under Autarky the game offers nothing Autarky forbids; without it everything stays as it was.
+test('Autarky offers nothing it forbids: no circuit button, no Leased lines tab, the right reason for spectrum rent', () => {
+  for (const aut of [true, false]) {
+    const { ev, dom, errors } = load();
+    const mods = JSON.stringify(aut ? ['autarky', 'optics'] : ['optics']);
+    ev(`beginGame('Autarky','fra',{mode:'normal',preset:'oncall',rules:{mods:${mods}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length`);
+    const doc = dom.window.document, say = aut ? 'with Autarky' : 'without Autarky';
+    // London from a Frankfurt start: an IX and a fabric, no POP of yours.
+    assert.equal(ev("!!ixName('lon')&&FABS.some(f=>f.cities.includes('lon'))&&!S.pops.lon"), true);
+    const city = ev("cityPanel('lon')");
+    assert.equal(/data-act="openVxc"/.test(city), !aut, `the remote peering button ${say}`);
+
+    ev('ACT.dash()');
+    const tabs = () => [...doc.querySelectorAll('#dashCard .dtabs [data-act="dashTab"]')].map(b => JSON.parse(b.dataset.args).k);
+    assert.equal(tabs().includes('lease'), !aut, `the Leased lines tab ${say}`);
+    ev("ACT.dashTab({k:'lease'})");
+    assert.equal(ev("UI.dtab||'overview'"), aut ? 'overview' : 'lease', `the tab's action ${say}`);
+    ev("UI.dtab='lease';renderDash()");
+    assert.equal(ev('UI.dtab'), aut ? 'overview' : 'lease', `a stale tab falls back ${say}`);
+    assert.equal(ev("FIND_GO.some(g=>g.id==='d-lease'&&(!g.ok||g.ok()))"), !aut, `Find offers Leased lines ${say}`);
+
+    if (aut) assert.equal(ev("rsWhy('fra','ams')"), ev("tr('spectrum.autarky_no_renting')"), 'spectrum rent names Autarky');
+    else assert.equal(ev("rsWhy('fra','ams')"), '', 'spectrum can be rented without Autarky');
+    assert.deepEqual(errors, []);
+  }
+});
+})();

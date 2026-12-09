@@ -34,7 +34,7 @@ const FIND_GO=[
  {id:'d-links',i:'📊',l:()=>tr('common.links'),dt:'links'},
  {id:'d-routers',i:'📊',l:()=>tr('common.routers'),dt:'routers'},
  {id:'d-pops',i:'📊',l:()=>tr('common.pops'),dt:'pops'},
- {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease'},
+ {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease',ok:()=>!dtabOff('lease')},
  {id:'d-market',i:'📊',l:()=>tr('market.tab'),dt:'market'},
  {id:'goals',i:'🎯',l:()=>tr('common.goals'),lt:'goals'},
  {id:'deals',i:'🤝',l:()=>tr('common.deals'),lt:'deals'},
