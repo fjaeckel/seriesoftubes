@@ -7,6 +7,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
   PV=t=>tr('help.challenge_note',{mode:tr('title.perseverance_mode'),t}),EC=t=>tr('help.challenge_note',{mode:tr('title.economics_mode'),t});
  return [
  [tr('common.eyeballs'),tr('help.home_broadband_users_they_mostly')],
+ ...ec?[[tr('dashboard.access_network'),EC(tr('help.home_broadband_rides_an_access'))]]:[],
  ['POP',tr('help.point_of_presence_your_router_in')],
  [tr('common.ip_transit'),tr('help.you_pay_a_bigger_network_per')],
  ['Tier 1 / Tier 2',tr('help.tier_1s_reach_the_whole_internet_cones')],

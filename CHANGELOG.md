@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The project follows
 - The Theme and Pop-ups settings now work on the title screen too. Their buttons, and Choose under Per topic, did nothing there until a game was running.
 - A DDoS attack on a POP that no link joins to the rest of your network now only comes in through that POP's own ports. It no longer fills ports, uses up Flowspec rules or slows customers at POPs on the far side of the world. (#591)
 - A new challenge, Real economics, makes transit cost what it really does: all your ports with one carrier are one contract, and the more you buy from it, the less each Gbps costs, down to three quarters of the list price for the biggest contracts. Carriers' prices are about five times the usual ones, closer to what exchange ports, waves and colocation cost beside them, so peering, caches and hauling traffic to a cheaper hub pay off in more places, above all in Asia, South America, Africa and Australia. Downstream ISPs and provedores pay more for the transit you sell them, and a Hyperscaler keeps the usual prices. Games without the challenge are unchanged. (#499)
+- In Real economics games, home broadband also pays for the access network it rides: the last mile to each home keeps 40% of what homes pay, as Australia's wholesale network already does. A city has to be bigger to pay for its POP and its transit, and the city panel shows the access network's share under the revenue. Korea's ISPs wired their apartment blocks themselves, so Korean cities pay none.
 
 ## [5.13.2] — 2026-12-09
 

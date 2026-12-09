@@ -32,8 +32,8 @@ const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&
 /* Real optics mode (the optical rework, docs/optical-rework.md): fibers count spectrum in GHz and subsea power, optics reach what
    ships today. Opt-in while it is tried out; a scenario can turn it on with rules.optics. Every rework rule asks optRw(). */
 const optRw=()=>modeOn('optics')||scnRule('optics');
-/* Real economics (a challenge): transit costs what it costs a real ISP (#499). Every rule of it asks realEco(); without it
-   the game is the classic one. */
+/* Real economics (a challenge): transit and the last mile cost what they cost a real ISP (#499). Every rule of it asks
+   realEco(); without it the game is the classic one. */
 const realEco=()=>modeOn('economics');
 // Lifeline mode: the home POP can never be decommissioned.
 const homeKept=c=>c===S.home&&modeOn('lifeline');

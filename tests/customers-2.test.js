@@ -260,6 +260,18 @@ test('American eyeballs follow PeeringDB, and the ones with upstreams are reache
   for (const id of ['tmo', 'pes', 'gfb', 'snc']) assert.equal(ev(`!!R.reachable.${id}`), true, id);
   assert.deepEqual(errors, []);
 });
+
+test('in Real economics home broadband pays the access network its share of the revenue, except in Korea', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
+  assert.ok(ev('R.rev.eyeballs') > 0);
+  assert.equal(ev('R.cost.access'), undefined, 'not without the challenge');
+  ev("S.rules.mods=['economics'];compute()");
+  assert.ok(Math.abs(ev('R.cost.access') - ev('R.rev.eyeballs*ACCESS_CUT')) < 1e-6);
+  assert.equal(ev("accessCut('icn')"), 0, 'Korean ISPs wired their own apartment blocks');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── latency-budget-rounding ───────────────────────────────────────────────────────────────────────────────────────
