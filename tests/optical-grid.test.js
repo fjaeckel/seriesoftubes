@@ -355,3 +355,24 @@ test('a sold express wave whose fiber is gone ends its managed-wave customer wit
   assert.equal(ev('Object.values(S.spares).reduce((a,b)=>a+b,0)') - n0, back, 'its optic back on the shelf');
   assert.deepEqual(errors, []);
 });
+
+test('an express wave regenerates at its fibers\' own regen sites, not only at the POPs on the way (#560)', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // 2,000 km Frankfurt–Munich with one regen site (two 1,000 km spans), then 300 km to Vienna: full 1.6T all the way.
+  const f1 = fib(ev, 'fra', 'muc');
+  fib(ev, 'muc', 'vie');
+  const F = `S.links.find(l=>l.id==='${f1}')`;
+  ev(`${F}.km=2000;${F}.regen=1;S.links.find(l=>l.a==='muc'&&l.b==='vie').km=300`);
+  const [q] = J(ev, "lpOffer('fra','vie','tp16',[]).map(q=>({g:q.g,regen:q.regen,cost:q.cost}))");
+  assert.equal(q.g, 1600, 'the site in the fiber keeps every span within full-rate reach');
+  assert.deepEqual(q.regen, [], 'no regen card needed at Munich');
+  assert.equal(q.cost, ev("Math.round(optCost('tp16')*(1+REGEN_CH))"), 'a card at the fiber\'s site, as a channel lit on it pays');
+  express(ev, 'fra', 'vie', 'tp16');
+  assert.equal(ev('lpRate(lpIx().all[0])'), 1600);
+  // Without the site the wave lights 2,300 km of glass in one go and falls back to a slower mode.
+  ev(`ACT.regen({id:'${f1}',d:-1})`);
+  assert.equal(ev(`${F}.regen`), 0);
+  assert.equal(ev('lpRate(lpIx().all[0])'), 1200);
+  assert.deepEqual(errors, []);
+});
