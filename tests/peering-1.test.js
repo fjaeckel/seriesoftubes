@@ -672,3 +672,23 @@ test('without Real economics every port bills alone at the classic price', () =>
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── users-waiting-for-a-way-out ───────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a city whose only way out is full transit in another city is named in the NOC', () => {
+  const { ev, errors } = load();
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:0});
+    UI.pending={a:'mil',b:'zrh'};ACT.buildLink({tier:1});ACT.launchBB({city:'zrh'});S.pops.zrh.bb.d=60;compute()`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), ['mil']);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('mil'))")), [], 'a city with transit of its own sees its own port');
+  ev("UI.left='noc';renderLeft()");
+  assert.ok(ev("document.getElementById('leftBody').innerHTML").includes(ev("tr('hud_and_panels.users_waiting_for_a_way_out')")));
+  ev("ACT.buyTransit({city:'zrh',net:'cog',tier:1});compute()");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), []);
+  assert.deepEqual(errors, []);
+});
+})();

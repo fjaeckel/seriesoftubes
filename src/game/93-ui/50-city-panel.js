@@ -40,7 +40,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
       <div class="kv"><span>${tr('city_panel.served_in_city',{city:C.name})}</span><b style="color:${sf<0.9?'var(--bad)':'var(--eye)'}">${pct(sf)}</b></div><div class="bar ${sf<0.9?'bad':''}"><i style="width:${sf*100}%"></i></div>
       <div class="kv"><span>${tr('common.revenue')}</span><b>${tr('common.price_mo',{price:fmt$(eye*sf*EYE_RATE*arpuOf(c))})}</b></div>${C.au||!accessCut(c)?'':`<div class="kv"><span>${tr('dashboard.access_network')}</span><b>−${tr('common.price_mo',{price:fmt$(eye*sf*EYE_RATE*arpuOf(c)*accessCut(c))})}</b></div>`}
       <div class="kv"><span>${tr('city_panel.network_wide_peering_ratio')}</span><b>${pct(R.peerShare||0)}</b></div>${pnVet()?'':`<p class="note">${tr('city_panel.more_traffic_over_peering_pnis_and')}</p>`}
-      ${sf<0.9?`<p class="why">${tr('city_panel.customers_are_unhappy_and_leaving')}</p>`:''}
+      ${sf<0.9?`<p class="why">${tr('city_panel.customers_are_unhappy_and_leaving')}${(st=>st.length?' '+tr('city_panel.its_users_go_out_through_full',{cities:st.map(x=>CITY[x].name).join(', ')}):'')(txStarved(c))}</p>`:''}
       <div class="btns">${p.boost>S.day?`<span class="tag st on">${tr('city_panel.ad_campaign_n_d_left',{n:p.boost-S.day})}</span>`:btn(tr('city_panel.run_ad_campaign_8k_2_growth'),'ad',{city:c},'',S.cash<8000)}</div>`;}
     h+=`</section><section><h3>${tr('common.business_customers')}</h3>`;
     // A first page, unhappy customers first so the cut never hides one that is about to leave.
