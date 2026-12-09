@@ -25,7 +25,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
   h+=`<nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="${UI.tab===k?'on':''}" role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-args='{"t":"${k}"}'>${l}</button>`).join('')}</nav><div class="scroll">`;
   if(C.cn&&UI.tab==='cust')h+=chinaSection(c);
   const sf=sfOf(R,c),dem=R.cityDem[c]||0;
-  if(R.untethered&&R.untethered[c]&&!down)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.lifeline_cut_off')}</h3><p class="lead">${tr('city_panel.lifeline_cut_off_lead')}</p></section>`;
+  if(R.untethered&&R.untethered[c]&&!down)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.lifeline_cut_off')}</h3><p class="lead">${tr('city_panel.lifeline_cut_off_lead')}</p>${cutWayBack(c)}</section>`;
   if(down){const i=S.inc.filter(x=>x.ref===c&&POPDOWN.includes(x.type)).sort((a,b)=>b.until-a.until)[0];h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.this_pop_is_down')}</h3><p class="lead">${i?esc(i.msg):''} ${tr('city_panel.customers_here_get_nothing_until_it')}</p>${i&&i.cost?btn(`${esc(i.fix||tr('common.rush_repair'))} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red'):''}</section>`;}
   if(UI.tab==='cust'){
     {const nl=R.nodeLoad[c]||0,nc=R.nodeCap[c]||1;if(nl>=nc*0.95)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.router_maxed_out')}</h3><p class="lead">${tr('city_panel.your_routers_here_are_forwarding',{load:fmtG(nl),cap:fmtG(nc)})}</p>${btn(tr('common.open_infra'),'tab',{t:'links'},'pink sm')}</section>`;}

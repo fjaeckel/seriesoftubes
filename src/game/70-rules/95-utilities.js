@@ -25,7 +25,8 @@ function cacheDem(c,id){const t=cityShSum(c);return t>0?((R.cityDem&&R.cityDem[c
 // One box per site first, if the city sends the network anything at all; then more boxes while that demand outgrows them
 // (100G each, #248).
 // boxes: the city's own boxes in their order, when the caller has them sorted by city already (S.caches otherwise).
-function cachePlan(city,boxes=S.caches){const p=S&&S.pops[city];if(!p)return null;const sites=p.site2?['a','b']:['a'],add=[],have={};
+// Lifeline (#556): nothing for a POP cut off from home, whose caches would serve no one.
+function cachePlan(city,boxes=S.caches){const p=S&&S.pops[city];if(!p)return null;if(homeCut(city))return [];const sites=p.site2?['a','b']:['a'],add=[],have={};
   // One pass over the boxes: how many per network and site, and the capacity per network (summed in the same order).
   const capN={};for(const c of boxes)if(c.city===city){const k=c.net+'@'+(c.site==='b'?'b':'a');have[k]=(have[k]||0)+1;capN[c.net]=(capN[c.net]||0)+cacheG(c);}
   for(const n of NETS){if(!n.cache||!((R.demTo[n.id]||0)>=n.cache.min))continue;const dem=cacheDem(city,n.id);if(!(dem>1e-6))continue;const box=sites.map(st=>have[n.id+'@'+st]||0),a0=add.length;

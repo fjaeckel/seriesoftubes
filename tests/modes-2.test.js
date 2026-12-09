@@ -656,6 +656,47 @@ test('saves: kept, repaired, and an old save starts from the history it still ho
 });
 })();
 
+// ─── lifeline-sales ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Home in Frankfurt and a POP in Amsterdam with no link: under Lifeline, Amsterdam is cut off from home (#556).
+const start = (ev, mods) => ev(`beginGame('Lifeline','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;ACT.buildPop({city:'ams'});S.links=[];compute()`);
+// 300 quiet days (no outage takes home down), each starting with no offers so new ones keep coming: how many came for each city.
+const days = (ev) => JSON.parse(ev("(()=>{const n={};for(let i=0;i<300;i++){S.offers=[];S.biz=[];S.cash=1e12;S.nextFail=S.nextEvent=S.day+99;dayTick();for(const o of S.offers)for(const c of bCities(o))n[c]=(n[c]||0)+1;}return JSON.stringify(n);})()"));
+const offer = "S.offers=[{id:'o556',city:'ams',city2:null,name:'Stroopwafel Hosting',type:'dia',bw:1,rate:100,reqs:[],exp:S.day+40}];S.biz=[]";
+
+test('Lifeline: no new offer comes for a POP cut off from home, and accepting an old one is refused', () => {
+  const { ev, dom, errors } = load();
+  start(ev, ['lifeline']);
+  assert.equal(ev("R.untethered.ams"), 1);
+  const n = days(ev);
+  assert.ok((n.fra || 0) > 3, `offers still come for home (${JSON.stringify(n)})`);
+  assert.equal(n.ams || 0, 0, 'none for the cut-off POP');
+  ev(`${offer};ACT.accept({id:'o556'})`);
+  assert.equal(ev("S.biz.length"), 0, 'not signed');
+  assert.equal(ev("S.offers.length"), 1, 'the offer stays open');
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(cachePlan('ams'))")), [], 'no cache advice there');
+  assert.equal(ev("opsPops('caches').includes('ams')"), false, 'the intern plans nothing there');
+  ev("S.links.push({id:'w2',a:'fra',b:'ams',kind:'wave',tier:0,km:450,mo:1,mult:1,cable:null,sub:false,ready:S.day+9});S.links[0].cut=S.day+9;compute();UI.sel={type:'city',id:'ams'};UI.tab='cust';renderPanel()");
+  assert.match(dom.window.document.getElementById('panel').textContent, /Frankfurt, 3\d\d km away/, 'the city panel names the way back');
+  ev("S.links[0].cut=0;delete S.links[0].ready;compute();ACT.accept({id:'o556'})");
+  assert.equal(ev("S.biz.length"), 1, 'signed once the path to home is back');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Lifeline, offers still come for a POP with no path to home, and sign', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.ok((days(ev).ams || 0) > 0);
+  ev(`${offer};ACT.accept({id:'o556'})`);
+  assert.equal(ev("S.biz.length"), 1);
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── autarky-no-leases ─────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');
