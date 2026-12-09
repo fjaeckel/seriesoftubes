@@ -192,7 +192,7 @@ function dfPanel(l){
    // Both folds on one row: other models first (more capacity), then the shelf.
    const fb=(k,lab)=>foldB(lab,'panelFold',{k},pnOpen(k));
    h+=pnVet()?`<div class="btns pnfold">${no.length?fb('ox',`${tr('common.other_models')} (${no.length})`):''}${su&&!suIn?fb('su',tr('common.submarine_transmission')):''}${fb('sp',tr('common.spares_shelf')+(tot?` (${tot})`:''))}</div>${no.length&&pnOpen('ox')?no.map(orow).join(''):''}${su&&!suIn&&pnOpen('su')?subUpgradePanel(l):''}${pnOpen('sp')?shelf():''}`:shelf();}}
-  const rg=l.regen|0,rgAdd=REGEN_COST+Math.round((l.ch||[]).reduce((a,c)=>a+optCost(c),0)*REGEN_CH);
+  const rg=l.regen|0,rgAdd=REGEN_COST+rgCards(l);
   // The line system is set up once and rarely touched: one line (system, amplifiers, regens) that unfolds.
   const rgBtns=l.sub?'':(rg<REGEN_MAX?btn(tr('link_panels.regen_site_price',{price:fmt$(rgAdd)}),'regen',{id:l.id,d:1},'sm',S.cash<rgAdd):'')+(rg?btn(tr('common.regen_site'),'regen',{id:l.id,d:-1},'ghost sm'):'');
   h+=`</section>`+pnSec('ls',tr('common.line_system'),{sum:[esc(sysNames(l)),tr('link_panels.n_amplifiers',{n:amps}),rg?tr('common.regen_sites')+' '+rg:''].filter(Boolean).join(' · '),

@@ -36,12 +36,14 @@ function lpHops(){const L=lpAll(),r=S.roadm;if(!r)return L;for(const c in r)if(o
 /* An express wave's segments, end to end and between regens: land and sea km (sea reaches SUB_REACH as far), each
    span's line-system reach factor (rx), and alien or not. Vendors at a junction: the first segment is lit by the optic itself,
    one past a regen by a card of its first line's vendor; a span on another vendor's line is alien (Proposal 6), open
-   line systems and ZR+ pluggables never. */
+   line systems and ZR+ pluggables never. A fiber's own regen sites (l.regen) cut it into equal optical spans, as they do
+   for the optics lit on it (spanKm()), so the wave regenerates there too (#560). */
+const lpCut=f=>{const n=(f.regen|0)+1;return n>1?Array.from({length:n},()=>({...f,km:spanKm(f)})):[f];};
 function lpSegs(o,fs,cs,regen){const O=OPT[o],w=O.ghz,rg=new Set(regen||[]),out=[];let s=null;
-  for(let i=0;i<fs.length;i++){const f=fs[i],Y=DF_SYS[lpRide(f,w)||f.sys];
-    if(!s||rg.has(cs[i])){s={fs:[],rx:[],al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
-    s.fs.push(f);s.rx.push(Y.reachX||1);
-    if(s.card&&!s.v&&!Y.open)s.v=Y.v;if(s.v&&!Y.open&&!O.open&&Y.v!==s.v)s.al=true;}
+  for(let i=0;i<fs.length;i++){const f=fs[i],Y=DF_SYS[lpRide(f,w)||f.sys],P=lpCut(f);
+    for(let j=0;j<P.length;j++){if(!s||j||rg.has(cs[i])){s={fs:[],rx:[],al:false,v:s?null:O.open?null:O.v,card:!!s};out.push(s);}
+      s.fs.push(P[j]);s.rx.push(Y.reachX||1);
+      if(s.card&&!s.v&&!Y.open)s.v=Y.v;if(s.v&&!Y.open&&!O.open&&Y.v!==s.v)s.al=true;}}
   return out;}
 // How much of one mode's reach spans take: each at its own reach (modeReach(): sea and its cable's upgrades).
 // rx: each span's line-system reach factor (Raman's +25% on its own spans only, Triple Band's -10% on its own).
@@ -51,11 +53,18 @@ const lpSegG=(o,s)=>{const x=s.al?ALIEN_X:1;for(const [g,r] of rchModes(o,true))
 // Its running rate: the slowest segment's.
 function lpRateOf(o,fs,cs,regen){let g=Infinity;for(const s of lpSegs(o,fs,cs,regen))g=Math.min(g,lpSegG(o,s));return g===Infinity?0:g;}
 const lpRate=k=>lpRateOf(k.x.o,k.fs,k.cs,k.x.regen);
-// Regen cards where a full-rate segment would run out of reach (greedy, at the ROADMs along the way).
+// Regen cards where a full-rate segment would run out of reach (greedy, at the ROADMs along the way). A fiber's own
+// regen sites start the count again: past the last one only its last span counts.
 function lpRegens(o,fs,cs){const [g,r]=rchModes(o,true)[0],out=[];let u=0;
-  for(let i=0;i<fs.length;i++){const f=fs[i],v=f.km/(modeReach(o,g,r,f)*(DF_SYS[lpRide(f,OPT[o].ghz)||f.sys].reachX||1));
-    if(i&&u&&u+v>1+1e-9){out.push(cs[i]);u=v;}else u+=v;}
+  for(let i=0;i<fs.length;i++){const f=fs[i],n=(f.regen|0)+1,v=(n>1?spanKm(f):f.km)/(modeReach(o,g,r,f)*(DF_SYS[lpRide(f,OPT[o].ghz)||f.sys].reachX||1));
+    if(i&&u&&u+v>1+1e-9){out.push(cs[i]);u=v;}else u=n>1?v:u+v;}
   return out;}
+// The regen cards it takes at its fibers' own regen sites: one per site, at the share a channel lit on the fiber pays (chCost()).
+const lpRgIn=fs=>fs.reduce((n,f)=>n+(f.regen|0),0);
+// What one more regen site on fiber l pays in cards: one for each optic lit on it and each express wave through it.
+const rgCards=l=>Math.round(((l.ch||[]).reduce((a,c)=>a+optCost(c),0)+lpsOn(l).reduce((a,k)=>a+optCost(k.x.o),0))*REGEN_CH);
+// Whether an express wave through l would go dark with n regen sites on it.
+const lpRgDark=(l,n)=>lpsOn(l).some(k=>!lpRateOf(k.x.o,k.fs.map(f=>f===l?{...l,regen:n}:f),k.cs,k.x.regen));
 /* The Gbps express waves run on each fiber, for subsea power (pwrOn(): they take their share of what reaches the
    repeaters). Worked out once a day per index: a cable's upgrades come into service on a day. */
 // Rented spectrum carries no express wave (lpGraph()), so it never shares power with one.
@@ -90,7 +99,7 @@ function lpPath(adj,a,b,wt,skip){const d=new Map([[a,0]]),prev=new Map(),done=ne
 // What one path would be: km, regens, rate, latency, glass it shares with your other ways between a and b, and why not.
 function lpQuote(o,P,a,b,sold){const fs=P.fs,cs=P.cs,regen=lpRegens(o,fs,cs),g=lpRateOf(o,fs,cs,regen),km=fs.reduce((s,f)=>s+f.km,0),
     mine=new Set(lpAll().filter(l=>edgeKey(l)===(a<b?a+'|'+b:b+'|'+a)).flatMap(l=>srlgsOf(l))),units=new Set(fs.flatMap(f=>linkUnits(f)));
-  return {o,fs,cs,regen,g,km,lat:fs.reduce((s,f)=>s+linkLat(f),0),shared:[...units].filter(u=>mine.has(u)).length,cost:optCost(o)*(1+regen.length),why:lpWhy(o,fs,cs,g,sold)};}
+  return {o,fs,cs,regen,g,km,lat:fs.reduce((s,f)=>s+linkLat(f),0),shared:[...units].filter(u=>mine.has(u)).length,cost:Math.round(optCost(o)*(1+regen.length+REGEN_CH*lpRgIn(fs))),why:lpWhy(o,fs,cs,g,sold)};}
 // The three offered paths (shortest, fewest regens, most diverse), told apart by .tag: fewer when they coincide.
 function lpOffer(a,b,o,avoid,sold){if(!OPT[o]||!rdmNode(a)||!rdmNode(b)||a===b)return [];const w=OPT[o].ghz,adj=lpGraph(w,avoid),p1=lpPath(adj,a,b,f=>f.km);if(!p1)return [];
   const cand=[p1];for(const f of p1.fs){const p=lpPath(adj,a,b,f=>f.km,new Set([f.id]));if(p)cand.push(p);}

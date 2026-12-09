@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Express waves now use the regen sites inside the fibers they cross, so a long fiber with its own regens no longer slows an express wave down or needs an extra regen at a POP. Each of those sites takes a regen card for the wave, as it does for an optic lit on that fiber, and a regen site an express wave needs can no longer be removed from under it. (#560)
+
 ## [5.13.1] — 2026-12-07
 
 - Cable systems of your own land only in inland hubs within 200 km of the sea, such as Paris, Milan or Berlin; for Frankfurt, Madrid, Nairobi or Johannesburg, land at the coast and run on overland. A plain cable between two cities can still reach any of them, and the planner now explains why a hub is too far inland. (#552)
