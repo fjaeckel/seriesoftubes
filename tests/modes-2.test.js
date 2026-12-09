@@ -689,3 +689,35 @@ test('Autarky offers nothing it forbids: no circuit button, no Leased lines tab,
   }
 });
 })();
+
+// ─── geopolitics-floors ────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #557: under Geopolitics a frozen border closes the cable between too, so no offer gets a latency ceiling only that
+// cable could meet; and money hurries the factory, never the survey and permits in contested waters.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Diplomats','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;S.day=200;S.nextFail=S.nextEvent=1e8;UI.via=''`);
+const own = "S.links=[{id:'own',a:'mrs',b:'bom',kind:'df',own:true,sub:true,sys:'roadm',km:8000,ch:[],day:200,ready:900,cut:0,mo:1}];";
+
+test('#557 Geopolitics: a frozen border closes the cable between too, and money cannot hurry a survey in contested waters', () => {
+  const { ev, dom, errors } = load();
+  start(ev, []);
+  const plain = ev("latFloor('khi','bom')"), plainMin = ev(own + 'prepMin(S.links[0])');
+  start(ev, ['geopolitics']);
+  assert.ok(ev("latFloor('khi','bom')") > plain + 5, 'Karachi–Mumbai goes round through a third country, not over the direct cable');
+  ev("LATF.clear();LATW=null;for(let i=0;i<5000&&!LATF.has('bom');i++)latWarm(1)");
+  assert.ok(ev("latFloor('bom','khi')") > plain + 5, 'floors worked out ahead in idle frames follow the same rule');
+  const survey = ev("geoSurveyDays('mrs','bom')");
+  assert.ok(survey > 0, 'Marseille–Mumbai runs through the Red Sea');
+  ev(own + "ACT.seaRush({id:'own',all:1})");
+  assert.equal(ev('layStart(S.links[0])'), 200 + plainMin + survey, 'all the money in the world still waits for the permits');
+  ev("S.links[0].ready=900;UI.sel={type:'link',id:'own'};renderPanel()");
+  assert.ok(dom.window.document.querySelector('#panelBody').textContent.includes(ev(`tr('cable_ships.n_of_those_days_are_the',{n:${survey}})`)), 'the panel says which days money cannot buy');
+  start(ev, []);
+  assert.equal(ev("latFloor('khi','bom')"), plain, 'a normal game gets its old floor back');
+  assert.equal(ev(own + 'prepMin(S.links[0])'), plainMin, 'and its old rush floor');
+  assert.deepEqual(errors, []);
+});
+})();

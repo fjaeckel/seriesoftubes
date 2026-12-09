@@ -524,6 +524,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Tiende tu cable de {a} a {b}: {km} de {of} km en el fondo del mar.",
 "cable_ships.laying_starts_in_n_days":{"one":"El tendido empieza en {n} día","other":"El tendido empieza en {n} días"},
 "cable_ships.money_only_goes_so_far":"Los abogados y las horas extra tienen un límite: el cable hay que fabricarlo igual. Para este son al menos {n} días desde el pedido, y luego zarpan los barcos.",
+"cable_ships.n_of_those_days_are_the":"{n} de esos días son el estudio y los permisos en aguas disputadas, y los gobiernos no hacen horas extra por nadie.",
 "cable_ships.private_at_anchor":"fondeado frente a {home}, en flete para quien pague.",
 "cable_ships.private_operator":"Operador privado",
 "cable_ships.sailing_home_to_home":{"one":"volviendo a {home}, libre de nuevo en {n} día.","other":"volviendo a {home}, libre de nuevo en {n} días."},

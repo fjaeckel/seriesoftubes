@@ -527,6 +527,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>{a}から{b}へケーブルを敷設中：{of} km中{km} kmを海底に敷設済み。",
 "cable_ships.laying_starts_in_n_days":{"one":"あと{n}日で敷設開始","other":"あと{n}日で敷設開始"},
 "cable_ships.money_only_goes_so_far":"弁護士と残業でできることには限りがあります。ケーブルそのものは作らなければなりません。このケーブルは発注から最短でも{n}日、それから船が出航します。",
+"cable_ships.n_of_those_days_are_the":"そのうち{n}日は係争海域での調査と許可の分です。政府は誰のためにも残業しません。",
 "cable_ships.private_at_anchor":"{home}沖に停泊中。お金を払えば誰でもチャーターできます。",
 "cable_ships.private_operator":"民間オペレーター",
 "cable_ships.sailing_home_to_home":{"one":"{home}へ帰港中。{n}日後に空きます。","other":"{home}へ帰港中。{n}日後に空きます。"},

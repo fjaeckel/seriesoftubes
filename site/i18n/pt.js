@@ -524,6 +524,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Lançando seu cabo de {a} a {b}: {km} de {of} km no fundo do mar.",
 "cable_ships.laying_starts_in_n_days":{"one":"O lançamento começa em {n} dia","other":"O lançamento começa em {n} dias"},
 "cable_ships.money_only_goes_so_far":"Advogados e horas extras têm limite: o cabo ainda precisa ser fabricado. Para este, pelo menos {n} dias desde o pedido, e depois os navios zarpam.",
+"cable_ships.n_of_those_days_are_the":"{n} desses dias são o levantamento e as licenças em águas disputadas, e governos não fazem hora extra para ninguém.",
 "cable_ships.private_at_anchor":"fundeado diante de {home}, para frete a quem pagar.",
 "cable_ships.private_operator":"Operador privado",
 "cable_ships.sailing_home_to_home":{"one":"voltando para {home}, livre de novo em {n} dia.","other":"voltando para {home}, livre de novo em {n} dias."},

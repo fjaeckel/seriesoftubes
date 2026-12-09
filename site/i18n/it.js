@@ -524,6 +524,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Posa il tuo cavo da {a} a {b}: {km} di {of} km sul fondale.",
 "cable_ships.laying_starts_in_n_days":{"one":"La posa inizia tra {n} giorno","other":"La posa inizia tra {n} giorni"},
 "cable_ships.money_only_goes_so_far":"Avvocati e straordinari arrivano fino a un certo punto: il cavo va comunque fabbricato. Per questo servono almeno {n} giorni dall'ordine, poi salpano le navi.",
+"cable_ships.n_of_those_days_are_the":"{n} di quei giorni sono il rilievo e i permessi in acque contese, e i governi non fanno straordinari per nessuno.",
 "cable_ships.private_at_anchor":"alla fonda davanti a {home}, a noleggio per chi paga.",
 "cable_ships.private_operator":"Operatore privato",
 "cable_ships.sailing_home_to_home":{"one":"rientra a {home}, di nuovo libera tra {n} giorno.","other":"rientra a {home}, di nuovo libera tra {n} giorni."},

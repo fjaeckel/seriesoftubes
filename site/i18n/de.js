@@ -526,6 +526,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Verlegt dein Kabel von {a} nach {b}: {km} von {of} km liegen am Meeresgrund.",
 "cable_ships.laying_starts_in_n_days":{"one":"Verlegung beginnt in {n} Tag","other":"Verlegung beginnt in {n} Tagen"},
 "cable_ships.money_only_goes_so_far":"Anwälte und Überstunden helfen nur bis zu einem Punkt: Das Kabel muss trotzdem gebaut werden. Bei diesem frühestens {n} Tage nach der Bestellung, dann laufen die Schiffe aus.",
+"cable_ships.n_of_those_days_are_the":"{n} dieser Tage sind Vermessung und Genehmigungen in umstrittenen Gewässern, und Regierungen machen für niemanden Überstunden.",
 "cable_ships.private_at_anchor":"liegt vor {home} vor Anker, zu chartern für alle, die zahlen.",
 "cable_ships.private_operator":"Privater Betreiber",
 "cable_ships.sailing_home_to_home":{"one":"auf dem Heimweg nach {home}, in {n} Tag wieder frei.","other":"auf dem Heimweg nach {home}, in {n} Tagen wieder frei."},
