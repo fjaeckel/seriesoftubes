@@ -147,6 +147,7 @@ const API_RESULTS_DOC={
  gfwLost:{type:'number',doc:'Traffic lost to the Great Firewall.'},
  gfwCross:{type:'number',doc:'Traffic crossing into mainland China.'},
  p95:{type:'map',doc:'95th-percentile transit readings per port.'},
+ txc:{type:'map',doc:'Real economics only: transit contracts, one per carrier (the premium crossing apart): volume q (Gbps, the sum of its ports\' 95th percentiles), price factor vd for that volume, commit cm (a fifth of its biggest port), the port big that holds it, and qs per port.'},
  peered:{type:'number',doc:'Share of traffic that stays on peering.'},
  peerShare:{type:'number',doc:'Fraction of traffic served by peers (mood driver).'},
  load:{type:'map',doc:'Load per link in Gbps.'},

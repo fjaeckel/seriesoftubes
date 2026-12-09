@@ -629,3 +629,46 @@ test('#194 new games need both for Tier 1, old saves keep their set', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── transit-contracts ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Milan and Rome with broadband and a 100G transit port each: Milan on Cogentle, Rome on `rome`. Real economics on, or not.
+function italy(rome, mods = ['economics']) {
+  const g = load();
+  g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
+    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'${rome}',tier:1});compute()`);
+  return g;
+}
+
+test('every port with one carrier is one contract, and a port in it pays less than it would alone', () => {
+  const { ev, errors } = italy('cog');
+  assert.equal(ev('Object.keys(R.txc.cog.qs).length'), 2);
+  assert.ok(Math.abs(ev('R.txc.cog.q') - ev('S.transit.reduce((a,t)=>a+R.p95[t.id],0)')) < 1e-6, 'its volume is what its ports bill');
+  assert.ok(Math.abs(ev('R.cost.transit') - ev('S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id]),0)')) < 1e-6, 'the bill is the sum of its ports');
+  // Alone, Rome would carry its own commit at a small contract's price.
+  assert.ok(ev("(t=>transitMo(t,R.p95[t.id],null)-transitMo(t,R.p95[t.id]))(S.transit.find(t=>t.city==='rom'))") > 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a small contract pays more per Gbps than a big one', () => {
+  const { ev, errors } = italy('tly');
+  assert.ok(ev('R.txc.cog.q') > 0 && ev('R.txc.tly.q') > 0);
+  ev('S.pops.mil.bb.d*=4;compute()');
+  assert.ok(ev('R.txc.cog.q') > ev('R.txc.tly.q'));
+  assert.ok(ev('R.txc.tly.vd') > ev('R.txc.cog.vd'), 'Tell-Ya carries less of your traffic, so each Gbps costs more');
+  assert.deepEqual(errors, []);
+});
+
+test('without Real economics every port bills alone at the classic price', () => {
+  const { ev, errors } = italy('cog', []);
+  assert.equal(ev('R.txc'), undefined, 'no contracts');
+  const classic = ev("S.transit.reduce((a,t)=>a+Math.max(R.p95[t.id],PORT[t.tier].g*(t.n||1)*0.2)*NET[t.net].price*netMult(NET[t.net],t.city)*S.priceMul+PORT[t.tier].tmo*(t.n||1),0)");
+  assert.ok(Math.abs(ev('R.cost.transit') - classic) < 1e-6);
+  assert.equal(ev("BIZ_T.isp.rate"), 15);
+  assert.deepEqual(errors, []);
+});
+})();
