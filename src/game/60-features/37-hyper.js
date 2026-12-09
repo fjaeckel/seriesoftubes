@@ -235,7 +235,7 @@ function hsSpawn(){const mine=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)
   const at=K.p.includes('sov')?mine.filter(c=>hsRgs().some(r=>CITY[r].cc===CITY[c].cc)):mine;if(!at.length)return;
   S.offers.push(hsOffer(k,pick(at),pick(K.opts)));}
 // The golf course: the biggest tenant kind your level has met, in your biggest city, at 30% off, signed on the spot.
-function hsGolf(d){const mine=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c));if(!mine.length||!hsSlotFree())return;
+function hsGolf(d){const mine=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)&&!homeCut(c));if(!mine.length||!hsSlotFree())return;
   const k=Object.keys(CLOUD_TENANTS).filter(x=>CLOUD_TENANTS[x].lv<=lvl()).pop(),K=CLOUD_TENANTS[k],at=K.p.includes('sov')?mine.filter(c=>hsRgs().some(r=>CITY[r].cc===CITY[c].cc)):mine;
   const city=at.sort((a,b)=>CITY[b].P-CITY[a].P||(a<b?-1:1))[0];if(!city)return;
   const o=hsOffer(k,city,K.opts[K.opts.length-1],0.7*mkt()),b=offerCustomer(o);b.by='ceo';b.mk=mkt();b.rg=hsRgFor(city,null,o.p);if(!b.rg)return;S.biz.push(clSign(b));

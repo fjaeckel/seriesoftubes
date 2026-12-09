@@ -82,7 +82,8 @@ const opsCapsNow=k=>opsCaps(k).filter(c=>opsCapOk(k,c));
 function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:OPSK[k].cap||0;if(opsCapOk(k,want))return want;
   const L=opsCapsNow(k);return L.filter(x=>x<=(want||Infinity)).at(-1)??L[0]??want;}
 const opsHere=(k,c)=>!(S.ops.skip[c]||[]).includes(k);
-const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c));
+// Lifeline (#556): the intern spends nothing at a POP cut off from home.
+const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c)&&!homeCut(c));
 // Saves are untrusted: rebuild ops from known orders, params, cities and log shapes. Runs after the POPs are repaired,
 // so exceptions only survive for POPs that still exist. Old saves get no intern, and the #185 auto-repair toggle becomes
 // the repair order. A sales order the intern was running moves to the sales desk (slAutoFrom); #185's auto-accept never

@@ -6,11 +6,11 @@ function dfModalBody(a,b,km,pop){
   const no=landNoWhy(a,b),noP=no?`<p class="note" style="margin-top:10px">${no}</p>`:'';
   if(modeOn('autarky')&&isSub(a,b))return noP+ownCabTeaser(a,b);
   const sea=!isSub(a,b)&&seaCab(a,b)?ownCabTeaser(a,b):'';
-  if(cnCity(a)&&cnCity(b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.in_mainland_china_only_the_state')}</p>`;
+  if(cnCity(a)&&cnCity(b))return `<p class="lead" style="margin-top:10px">${modeOn('autarky')?tr('fiber_modals.autarky_no_way_into_china'):tr('fiber_modals.in_mainland_china_only_the_state')}</p>`;
   if(isSub(a,b)&&!subDfCable(a,b))return noP+`<p class="lead" style="margin-top:10px">${tr('fiber_modals.nobody_sells_dark_fiber_on_a')}</p>`+ownCabTeaser(a,b);
   const sc=isSub(a,b)?subDfCable(a,b):null;if(sc)km=sc.km;
   if(uaePair(a,b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.no_dark_fiber_inside_the_uae')}</p>`+sea;
-  if(landX(a,b)&&cnCity(a)===cnCity(b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.nobody_sells_one_fiber_pair_across')}</p>`+sea;
+  if(landX(a,b)&&cnCity(a)===cnCity(b))return `<p class="lead" style="margin-top:10px">${modeOn('autarky')?tr('fiber_modals.autarky_no_pair_across_borders'):tr('fiber_modals.nobody_sells_one_fiber_pair_across')}</p>`+sea;
   if(!dfAllowed(a,b))return `<p class="lead" style="margin-top:10px">${esc(dfNoWhy(a,b))}</p>`+sea;
   if(glassLvl()<2)return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.dark_fiber_unlocks_at_customer_level')}</p>`+sea;
   const src=modeOn('autarky')?'build':UI.dfSrc==='build'&&!sc?'build':UI.dfSrc==='spec'&&!rsWhy(a,b)?'spec':'lease',sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:tplSys(),amps=ampCount(km);
@@ -24,7 +24,7 @@ function dfModalBody(a,b,km,pop){
   <h4 class="sub4">${tr('common.line_system')}</h4><div class="seg${rw?' sysm':''}">${Object.keys(DF_SYS).filter(sysOk).map(k=>{const sp=!sysSpanOk(k,km);return btn(`${DF_SYS[k].n} <small>${!techOk('sys',k,DF_SYS[k].lvl)?tr('fiber_modals.level_n',{n:DF_SYS[k].lvl}):sp?tr('fiber_modals.up_to_km',{km:DF_SYS[k].maxSpan.toLocaleString()}):fmt$(sysCost(k))}${rw&&!sp?` · ${DF_SYS[k].ghz.toLocaleString()} GHz${DF_SYS[k].reachX&&DF_SYS[k].reachX!==1?' · '+tr('line_systems.reach_x',{p:(DF_SYS[k].reachX>1?'+':'−')+pct(Math.abs(DF_SYS[k].reachX-1))}):''}`:''}</small>`,'dfSys',{v:k},sys===k?'pink':'ghost',!techOk('sys',k,DF_SYS[k].lvl)||sp);}).join('')}</div>${Object.keys(DF_SYS).filter(sysOk).filter(k=>!techOk('sys',k,DF_SYS[k].lvl)&&demoCan(DF_SYS[k].lvl)).map(k=>`<div class="btns">${demoBtn('sys',k,DF_SYS[k].lvl,'','ghost sm')} <small class="meta">${DF_SYS[k].n}</small></div>`).join('')}
   <p class="note">${esc(DF_SYS[sys].blurb)} ${trn('fiber_modals.plus_n_in_line_amplifier_price',amps,{price:fmt$(ampUp(src==='build'&&!sc)),mo:fmt$(hut)})}${src==='build'&&!sc&&rw?` ${tr('fiber_modals.your_trench_holds_n_pairs_huts',{n:PAIRS_RW})}`:''}</p>${km>reachOn(rchModes('tp16',optRw())[0][1],!!sc)?`<p class="note">${tr('fiber_modals.km_km_is_longer_than_any',{km:km.toLocaleString()})}</p>`:''}
   ${tplNote()}<div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(up)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
-  <p class="note">${tr('fiber_modals.for_comparison_a_leased_1_6t',{price:fmt$(w)})}</p>
+  ${modeOn('autarky')?'':`<p class="note">${tr('fiber_modals.for_comparison_a_leased_1_6t',{price:fmt$(w)})}</p>`}
   <div class="btns" style="margin-top:10px">${btn(`${src==='build'?tr('common.start_construction'):tr('fiber_modals.sign_the_iru')} <small>${fmt$(up)}</small>`,'orderDf',{},'pink big',S.cash<up||!sysSpanOk(sys,km))}</div>`}`;
 }
 // The route and the glass of a fiber of your own (Real optics): each option with the latency it gives and what it adds.

@@ -10,9 +10,9 @@ function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set
 function subDfCable(a,b){return cablesOk(a,b).filter(c=>CAB[c.cid].df).sort((x,y)=>x.km-y.km)[0]||null;}
 // Mainland China sells foreign networks waves, never glass: only the state carriers own fiber there.
 // Why no dark fiber is sold between two cities, for the fiber window and typed orders: the most specific reason first.
-function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyAB(a,b);if(w)return w;}if(cnCity(a)||cnCity(b))return tr('fiber_modals.dark_fiber_across_the_chinese_border');
+function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyAB(a,b);if(w)return w;}if(cnCity(a)||cnCity(b))return modeOn('autarky')?tr('fiber_modals.autarky_no_way_into_china'):tr('fiber_modals.dark_fiber_across_the_chinese_border');
   if(geoDfNo(a,b)){const g=GEO_GATE[CITY[a].cc]?CITY[a].cc:CITY[b].cc;return tr('geopolitics.df_gate',{country:ccName(g)});}
-  return tr('lease_swaps.nobody_lets_you_dig_on_this');}
+  return modeOn('autarky')?tr('lease_swaps.autarky_nobody_lets_you_dig'):tr('lease_swaps.nobody_lets_you_dig_on_this');}
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}
 // A link starts at one of your POPs. The map only drags one from a POP, but a typed order (the agent API) names both ends.
 // Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js).
@@ -26,7 +26,8 @@ function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_c
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
   if(S.myIx[c])return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[c].name),city:C.name});
-  if(C.ix)return tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
+  // Outcast keeps you off the public one, so "take a port on it" would be wrong (#555). The rule itself is unchanged.
+  if(C.ix)return modeOn('outcast')?tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)}):tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
   return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:C.name});}
 /* Optics you unplug go on a spares shelf instead of in the bin (#45): the next channel of that type uses a spare
    for free (only the regen sites' transponders are new), or you sell it on eBuy for part of the price. */

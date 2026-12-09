@@ -11,6 +11,7 @@ function utilityKitLine(city){const q=utilityKit(city);if(!q)return '';const tod
   return `<section class="kitl"><div class="row"><div class="grow"><div class="nm">${tr('utilities.redundancy_kit')}</div><div class="meta">${todo?(m?trn('utilities.kit_line_moves',m,{cost:fmt$(q.cost),mo:fmt$(q.mo)}):tr('utilities.kit_line',{cost:fmt$(q.cost),mo:fmt$(q.mo)})):tr('utilities.kit_balanced')}</div></div>
     ${todo?btn(tr('utilities.apply'),'utilityKit',{city,cost:q.cost},'pink sm',q.cost>0&&S.cash<q.cost,tr('utilities.apply_kit')):''}${btn(tr('utilities.title'),'utilities',{city},'ghost sm')}</div></section>`;}
 function utilityCachesHtml(city,modal=false){const q=utilityCaches(city);if(!q)return '';
+  if(homeCut(city))return `<section><h3>${tr('common.embedded_caches')}</h3><p class="why">${tr('city_panel.lifeline_cut_off_lead')}</p></section>`;
   return `<section><h3>${tr('common.embedded_caches')}</h3><p class="lead">${tr('utilities.cache_note')}</p>
     <p class="meta">${tr('utilities.cache_quote',{n:q.add.length,mo:fmt$(q.mo)})}</p>
     ${q.free+1e-9<q.ports?`<p class="why">${tr('utilities.cache_ports',{need:q.ports,free:fmtPorts(q.free)})}</p>`:''}

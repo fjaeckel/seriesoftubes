@@ -14,7 +14,9 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     h+=hyper()?hsNoPop(c):offersHere(c);
     const trs=NETS.filter(n=>sellsAt(n,c));
     const fh=FABS.filter(f=>f.cities.includes(c));
-    if(ix&&fh.length){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
+    if(ix&&fh.length&&!modeOn('outcast')){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
+      // Autarky orders no virtual circuits (#554): a POP of your own is the only way in.
+      else if(modeOn('autarky'))h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.autarky_ix_needs_a_pop',{ix:esc(ix)})}</p></section>`;
       else h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.peer_at_ix_without_building_a',{ix:esc(ix),fabs:fh.map(f=>esc(f.name)).join(tr('common.or'))})}</p>${REMOTE_WARN}${btn(tr('city_panel.order_circuit_anyway'),'openVxc',{to:c},'ghost sm')}</section>`;}
     h+=`<section><h3>${tr('city_panel.who_s_here')}</h3><div class="meta" style="font-size:12.5px;line-height:1.6">${MEGA.filter(m=>m.c===c).length?`${tr('city_panel.ai_and_cloud_campuses_nearby_list',{list:MEGA.filter(m=>m.c===c).map(m=>`<b>${esc(m.n)}</b>`).join(', ')})}<br>`:''}${tr('city_panel.transit_sellers_list',{list:trs.map(n=>`<b>${esc(n.name)}</b>`).join(', ')||tr('common.none')})}<br>${tr('city_panel.fabrics_list',{list:fh.map(f=>`<b>${esc(f.name)}</b>`).join(', ')||tr('common.none')})}<br>${ix?ixIdsIn(c).map(x=>tr('city_panel.ix_members_on_ix_n',{ix:esc(ixName(x)),n:ixMembers(x).length})).join('<br>'):tr('city_panel.no_ix_here_yet_you_could')}</div></section></div>`;
     return h;
@@ -23,7 +25,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
   h+=`<nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="${UI.tab===k?'on':''}" role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-args='{"t":"${k}"}'>${l}</button>`).join('')}</nav><div class="scroll">`;
   if(C.cn&&UI.tab==='cust')h+=chinaSection(c);
   const sf=sfOf(R,c),dem=R.cityDem[c]||0;
-  if(R.untethered&&R.untethered[c]&&!down)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.lifeline_cut_off')}</h3><p class="lead">${tr('city_panel.lifeline_cut_off_lead')}</p>${isleNote(c)}</section>`;
+  if(R.untethered&&R.untethered[c]&&!down)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.lifeline_cut_off')}</h3><p class="lead">${tr('city_panel.lifeline_cut_off_lead')}</p>${isleNote(c)}${cutWayBack(c)}</section>`;
   if(down){const i=S.inc.filter(x=>x.ref===c&&POPDOWN.includes(x.type)).sort((a,b)=>b.until-a.until)[0];h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.this_pop_is_down')}</h3><p class="lead">${i?esc(i.msg):''} ${tr('city_panel.customers_here_get_nothing_until_it')}</p>${i&&i.cost?btn(`${esc(i.fix||tr('common.rush_repair'))} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red'):''}</section>`;}
   if(UI.tab==='cust'){
     {const nl=R.nodeLoad[c]||0,nc=R.nodeCap[c]||1;if(nl>=nc*0.95)h+=`<section><h3 style="color:var(--bad)">${tr('city_panel.router_maxed_out')}</h3><p class="lead">${tr('city_panel.your_routers_here_are_forwarding',{load:fmtG(nl),cap:fmtG(nc)})}</p>${btn(tr('common.open_infra'),'tab',{t:'links'},'pink sm')}</section>`;}
@@ -106,7 +108,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
       <div class="btns">${btn(S.scrubMode==='ondemand'?tr('city_panel.switch_to_always_on'):tr('city_panel.switch_to_on_demand_cheaper'),'scrubMode',{},'sm')}${SCRUB_TIERS.map((X,i)=>i>(here.tier||0)?btn(tr('city_panel.upgrade_to_tier_cost',{tier:X.n,cost:fmt$(Math.round(X.cost*0.6))}),'scrubUp',{city:c,tier:i},'sm',(lvl()||1)<X.lvl||S.cash<X.cost*0.6):'').join('')}${btn(UI.confirm==='scrub:'+c?tr('city_panel.really_shut_it_down'):tr('common.shut_down'),'rmScrub',{city:c},'ghost sm')}</div>`;}
     else{h+=`<p class="lead">${others.length?tr('city_panel.floods_here_are_pulled_to',{city:CITY[others.slice().sort((a,b)=>kmBetween(c,a.city)-kmBetween(c,b.city))[0].city].name,km:Math.round(kmBetween(c,others.slice().sort((a,b)=>kmBetween(c,a.city)-kmBetween(c,b.city))[0].city)).toLocaleString()}):tr('city_panel.cleans_ddos_attacks_for_your_whole')}</p><div class="btns">${SCRUB_TIERS.map((X,i)=>btn(tr('city_panel.build_tier_cost_mo_mo',{tier:X.n,cost:fmt$(X.cost),mo:fmt$(X.mo)}),'buildScrub',{city:c,tier:i},i===0?'':'sm',(lvl()||1)<X.lvl||S.cash<X.cost)).join('')}</div>`;}
     return h;}});}
-    if(fabs.length){h+=pnSec('nni',pnVet()?tr('common.fabric_ports'):tr('city_panel.interconnection_fabrics_nni'),{sum:`${fabs.filter(f=>nniPort(c,f.id)).length} / ${fabs.length}`,lead:`<p class="lead">${tr('city_panel.buy_a_port_on_a_fabric')}</p>`,body:()=>{let h='';
+    if(fabs.length){h+=pnSec('nni',pnVet()?tr('common.fabric_ports'):tr('city_panel.interconnection_fabrics_nni'),{sum:`${fabs.filter(f=>nniPort(c,f.id)).length} / ${fabs.length}`,lead:`<p class="lead">${modeOn('autarky')?tr('city_panel.autarky_fabric_port_lead'):tr('city_panel.buy_a_port_on_a_fabric')}</p>`,body:()=>{let h='';
       for(const f of fabs){const pt=nniPort(c,f.id),used=nniUsed(c,f.id);
         h+=`<div class="row"><span class="logo" style="--c:${f.col}">${initials(f)}</span><div class="grow"><div class="nm">${esc(f.name)}</div><div class="meta">${esc(f.blurb)}</div>`;
         // Every speed the router takes, every member a LAG may have (#140), as for transit and PNIs.

@@ -99,7 +99,7 @@ function hsDrillJudge(d){const H=S.hs,x=H.dx,c=x.c,o=R.hs;H.dx=null;if(!H.rg[c])
   const q=cc.reduce((m,k)=>Math.min(m,hsQ(R,k)),1),lag=hsLagAt(c),v={a:esc(CITY[c].name),b:b?esc(CITY[b].name):'',p:pct(q),tb:hsTb(lag),n:HS_RISK};
   const why=!b?'none':cc.some(k=>o.cc[k].blk)?'law':cc.some(k=>o.cc[k].short>0.5)?'room':cc.some(k=>o.cc[k].want-o.cc[k].got>0.5)?'haul':q<HS_DRILL_Q?'slow':lag>=HS_RISK?'lag':'';
   if(!why){H.drill[hsPk(c,b)]=d;toast(tr('hyper_fail.drill_pass',v),'goal',[],{a:'city',v:c});sfx('coin');return;}
-  const m={none:tr('hyper_fail.drill_none',v),law:tr('hyper_fail.drill_law',v),room:tr('hyper_fail.drill_room',v),haul:tr('hyper_fail.drill_haul',v),slow:tr('hyper_fail.drill_slow',v),lag:tr('hyper_fail.drill_lag',v)}[why];
+  const m={none:tr('hyper_fail.drill_none',v),law:tr('hyper_fail.drill_law',v),room:tr('hyper_fail.drill_room',v),haul:modeOn('autarky')?tr('hyper_fail.drill_haul_glass',v):tr('hyper_fail.drill_haul',v),slow:tr('hyper_fail.drill_slow',v),lag:tr('hyper_fail.drill_lag',v)}[why];
   // The intern's order would drain it again tomorrow; it waits its interval instead, and says so (#472).
   if(b)(H.dfail||(H.dfail={}))[hsPk(c,b)]=d;const wait=b&&hsOpsDrilling()?'<br>'+trn('hyper_ops.drill_wait',opsP('hsdrill','days'),{name:esc(opsName()),a:v.a,b:v.b}):'';
   toast(`<b>${tr('hyper_fail.drill_failed')}</b><br>${m}${wait}`,'bad',[],{a:'city',v:c});sfx('err');}
