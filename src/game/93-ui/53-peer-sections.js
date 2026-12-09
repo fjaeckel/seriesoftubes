@@ -4,8 +4,9 @@
    carries, and a flag for what needs you (a port running hot, peers that would say yes, a PNI worth ordering, a cache
    to ask for). Inside, every exchange, PNI and cache you have is one short row with its controls behind "Change". */
 const ixBare=h=>h.replace(/^<section><h3>.*?<\/h3>/,'').replace(/<\/section>$/,'');
-function peerIx(c){const ids=ixIdsIn(c),v=pnVet(),multi=ids.length>1;
-  if(!ids.length||!ixName(ids[0]))return {sum:tr('common.none'),tot:0,body:()=>ixBare(ixBlock(c,false))};
+// Outcast (#555): public exchanges are never yours to join, so only the ones you founded are counted.
+function peerIx(c){const all=ixIdsIn(c),out=modeOn('outcast'),ids=out?all.filter(x=>S.myIx[x]):all,v=pnVet(),multi=ids.length>1;
+  if(!ids.length||!ixName(ids[0]))return {sum:out&&all.length?tr('peer_sections.outcast_off_limits'):tr('common.none'),tot:0,body:()=>ixBare(ixBlock(c,false))};
   const X=ids.map(x=>{const on=S.ixp[x]!==undefined,mine=!!S.myIx[x],u=on?R.useIx[x]||0:0,cap=on?ixCap(x):0,set=on?ixSessions(x):null,ms=ixMembers(x),down=!!(on&&S.ev.ixdown&&S.ev.ixdown[x]>S.day),
     ask=on&&!mine?ms.filter(id=>!set.has(id)&&peerOk(id,'ix',x).ok).length:0,hot=on&&cap>0&&u/cap>=0.9;
     return {x,on,mine,u,cap,set,ms,down,ask:ask>1?ask:0,hot,flag:hot||down||ask>1,match:!netFiltered()||ms.some(id=>netKeep(NET[id],!!set&&set.has(id)))};});

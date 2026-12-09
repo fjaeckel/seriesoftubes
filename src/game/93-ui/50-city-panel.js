@@ -14,7 +14,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     h+=hyper()?hsNoPop(c):offersHere(c);
     const trs=NETS.filter(n=>sellsAt(n,c));
     const fh=FABS.filter(f=>f.cities.includes(c));
-    if(ix&&fh.length){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
+    if(ix&&fh.length&&!modeOn('outcast')){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
       else h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.peer_at_ix_without_building_a',{ix:esc(ix),fabs:fh.map(f=>esc(f.name)).join(tr('common.or'))})}</p>${REMOTE_WARN}${btn(tr('city_panel.order_circuit_anyway'),'openVxc',{to:c},'ghost sm')}</section>`;}
     h+=`<section><h3>${tr('city_panel.who_s_here')}</h3><div class="meta" style="font-size:12.5px;line-height:1.6">${MEGA.filter(m=>m.c===c).length?`${tr('city_panel.ai_and_cloud_campuses_nearby_list',{list:MEGA.filter(m=>m.c===c).map(m=>`<b>${esc(m.n)}</b>`).join(', ')})}<br>`:''}${tr('city_panel.transit_sellers_list',{list:trs.map(n=>`<b>${esc(n.name)}</b>`).join(', ')||tr('common.none')})}<br>${tr('city_panel.fabrics_list',{list:fh.map(f=>`<b>${esc(f.name)}</b>`).join(', ')||tr('common.none')})}<br>${ix?ixIdsIn(c).map(x=>tr('city_panel.ix_members_on_ix_n',{ix:esc(ixName(x)),n:ixMembers(x).length})).join('<br>'):tr('city_panel.no_ix_here_yet_you_could')}</div></section></div>`;
     return h;

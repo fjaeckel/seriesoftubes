@@ -26,7 +26,8 @@ function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_c
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
   if(S.myIx[c])return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[c].name),city:C.name});
-  if(C.ix)return tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
+  // Outcast keeps you off the public one, so "take a port on it" would be wrong (#555). The rule itself is unchanged.
+  if(C.ix)return modeOn('outcast')?tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)}):tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
   return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:C.name});}
 /* Optics you unplug go on a spares shelf instead of in the bin (#45): the next channel of that type uses a spare
    for free (only the regen sites' transponders are new), or you sell it on eBuy for part of the price. */
