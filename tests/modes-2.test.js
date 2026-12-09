@@ -656,6 +656,65 @@ test('saves: kept, repaired, and an old save starts from the history it still ho
 });
 })();
 
+// ─── autarky-islands ───────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Islands','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length`);
+// 150 days of offers to a network in Frankfurt and Cairo, many a day: how many touch Cairo alone, and how many join it to another city.
+const cairoOffers = ev => JSON.parse(ev(`(()=>{ACT.buildPop({city:'cai'});S.nextFail=S.nextEvent=1e9;const sp=spawnOffer;spawnOffer=()=>{for(let i=0;i<20;i++)sp();};
+  const c=compute;compute=()=>{};let alone=0,joined=0;for(let i=0;i<150;i++){S.offers=[];S.day++;dayTick();for(const o of S.offers){const cs=bCities(o);if(cs.includes('cai'))cs.length>1?joined++:alone++;}}
+  compute=c;spawnOffer=sp;return JSON.stringify({alone,joined});})()`));
+
+test('Autarky: a city nothing can ever link to gets no offers joining it, an honest reason, and is no Lifeline home (#553)', () => {
+  const { ev, dom, errors } = load();
+  const doc = dom.window.document;
+  start(ev, ['autarky', 'geopolitics']);
+  // The helper's claim holds: no dark fiber to or from these cities, and no cable of your own lands there.
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(['cai','pek','fra','hkg'].map(c=>isleOf(c)))")), ['gate', 'cn', '', '']);
+  assert.equal(ev("Object.keys(CITY).filter(c=>isleOf(c)).every(c=>Object.keys(CITY).every(x=>x===c||!dfAllowed(c,x)&&(!seaCab(c,x)||!!ownCabWhy(c,x))))"), true);
+  for (const [a, b] of [['fra', 'cai'], ['fra', 'pek'], ['thr', 'bnd']]) {
+    const why = ev(`dfNoWhy('${a}','${b}')`);
+    assert.match(why, /Nothing can ever link to/, `${a}–${b}`);
+    assert.doesNotMatch(why, /Lease a wave/);
+  }
+  assert.match(ev("ownCabWhy('mrs','cai')||''"), /Nothing can ever link to Cairo/);
+  ev("openLinkModal('fra','cai')");
+  assert.match(doc.getElementById('modal').textContent, /Nothing can ever link to Cairo/);
+  ev('closeModal()');
+  const panel = ev("cityPanel('cai')");
+  assert.match(panel, /Nothing can ever link to Cairo/);
+  assert.doesNotMatch(panel, /bought from the state gateway/);
+
+  // Offers: none joins Cairo to another city; Cairo's own customers still call.
+  const isl = cairoOffers(ev);
+  assert.equal(isl.joined, 0);
+  assert.ok(isl.alone > 0, 'offers for Cairo alone stay');
+  // Without Autarky nothing changes: offers still join Cairo to other cities, and the texts are as before.
+  start(ev, ['geopolitics']);
+  assert.equal(ev("isleOf('cai')"), '');
+  assert.match(ev("dfNoWhy('fra','cai')"), /Lease a wave instead/);
+  assert.ok(cairoOffers(ev).joined > 0);
+
+  // The title screen: Cairo stays a home until Geopolitics, Autarky and Lifeline are all on; then the line under the drawer says why it moved.
+  ev("gameClear();UI.mods=[];UI.mode='normal';showTitle();ACT.pickStart({city:'cai'})");
+  assert.equal(ev('UI.startCity'), 'cai');
+  for (const m of ['geopolitics', 'autarky']) doc.querySelector(`[data-mode-id=${m}]`).click();
+  assert.equal(ev('UI.startCity'), 'cai', 'without Lifeline a lone home in Cairo still works');
+  doc.querySelector('[data-mode-id=lifeline]').click();
+  assert.equal(ev('UI.startCity'), 'fra');
+  assert.match(doc.getElementById('homeWhat').textContent, /Cairo can't be your home/);
+  assert.equal(doc.querySelector('#homeSel option[value=cai]'), null);
+  ev("ACT.pickStart({city:'cai'})");
+  assert.equal(ev('UI.startCity'), 'fra');
+  doc.querySelector('[data-mode-id=lifeline]').click();
+  assert.ok(doc.querySelector('#homeSel option[value=cai]'), 'Cairo is back without Lifeline');
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── lifeline-sales ────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');

@@ -108,9 +108,10 @@ function* dayPost(d){
   catDo('money',()=>loanTick(d));
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;
   // offers
-  S.offers=S.offers.filter(o=>o.exp>d);
+  // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
+  S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
   yield DAY_REST;
   // failures & events

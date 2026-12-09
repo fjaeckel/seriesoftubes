@@ -219,6 +219,7 @@ const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l)
 // A Hyperscaler's Tier 1 is a side achievement (S.hs.t1, 38-hyper-win.js), and opens its own cables as a Tier 1 win does.
 const CAB_LV=9,cabOpen=()=>!!S.won||gatesOpen()||broker()||lvl()>=CAB_LV||hyper()&&!!S.hs&&S.hs.t1>0||scnRule('cables');
 function ownCabWhy(a,b){if(!seaCab(a,b))return tr('own_cable.this_route_is_on_land_build');
+  {const w=isleWhyAB(a,b);if(w)return w;}
   if(!cabOpen())return tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV});
   for(const c of [a,b])if(!landing(c))return tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name});
   if(cnCity(a)||cnCity(b))return tr('own_cable.nobody_gives_a_foreign_network_a');
