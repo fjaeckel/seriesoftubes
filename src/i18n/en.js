@@ -524,6 +524,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>Laying your cable from {a} to {b}: {km} of {of} km on the seabed.",
 "cable_ships.laying_starts_in_n_days":{"one":"Laying starts in {n} day","other":"Laying starts in {n} days"},
 "cable_ships.money_only_goes_so_far":"Lawyers and overtime only go so far: the cable still has to be made. For this one that is {n} days from the order at the soonest, then the ships sail.",
+"cable_ships.n_of_those_days_are_the":"{n} of those days are the survey and permits in contested waters, and governments don't work overtime for anyone.",
 "cable_ships.private_at_anchor":"at anchor off {home}, for charter to anyone who pays.",
 "cable_ships.private_operator":"Private operator",
 "cable_ships.sailing_home_to_home":{"one":"sailing home to {home}, free again in {n} day.","other":"sailing home to {home}, free again in {n} days."},

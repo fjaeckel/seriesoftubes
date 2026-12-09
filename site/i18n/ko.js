@@ -525,6 +525,7 @@
 "cable_ships.lay_ship_tap":"<b>{ship}</b><br>{a}에서 {b}까지 케이블 부설 중: 해저 {of} km 중 {km} km 완료.",
 "cable_ships.laying_starts_in_n_days":{"one":"{n}일 후 부설 시작","other":"{n}일 후 부설 시작"},
 "cable_ships.money_only_goes_so_far":"변호사와 야근으로도 한계가 있어요. 케이블은 결국 만들어야 하니까요. 이 케이블은 주문 후 빨라야 {n}일, 그다음에 배가 출항해요.",
+"cable_ships.n_of_those_days_are_the":"그중 {n}일은 분쟁 해역의 조사와 허가 기간이에요. 정부는 누구를 위해서도 야근하지 않아요.",
 "cable_ships.private_at_anchor":"{home} 앞바다에 정박 중, 돈만 내면 누구나 용선 가능.",
 "cable_ships.private_operator":"민간 운영사",
 "cable_ships.sailing_home_to_home":{"one":"{home}(으)로 귀항 중, {n}일 후 다시 이용 가능.","other":"{home}(으)로 귀항 중, {n}일 후 다시 이용 가능."},
