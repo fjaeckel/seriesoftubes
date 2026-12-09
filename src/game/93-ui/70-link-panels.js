@@ -249,15 +249,16 @@ function svgChart(rows,stackKeys,lines,fmtY,id){
 let IXMR=null,IXMC={};const ixHas=(x,id)=>{if(IXMR!==R){IXMR=R;IXMC={};}return (IXMC[x]||(IXMC[x]=new Set(ixMembers(x)))).has(id);};
 // Who brings a network along (#85): the nearest of its upstreams, then theirs; null if it sits in nobody's cone.
 function coneVia(id){const a=ANC[id];if(!a||!a.length)return null;const t1=a.find(u=>NET[u].type==='t1');return NET[t1||a[0]];}
-function offTransitHint(id,city){const n=NET[id];if(n.type==='t1'&&n.pol==='restrictive')return tr('link_panels.tier_1_only_a_pni_and');
-  const ixc=Object.keys(S.pops).flatMap(ixIdsIn).filter(x=>ixHas(x,id)),here=city&&ixIdsIn(city).find(x=>ixHas(x,id))||null,pick1=here||ixc.find(x=>S.ixp[x]!==undefined)||ixc[0];
-  if(n.pol==='open'){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:CITY[ixCity(pick1)].name});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:CITY[x.c].name}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
+// Outcast (#555): only exchanges you founded count, and they have no route server, so open peers get the PNI and session hints.
+function offTransitHint(id,city){const n=NET[id],out=modeOn('outcast'),has=x=>ixHas(x,id)&&(!out||!!S.myIx[x]);if(n.type==='t1'&&n.pol==='restrictive')return tr('link_panels.tier_1_only_a_pni_and');
+  const ixc=Object.keys(S.pops).flatMap(ixIdsIn).filter(has),here=city&&ixIdsIn(city).find(has)||null,pick1=here||ixc.find(x=>S.ixp[x]!==undefined)||ixc[0];
+  if(n.pol==='open'&&!out){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:CITY[ixCity(pick1)].name});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:CITY[x.c].name}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
   if(n.pol==='paid')return paidFree(n)?tr('link_panels.peers_with_you_for_free_over'):n.freeLv?tr('link_panels.paid_peering_only_a_pni_costs',{price:fmt$(n.paidFee),n:n.freeLv}):tr('link_panels.paid_peering_only_a_pni_costs_921d',{price:fmt$(n.paidFee)});
   const pniC=Object.keys(S.pops).filter(c=>n.pops.includes(c));const ixOk=pick1?peerOk(id,'ix',pick1):null,pOk=pniC.length?peerOk(id,'pni',pniC.includes(city)?city:pniC[0]):null;
   if(pOk&&pOk.ok)return tr('link_panels.ready_for_a_pni_in_city',{city:CITY[pniC.includes(city)?city:pniC[0]].name});
   if(ixOk&&ixOk.ok)return tr('link_panels.will_peer_at_ix_request_a',{ix:ixName(pick1)});
   if(ixOk)return `${ixName(pick1)}: ${ixOk.why}`;
-  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:CITY[x.c].name}):tr('link_panels.not_present_in_any_of_your');}}
+  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:CITY[x.c].name}):tr('link_panels.not_present_in_any_of_your');}}
 function transitTop(ids,k=5){const m={};for(const id of ids)for(const [n,v] of Object.entries(R.tNet[id]||{}))m[n]=(m[n]||0)+v;return Object.entries(m).filter(([,v])=>v>0.01).sort((a,b)=>b[1]-a[1]).slice(0,k);}
 // The broker: what is listed and how the route's market looks, or the buttons to list some (#203).
 function brListHtml(l,fc){const L=l.list,free=cmRoomSpec(l),pf=l.own&&pairFree(l)&&!(L&&L.p),cut=Math.round((1-cmCut())*100),go=`<div class="btns">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;

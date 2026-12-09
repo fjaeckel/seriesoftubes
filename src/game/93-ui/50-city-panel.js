@@ -14,7 +14,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     h+=hyper()?hsNoPop(c):offersHere(c);
     const trs=NETS.filter(n=>sellsAt(n,c));
     const fh=FABS.filter(f=>f.cities.includes(c));
-    if(ix&&fh.length){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
+    if(ix&&fh.length&&!modeOn('outcast')){if(remoteCities().includes(c))h+=ixSection(c).replace('<h3>'+tr('common.internet_exchange')+'</h3>','<h3>'+tr('city_panel.remote_peering_at_the_ix')+'</h3>');
       // Autarky orders no virtual circuits (#554): a POP of your own is the only way in.
       else if(modeOn('autarky'))h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.autarky_ix_needs_a_pop',{ix:esc(ix)})}</p></section>`;
       else h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.peer_at_ix_without_building_a',{ix:esc(ix),fabs:fh.map(f=>esc(f.name)).join(tr('common.or'))})}</p>${REMOTE_WARN}${btn(tr('city_panel.order_circuit_anyway'),'openVxc',{to:c},'ghost sm')}</section>`;}
