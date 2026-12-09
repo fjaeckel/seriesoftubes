@@ -25,5 +25,16 @@ const LAT_OK=20,LAT_BAD=50,latLoss=rtt=>rtt<=LAT_OK?0:rtt<=LAT_BAD?0.2*(rtt-LAT_
 const krLatLoss=rtt=>rtt<=KR_LAT_OK?0:rtt<=KR_LAT_BAD?0.25*(rtt-KR_LAT_OK)/(KR_LAT_BAD-KR_LAT_OK):0.5;
 // Lifeline: does customer b touch a POP cut off from home? (Its circuits and fiber pay nothing then.)
 const cutOff=(r,b)=>!!(r&&r.untethered)&&bCities(b).some(c=>r.untethered[c]===1);
+// Lifeline (#556): nobody sells at a POP cut off from home, and no advice spends money there, until a path is back.
+// Both are false in every other game (R.untethered exists only with Lifeline on).
+const homeCut=c=>!!(R&&R.untethered&&R.untethered[c]===1);
+const offerCut=o=>cutOff(R,o);
+// The offers that came in since `had` (the offers before) and touch a cut-off POP go again. Draws nothing.
+// The way back for a cut-off POP (city panel): the nearest POP still on home's island, and links to it still being built.
+function cutWayBack(c){let to=null,km=Infinity;for(const x in S.pops){if(x===c||R.untethered[x]||!popUp(x))continue;const k=kmBetween(c,x);if(k<km){km=k;to=x;}}
+  let h=to?`<p class="meta">${tr('city_panel.lifeline_nearest_home',{city:esc(CITY[to].name),km:Math.round(km).toLocaleString()})}</p>`:'';
+  for(const l of S.links){if((l.a!==c&&l.b!==c)||!(l.ready>S.day))continue;const o=l.a===c?l.b:l.a;h+=`<p class="meta">${tr('city_panel.lifeline_link_coming',{city:esc(CITY[o].name),date:dateStr(l.ready)})}</p>`;}
+  return h;}
+function cutOffersDrop(had){if(had&&R&&R.untethered)S.offers=S.offers.filter(o=>had.has(o)||!offerCut(o));}
 function sfOf(r,c){if(r.untethered&&r.untethered[c])return 0;const d=r.cityDem[c]||0;return d<=1e-6?1:clamp(r.citySrv[c]/d,0,1)*((r.latF&&r.latF[c])??1);}
 

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - Express waves now use the regen sites inside the fibers they cross, so a long fiber with its own regens no longer slows an express wave down or needs an extra regen at a POP. Each of those sites takes a regen card for the wave, as it does for an optic lit on that fiber, and a regen site an express wave needs can no longer be removed from under it. (#560)
+- In Lifeline games, a POP cut off from home no longer gets new offers or sales, and an older offer there can only be signed once it is linked back. Cache advice and the NOC intern skip it too, and its city panel names the nearest POP that still reaches home and any link to it still being built. (#556)
 
 ## [5.13.1] — 2026-12-07
 
