@@ -114,8 +114,8 @@ function geoWhy(a,b){if(!geoOn())return '';const r=[],g=geoGateCc(a,b);
   return r.join(' ');}
 // A city's place in the world, for its panel: who guards the border, whether the plug gets pulled.
 function geoCityNote(c){if(!geoOn()||!CITY[c])return '';const cc=CITY[c].cc,r=[],n=esc(ccName(cc));
-  if(GEO_ONLY[cc])r.push(tr(GEO_ONLY[cc].city));if(GEO_GATE[cc])r.push(tr('geopolitics.city_gate',{country:n,m:GEO_GATE[cc]}));
-  if(GEO_GATE[cc])r.push(tr('geopolitics.city_gate_df'));
+  // Under Autarky nothing is bought from the gateway: isleNote() says what that leaves (#553).
+  if(GEO_ONLY[cc])r.push(tr(GEO_ONLY[cc].city));if(GEO_GATE[cc]&&!isleOf(c))r.push(tr('geopolitics.city_gate',{country:n,m:GEO_GATE[cc]}),tr('geopolitics.city_gate_df'));
   if(cc==='IL')r.push(tr('geopolitics.city_il',{n:GEO_IL_NO.length}));
   // Named partners only: Israel's long list is summed up above, and an allow-list says it all already.
   const fz=new Set(GEO_FROZEN.filter(([x,y])=>x===cc||y===cc).map(([x,y])=>x===cc?y:x));if(cc==='IL')GEO_IL_NO.forEach(x=>fz.delete(x));else if(GEO_IL_NO.includes(cc))fz.add('IL');
@@ -151,3 +151,16 @@ const geoHormuzLinks=()=>S.links.filter(l=>l.sub&&!(l.cut>S.day)&&!(l.ready>S.da
 function geoHormuz(){const {us,hit}=geoCutUnits(geoHormuzLinks(),l=>geoSegsOr(l,g=>geoThrough(g.ll,GEO_HORMUZ_BOX)));if(!hit.length)return;
   const [lo,hi]=GEO_HORMUZ_DAYS,dur=lo+Math.floor(Math.random()*(hi-lo+1));
   seaCut(us,dur,N_('geopolitics.hormuz_inc'));toast(tr('geopolitics.hormuz_toast',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();}
+/* Cities nothing can ever link to (#553). Autarky buys no circuits, so a city that only takes bought ones stays alone:
+   mainland China (its state carriers sell foreign networks waves, never glass, a trench or a landing) and, with
+   Geopolitics, a gatekeeper country (the state owns the glass and lands every cable). A lone POP there still works.
+   mods: the challenges to judge by (the title screen's), else the running game's. Gives 'cn', 'gate' or ''. */
+function isleOf(c,mods){const on=mods?m=>mods.includes(m):modeOn;if(!on('autarky')||!CITY[c])return '';
+  return CITY[c].cn?'cn':on('geopolitics')&&GEO_GATE[CITY[c].cc]?'gate':'';}
+function isleWhy(c){const k=isleOf(c),C=CITY[c];return k==='cn'?tr('autarky.isle_cn',{city:C.name}):k==='gate'?tr('autarky.isle_gate',{city:C.name,country:ccName(C.cc)}):'';}
+const isleWhyAB=(a,b)=>isleWhy(a)||isleWhy(b);
+// For the city panel. With Lifeline a POP there never reaches home.
+function isleNote(c){const w=isleWhy(c);return w?`<p class="why">${GAME_MOD_ICON.autarky} ${esc(w)}${modeOn('lifeline')?' '+tr('autarky.isle_lifeline'):''}</p>`:'';}
+// An offer that joins such a city to another city can never be delivered; one for that city alone can.
+const isleOffer=o=>{const cs=bCities(o);return cs.length>1&&cs.some(c=>isleOf(c));};
+const islePrune=()=>{if(modeOn('autarky'))S.offers=S.offers.filter(o=>!isleOffer(o));};

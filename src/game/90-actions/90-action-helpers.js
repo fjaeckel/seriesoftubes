@@ -10,7 +10,7 @@ function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set
 function subDfCable(a,b){return cablesOk(a,b).filter(c=>CAB[c.cid].df).sort((x,y)=>x.km-y.km)[0]||null;}
 // Mainland China sells foreign networks waves, never glass: only the state carriers own fiber there.
 // Why no dark fiber is sold between two cities, for the fiber window and typed orders: the most specific reason first.
-function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);if(cnCity(a)||cnCity(b))return tr('fiber_modals.dark_fiber_across_the_chinese_border');
+function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyAB(a,b);if(w)return w;}if(cnCity(a)||cnCity(b))return tr('fiber_modals.dark_fiber_across_the_chinese_border');
   if(geoDfNo(a,b)){const g=GEO_GATE[CITY[a].cc]?CITY[a].cc:CITY[b].cc;return tr('geopolitics.df_gate',{country:ccName(g)});}
   return tr('lease_swaps.nobody_lets_you_dig_on_this');}
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}

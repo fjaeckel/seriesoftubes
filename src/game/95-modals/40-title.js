@@ -1,6 +1,11 @@
 // Five suggested homes, or any city with someone selling transit there. Hidden cities and China (which needs
 // a license first) can't be a home, and neither can a city where nobody sells transit: you'd start cut off.
-const homeOk=c=>own(CITY,c)&&!CITY[c].off&&!CITY[c].cn&&NETS.some(n=>sellsAt(n,c));
+// With Lifeline every POP must reach home, so a home nothing could ever link to (isleOf(), #553) would stay alone for good.
+const homeOk=c=>own(CITY,c)&&!CITY[c].off&&!CITY[c].cn&&!homeIsle(c)&&NETS.some(n=>sellsAt(n,c));
+const homeIsle=c=>UI.mode!=='sandbox'&&UI.mods.includes('lifeline')&&!!isleOf(c,UI.mods);
+// The drawer follows the challenges: a home they rule out goes back to Frankfurt, and the line under the drawer says why.
+function homeRefresh(){const s=$('homeSel');if(!s)return;const c=UI.startCity,moved=own(CITY,c)&&homeIsle(c);if(moved)UI.startCity='fra';s.outerHTML=homePick();
+  const w=$('homeWhat');if(w)w.innerHTML=(moved?`<b>${esc(tr('title.home_isle',{city:CITY[c].name}))}</b> `:'')+homeWhat();}
 const START5=['fra','nyc','sin','sao','syd'];
 // One drawer for the home city: the five suggested homes first, then every city with transit by continent.
 const START_D=()=>({fra:tr('title.crossroads_of_europe_de_kicks_ix'),nyc:tr('title.huge_eyeball_market_pricey'),sin:tr('title.asia_hub_great_peering_far_from'),sao:tr('title.big_hungry_market_few_providers'),syd:tr('title.hard_mode_pricey_everything')});
@@ -50,7 +55,7 @@ const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('tit
 function modeOptionsHtml(){return `<details class="add-options"><summary class="f" id="challengeOptionsLabel">${tr('title.challenge_options')}</summary>${GAME_MODS.map(id=>{const [icon,name,desc]=MODE_OPTIONS[id],on=UI.mods.includes(id);
   return `<div class="add-opt${on?' on':''}"><i aria-hidden="true">${icon}</i><div class="add-opt-text"><b id="modeName-${id}">${name}</b><span id="modeDesc-${id}">${desc}</span></div><button class="fs-tog" data-act="modeToggle" data-args='{"id":"${id}"}' data-mode-id="${id}" role="switch" aria-checked="${on}" aria-labelledby="modeName-${id}" aria-describedby="modeDesc-${id}"><span aria-hidden="true"></span></button></div>`;}).join('')}</details>`;}
 function modeToggle(id){if(!GAME_MODS.includes(id))return;UI.mods=UI.mods.includes(id)?UI.mods.filter(m=>m!==id):UI.mods.concat(id);
-  const b=document.querySelector(`[data-mode-id="${id}"]`),on=UI.mods.includes(id);if(b){b.setAttribute('aria-checked',on);b.closest('.add-opt').classList.toggle('on',on);}fsPaint();}
+  const b=document.querySelector(`[data-mode-id="${id}"]`),on=UI.mods.includes(id);if(b){b.setAttribute('aria-checked',on);b.closest('.add-opt').classList.toggle('on',on);}fsPaint();homeRefresh();}
 // The doors, then what the open one offers: on a short laptop screen they stand side by side, in two columns (.tcols).
 function doorsPick(){const m=UI.mode==='sandbox'?'sandbox':'normal';
   return `<label class="f">${tr('title.pick_a_door')}</label><div class="doors">${DOORS.map(([k,i,n,d])=>`<button class="door${k===m?' on':''}" data-door="${k}" data-act="${doorAct[k]}" data-args='${k==='sandbox'||k==='normal'?`{"m":"${k}"}`:'{}'}'><i aria-hidden="true">${i}</i><b>${n}</b><span>${d}</span>${k==='puzzle'&&pzWkNew()||k==='scn'&&wsNew()?`<em class="pznew">${tr('puzzles.new_this_sunday')}</em>`:''}</button>`).join('')}</div>`;}

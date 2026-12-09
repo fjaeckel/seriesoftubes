@@ -183,7 +183,7 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
 // on it (filled in when it refuses for too many). Two landings and one route price exactly as seaQuote() does.
 // Geopolitics (ownCabWhy() for a plain cable): no landing in a state gateway's country next to another country's, and no
 // US landing on the same glass as a foreign adversary's. Between every pair of landings, or between c and each of them.
-const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)continue;const g=geoGateCc(a,b);if(g)return tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}return '';};
+const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)continue;const g=geoGateCc(a,b);if(g)return isleWhyAB(a,b)||tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}return '';};
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));

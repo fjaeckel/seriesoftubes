@@ -2,6 +2,7 @@
 const ownCabSeg=(a,b)=>{const why=ownCabWhy(a,b);return btn(cabOpen()?tr('modals.lay_your_own_subsea_cable'):tr('modals.your_own_subsea_cable_level_n',{n:CAB_LV}),'ownCab',{},'ghost',!!why,'',why?' '+seaSurveyAttr(a,b):'');};
 function dfModalBody(a,b,km,pop){
   if(seaCab(a,b)&&UI.dfSrc==='cable')return ownCabBody(a,b,pop);
+  {const w=isleWhyAB(a,b);if(w)return `<p class="lead" style="margin-top:10px">${esc(w)}</p>`;}
   const no=landNoWhy(a,b),noP=no?`<p class="note" style="margin-top:10px">${no}</p>`:'';
   if(modeOn('autarky')&&isSub(a,b))return noP+ownCabTeaser(a,b);
   const sea=!isSub(a,b)&&seaCab(a,b)?ownCabTeaser(a,b):'';

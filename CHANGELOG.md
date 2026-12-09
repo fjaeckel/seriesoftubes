@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - Express waves now use the regen sites inside the fibers they cross, so a long fiber with its own regens no longer slows an express wave down or needs an extra regen at a POP. Each of those sites takes a regen card for the wave, as it does for an optic lit on that fiber, and a regen site an express wave needs can no longer be removed from under it. (#560)
+- With Autarky, cities nothing can ever link to (mainland China, and with Geopolitics the state-gateway countries such as Egypt) now say so plainly, and customers no longer ask you to join them to another city. Customers there on their own still call, and with Geopolitics and Lifeline also on, such a city can no longer be picked as your home. (#553)
 
 ## [5.13.1] — 2026-12-07
 
