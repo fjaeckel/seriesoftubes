@@ -456,6 +456,22 @@ test('the shark signs every offer the moment it lands, promises and all, while t
   assert.deepEqual(errors, []);
 });
 
+// #571: a huge shark deal signed by hand took its commission whatever the cash, and the same evening's bankruptcy check
+// ended a rich game. By hand, as at the desk, the shark's deal waits until the cash covers his month.
+test('a shark deal signed by hand waits until the cash covers the commission', t => {
+  const { ev, errors } = game(t, 'shark');
+  ev('S.cash=50000'); offer(ev, 'big', { by: 'shark', bw: 100, rate: 6000 });
+  ev("ACT.accept({id:'big'})");
+  assert.deepEqual(ids(ev, 'offers'), ['big'], 'not signed: the commission is more than the cash');
+  assert.equal(ev('S.cash'), 50000);
+  ev('dayTick()');
+  assert.equal(ev('!!S.lost'), false);
+  ev("S.cash=700000;ACT.accept({id:'big'})");
+  assert.deepEqual(ids(ev, 'biz'), ['big']);
+  assert.equal(ev('S.cash'), 100000, 'a month of the deal as commission');
+  assert.deepEqual(errors, []);
+});
+
 /* ---------- orbit ---------- */
 // A sandbox with London, New York and Frankfurt, a company, a 16-antenna dish with landing rights at each POP and a
 // lasered Shortcrust at cov (1: full).

@@ -7187,6 +7187,7 @@
 "sales.ceo_sky":"En órbita: una de cada dos partidas de golf la juega con el Fundador, por el trato en órbita más grande que quepa, con un 30 % de descuento. Los mercados nerviosos le cuestan: precios más bajos en órbita, y nada de golf cuando están muy nerviosos.",
 "sales.ceo_took_over":"{name} se ha hecho cargo de las ventas en persona. Está seguro de que vende mejor que nadie.",
 "sales.commission":"{name} firmó. Comisión para el tiburón: {cost}.",
+"sales.commission_no_cash":"<b>Todavía no.</b><br>El tiburón quiere {cost} de comisión en cuanto se firme este trato, y no los tienes.",
 "sales.decline_below":"Rechazar por debajo de",
 "sales.desk":"Ventas",
 "sales.eng_booked":"{name} te apuntó a {conf} en {city} ({cost}). Ya tiene la acreditación.",

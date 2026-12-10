@@ -7187,6 +7187,7 @@
 "sales.ceo_sky":"In orbita: una partita di golf su due la gioca con il Fondatore, per il contratto in orbita più grande che ci sta, con il 30% di sconto. I mercati nervosi gli costano: prezzi in orbita più bassi, e niente golf quando sono molto nervosi.",
 "sales.ceo_took_over":"{name} ha preso in mano le vendite di persona. È sicuro di vendere meglio di chiunque.",
 "sales.commission":"{name} ha firmato. Provvigione per lo squalo: {cost}.",
+"sales.commission_no_cash":"<b>Non ancora.</b><br>Lo squalo vuole {cost} di provvigione appena firmi questo contratto, e tu non li hai.",
 "sales.decline_below":"Rifiuta sotto",
 "sales.desk":"Ufficio vendite",
 "sales.eng_booked":"{name} ti ha iscritto a {conf} a {city} ({cost}). Ha già il badge.",

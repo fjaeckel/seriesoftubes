@@ -7188,6 +7188,7 @@
 "sales.ceo_sky":"In orbit: every other golf game is with the Founder, for the biggest orbit deal that fits at 30% off. Jumpy markets cost him: lower orbit prices, and no golf at all when they are very jumpy.",
 "sales.ceo_took_over":"{name} has taken over sales personally. He is sure he sells better than anyone.",
 "sales.commission":"{name} signed. Commission for the shark: {cost}.",
+"sales.commission_no_cash":"<b>Not yet.</b><br>The shark wants {cost} in commission the moment this deal is signed, and you don't have it.",
 "sales.decline_below":"Decline below",
 "sales.desk":"Sales desk",
 "sales.eng_booked":"{name} registered you for {conf} in {city} ({cost}). They already have the lanyard.",
