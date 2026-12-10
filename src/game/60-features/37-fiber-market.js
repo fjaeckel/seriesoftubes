@@ -51,9 +51,9 @@ const cmHits=(x,r)=>x.k?x.k===r.k:x.c?x.c===r.a||x.c===r.b:!!x.sub&&r.sub;
 function cmShock(r,p,d){let m=1;for(const x of S.cm.sh)if(cmHits(x,r)&&(!x.p||x.p.includes(p))){const f=cmShockF(x,d);if(f)m*=1+(x.m-1)*f;}return m;}
 function cmHeat(r,p,d,fc){return clamp(cmCycle(r.k,d)*(fc?1:cmNoise(r.k,d))*cmShock(r,p,d),0.3,CM_HMAX);}
 // What a route is: its cities, its fiber (yours, if any), how far and how fast. Without fiber, as you could dig it
-// (straight, at your own fiber's 1.1 path factor).
-function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(...ls.map(l=>l.km)):kmBetween(a,b),sub=ls.length?ls.some(l=>l.sub):isSub(a,b);
-  const lat=ls.length?Math.min(...ls.map(linkLat)):kmBetween(a,b)*1.1/200,gc=kmBetween(a,b)/200,st=gc>0?lat/gc:2,fin=CM_FIN.includes(a)&&CM_FIN.includes(b);
+// (over land where it can be, at your own fiber's 1.1 path factor).
+function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(...ls.map(l=>l.km)):linkKm(a,b),sub=ls.length?ls.some(l=>l.sub):isSub(a,b);
+  const lat=ls.length?Math.min(...ls.map(linkLat)):km*1.1/200,gc=kmBetween(a,b)/200,st=gc>0?lat/gc:2,fin=CM_FIN.includes(a)&&CM_FIN.includes(b);
   // Latency is dominated by the length of the route: a short, straight one sells fast waves at a premium (up to +50%,
   // +80% between two trading cities).
   const lp=1+0.5*clamp((1.5-st)/0.4,0,1)*(fin?1.6:1);
@@ -103,14 +103,16 @@ function mwG(l){if(!S||!S.biz)return 0;if(!CM_MW||CM_MW.b!==S.biz||CM_MW.n!==S.b
 // capacity your traffic is not using). A wave rides one channel, so an 800G or 1.6T one needs an optic that big. A pair
 // is never kept back: it is glass you are not lighting.
 const cmFreeG=(l,hold=cmHoldL(l))=>dfCap0(l)-(R.load[l.id]||0)*1.05-hold/100*dfLit(l);
-const cmOptG=l=>Math.max(0,...(l.ch||[]).map(c=>optG(c,l)));
+// Real optics: a managed wave rides a transponder, never a pluggable in your router (waves sold on one before keep running).
+const cmTp=o=>!optRw()||!!OPT[o]&&OPT[o].sys==='roadm',cmTpG=l=>(l.ch||[]).reduce((a,c)=>a+(cmTp(c)?optG(c,l):0),0);
+const cmOptG=l=>Math.max(0,...(l.ch||[]).filter(cmTp).map(c=>optG(c,l)));
 function cmSpare(l,p,hold=cmHoldL(l)){
-  if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*chMax(l)));
+  if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*wwMax(l)));
   if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
-  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(cmFreeG(l,hold)/CM_G[p]));}
+  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
 const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:CITY[l.a].name,b:CITY[l.b].name});
 // A sale: a new carrier on this fiber, or more of the same product for one that already rents here.
-function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mwave',T=BIZ_T[t],nm=()=>{const list=T.names.filter(x=>!S.usedNames.includes(x)),x=list.length?pick(list):pick(T.names);useName(x);return x;};
+function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mwave',T=BIZ_T[t];if(t==='wwave')rate=Math.round(rate*wwOpenX(l));const nm=()=>{const list=T.names.filter(x=>!S.usedNames.includes(x)),x=list.length?pick(list):pick(T.names);useName(x);return x;};
   const g=CM_G[p],name=nm(),more=t!=='dfpair'&&S.biz.find(b=>b.type===t&&b.link===l.id&&b.name===name&&(t!=='mwave'||b.g===g));
   if(more){more.slots=(more.slots||0)+n;more.rate+=rate;more.what=cmWhat(l,p,more.slots);}
   else{const o={id:uid(),city:l.a,city2:l.b,link:l.id,slots:t==='dfpair'?0:n,what:cmWhat(l,p,n),name,type:t,bw:1,rate,reqs:[],exp:S.day+30};const b=clSign(offerCustomer(o));if(g)b.g=g;S.biz.push(b);}
@@ -132,9 +134,9 @@ function cmNews(why,x,d){const N=CM_NEWS[why],s={why,from:d,until:d+N.days,m:N.m
   const rs=cmRoutes();if([...rs.values()].some(r=>cmHits(s,r)))toast(cmNewsText(S.cm.news[0]),N.m>1?'info':'warn',[{l:tr('market.open'),act:'marketOpen',args:{}}]);}
 const cmNewsText=n=>tr(CM_NEWS[n.why].t,{a:n.a?CITY[n.a].name:'',b:n.b?CITY[n.b].name:''});
 function cmShocks(d){const C=S.cm;C.sh=C.sh.filter(x=>x.until>d);
-  for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
+  for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&!['splice','bupow','buwss'].includes(i.type)&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
     if(i.type==='redsea'){cmNews('redsea',{sub:1},d);continue;}
-    const l=S.links.find(x=>x.id===i.ref||x.trench===i.ref);if(l)cmNews('cut',{c:hstr(String(i.id))%2?l.a:l.b,a:l.a,b:l.b},d);}
+    const l=S.links.find(x=>x.id===i.ref||cutHits(x,i.ref));if(l)cmNews('cut',{c:hstr(String(i.id))%2?l.a:l.b,a:l.a,b:l.b},d);}
   // Without dark fiber there is no market to move, and no random number is drawn (the rest of the day stays as it was).
   const rs=[...cmRoutes().values()],cs=[...new Set(rs.flatMap(r=>[r.a,r.b]))];if(!rs.length||Math.random()>=1/10)return;
   const why=pick(['dc','ai','glut','exch','merge','boom','boom','dc']),r=pick(rs),c=pick(cs);
@@ -158,9 +160,11 @@ function cmDay(d=S.day){if(hyper())return; // a Hyperscaler resells its own glas
       const D=cmDem(r,p,d),room=Math.round(D-s[p]);if(room<1)continue;
       const ls=r.ls.filter(l=>l.list&&l.list[lk]>0&&cmCan(l,p)>0).sort((x,y)=>linkLat(x)-linkLat(y));if(!ls.length)continue;
       if(Math.random()>=Math.min(0.35,0.06+0.25*room/Math.max(1,D))*(p==='iru'?0.08:1)*(p==='spec'?1:Math.sqrt(r.lp)))continue;
-      const l=ls[0];let n=p==='iru'?1:Math.max(1,Math.min(l.list[lk],cmCan(l,p),room,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
+      // Real optics: spectrum sells in blocks wide enough for an optic that reaches (#535), or not at all.
+      const l=ls[0],lo=p==='spec'?wwLo(l):1,top=Math.min(l.list[lk],cmCan(l,p),room);let n=p==='iru'?1:Math.max(lo,Math.min(top,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
+      if(n>top)continue;
       // Never below your floor: fewer units, or none.
-      while(n>0&&cmIdx(r,p,s[p],n-1,d)*100<cmFloor(r.k,p))n--;if(!n)continue;
+      while(n>=lo&&cmIdx(r,p,s[p],n-1,d)*100<cmFloor(r.k,p))n--;if(n<lo)continue;
       const cut=cmCut()*mkt(),L=cmList(r,p);let rate=0;for(let i=0;i<n;i++)rate+=L*cmIdx(r,p,s[p],i,d);
       const up=p==='iru'?Math.round(cmUpList(r)*cmIdx(r,p,s[p],0,d)*cut):0;
       cmSell(l,p,n,Math.round(rate*cut),up);s[p]+=n;l.list[lk]-=n;
@@ -201,7 +205,7 @@ function cmBuildG(km,sub,up){const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'r
 // Routes a Cable broker could build between two of its POPs, the most wanted first.
 function cmScout(n=6){const ps=Object.keys(S.pops),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),out=[];
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a<b?a+'|'+b:b+'|'+a;if(have.has(k))continue;
-    const sub=isSub(a,b);if(sub?!seaCab(a,b):kmBetween(a,b)>1500||!dfAllowed(a,b))continue;const r=cmRoute(a,b);
+    const sub=isSub(a,b);if(sub?!seaCab(a,b):landKm(a,b)>1500||!dfAllowed(a,b))continue;const r=cmRoute(a,b);
     out.push({r,v:cmBuildVal(r,cmBuildG(sub?seaQuote(a,b,'standard').km:r.km,sub))});}
   return out.sort((x,y)=>y.v-x.v).slice(0,n).map(x=>x.r);}
 // Saves: everything checked, old saves get the defaults.

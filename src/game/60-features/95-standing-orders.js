@@ -23,12 +23,14 @@ const OPS=[
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
- {k:'caches',i:'📦',pop:1,cap:5000,mo:1,t:N_('ops.o_caches'),d:N_('ops.o_caches_d'),p:{g:{d:5,v:[1,5,10,25,50],l:N_('ops.p_g'),f:v=>fmtG(v)}}},
+ {k:'caches',i:'📦',pop:1,cap:5000,mo:1,t:N_('ops.o_caches'),d:N_('ops.o_caches_d'),p:{g:{d:5,v:[1,5,10,25,50],l:N_('ops.p_g'),f:v=>fmtG(v)},
+   // Undersized boxes (#373) made the size a new box would be, before any new box is asked for.
+   up:{d:false,v:[false,true],l:N_('ops.p_up'),f:v=>v?tr('common.on'):tr('common.off')}}},
  // Exchanges you founded: the next fabric when traffic outgrows the headroom, or when every seat is taken and a network
  // is waiting to join (each member pays more than the bigger fabric's extra rent). Shown once you run one.
  {k:'fabric',i:'🧵',cap:250000,show:()=>!!S&&Object.keys(S.myIx||{}).length>0,t:N_('ops.o_fabric'),d:N_('ops.o_fabric_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
  {k:'ix',i:'🔀',t:N_('ops.o_ix'),d:N_('ops.o_ix_d'),p:{}},
- {k:'pni',i:'🤝',pop:1,cap:50000,t:N_('ops.o_pni'),d:N_('ops.o_pni_d'),p:{g:{d:25,v:[5,10,25,50,100],l:N_('ops.p_g'),f:v=>fmtG(v)},tier:{d:0,v:[0,1,2],l:N_('ops.p_tier'),f:v=>tr('ops.at_least_port',{port:PORT[v].n})},paid:{d:false,v:[false,true],l:N_('ops.p_paid'),f:v=>v?tr('common.on'):tr('common.off')}}},
+ {k:'pni',i:'🤝',pop:1,cap:50000,t:N_('ops.o_pni'),d:N_('ops.o_pni_d'),p:{g:{d:25,v:[5,10,25,50,100],l:N_('ops.p_g'),f:v=>fmtG(v)},tier:{d:0,v:PORT.map((x,i)=>i),l:N_('ops.p_tier'),f:v=>tr('ops.at_least_port',{port:PORT[v].n})},paid:{d:false,v:[false,true],l:N_('ops.p_paid'),f:v=>v?tr('common.on'):tr('common.off')}}},
  {k:'repair',i:'🔧',cap:50000,t:N_('ops.o_repair'),d:N_('ops.o_repair_d'),p:{}},
  {k:'optics',i:'🌈',team:1,cap:250000,t:N_('ops.o_optics'),d:N_('ops.o_optics_d'),p:{at:{d:70,v:[50,60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},pick:{d:'cheap',v:['cheap','big'],l:N_('ops.p_pick'),f:v=>tr({cheap:N_('ops.pick_cheap'),big:N_('ops.pick_big')}[v])},
    // New fiber pulls traffic onto itself the day it is lit (#316): the player may want to light it by hand, when the
@@ -38,6 +40,9 @@ const OPS=[
  // a chosen line system. A line system swap is a day without that fiber: only where the traffic gets around it.
  {k:'optup',i:'🔭',team:1,cap:250000,t:N_('ops.o_optup'),d:N_('ops.o_optup_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},
    sys:{d:'next',v:['next','roadm','cl'],l:N_('ops.p_sys'),f:v=>v==='next'?tr('ops.sys_next'):DF_SYS[v].n},swap:{d:true,v:[true,false],l:N_('ops.p_swap'),f:v=>v?tr('common.on'):tr('common.off')}}},
+ // Real optics (#338): a fiber of your own whose lit pairs are full and run hot lights its next pair, ROADM and amplifiers.
+ // Nothing goes down for it, so it goes ahead where a customer rides the fiber; the optics order then fills the new pair.
+ {k:'pair',i:'🧶',team:1,cap:250000,show:()=>optRw(),t:N_('ops.o_pair'),d:N_('ops.o_pair_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'}}},
  // Every lit fiber moved onto newer optics, room to spare or not: the chosen model, or the most that reaches on each
  // fiber (the optical team only). A model only replaces one that carries less on that fiber.
  {k:'optmod',i:'✨',team:1,only:1,cap:1e6,t:N_('ops.o_optmod'),d:N_('ops.o_optmod_d'),p:{to:{d:'best',v:['best',...Object.keys(OPT)],l:N_('ops.p_to'),f:v=>v==='best'?tr('ops.to_best'):OPT[v].n}}},
@@ -47,14 +52,15 @@ const OPS=[
 ];
 const OPSK=Object.fromEntries(OPS.map(o=>[o.k,o])),OPS_POP=OPS.filter(o=>o.pop).map(o=>o.k);
 // Optical orders move to the optical team once there is one (96-optical-team.js); some only the team runs.
-const opsTeam=k=>!!OPSK[k].team&&optxOn(),opsMine=k=>!OPSK[k].only&&!opsTeam(k);
+// Pie orders move to the pie staff once one is hired (99-pie-staff.js); the landing rights order only they run.
+const opsTeam=k=>!!OPSK[k].team&&optxOn(),opsPst=k=>!!OPSK[k].pst&&pstOn(),opsMine=k=>!OPSK[k].only&&!opsTeam(k)&&!opsPst(k);
 // Orders that belong to another charter, a disabled feature due to challenge modes, or a part of the game not reached yet neither show nor run (d.show).
 const opsModeOff=k=>(k==='waveup'||k==='hswave')&&modeOn('autarky')||k==='repair'&&modeOn('perseverance');
 const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
-const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)?true:opsMine(k)&&opsHired());
+const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -68,7 +74,8 @@ function opsP(k,p){const P=OPSK[k].p[p],v=S.ops.p[k]&&S.ops.p[k][p];return v!==u
 // models you can buy, smallest first. The current value is always on the list, so the list can show it.
 function opsOpts(k,p){const cur=opsP(k,p),L=p==='prov'?['cheap','have',...NETS.filter(n=>n.price&&Object.keys(S.pops).some(c=>sellsAt(n,c))).map(n=>n.id)]
   :p==='to'?['best',...Object.keys(OPT).filter(o=>techOk('opt',o,OPT[o].lvl)).sort((a,b)=>OPT[a].g-OPT[b].g||(a<b?-1:1))]
-  :p==='model'?['next',...RG.map((r,i)=>i).filter(i=>rgOpen(i)).sort((a,b)=>RG[a].cls-RG[b].cls||RG[a].cap-RG[b].cap||a-b)]:OPSK[k].p[p].v.slice();
+  :p==='model'?['next',...RG.map((r,i)=>i).filter(i=>rgOpen(i)).sort((a,b)=>RG[a].cls-RG[b].cls||RG[a].cap-RG[b].cap||a-b)]
+  :p==='tier'?OPSK[k].p[p].v.filter(portShown):OPSK[k].p[p].v.slice();
   if(!L.includes(cur))L.push(cur);return L;}
 const opsCaps=k=>OPSK[k].caps||(OPSK[k].mo?OPS_CAPS_MO:OPS_CAPS);
 // A charter may keep an order's budget under a ceiling that rises with the level (d.capMax(): the largest budget allowed
@@ -78,7 +85,8 @@ const opsCapsNow=k=>opsCaps(k).filter(c=>opsCapOk(k,c));
 function opsCap(k){const c=S.ops.cap[k],want=opsCaps(k).includes(c)?c:OPSK[k].cap||0;if(opsCapOk(k,want))return want;
   const L=opsCapsNow(k);return L.filter(x=>x<=(want||Infinity)).at(-1)??L[0]??want;}
 const opsHere=(k,c)=>!(S.ops.skip[c]||[]).includes(k);
-const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c));
+// Lifeline (#556): the intern spends nothing at a POP cut off from home.
+const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c)&&!homeCut(c));
 // Saves are untrusted: rebuild ops from known orders, params, cities and log shapes. Runs after the POPs are repaired,
 // so exceptions only survive for POPs that still exist. Old saves get no intern, and the #185 auto-repair toggle becomes
 // the repair order. A sales order the intern was running moves to the sales desk (slAutoFrom); #185's auto-accept never
@@ -98,7 +106,7 @@ function opsSanitize(s){const o=s.ops&&typeof s.ops==='object'&&!Array.isArray(s
   slAutoFrom(s,on.sales===true&&!!n.intern,ob(p.sales));if(s.autoRepair===true)n.on.repair=true;delete s.autoSales;delete s.autoRepair;
   s.ops=n;}
 // A log entry: {d, i: intern, r: [[kind, n, [where…]]], f: fat-finger index, c: its city, up: paid up front, mo: running costs added}.
-const opsWhereOk=w=>typeof w==='string'&&w.length<=48&&/^[a-z0-9~|]+( [+\w.×→⇧]+)?$/i.test(w)&&w.split(' ')[0].split('|').every(x=>isIx(x)||own(OPSK,x)||isNet(x)||own(CRUSTS,x));
+const opsWhereOk=w=>typeof w==='string'&&w.length<=48&&/^[a-z0-9~|]+( [+\w.×→⇧]+)?$/i.test(w)&&w.split(' ')[0].split('|').every(x=>isIx(x)||own(OPSK,x)||isNet(x)||own(CRUSTS,x)||pieCcOk(x));
 function opsLogOk(e){if(!e||typeof e!=='object'||!own(INTERNS,e.i))return null;const r0=Array.isArray(e.r)?e.r:[],r=r0.filter(x=>Array.isArray(x)&&own(OPS_SAY,x[0])&&Array.isArray(x[2])).map(x=>[x[0],int(x[1],1,1e6,1),x[2].filter(opsWhereOk).slice(0,3)]).slice(0,16);
   const f=Number.isInteger(e.f)&&OPS_FF[e.f]?e.f:undefined,up=int(e.up,0,1e12,0),mo=int(e.mo,-1e9,1e9,0);
   // A day that only signed or declined deals (the retired sales order) has nothing left to say.
@@ -119,7 +127,7 @@ function opsWeekLine(x){const I=INTERNS[x.i],name=I?tr(I.s):'',ks=Object.keys(x.
   return tr('ops.w_line',{name,list:parts.join(', ')})+(x.up||x.mo?' '+tr('ops.w_money',{cost:fmt$(x.up),mo:opsMo$(x.mo)}):'');}
 // The intern's mood, from what the week has been like. No dice: the same day always reads the same.
 function opsMood(){const O=S.ops,x=O.wk&&O.wk.w===Math.floor(S.day/7)?O.wk:null,n=x?x.n:{},jobs=Object.keys(n).filter(k=>k!=='broke').reduce((a,k)=>a+n[k],0);
-  const k=S.day-O.hired<7?'new':x&&x.ff?'oops':n.snag?'snag':S.inc.some(i=>i.until>S.day&&i.type!=='ddos')?'outage':n.broke?'broke':jobs>=5?'busy':S.day%2?'quiet':O.intern;
+  const k=S.day-O.hired<7?'new':x&&x.ff?'oops':n.snag?'snag':S.inc.some(i=>i.until>S.day&&i.type!=='ddos'&&incBroke(i))?'outage':n.broke?'broke':jobs>=5?'busy':S.day%2?'quiet':O.intern;
   // A change freeze (37-content-core.js) is all anyone talks about.
   {const z=chFrozen();if(z)return tr('ops.mood_frozen',{name:opsName(),show:z.show});}
   // A Hyperscaler's intern talks about regions, backlogs and protests on an ordinary day (95-hyper-orders.js).
@@ -128,7 +136,7 @@ function opsMood(){const O=S.ops,x=O.wk&&O.wk.w===Math.floor(S.day/7)?O.wk:null,
     annie:N_('ops.mood_annie'),kevin:N_('ops.mood_kevin'),tracy:N_('ops.mood_tracy')}[k],{name:opsName()});}
 // "fra +1×100G", "fra|ams", "ams~3", "transit" (an order, for the budget line) or "ggl" (a network).
 // Peering is always at an exchange, and a city's first exchange has the city's id ("lon" is LYNX): name the exchange (#228).
-function opsWhere(w,k){if((k==='peer'||k==='fabric')&&isIx(w)&&ixName(w))return ixName(w);if(k==='pie'&&own(CRUSTS,w))return tr(CRUSTS[w].n);const [a,x]=w.split(' '),nm=a.split('|').map(p=>own(OPSK,p)?tr(OPSK[p].t):isCity(p)?CITY[p].name:isNet(p)?NET[p].name:ixName(p)).join('–');return x?nm+' '+(isNet(x)?NET[x].name:x):nm;}
+function opsWhere(w,k){if((k==='peer'||k==='fabric')&&isIx(w)&&ixName(w))return ixName(w);if(k==='pie'&&own(CRUSTS,w))return tr(CRUSTS[w].n);if(k==='lic'&&pieCcOk(w))return pieLicCountry(w);const [a,x]=w.split(' '),nm=a.split('|').map(p=>own(OPSK,p)?tr(OPSK[p].t):isCity(p)?CITY[p].name:isNet(p)?NET[p].name:ixName(p)).join('–');return x?nm+' '+(isNet(x)?NET[x].name:x):nm;}
 function opsLine(e){const I=INTERNS[e.i],name=I?tr(I.s):'',parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(x=>opsWhere(x,k)).join(', ')}));
   return (parts.length?tr('ops.l_line',{name,list:parts.join(', ')}):tr('ops.l_quiet',{name}))+opsPaid(e);}
 const opsMo$=v=>(v>0?'+':'')+fmt$(v);
@@ -149,15 +157,18 @@ function opsQuiet(fn){const a=after,t=toast,s=sfx,f=floater,sel=UI.sel,cf=UI.con
 // One shift's bookkeeping: what got done, and whether a job had to wait for next month's budget.
 // dirty: a job changed the network, so R (loads, routing) is out of date until the next compute().
 // up/mo: what this shift paid up front and added to the monthly bill.
+// mb: the bill as the last job left it, the next job's starting point (#536): adding up a big network twice per job cost
+// more than the jobs. Only while nothing else could have changed it: no booking outside a job, no routing, and no
+// moment for the player to click (RW.gap, the day let the page run).
 function opsShift(){const r=new Map(),broke=new Set();
-  return {r,broke,dirty:false,up:0,mo:0,did(k,w){this.dirty=true;const x=r.get(k)||{n:0,w:[]};x.n++;if(w&&x.w.length<3&&!x.w.includes(w))x.w.push(w);r.set(k,x);},
+  return {r,broke,dirty:false,up:0,mo:0,mb:null,did(k,w){this.dirty=true;const x=r.get(k)||{n:0,w:[]};x.n++;if(w&&x.w.length<3&&!x.w.includes(w))x.w.push(w);r.set(k,x);},
     // A job that costs nothing up front still has to pass the cash floor if it adds to the monthly bill.
     // quiet: only asking, so a no is not logged as the budget running out.
     can(k,cost,mo=0,quiet){const O=S.ops,cap=opsCap(k);if(cost<=0&&!(mo>0))return true;
       if(S.cash-Math.max(0,cost)<O.floor||(cap&&(OPSK[k].mo?(O.addMo[k]||0)+mo:(O.spent[k]||0)+cost)>cap)){if(!quiet)broke.add(k);return false;}return true;},
-    book(k,d,dm){const O=S.ops;if(d>0){this.up+=d;if(OPSK[k].cap)O.spent[k]=(O.spent[k]||0)+d;}if(dm){this.mo+=dm;O.addMo[k]=(O.addMo[k]||0)+dm;}},
+    book(k,d,dm){const O=S.ops;this.mb=null;if(d>0){this.up+=d;if(OPSK[k].cap)O.spent[k]=(O.spent[k]||0)+d;}if(dm){this.mo+=dm;O.addMo[k]=(O.addMo[k]||0)+dm;}},
     // Run a click and book what it really cost; false when the action refused (no ports, no cash, a quote changed).
-    pay(k,fn){const c0=S.cash,m0=opsMoNow(),x=fn();this.book(k,c0-S.cash,opsMoNow()-m0);return x===undefined?c0-S.cash>0:x;}};}
+    pay(k,fn){const b=this.mb,c0=S.cash,m0=b&&b.g===RW.gap?b.m:opsMoNow(),x=fn(),m1=opsMoNow();this.book(k,c0-S.cash,m1-m0);this.mb={m:m1,g:RW.gap};return x===undefined?c0-S.cash>0:x;}};}
 // Never buy from a provider that breaks a promise: a customer's "no Cogentle" or "two upstreams", a bank's covenant,
 // or Cogentle while it is not speaking to Goggle (the Spat scenario, a de-peering). Only met → failed counts.
 const OPS_TREQ=['nocog','twoup'];
@@ -244,34 +255,47 @@ const OPS_RUN={
      const lag=o.lag(),wantLag=o.n()<2&&o.rt>1,ups=wantLag&&lag?null:o.ups(),fit=ups&&(ups.find(u=>u.cap>=N*o.use)||ups.at(-1)),job=wantLag?lag||fit:fit||lag,was=o.sig();
      if(!job||!X.can('ports',job.cost)||!X.pay('ports',()=>{job.go();return o.sig()!==was;})){KV.rv=null;KV.pu.clear();break;}
      KV.rv=null;KV.pu.clear();X.did('ports',o.at+' '+job.w);yield;}},
- *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o);
+ // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
+ // change what is sold, and ACT.setChCount() still checks for itself.
+ *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
      let cap=dfCap(l);const load=((R.load&&R.load[l.id])||0)*opsAhead();
      // New fiber gets its first channel; lit fiber gets more while it runs hot. Lit fiber sold out to managed waves
      // has nothing left for you (#487): one more optic brings it back.
-     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(chMax(l)-(l.ch||[]).length-soldSlots(l)<=0)break;
+     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(dfRoom(l,fu)<=0)break;
        const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
        // The most Gbps per dollar it can afford, on lit fiber too (#509): what the next one really costs, so a spare on
        // the shelf wins, and a tie keeps what is lit. Told to go big (#262), lit fiber gets more of what is lit and new
        // fiber the most Gbps per channel it can afford.
-       const fit=Object.keys(OPT).filter(o=>!chWhy(l,o)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
+       const fit=Object.keys(OPT).filter(o=>!chWhy(l,o,fu)),nx=o=>opticCountCost(l,o,(cnt[o]||0)+1),ok=o=>X.can('optics',nx(o),0,true),
          cheap=fit.map(o=>[o,optG(o,l)/Math.max(1,nx(o))]).sort((a,b)=>b[1]-a[1]||(cnt[b[0]]||0)-(cnt[a[0]]||0)).map(x=>x[0]),
          o=big?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b,l)-gpd(a,l)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];if(!o)break;
        const n=(cnt[o]||0)+1,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
        cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
-   const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},full=l=>freeCh(l)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
+   const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
    // bigger line system. The routes are worked out once a night; the line system swap still never darkens a fiber with
    // a customer on it (opsDark()).
    const rs=S.cm?cmRoutes():null,sold=rs&&cmSold(rs),press=(l,w)=>!!rs&&cmPress(l,rs,sold,w);
    const ls=S.links.filter(l=>l.kind==='df'&&!l.seat&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)).sort((a,b)=>u(b)-u(a));
    for(const l of ls){
+     // Real optics: one pair at a time up the ladder, as a migration (39-line-systems.js): hitless where its channels move
+     // to another pair or C grows into C+L; otherwise a night, booked a week ahead where customers' waves ride it (#537).
+     if(optRw()&&!l.sub){const P=sysYs(l),p=P.findIndex(y=>SYS_RANK[y]!==undefined&&SYS_RANK[y]<(goal==='next'?2:SYS_RANK[goal]));
+       if(p>=0&&(goal!=='next'||full(l)&&(hot(l)||press(l,false)))&&!l.mnt&&pDown(l)<0&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()&&!(OPTUP_NO.get(l.id)>S.day)){
+         const to=P[p]==='lite'?'roadm':'cl',cost=pairSysCost(l,p,to);
+         if(!pairSysWhy(l,p,to)&&X.can('optup',cost)){tries++;let ok=true;
+           if(migPlan(l,p,to)==='night')ok=mntRiders(l).length?opsAround(l):yield* opsDark(l,X);
+           if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+           else if(X.pay('optup',()=>{ACT.pairSys({id:l.id,p,y:to});return sysYs(l)[p]===to||!!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+(l.mnt?' '+dateStr(l.mnt.day):''));yield;continue;}}}}
      // The line system: one step at a time up to the chosen one, or the next one where the fiber is full and hot.
-     const want=goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
-     if(want&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
-       if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const ok=yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+     const want=optRw()&&!l.sub?null:goal==='next'?(full(l)&&(hot(l)||press(l,false))?sysNext(l):null):SYS_RANK[l.sys]<SYS_RANK[goal]?goal:null;
+     // With customers' waves on it, a night booked a week ahead (#537), as long as the traffic has a way around.
+     if(want&&!l.mnt&&ups<OPTUP_MAX*opsUpX()&&tries<OPTUP_TRY*opsUpX()){const to=sysNext(l),cost=sysUpCost(l);
+       if(to&&techOk('sys',to,DF_SYS[to].lvl)&&!(OPTUP_NO.get(l.id)>S.day)&&X.can('optup',cost)){tries++;const rs=opsRides(l)&&l.ready<=S.day,ok=rs?opsAround(l):yield* opsDark(l,X);if(!ok)OPTUP_NO.set(l.id,S.day+OPTUP_WAIT);
+         if(ok&&rs){if(X.pay('optup',()=>{ACT.upSys({id:l.id});return !!l.mnt;})){ups++;X.did('optup',l.a+'|'+l.b+' ⇧'+SYS_TAG[to]+' '+dateStr(l.mnt.day));yield;}continue;}
          if(ok){const s0=l.sys,top=goal==='next'?to:goal;
            for(let k=0;k<2&&sysNext(l)&&SYS_RANK[l.sys]<SYS_RANK[top];k++){const nx=sysNext(l);
              if(!techOk('sys',nx,DF_SYS[nx].lvl)||!X.can('optup',sysUpCost(l))||!X.pay('optup',()=>{const s=l.sys;ACT.upSys({id:l.id});return l.sys!==s;}))break;}
@@ -282,27 +306,32 @@ const OPS_RUN={
      if(!swap)continue;
      for(let step=0;step<8&&full(l)&&(hot(l)||press(l,true));step++){const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
        const lit=Object.keys(cnt).sort((a,b)=>optG(a,l)-optG(b,l)),o1=lit[0];if(!o1)break;
-       const ports=(o,c)=>S.pops[c]?chPorts(o,c):0,room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
+       const ports=(o,c)=>S.pops[c]?chPorts(o,c,undefined,l):0,room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
        // Asked with one small channel already out: a full fiber refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{o2=Object.keys(OPT).filter(o=>optG(o,l)>optG(o1,l)&&!chWhy(l,o)&&room(o,l.a)&&room(o,l.b)).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0];}finally{l.ch=ch0;}if(!o2)break;
+       try{o2=Object.keys(OPT).filter(o=>optG(o,l)>optG(o1,l)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b)).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0];}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optup',cost))break;
        const was=dfCap(l);
        X.pay('optup',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});ACT.setChCount({id:l.id,o:o2,n:n2});
          if((l.ch||[]).filter(k=>k===o2).length===n2)return true;ACT.setChCount({id:l.id,o:o1,n:cnt[o1]});return false;});
        if(!(dfCap(l)>was))break;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(optG(o1,l))+'→'+fmtCap(optG(o2,l)));yield;}}},
+ // The hottest first, while the budget lasts; ACT.addPair refuses anything a click could not do (a pair not yet full).
+ *pair(X){if(!optRw())return;const at=opsP('pair','at')/100,fu=fiberUse(),u=l=>((R.load&&R.load[l.id])||0)*opsAhead()/Math.max(1,dfCap(l));
+   const ls=S.links.filter(l=>l.kind==='df'&&l.own&&!l.seat&&isRdm(l.sys)&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)&&dfCap(l)>0&&Math.max(1,l.pairs|0)<pairsMax(l)&&dfFull(l,fu)&&u(l)>=at);
+   for(const l of ls.sort((a,b)=>u(b)-u(a))){const n=Math.max(1,l.pairs|0);if(!X.can('pair',pairCost(l)))continue;
+     if(X.pay('pair',()=>{ACT.addPair({id:l.id});return (l.pairs|0)>n;})){X.did('pair',l.a+'|'+l.b);yield;}}},
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches
  // there) while it carries more on that fiber. Hitless, as by hand: one out to the spares shelf, the new one in. Capacity
  // only grows, so one routing a fiber is enough.
- *optmod(X){const to=opsP('optmod','to');
+ *optmod(X){const to=opsP('optmod','to'),fu=fiberUse();
    for(const l of S.links){if(l.kind!=='df'||l.seat||l.ready>S.day||l.eqDown>S.day||l.cut>S.day||!(l.ch||[]).length)continue;
-     const ports=(o,c)=>S.pops[c]?chPorts(o,c):0;let n=0;
+     const ports=(o,c)=>S.pops[c]?chPorts(o,c,undefined,l):0;let n=0;
      for(let step=0;step<chMax(l);step++){const cnt={};for(const k of l.ch)cnt[k]=(cnt[k]||0)+1;
        const lit=Object.keys(cnt).sort((a,b)=>optG(a,l)-optG(b,l)),o1=lit[0];if(!o1)break;
        const room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
        // Asked with one channel already out: a fiber with no free channel refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&!chWhy(l,o)&&room(o,l.a)&&room(o,l.b);
+       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
          o2=to==='best'?Object.keys(OPT).filter(ok).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0]:ok(to)?to:null;}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optmod',cost))break;
        if(!X.pay('optmod',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});if(l.ch.filter(k=>k===o1).length!==cnt[o1]-1)return false;ACT.setChCount({id:l.id,o:o2,n:n2});
@@ -310,8 +339,11 @@ const OPS_RUN={
        n++;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(optG(o1,l))+'→'+fmtCap(optG(o2,l)));}
      if(n)yield;}},
  // The boxes sorted by POP once: the boxes racked at one POP change no other POP's plan.
- *caches(X){const g=opsP('caches','g'),by=new Map();for(const x of S.caches){const a=by.get(x.city);if(a)a.push(x);else by.set(x.city,[x]);}
-   for(const c of opsPops('caches')){const add=cachePlan(c,by.get(c)||[]);if(!add||!add.length)continue;
+ *caches(X){const g=opsP('caches','g'),up=opsP('caches','up'),by=new Map();for(const x of S.caches){const a=by.get(x.city);if(a)a.push(x);else by.set(x.city,[x]);}
+   for(const c of opsPops('caches')){
+     if(up&&!hyper()){const sm=(by.get(c)||[]).filter(cacheSmall);if(sm.length){const fit=cacheUpFit(c,sm),mo=cacheUpMo(fit);
+       if(fit.length){if(!X.can('caches',0,mo))return;cacheUpSet(fit);X.book('caches',0,mo);X.did('cacheup',c);yield;}}}
+     const add=cachePlan(c,by.get(c)||[]);if(!add||!add.length)continue;
      const want=add.filter(x=>cacheDem(c,x.net)>=g),free=()=>portsMax(c)-portsUsed(c)+1e-9;
      for(const x of want){if(cachePortsAdd(c,[x])>free())continue;if(!X.can('caches',0,cacheMo(x)))return;S.caches.push({id:uid(),city:c,net:x.net,site:x.site,...(x.g?{g:x.g}:{})});X.book('caches',0,cacheMo(x));X.did('caches',c);}
      yield;}},
@@ -328,8 +360,10 @@ const OPS_RUN={
  // Weekly too: every willing network above the threshold, at its own minimum size and lead time (#181).
  *pni(X){if(S.day%7!==3&&!(opsIs('annie')&&S.day%7===6))return;
    // The batch a few networks at a time; if the player acted in between (an action routes), it is made again in one go.
-   const g0=RW.gen,it=pniBatchRun(null,opsP('pni','tier'));let b;for(;;){const s=it.next();if(s.done){b=s.value;break;}yield;}
-   if(RW.gen!==g0)b=pniBatch(null,opsP('pni','tier'));if(!b)return;yield;const g=opsP('pni','g'),paid=opsP('pni','paid');
+   // A size no longer on sale (#544): the biggest one that is.
+   let tier=opsP('pni','tier');while(tier>0&&!portShown(tier))tier--;
+   const g0=RW.gen,it=pniBatchRun(null,tier);let b;for(;;){const s=it.next();if(s.done){b=s.value;break;}yield;}
+   if(RW.gen!==g0)b=pniBatch(null,tier);if(!b)return;yield;const g=opsP('pni','g'),paid=opsP('pni','paid');
    // The traffic a PNI there would take over: what your users at that POP send to the network today over transit, an
    // exchange or a PNI elsewhere, the same figure the PNI list shows. Not the city's whole demand: a network's own
    // cache boxes in that POP already serve most of it (#244).
@@ -354,7 +388,7 @@ const OPS_RUN={
      let cap=live.reduce((a,l)=>a+capOf(l),0);const load=ls.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
      const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!S.biz.some(b=>b.link===l.id)).sort((a,b)=>capOf(b)-capOf(a));
      // The spare is there for when the big link's trench is cut, so it has to live in another trench.
-     if(keep&&small.length){const tr=l=>l.trench||l.id,i=small.findIndex(l=>tr(l)!==tr(big));small.splice(Math.max(0,i),1);}
+     if(keep&&small.length){const bu=srlgsOf(big),i=small.findIndex(l=>!srlgsOf(l).some(r=>bu.includes(r)));small.splice(Math.max(0,i),1);}
      for(const l of small.reverse()){if(cap-capOf(l)<load*1.25)break;if(!opsDecomSafe(l))continue;cap-=capOf(l);UI.confirm=l.id;X.pay('decom',()=>ACT.rmLink({id:l.id}));if(!S.links.includes(l))X.did('decom',l.a+'|'+l.b);yield;}}},
 };
 // Line system swaps per shift, and how many fibers a shift may test for one: each test routes the whole network once,
@@ -369,14 +403,16 @@ function opsAround(l){const adj={};for(const x of S.links){if(x===l||linkDown(x)
 // is the yardstick (routed again first if this shift already changed the network). Both routings are steps the day
 // answers (OPS_ROUTE, then {dark}: opsDarkTrial(), in play in the route worker).
 const OPS_ROUTE={route:true};
-function* opsDark(l,X){if(S.biz.some(b=>b.link===l.id)||!opsAround(l))return false;if(X.dirty){yield OPS_ROUTE;X.dirty=false;}
+// Only customers whose waves ride its spectrum hold it up, not dark pairs sold whole (#537).
+const opsRides=l=>S.biz.some(b=>b.link===l.id&&(b.type==='wwave'||b.type==='mwave'));
+function* opsDark(l,X){if(opsRides(l)||!opsAround(l))return false;if(X.dirty){yield OPS_ROUTE;X.dirty=false;}
   return !!(yield {dark:l.id,s0:R.served,L0:R.l2||{}});}
 // The test itself, on the game it is given: R is put back after.
 function opsDarkTrial(y){const l=S.links.find(x=>x.id===y.dark);if(!l)return false;const R0=R,e0=l.eqDown,s0=y.s0,L0=y.L0;
   try{l.eqDown=S.day+1;compute();return R.served>=s0-1e-6*Math.max(1,s0)&&Object.keys(L0).every(id=>(R.l2[id]||0)>=L0[id]-1e-6);}
   finally{if(e0===undefined)delete l.eqDown;else l.eqDown=e0;R=R0;}}
 // The same test overtaken by an action: its checks, and today's routing as the yardstick, as the game is now.
-function opsDarkAgain(y){const l=S.links.find(x=>x.id===y.dark);if(!l||S.biz.some(b=>b.link===l.id)||!opsAround(l))return false;
+function opsDarkAgain(y){const l=S.links.find(x=>x.id===y.dark);if(!l||opsRides(l)||!opsAround(l))return false;
   return opsDarkTrial({dark:l.id,s0:R.served,L0:R.l2||{}});}
 // A wave can carry a promise: diverse paths, no subsea, a latency budget. Try the network without it first.
 function opsDecomSafe(l){const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);if(!bz.length)return true;
@@ -392,14 +428,14 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
 const opsDecomWaits=()=>[...opsPairs().values()].some(ls=>ls.length>1&&ls.some(l=>l.kind==='wave'));
-const OPS_ORDER=['repair','routers','transit','ports','fabric','optup','optmod','optics','waveup','caches','ix','pni','decom'];
+const OPS_ORDER=['repair','routers','transit','ports','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
 // in play, so the shift never routes on the page. opsDay() runs it in one go.
 function opsDay(d){dayGo(opsRun(d),(g,v)=>g.next(v));}
 // A new month: every order starts on a fresh budget, whichever crew runs it.
 function opsMonth(d){const O=S.ops,m=monthIdx(d);if(m!==O.mon){O.mon=m;for(const k in O.spent)O.spent[k]=0;O.addMo={};}}
-// One crew's orders, in OPS_ORDER (who: 'intern' or 'optx'). Each order is a step of the day: a long shift lets the map
+// One crew's orders, in OPS_ORDER (who: 'intern', 'optx' or 'pst'). Each order is a step of the day: a long shift lets the map
 // draw between two (DAY_REST). One that trips over something (an odd save, a bug) is paused and noted; payday, goals and
 // the save still happen. The interface the orders click through (selection, tab, confirmation) goes on from where the
 // last order left it, as in one go; the player's own is back in between.
@@ -412,10 +448,10 @@ function* opsOrders(ks,X,who){const O=S.ops;let ui=null;
     finally{OPS_WHO='intern';}
     ui={sel:UI.sel,cf:UI.confirm,tab:UI.tab};});
   const order=function*(k){const st={it:null,done:false};let v;for(;;){step(k,st,v);v=undefined;if(st.done)return;
-    if(st.ask===OPS_ROUTE)yield;else if(st.ask&&st.ask.dark)v=yield st.ask;else yield DAY_REST;}};
+    if(st.ask===OPS_ROUTE){X.mb=null;yield;}else if(st.ask&&st.ask.dark){X.mb=null;v=yield st.ask;}else yield DAY_REST;}};
   // Every order but the last, decommissioning, which reads today's loads: routed first when a job changed them.
   for(const k of ks)if(k!=='decom'&&O.on[k]){yield* order(k);yield DAY_REST;}
-  if(ks.includes('decom')&&O.on.decom){if(X.dirty&&opsDecomWaits()){yield;X.dirty=false;}ui=null;yield* order('decom');}}
+  if(ks.includes('decom')&&O.on.decom){if(X.dirty&&opsDecomWaits()){X.mb=null;yield;X.dirty=false;}ui=null;yield* order('decom');}}
 // A change freeze (chFrozen, 37-content-core.js): the intern touches nothing today and says so, in the log and the week's report.
 function opsStill(d){if(!chFrozen())return false;const O=S.ops;O.log.unshift({d,i:O.intern,r:[['freeze',1,[]]]});O.log.length=Math.min(O.log.length,OPS_LOG);
   if(O.wk)O.wk.n.freeze=(O.wk.n.freeze||0)+1;return true;}

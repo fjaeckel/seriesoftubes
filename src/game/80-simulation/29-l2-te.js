@@ -41,10 +41,11 @@ function l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}){
     for(const t of tiers){if(left<=1e-6)break;fill(1-t.at,baseMs+t.ms,true);}
     if(left>1e-6&&spill<1)fill(1-spill,Infinity,false);
     if(left>1e-6)fill(0,Infinity,false);
-    if(put)return {amt:b.bw-left,lat:maxLat||baseMs};
+    if(put)return {amt:b.bw-left,lat:maxLat||baseMs,parts:[]};
     const key=b.id+'>'+A+'>'+B;
     R2.l2route[key]=[...placed.values()].map(({r,g})=>({keys:r.path.map(e=>e.id),ns:r.ni.map(i=>CITIES[i].id),share:g/b.bw,te:true}));
     if(placed.size>1)R2.l2split[b.id]=Math.max(R2.l2split[b.id]||0,placed.size);
-    return {amt:b.bw-left,lat:maxLat||baseMs};
+    // parts: each path it took and what it carried there, for l2Place() (the latency on parallel links).
+    return {amt:b.bw-left,lat:maxLat||baseMs,parts:[...placed.values()].map(({r,g})=>[r.path,g,1])};
   };
 }

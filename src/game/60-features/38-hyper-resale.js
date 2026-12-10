@@ -21,7 +21,9 @@ const hsrBuyers=()=>WAVECO.concat(BIZ_T.mwave.names);
 const hsrOwn=l=>!!l&&l.kind==='df'&&!!l.own&&l.ready<=S.day;
 const hsrIru=l=>S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length;
 // Pairs in the trench you do not light and have not sold (a pair already leased out counts as gone too).
-const hsrPairs=l=>hsrOwn(l)&&!(l.cut>S.day)&&pairFree(l)?Math.max(0,pairsMax(l)-Math.max(1,l.pairs|0)-hsrIru(l)):0;
+// Real optics trenches hold 24 pairs; the desk's IRU prices were tuned for scarce glass, so it sells no more than a
+// classic trench holds (PAIRS_BIG) until a playtest says otherwise.
+const hsrPairs=l=>hsrOwn(l)&&!(l.cut>S.day)&&pairFree(l)?Math.max(0,(optRw()&&!l.sub&&!l.cs?Math.min(pairsMax(l),PAIRS_BIG):pairsMax(l))-Math.max(1,l.pairs|0)-hsrIru(l)):0;
 // Wave sizes this fiber can carve out tonight: an optic that big, and that much lit capacity your traffic is not using.
 const hsrWaveG=l=>hsrOwn(l)&&!(l.cut>S.day)&&!(l.eqDown>S.day)?CM_W.map(p=>CM_G[p]).filter(g=>cmOptG(l)>=g&&cmFreeG(l,0)>=g):[];
 // What a carrier pays: the capacity market's list price for the route today, less the desk's cut.

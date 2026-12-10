@@ -305,6 +305,7 @@ const CITY_PDB={
  pek:[10,15,6717],
  per:[12,248,3196],
  phe:[1,3,3196], // est.: one carrier-neutral facility
+ phl:[18,128,33300],
  phx:[26,279,33300],
  pir:[0,0,33300], // est.
  pkc:[1,2,6683], // est.

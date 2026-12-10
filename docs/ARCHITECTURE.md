@@ -27,14 +27,14 @@ hoisted across files, and top-level statements run in path order. Find code by n
 | --- | --- |
 | `00-core/` | `tr()`/`trn()`/`N_()` and the dictionary; version, release notes and the analytics counter |
 | `10-catalog/` | Prices and gear: POP and port costs, routers (`RG`), supply chain, port slots, dark fiber systems and optics (`OPT`), reach and subsea upgrades |
-| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), `CITIES`, `CABLES` |
+| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), `CITIES`, `CABLES`, land route lengths (`LAND_KM`, generated) |
 | `30-networks/` | Other ASes (`NETS`), rival exchanges (`XIX`), the long tail, traffic shares (`NSH`) |
 | `40-progress/` | Customer types (`BIZ_T`), `LEVELS` and their requirements, `GOALS`; the per-save ruleset (`S.rules`, `rule()`, `PRESETS`, `chaosMul()`, `leadDays()`) |
 | `50-state.js` | The globals `S`, `R`, `UI`; `emptyR()` |
 | `60-features/` | Moving a customer to another path (`37-customer-paths.js`), banks and loans, scenarios and the weekly challenge, puzzles and the published weekly puzzle, conferences, the tutorial, traceroute, the share card, `newGame()`, the offer trial (`autoOffer()`), standing orders (`S.ops`, `opsDay()`, run from `dayTick()`), the content core (`37-content-core.js`: countries `ccInfo()`, users by country, sites with tiers built without downtime, the front door `cxPop()`, the cold-potato haul `compute()` carries before IP routing through `CX_FLOW`/`CX_POST`, the change freeze `chFrozen()` and a charter's own level ladder `LV_X`; its extension points `CX_*` are listed at the top of the file), the Hyperscaler charter (`37-hyper.js`: `S.hs`, users by country homed to regions, front doors and edge stacks, the haul from region to front door in `compute()` via `hsFlows()`, quality from path latency `hsQ()`, cloud tenants as `S.biz` of type `cloud` with products from `41-cloud-products.js`; actions in `90-actions/86-hyper.js`, charter card and the city panel's Cloud tab in `93-ui/55-hyper-panel.js`; between regions, `38-hyper-traffic.js`: replication to each region's replica `S.hs.rep`, its backlog `S.hs.lag` (`hsLagAt()`), AI labs' training runs `S.hs.jobs` and your own models `S.hs.own` with their boost, carved by `hsBulk()` through `CX_BULK` after IP routing on what interactive traffic left, results in `R.hs.rep`/`R.hs.jobs`; its actions in `90-actions/86-hyper-traffic.js`, its card lines and Cloud tab section in `93-ui/56-hyper-traffic.js`; rival clouds `38-hyper-rivals.js` (`S.hs.rv`: bids on tenant offers, poaching at renewal, price wars, AI runs taken, outages, all hashed with `hsRvU()`), the resale desk `38-hyper-resale.js` (`S.hs.rs`: spare pairs and waves on fiber you built, sold as `dfpair`/`mwave` customers with `gh`; the capacity market `cmDay()` stays out of this charter) and launch freezes `38-hyper-freeze.js` (`S.hs.lf`: a game studio's spike through `hsSpike()` and the change freeze through `CX_FREEZE`), their actions in `90-actions/87-hyper-market.js` and their card lines in `93-ui/57-hyper-market.js`), the sales desk (`S.sales`, `salesDay()`, `salesShape()` on new offers, orbit ones through `pieSlShape()`; signing for you: `S.slAuto`, `slAutoDay()`; renewal haggles: `S.slAuto.ren`, `slRenDay()`); multiplayer's client core (`81-fed-core.js` to `88-fed-net.js`: records, rules, `S.fed`, the IndexedDB cache and the sync, never in the day loop; see [FEDERATION-CLIENT.md](FEDERATION-CLIENT.md)) |
 | `70-rules/` | Formatting helpers and market rules: exchanges, PNIs, the peering desk (requests answered by policy), peering policy and snubs, DE-KICKS, sold-out routes, hot ports and the Tier 1/2/3 rank |
 | `80-simulation/` | Dijkstra, RouteScript, where a DDoS flood goes (`ddosLoad()`/`ddosAfter()`, called by `compute()`), `compute()`, monthly prices, `sanitize()`/`migrate()`, customer requirements, events, the customer lifecycle (contracts, renewals, the bandwidth market, why customers leave), geography pricing and latency, second sites and service |
-| `85-incidents/` | `addInc()`, DDoS attacks (targets, sizes, scoring, the NOC card, the history of finished attacks in `S.ddosLog`, written by `ddosDone()`) and scrubbing, `failureRun()`/`fireFailure()`, `clearInc()`, `fireEvent()`, the chaos monkey, cable ships (`50-cable-ships.js`: a subsea cut sends a club ship from its port along the cable routes; voyages in `S.fleet`, drawn by `96-map/88-cable-ships.js`) |
+| `85-incidents/` | `addInc()`, DDoS attacks (targets, sizes, scoring, the NOC card, the history of finished attacks in `S.ddosLog`, written by `ddosDone()`) and scrubbing, `failureRun()`/`fireFailure()`, `clearInc()`, `fireEvent()`, the chaos monkey, faults of branched cables' BUs and legs (`25-branch-faults.js`), cable ships (`50-cable-ships.js`: a subsea cut sends a club ship from its port along the cable routes; voyages in `S.fleet`, drawn by `96-map/88-cable-ships.js`) |
 | `88-days/` | `dayTick()`, new offers, badges, `checkGoals()` |
 | `90-actions/` | The `ACT` map, one file per area (`const ACT` in `10-interface.js`, `Object.assign(ACT,…)` in the rest), and their helpers |
 | `91-save.js`, `92-audio.js` | Save, export and import; sound effects |
@@ -79,6 +79,7 @@ Development runs on `npm run dev` (assembles the development page on every reque
 | `scripts/gpu-bench.js`, `scripts/lib/gpu-bench-client.js` | `npm run bench:gpu -- --save FILE`: the map in your own browser on your own graphics card, 2D against WebGL, scenario by scenario; the table shows in the page and in the terminal |
 | `scripts/mcp.js`, `scripts/lib/mcp-game.js`, `scripts/lib/mcp-headless.js`, `src/agent/` | The game as a local MCP server, on the official SDK over stdio or HTTP: typed tools to play, inspect and debug it from an AI client, headless or in the player's own tab ([MCP.md](MCP.md)) |
 | `scripts/agent/relay.js`, `scripts/lib/mcp-browser.js`, `scripts/lib/relay-client.js` | The agent relay `npm run dev` hosts at `/agent`, and the MCP server's side of it: how a tool reaches the game in the player's tab |
+| `scripts/land-routes.js`, `scripts/lib/land-grid.js` | Land routes (#527): the grid over the coastline and the shortest land path between every two cities of one landmass, written into `src/game/20-world/68-land-routes.js` (`--check` says whether it is current) |
 | `scripts/i18n-check.js`, `scripts/i18n-add.js`, `scripts/lib/dict.js` | Translation coverage and dictionary order; adding, renaming and removing entries |
 | `scripts/legacy/` | The splitter that made `src/` from the old `site/index.html` (and gave its text labels), and `port-branch.js`, which carries older branches over |
 | `tests/harness.js` | Loads the assembled page in jsdom with a seeded `Math.random` and a fake canvas: the players' page, or the development page with `{agent: true}`. The page's scripts run straight in the window (jsdom's parser is slow on 2 MB of script) |
@@ -103,6 +104,22 @@ Development runs on `npm run dev` (assembles the development page on every reque
 
 Lookup tables built at load: `CITY[id]`, `NET[id]`, `CABLE`, `FAB`, `BIZ_T`, `REQS`.
 
+Cables: a flat cable in `CABLES` lists city pairs with their waypoints. A branched cable (a trunk with legs split
+off at branching units on the seabed) also lists `bu` and `segs`, and its pairs follow the segments. `CABLE_PAIRS`,
+`CABLE_SEGS` and `BUS` are built from them in `20-world/60-cables.js`. What one cut takes out is a "cut unit"
+(`20-world/65-cut-units.js`): a segment of a branched cable, a whole flat cable, or a trench. Code that asks whether a
+cut hits a link uses `cutHits(l, ref)`, and code that asks what a link shares with another uses `linkUnits(l)` (or
+`srlgsOf(l)`, which adds fabric providers), never `l.trench` alone. Incidents saved with a whole-cable ref keep working.
+In Real optics games two of your land fibers can be joined at a POP (`20-world/67-fiber-joins.js`): the joined fiber is
+one link a–c whose `spans` keep the fibers it was made of, and its cut units are its spans' own trench keys.
+Your own cables are systems in `S.cabsys` (`95-modals/82-own-systems.js`): landings along a trunk, branching units, and
+segments; each route is an ordinary dark fiber link with `cs` (its system) and `cg` (its segments), and its cut units are
+its segments (`'own:'+system+':'+i`). Each route owns `fp` fiber pairs on every segment it crosses (`pairsMax`), the
+routes' `fp` over a segment fit its cap (`sysAlloc`), and only pairs spare all the way (`sysSpare`) go to a new route, a
+branch or more pairs for a route (`sysPairs`). A system of one segment, as every own cable before systems, still hangs on its
+trench, and the trench ref hits every route of the system. The planner and a route's system panel are in
+`95-modals/83-sys-planner.js`; the map strokes each segment of a system once (`96-map/54-own-systems.js`).
+
 ## The life of a day
 
 `frame()` (requestAnimationFrame) accumulates time (`runClock()`); every `DAY_MS × speed` it starts a day, inside a
@@ -124,6 +141,15 @@ notifications may keep to the NOC log) is set around every step (`dayStep()`), o
 A big autosave is packed, turned into text and compressed in the worker (`rwSave()`), the page only writes it. The
 diverse-paths map and the latency floors new offers need are worked out a millisecond a frame ahead (`diversityWarm()`,
 `latWarm()`). A rest waits for the next frame only when none was drawn just now (`rwLater()`).
+
+Land routes (#527): two cities on one landmass are joined over land (`overland()`, `isSub()`) only where land really
+joins them (a path at most 1.5 times, or 300 km more than, the straight line) and, across borders outside Europe and
+North America, both countries lie on one real terrestrial corridor (`LAND_CORR`: Transit Europe-Asia, Cape to Cairo,
+EPEG…); elsewhere a route is built hop by hop or by sea. A land route's length is `landKm()`, the shortest path over
+land on a grid of the coastline, not the straight line. Straits and lakes the coastline gets wrong are set by hand (`LG_JOIN`, `LG_CUT`, `LG_WATER` in the grid script). The grid never runs in the page: `scripts/land-routes.js` (model in `scripts/lib/land-grid.js`) writes
+the answers into `src/game/20-world/68-land-routes.js`, which `70-rules/12-land-routes.js` reads (also `stitched()`,
+the multi-carrier price floor). Run the script after adding or moving a city or changing a corridor; gameplay rule W10 checks the table is
+current. Links keep the `km` they were built with.
 
 The daily mood check asks "a path without subsea" for each customer that wants one: during that loop the land-connected
 islands are worked out once (`TERR`, `terrIslands()`), and two cities have a land path when they share one.
@@ -154,6 +180,10 @@ The day:
    (`S.pairMet`) and sets the edge's weight; Dijkstra gives shortest paths from each POP.
    Links on standby (`l.standby`) add their capacity to the edge, but when loads are
    handed back to links the active ones fill first and standby links take the rest.
+   An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass
+   has decided how much each circuit carries, `l2Place()` (`31-parallel-links.js`) puts it on
+   the edge's links fastest first, latency contracts first and the tightest budget first, and
+   `R.l2lat` is the slowest link each one needed. The circuits stay on those links in `R.load`.
 2. Builds the exit list `E`: embedded caches (rank 0), PNIs and IX ports (2, both peering),
    transit (3). Each exit has a capacity, the networks it can reach (`ok(net)`) and an
    egress preference (`high`, `normal`, `low` = backup only). A transit port can also be set to
@@ -285,7 +315,8 @@ Every Sunday `weekly-puzzle.yml` runs `scripts/weekly-puzzle.js`, which loads th
 theme the last three weeks did not have (region tour, ring, detour around a hub, ocean crossing, island hopping,
 latency sprint) and cities the last four weeks did not use, gives them traffic (content in the first city, eyeballs
 in the others, a circuit with a latency cap for a sprint), searches for the cheapest topology that connects them and
-the cheapest one that survives any single cut (a whole cable, or a trench), then sizes both with the game's own
+the cheapest one that survives any single cut (a whole cable, or a trench; the game itself cuts a branched cable one
+segment at a time, which is never stricter, so these references still pass), then sizes both with the game's own
 routing (`scripts/lib/puzzle-solver.js`: links and routers big enough for every flow, after any cut too, then as
 small as they go). The budget sits just above that N-1 build. Both references are judged by the game's own star
 code and must earn one and three stars, or the puzzle is thrown away. The file holds only ids, numbers and

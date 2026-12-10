@@ -5,18 +5,19 @@ function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind
 function routeJoin(a,b){const ts=landTrenches(a,b),r=UI.route||'';if(r==='same')return ts[0]||null;if(r.startsWith('t:'))return ts.find(t=>t.k===r.slice(2))||null;return null;}
 function pairLinks(a,b){return S.links.filter(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));}
 // A city pair's metric goes with its last link, so a new link between the same cities starts on normal.
-function prunePairMet(){const m=S.pairMet;if(!m)return;const k=new Set(S.links.map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
+function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set(lpAll().map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
 // Short, busy subsea routes (London–Amsterdam, London–Paris) sell dark fiber pairs too.
 function subDfCable(a,b){return cablesOk(a,b).filter(c=>CAB[c.cid].df).sort((x,y)=>x.km-y.km)[0]||null;}
 // Mainland China sells foreign networks waves, never glass: only the state carriers own fiber there.
 // Why no dark fiber is sold between two cities, for the fiber window and typed orders: the most specific reason first.
-function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);if(cnCity(a)||cnCity(b))return tr('fiber_modals.dark_fiber_across_the_chinese_border');
+function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyAB(a,b);if(w)return w;}if(cnCity(a)||cnCity(b))return modeOn('autarky')?tr('fiber_modals.autarky_no_way_into_china'):tr('fiber_modals.dark_fiber_across_the_chinese_border');
   if(geoDfNo(a,b)){const g=GEO_GATE[CITY[a].cc]?CITY[a].cc:CITY[b].cc;return tr('geopolitics.df_gate',{country:ccName(g)});}
-  return tr('lease_swaps.nobody_lets_you_dig_on_this');}
+  return modeOn('autarky')?tr('lease_swaps.autarky_nobody_lets_you_dig'):tr('lease_swaps.nobody_lets_you_dig_on_this');}
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}
 // A link starts at one of your POPs. The map only drags one from a POP, but a typed order (the agent API) names both ends.
-function linkFromWhy(a){return S.pops[a]?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
-function linkFromOk(a){const w=linkFromWhy(a);if(w){toast(w,'bad');sfx('err');}return !w;}
+// Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js).
+function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
+function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('err');}return !w;}
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
 function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad');sfx('err');return false;}
 // A retired small city (off: true) takes no new POP; the nearest open city in its country stands in for it.
@@ -25,7 +26,8 @@ function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_c
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
   if(S.myIx[c])return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[c].name),city:C.name});
-  if(C.ix)return tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
+  // Outcast keeps you off the public one, so "take a port on it" would be wrong (#555). The rule itself is unchanged.
+  if(C.ix)return modeOn('outcast')?tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)}):tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
   return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:C.name});}
 /* Optics you unplug go on a spares shelf instead of in the bin (#45): the next channel of that type uses a spare
    for free (only the regen sites' transponders are new), or you sell it on eBuy for part of the price. */
@@ -33,16 +35,22 @@ const SPARE_RESALE=0.4,spareN=o=>(S&&S.spares&&S.spares[o])|0,spareValue=o=>Math
 // A fiber given up (a cancelled IRU, a cable called off, a decommissioned POP) keeps its optics: they go on the shelf too (#229).
 const chBack=links=>{let n=0;for(const l of links)for(const o of (l&&l.ch)||[])if(OPT[o]){S.spares=S.spares||{};S.spares[o]=(S.spares[o]||0)+1;n++;}return n;};
 function chCost(l,o){const r=REGEN_CH*(l.regen|0);return Math.round(optCost(o)*(spareN(o)>0?r:1+r));}
-function optCost(o){return Math.round(OPT[o].cost*techMul(OPT[o].lvl)*hwMul('opt')*(S&&S.ev&&S.ev.tariff>S.day?1.4:1));}
+function optCost(o){return Math.round(OPT[o].cost*techMul(OPT[o].lvl)*hwMul('opt')*(S&&S.ev&&S.ev.tariff>S.day?1.4:1)*(optRw()&&glassLvl()>=PAIRS_LV?OPT_BULK:1));}
 // Line systems upgrade in place: Rainbow → ROADMaster → C+L. Every lit pair gets the new gear.
 const sysNext=l=>l.sys==='lite'?'roadm':l.sys==='roadm'?'cl':null,sysUpCost=l=>{const t=sysNext(l);return t?sysCost(t)*(t==='cl'&&l.own?Math.max(1,l.pairs|0):1):0;};
-function pairBtn(l){if(!l.own||!isRdm(l.sys)||l.ready>S.day)return '';const n=Math.max(1,l.pairs|0);if(n>=pairsMax(l))return `<span class="meta" style="align-self:center">${tr('action_helpers.n_fiber_pairs_lit_the_trench',{n})}</span>`;
-  const full=(l.ch||[]).length+soldSlots(l)>=chMax(l),c=pairCost(l);return btn(l.sub?tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(c)}):tr('action_helpers.light_fiber_pair_n_price_mo',{n:n+1,price:fmt$(c),mo:fmt$(ampCount(l.km)*AMP_MO)}),'addPair',{id:l.id},full?'pink sm':'ghost sm',!full||S.cash<c);}
-function chWhy(l,o){const O=OPT[o];if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');if(!optMode(o,l)){const mx=optModes(o,l).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
+function pairBtn(l){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)return '';const n=Math.max(1,l.pairs|0);if(n>=pairsMax(l)){const s=l.cs&&sysOf(l),mine=s&&Array.isArray(l.cg)&&n<Math.min(...l.cg.map(i=>s.segs[i].cap));
+  return `<span class="meta" style="align-self:center">${mine?trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',n):tr('action_helpers.n_fiber_pairs_lit_the_trench',{n})}</span>`;}
+  // Real optics: the next pair's line system is chosen from the menu under it (pairRows()).
+  if(optRw()&&!l.sub){const o=UI.pairSys&&UI.pairSys.id===l.id&&UI.pairSys.p===n;return btn(tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(pairCost(l,pSys(l,n-1)))}),'pairSysOpen',{id:l.id,p:n},o?'pink sm':'ghost sm',!dfFull(l));}
+  const full=dfFull(l),c=pairCost(l);return btn(l.sub||optRw()?tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(c)}):tr('action_helpers.light_fiber_pair_n_price_mo',{n:n+1,price:fmt$(c),mo:fmt$(ampCount(l.km)*AMP_MO)}),'addPair',{id:l.id},full?'pink sm':'ghost sm',!full||S.cash<c);}
+function chWhy(l,o,u){const O=OPT[o];{const c=[l.a,l.b].find(c=>!S.pops[c]&&osOn(c));if(c)return tr('optical_grid.no_router_at_site',{city:CITY[c].name});}if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(optRw()?optGhz(o,l)>sysWmax(l):O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');const y=optRw()?sysFor(l,o):undefined;if(!optMode(o,l,y)){const mx=optModes(o,l,y).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
     // Terminals and engineering only stretch the long-haul transponders: where they cannot help this optic, say what reaches instead.
-    if(!optMode(o,withSubUps(l))){const alt=Object.keys(OPT).filter(x=>(OPT[x].sys!=='roadm'||isRdm(l.sys))&&optMode(x,withSubUps(l))).map(x=>OPT[x].n);if(alt.length)return tr('action_helpers.upgrades_cannot_stretch_this_optic',{...v,optics:alt.join(', ')});}
+    if(!optMode(o,withSubUps(l))){const alt=Object.keys(OPT).filter(x=>optOk(x)&&(OPT[x].sys!=='roadm'||isRdm(l.sys))&&optMode(x,withSubUps(l))).map(x=>OPT[x].n);if(alt.length)return tr('action_helpers.upgrades_cannot_stretch_this_optic',{...v,optics:alt.join(', ')});}
     return tr('action_helpers.this_channel_reaches_max_km_on',v);}return tr('action_helpers.too_far_even_at_its_slowest',{span:spanKm(l).toLocaleString(),max:mx.toLocaleString()});}
-  if((l.ch||[]).length+soldSlots(l)>=chMax(l))return soldSlots(l)?tr('action_helpers.sys_is_full_max_channels_sold',{sys:DF_SYS[l.sys].n,max:chMax(l),sold:soldSlots(l)}):tr('action_helpers.sys_is_full_max_channels',{sys:DF_SYS[l.sys].n,max:chMax(l)});
+  // Real optics: the optic's width must fit in what the fiber has free, and on subsea glass the pair's power must have
+  // room for more than stranded capacity; one over budget from before takes nothing new.
+  if(optRw()){const f=ghzFree(l,u),w=optGhz(o,l),mw=mntWhy(l,o);if(mw)return mw;if(f>=0&&pwrFull(l,u))return tr('action_helpers.pair_at_its_power_limit');if(f<w||!ghzFit(l,o,u))return f<0?tr('action_helpers.over_budget_since_the_optical_rework'):tr('action_helpers.no_room_for_its_ghz',{sys:DF_SYS[l.sys].n,free:Math.max(0,f).toLocaleString(),w:w.toLocaleString()});}
+  else if((l.ch||[]).length+soldSlots(l,u)>=chMax(l))return soldSlots(l,u)?tr('action_helpers.sys_is_full_max_channels_sold',{sys:DF_SYS[l.sys].n,max:chMax(l),sold:soldSlots(l,u)}):tr('action_helpers.sys_is_full_max_channels',{sys:DF_SYS[l.sys].n,max:chMax(l)});
   for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});}return '';}
 function bbCost(c){return 15000+CITY[c].P*20;}
 /* A click that changes nothing routing reads (the log, offers, cash, names, settings…) keeps the routing it has:

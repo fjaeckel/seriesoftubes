@@ -2,9 +2,9 @@
    gives the same world. Free play keeps using the browser's Math.random. */
 const _rand=Math.random;
 Math.random=function(){if(S&&typeof S.rng==='number'){let t=(S.rng=(S.rng+0x6D2B79F5)|0);t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}return _rand();};
-const hopG=l=>l.kind==='vxc'?(VXC[l.vt]||VXC[0]).g:l.kind==='df'?Math.max(0,...(l.ch||[]).map(c=>optG(c,l))):LT[l.tier].g;
-function fastPath(a,b,g){if(!S.pops[a]||!S.pops[b])return false;const adj={};for(const l of S.links){if(linkDown(l)||hopG(l)<g)continue;(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
-function pathExists(a,b){if(!S.pops[a]||!S.pops[b])return false;const adj={};for(const l of S.links){if(linkDown(l))continue;(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
+const hopG=l=>l.kind==='lp'?lpRate(l):l.kind==='vxc'?(VXC[l.vt]||VXC[0]).g:l.kind==='df'||l.kind==='spec'?Math.max(0,...(l.ch||[]).map(c=>optG(c,l))):LT[l.tier].g;
+function fastPath(a,b,g){if(!S.pops[a]||!S.pops[b])return false;const adj={};for(const l of lpHops()){if(linkDown(l)||hopG(l)<g)continue;(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
+function pathExists(a,b){if(!S.pops[a]||!S.pops[b])return false;const adj={};for(const l of lpHops()){if(linkDown(l))continue;(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
 // Looked up rather than read from the save, so it follows a language switch mid-scenario.
 const scnName=()=>S.scn.wk?wsTxt(S.scn.wk.name):S.scn.id==='weekly'?tr('scenarios.weekly_key',{key:S.scn.key}):SCN.find(x=>x.id===S.scn.id)?.n||S.scn.name;
 const AU_BB=['syd','mel','bne','adl','per'],auExits=()=>new Set(S.links.filter(l=>l.sub&&!!CITY[l.a].au!==!!CITY[l.b].au&&!(l.ready>S.day)).map(l=>l.cable||l.id)).size;
@@ -12,13 +12,23 @@ const AU_BB=['syd','mel','bne','adl','per'],auExits=()=>new Set(S.links.filter(l
 const FTTB_G=500;
 // Gangnam Style Peering: traffic, how well Seoul is served (delivered and fast) and a monthly profit.
 const GN_G=700,GN_Q=0.92;
+/* Pair Pressure: Gbps your own lit glass (fiber you dug, cables you laid) carries between Dallas and Frankfurt, as a max
+   flow: parallel routes add up and the thinnest stretch of each caps it. Leased waves, IRUs and rented spectrum (spec)
+   don't count. An express wave counts as a link of its own when every fiber it rides is yours: its spectrum and power are
+   already out of those fibers' dfCap, so nothing counts twice. A joined fiber is one link. A wave sold to a customer is theirs. */
+const PP_G=50000,PP_CASH=60000000;
+function ppFlow(a='dal',b='fra'){const C=new Map(),k=(u,v)=>u+'|'+v,adj={};
+  for(const l of lpAll()){if(l.kind==='lp'?!l.fs.every(f=>f.own):l.kind!=='df'||!l.own)continue;if(linkDown(l))continue;const g=l.kind==='lp'?lpRate(l):dfCap(l);if(g<=0)continue;for(const [u,v] of [[l.a,l.b],[l.b,l.a]]){C.set(k(u,v),(C.get(k(u,v))||0)+g);(adj[u]=adj[u]||new Set()).add(v);}}
+  let f=0;for(;;){const pr={[a]:a},q=[a];while(q.length&&!pr[b]){const u=q.shift();for(const v of adj[u]||[])if(!pr[v]&&C.get(k(u,v))>1e-9){pr[v]=u;q.push(v);}}
+    if(!pr[b])return f;let m=Infinity;for(let v=b;v!==a;v=pr[v])m=Math.min(m,C.get(k(pr[v],v)));
+    for(let v=b;v!==a;v=pr[v]){C.set(k(pr[v],v),C.get(k(pr[v],v))-m);C.set(k(v,pr[v]),(C.get(k(v,pr[v]))||0)+m);}f+=m;}}
 const brIxN=()=>CITIES.filter(c=>c.br&&S.ixp[c.id]!==undefined&&(c.id==='sao'||pathExists('sao',c.id))).length;
 // Days and cash were tuned in the 2.0.0 playtest (tests/scenarios-playtest.slow.test.js): a reference player wins each one in
 // roughly a fifth to a half of its days, and the obvious shortcut does not win. The 1.6T scenarios start with enough cash to
 // build the whole chain on day 0 and still last until the traffic goal.
 const SCN=[
  {id:'stg',n:tr('scenarios.only_spatzle_ix'),city:'stg',cash:400000,days:365,rules:{noTransit:true,local:true},d:tr('scenarios.start_in_stuttgart_where_nobody'),goal:tr('scenarios.reach_50_of_the_internet_and'),ok:()=>R.reach>=0.5&&R.served>=300},
- {id:'redsea',n:tr('scenarios.red_sea_crisis'),city:'mrs',cash:2500000,days:365,rules:{banCities:['cai','jed'],banPairs:['eig:dxb-mrs','gbi:fuj-mrs','smw4:khi-mrs','smw6:mrs-bom','smw6:mrs-sin','peace:mrs-sin','aae:mrs-hkg','twoaf:mrs-bom','medn:cai-mrs','medn:ist-mrs','twoaf:jnb-mrs','eassy:nbo-mrs']},d:tr('scenarios.every_cable_through_the_red_sea'),goal:tr('scenarios.a_path_from_marseille_to_singapore'),ok:()=>pathExists('mrs','sin')&&(S.stats.asiaRun||0)>=RS_DAYS},
+ {id:'redsea',n:tr('scenarios.red_sea_crisis'),city:'mrs',cash:2500000,days:365,rules:{banCities:['cai','jed'],banPairs:['eig:dxb-mrs','gbi:fuj-mrs','smw4:khi-mrs','smw6:mrs-bom','smw6:mrs-sin','peace:mrs-sin','aae:mrs-hkg','twoaf:mrs-bom','medn:cai-mrs','medn:ist-mrs','twoaf:jnb-mrs']},d:tr('scenarios.every_cable_through_the_red_sea'),goal:tr('scenarios.a_path_from_marseille_to_singapore'),ok:()=>pathExists('mrs','sin')&&(S.stats.asiaRun||0)>=RS_DAYS},
  {id:'spat',n:tr('scenarios.the_cogentle_spat'),city:'nyc',cash:700000,days:240,rules:{spat:true},d:tr('scenarios.cogentle_and_goggle_are_not_speaking'),goal:tr('scenarios.99_reach_and_150_gbps_served'),ok:()=>R.reach>=0.99&&R.served>=150},
  {id:'carnaval',n:tr('common.carnaval'),city:'rio',cash:600000,days:100,rules:{},setup:()=>{S.biz.push({id:uid(),scripted:true,city:'rio',city2:null,reqs:[],name:'Carnaval Parade in Rio de Janeiro',type:'event',bw:400,rate:0,mood:100,since:0,start:90,dur:5,fee:400*5*70});},d:tr('scenarios.rio_from_scratch_carnaval_starts_in'),goal:tr('scenarios.deliver_carnaval_in_full'),ok:()=>(S.stats.evFull||0)>=1},
  // Connected, not just present: four island POPs with local transit won on day 40 without crossing anything (playtest).
@@ -36,6 +46,10 @@ const SCN=[
  {id:'baltic',n:tr('common.anchors_away'),city:'tll',cash:500000,days:365,rules:{anchors:3,noTransitIn:['tll']},d:tr('scenarios.tallinn_nobody_sells_transit_anchors'),goal:tr('scenarios.90_days_in_a_row_with'),ok:()=>(S.stats.clean||0)>=90},
  {id:'pac',n:tr('common.stepping_stones'),city:'hnl',cash:5000000,days:240,rules:{},setup:()=>{S.lvl=Math.max(S.lvl||1,4);},d:tr('scenarios.honolulu_in_the_middle_of_the'),goal:tr('scenarios.a_path_from_los_angeles_to'),ok:()=>fastPath('lax','syd',1600)&&pathExists('lax','tok')&&R.served>=150},
  {id:'atl',n:tr('scenarios.mid_atlantic_accent'),city:'pdl',cash:5000000,days:240,rules:{},setup:()=>{S.lvl=Math.max(S.lvl||1,4);},d:tr('scenarios.ponta_delgada_azores_lisbon_lagos'),goal:tr('scenarios.1_6t_on_every_hop_from'),ok:()=>fastPath('mia','mad',1600)&&fastPath('lis','lag',1600)&&R.served>=100},
+ // Real optics (docs/optical-rework.md): a pair carries what its spectrum and repeater power allow, so the goal needs more
+ // pairs than one, on the cable and on land. Lead times are quick (rules.quick): a year's wait for glass is not the puzzle;
+ // cables opens your own subsea cable without level 9.
+ {id:'pp',n:tr('scenarios.pair_pressure'),city:'nyc',cash:PP_CASH,days:240,rules:{optics:true,cables:true,quick:true},setup:()=>{S.lvl=Math.max(S.lvl||1,6);},d:tr('scenarios.pair_pressure_d',{t:PP_G/1000}),goal:tr('scenarios.pair_pressure_goal',{t:PP_G/1000}),ok:()=>ppFlow()>=PP_G},
 ];
 const WEEK_CITIES=['fra','ams','lon','nyc','ash','sjc','sin','tok','syd','sao','jnb','bom','waw','ist','scl','hkg'];
 const WEEK_MODS=[{id:'pricey',n:tr('scenarios.transit_costs_30_more')},{id:'chaos',n:tr('scenarios.twice_the_failures')},{id:'poor',n:tr('scenarios.start_with_only_100k')},{id:'boom',n:tr('scenarios.eyeballs_grow_50_faster')},{id:'dk',n:tr('scenarios.every_ix_is_run_by_de')},{id:'sharks',n:tr('scenarios.shark_season_subsea_cuts_twice_as')}];

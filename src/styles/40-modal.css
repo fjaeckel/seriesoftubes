@@ -124,6 +124,7 @@ label.f+select.pick{width:100%}
 /* Rows reach out into the panel's padding, so a hovered or picked row has room around its content while the text stays
    in line with the filter bar; the line between rows steps aside for a picked one. */
 .ihit{cursor:pointer;border-radius:10px;padding:9px 10px 9px 12px;margin-inline:-6px}.ihit:hover{background:var(--soft)}
+.rthead{padding:10px 10px 4px 6px;margin-top:6px}.rthead .nm{font-weight:800}.rthead+.ihit{border-top-color:transparent}
 .ihit.on{background:var(--soft);box-shadow:inset 4px 0 0 var(--pink,#FF4F9A),0 0 0 1.5px var(--line)}.ihit.on,.ihit.on+.ihit{border-top-color:transparent}.ihit .btns{margin-top:6px}
 .lpct{min-width:42px;text-align:right}
 /* Routers tab: Your AS as a compact grid on top; the router table's rows pick their POP behind the dashboard. */

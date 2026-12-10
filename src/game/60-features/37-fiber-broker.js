@@ -20,6 +20,6 @@ const brFree=l=>Math.max(0,brMarket(l.a,l.b)-brSold(l.a,l.b));
    one cheaper, down to 40% of the first once the route's market is full: a full route earns a few times its lease. */
 const WW_SHARE=0.3,WW_FALL=0.6;
 function wwRate(l,n,cut=1){const F=dfLeaseMo(l.km)+ampCount(l.km)*AMP_MO,M=brMarket(l.a,l.b),s=brSold(l.a,l.b);let r=0;
-  for(let i=0;i<n;i++)r+=F*WW_SHARE*(1-WW_FALL*Math.min(1,(s+i)/M));return Math.round(r*cut);}
+  for(let i=0;i<n;i++)r+=F*WW_SHARE*(1-WW_FALL*Math.min(1,(s+i)/M));return Math.round(r*cut*wwOpenX(l));}
 // The listings sell in the capacity market now (cmDay(), 37-fiber-market.js), with prices and demand that move.
 const brTick=()=>cmDay(S.day);

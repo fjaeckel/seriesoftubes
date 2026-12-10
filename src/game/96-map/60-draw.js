@@ -46,7 +46,8 @@ function drawFrame(now){
   if(G)try{glFrame(ML,lk,far,busy,now,sc);}catch(e){throw glErr(e);}
   // a Hyperscaler's traffic between regions, a glow under the tubes (87-hyper-layer.js)
   if(S.hs)hsMapGlow(ML,wideKs(),G,sc,far);
-  for(let gi=0;gi<LG.length;gi++){const grp=LG[gi],{l,many,up,cap,load,df,bld,cut,dark,vx,w0,col,dash,pk}=ML.looks[gi],gm=GM[gi];
+  const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'';if(!G&&(ML.sys.length||ML.sys.t.length))sysDraw(ML.sys,lk,sc,far,busy,selId,sysSel());
+  for(let gi=0;gi<LG.length;gi++){const grp=LG[gi],{l,many,up,cap,load,df,bld,cut,dark,vx,w0,col,dash,pk,sl}=ML.looks[gi],gm=GM[gi];
     const pz=pzOn(),arPz=pz&&!!S.ar,sel=(UI.sel&&UI.sel.type==='link'&&grp.some(x=>x.id===UI.sel.id))||(pz&&pzLinkHot(grp));let lab=null;
     // Only what sits at the middle of a line is still painted here when the card draws the lines.
     if(G&&!(bld||cut&&!vx||sel||z>0.9&&!busy))continue;
@@ -63,13 +64,15 @@ function drawFrame(now){
       for(let i=0;i<np;i++){const p=gm.pts[i];SX[i]=(p[0]+k*W-cam.x)*cam.z+CW/2;SY[i]=(p[1]-cam.y)*cam.z+CH/2;}
       const path=()=>{ctx.beginPath();ctx.moveTo(SX[0],SY[0]);for(let i=1;i<np;i++)ctx.lineTo(SX[i],SY[i]);};
       ctx.lineCap='round';ctx.lineJoin='round';
+      // a route of your own cable system: its segments are already drawn (sysDraw)
+      if(!sl){
       if(sel){ctx.strokeStyle='rgba(255,79,154,.35)';ctx.lineWidth=w+14;path();ctx.stroke();}
       ctx.strokeStyle='#1E2640';ctx.lineWidth=w+4;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();
       ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);
       // Architect runs: tubes sharing one trench are drawn as strands of one bundle (one snip takes them all).
       if(pz&&many){ctx.strokeStyle='#1E2640';ctx.lineWidth=1.3;for(let j=1;j<grp.length;j++){const d=w*(j/grp.length-0.5);ctx.beginPath();for(let i=0;i<np;i++){const a=Math.max(0,i-1),b=Math.min(np-1,i+1),dx=SX[b]-SX[a],dy=SY[b]-SY[a],n=Math.hypot(dx,dy)||1,x=SX[i]-dy/n*d,y=SY[i]+dx/n*d;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}path();}
       // Still the same path: strokes keep it, so the dotted fiber line goes on top without building it again.
-      if(df&&!bld&&!dark&&!busy){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,w*0.25);ctx.setLineDash([1,6]);ctx.stroke();ctx.setLineDash([]);}
+      if(df&&!bld&&!dark&&!busy){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,w*0.25);ctx.setLineDash([1,6]);ctx.stroke();ctx.setLineDash([]);}}
       const at=t=>polyAtXY(SX,SY,gm.cum,t);
       if(pk){const n=pk>>(far?1:0)||1,len=gm.len*z,spd=90;
         ctx.fillStyle='#fff';ctx.strokeStyle='#1E2640';ctx.lineWidth=far?1:1.5;
@@ -82,6 +85,9 @@ function drawFrame(now){
       if(pz&&!cut&&!bld&&(many||arPaths(l)>1)&&(many||lineIdx(l,PI.get(edgeKey(l)))===0))AR_PILLS.push([mxx,my+(sel||!S.ar?19:0),many?tr('architect.n_in_one_trench',{n:grp.length}):'✓ '+tr('architect.n_paths',{n:arPaths(l)}),many]);
     }
   }
+  // express waves along their spans (39-optical-grid.js)
+  lpDraw(ML,lk,sc,far);
+  sysDrawBus(lk,selId,ML.sys);
   // drag preview: the line under the cities, its length and price (tip) over everything, drawn last (#454)
   let tip=null;if(UI.drag&&UI.drag.mode==='link'){
     const A=CITY[UI.drag.from];let tx=UI.drag.cx,ty=UI.drag.cy;
@@ -92,7 +98,7 @@ function drawFrame(now){
     if(G)try{glDrag(ax,ay,tx,ty,now);}catch(e){throw glErr(e);}
     else{ctx.strokeStyle='#1E2640';ctx.lineWidth=7;ctx.lineCap='round';ctx.setLineDash(LDASH[7]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(tx,ty);ctx.stroke();
       ctx.strokeStyle='#FF4F9A';ctx.lineWidth=4;ctx.lineDashOffset=-now/30;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;}
-    if(UI.snap&&UI.snap.id!==UI.drag.from){const b=UI.snap.id,km=kmBetween(UI.drag.from,b),sub=isSub(UI.drag.from,b);
+    if(UI.snap&&UI.snap.id!==UI.drag.from){const b=UI.snap.id,km=linkKm(UI.drag.from,b),sub=isSub(UI.drag.from,b);
       const t=`${km.toLocaleString()} km${sub?' · '+tr('common.subsea'):''} · ${sub&&!cablesFor(UI.drag.from,b).length?tr('draw.no_cable_lands_here'):tr('draw.from_price_mo',{price:fmt$(waveMo(km,sub,0))})}`;
       ctx.font='800 13px "Baloo 2", sans-serif';tip=[t,ctx.font,ctx.measureText(t).width+18,(ax+tx)/2,(ay+ty)/2-22];}
   }
@@ -123,6 +129,7 @@ function drawFrame(now){
   if(S.hs)hsMapRings(ks,now);
   if(pzOn()){for(let i=vis.length-1;i>=0;i--)pzDrawCity(vis[i],csc,now);pzDrawMarks(ks,now);}else for(let i=vis.length-1;i>=0;i--){const v=vis[i];drawCity(v.C,v.sx,v.sy,csc,now,v.ly,v.dem);}
   if(S.hs)hsMapBadges(ks,csc,farL);
+  if(S.roadm)lpDrawSites(ks);
   // cable ships at sea (88-cable-ships.js), over the city labels so a ship leaving port stays in sight
   drawShips(wideKs(),now);
   // Architect runs: what the tubes between two cities are (one trench, or separate paths), above the cities.
@@ -153,7 +160,7 @@ function paintWorld(c,z,withCables){const LANDP=lodFar()?LANDP_FAR:LANDP_ALL;
   c.fillStyle=MAPC.hill;c.beginPath();for(const [x,y,r] of HILLS){c.moveTo(x+r*1.4,y);c.ellipse(x,y,r*1.4,r*.8,0,0,Math.PI*2);}c.fill();
   c.fillStyle=MAPC.shine;c.beginPath();for(const [x,y,r] of HILLS){c.moveTo(x-r*.3+r*.6,y-r*.25);c.ellipse(x-r*.3,y-r*.25,r*.6,r*.3,0,0,Math.PI*2);}c.fill();
   c.strokeStyle='#1E2640';c.lineWidth=2.5/z;for(const o of [0,W,-W]){c.save();c.translate(o,0);for(const p of LANDP)c.stroke(p);c.restore();}
-  if(withCables)for(const off of [0,W,-W]){c.save();c.translate(off,0);for(const cp of CABLE_PAIRS){const C=CAB[cp.cid];c.globalAlpha=0.4;c.strokeStyle=cableCol(C);c.lineWidth=1.6/z;c.lineJoin='round';c.setLineDash(C.age==='old'?[6/z,5/z]:[]);c.beginPath();c.moveTo(cp.pts[0][0],cp.pts[0][1]);for(let i=1;i<cp.pts.length;i++)c.lineTo(cp.pts[i][0],cp.pts[i][1]);c.stroke();}c.restore();}
+  if(withCables)for(const off of [0,W,-W]){c.save();c.translate(off,0);for(const cl of CAB_LINES){const C=CAB[cl.cid];c.globalAlpha=0.4;c.strokeStyle=cableCol(C);c.lineWidth=1.6/z;c.lineJoin='round';c.setLineDash(C.age==='old'?[6/z,5/z]:[]);c.beginPath();c.moveTo(cl.pts[0][0],cl.pts[0][1]);for(let i=1;i<cl.pts.length;i++)c.lineTo(cl.pts[i][0],cl.pts[i][1]);c.stroke();}c.restore();}
   c.globalAlpha=1;c.setLineDash([]);
 }
 const WL={key:null,cv:null,zAt:0,lastZ:0,sc:1,ox:0,oy:0,full:true};const MAXPX=4096;

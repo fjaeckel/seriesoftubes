@@ -21,8 +21,16 @@ function sanitize(s){
   if(!isCity(s.home))s.home=Object.keys(s.pops)[0]||'fra';
   opsSanitize(s);
   const tier=v=>int(v,0,PORT.length-1,0),lag=v=>int(v,1,LAG_MAX,1),plag=v=>int(v,1,PNI_LAG_MAX,1),sid=v=>String(v==null?uid():v).slice(0,40);
-  s.links=s.links.filter(l=>l&&isCity(l.a)&&isCity(l.b)&&l.a!==l.b).map(l=>{l.id=sid(l.id);if(l.list!==undefined){const L=l.kind==='df'?cmClean(l.list):null;if(L)l.list=L;else delete l.list;}l.km=num(l.km,kmBetween(l.a,l.b));l.mo=num(l.mo,0);l.cut=num(l.cut,0);if(l.cname!=null)l.cname=String(l.cname).slice(0,60);if(l.pairs!==undefined)l.pairs=Math.min(l.sub?SUB_PAIRS_MAX:s.lvl>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,Math.max(1,Math.floor(+l.pairs)||1));if(l.kind!=='df'&&l.kind!=='vxc')l.kind='wave';if(l.kind==='wave')l.tier=int(l.tier,0,LT.length-1,0);if(l.cable&&(!own(CAB,l.cable)||!cablePair(l.cable,l.a,l.b)))l.cable=null;if(l.kind==='vxc'&&!own(VXC,l.vt))l.vt=0;if(l.kind==='df'){if(!own(DF_SYS,l.sys))l.sys='lite';l.ch=Array.isArray(l.ch)?l.ch.filter(o=>own(OPT,o)):[];l.ready=num(l.ready,0);if(l.day!==undefined)l.day=Math.min(s.day,Math.max(0,num(l.day,s.day)));for(const k of Object.keys(SUB_UPGRADES)){const f='sub'+k;if(l[f]!==undefined){if(l.own&&l.sub&&Number.isFinite(l[f])&&l[f]>=0)l[f]=Math.round(l[f]);else delete l[f];}}if(l.seaPath!==undefined){if(l.own&&l.sub&&Array.isArray(l.seaPath)&&l.seaPath.length>=2&&l.seaPath.length<=2048&&l.seaPath.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90))l.seaPath=l.seaPath.map(p=>p.slice());else delete l.seaPath;}if(l.paid!==undefined){if(l.own&&l.sub&&Number.isFinite(l.paid)&&l.paid>=0)l.paid=Math.round(l.paid);else delete l.paid;}if(l.own&&l.sub&&!own(SEA_DESIGNS,l.seaDesign))l.seaDesign='standard';l.regen=int(l.regen,0,REGEN_MAX,0);}const deg=v=>v&&typeof v==='object'?{until:num(v.until,0),f:Math.min(1,Math.max(0,num(v.f,1)))}:null;if(l.loss)l.loss=deg(l.loss);return l;});
+  // Real optics (read as the rules below will keep it): 24 pairs in your own trench.
+  // A scenario is an object or none, so the rules below and this line read the same mode.
+  if(s.scn!==undefined&&!(s.scn&&typeof s.scn==='object'&&!Array.isArray(s.scn)))delete s.scn;
+  const rw0=s.mode==='normal'&&!s.scn&&!!s.rules&&typeof s.rules==='object'&&!Array.isArray(s.rules)&&Array.isArray(s.rules.mods)&&s.rules.mods.includes('optics')||!!(s.scn&&s.scn.rules&&s.scn.rules.optics);
+  s.links=s.links.filter(l=>l&&isCity(l.a)&&isCity(l.b)&&l.a!==l.b).map(l=>{l.id=sid(l.id);if(l.list!==undefined){const L=l.kind==='df'?cmClean(l.list):null;if(L)l.list=L;else delete l.list;}l.km=num(l.km,kmBetween(l.a,l.b));l.mo=num(l.mo,0);l.cut=num(l.cut,0);if(l.cname!=null)l.cname=String(l.cname).slice(0,60);if(l.pairs!==undefined)l.pairs=Math.min(l.sub?(l.cs?OWNSYS_PAIRS:SUB_PAIRS_MAX):rw0?PAIRS_RW:s.lvl>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,Math.max(1,Math.floor(+l.pairs)||1));if(l.kind!=='df'&&l.kind!=='vxc'&&l.kind!=='spec')l.kind='wave';if(l.kind==='wave')l.tier=int(l.tier,0,LT.length-1,0);if(l.cable&&(!own(CAB,l.cable)||!cablePair(l.cable,l.a,l.b)))l.cable=null;if(l.kind==='vxc'&&!own(VXC,l.vt))l.vt=0;if(l.kind==='df'){if(!own(DF_SYS,l.sys))l.sys='lite';l.ch=Array.isArray(l.ch)?l.ch.filter(o=>own(OPT,o)):[];l.ready=num(l.ready,0);if(l.day!==undefined)l.day=Math.min(s.day,Math.max(0,num(l.day,s.day)));for(const k of Object.keys(SUB_UPGRADES)){const f='sub'+k;if(l[f]!==undefined){if(l.own&&l.sub&&subUps(l).includes(k)&&Number.isFinite(l[f])&&l[f]>=0)l[f]=Math.round(l[f]);else delete l[f];}}if(l.seaPath!==undefined){if(l.own&&l.sub&&Array.isArray(l.seaPath)&&l.seaPath.length>=2&&l.seaPath.length<=2048&&l.seaPath.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90))l.seaPath=l.seaPath.map(p=>p.slice());else delete l.seaPath;}if(l.paid!==undefined){if(l.own&&l.sub&&Number.isFinite(l.paid)&&l.paid>=0)l.paid=Math.round(l.paid);else delete l.paid;}if(l.own&&l.sub&&!own(SEA_DESIGNS,l.seaDesign))l.seaDesign='standard';l.regen=int(l.regen,0,REGEN_MAX,0);}const deg=v=>v&&typeof v==='object'?{until:num(v.until,0),f:Math.min(1,Math.max(0,num(v.f,1)))}:null;if(l.loss)l.loss=deg(l.loss);return l;});
   for(const l of s.links)repairSubUpgradeDates(l,s.day);
+  rsSanitize(s,rw0);
+  jnSanitize(s,rw0);// joined fibers (20-world/67-fiber-joins.js), before anything reads their ids
+  // Your own cable systems and their routes (95-modals/82-own-systems.js); every older cable of your own becomes one.
+  sysSanitize(s);
   /* Metrics moved from each link to its city pair (#122). Older saves routed a pair at the lowest metric of its
      links, with all of them carrying traffic, so the pair keeps that metric and nothing goes on standby. */
   {const pm=s.pairMet,lo={};for(const l of s.links){if(l.metric!==undefined){const k=edgeKey(l),m=own(MET,l.metric)?l.metric:'normal';if(!lo[k]||MET[m].f<MET[lo[k]].f)lo[k]=m;}if(l.standby!==true)delete l.standby;}
@@ -72,13 +80,17 @@ function sanitize(s){
   {const c=s.core&&typeof s.core==='object'?s.core:null,lv=c?int(c.lv,0,4,0):(s.te?2:0);s.core={lv,run:c?int(c.run,0,lv,lv):lv};if(c?c.legacy===true:!!s.te)s.core.legacy=true;if(c&&c.lab===true)s.core.lab=true;if(c&&c.since!==undefined)s.core.since=num(c.since,0);}
   s.capDeal=s.capDeal&&typeof s.capDeal==='object'&&own(CAP_ROUTES,s.capDeal.c)?{at:num(s.capDeal.at,0),c:s.capDeal.c}:null;
   s.inc=s.inc.filter(i=>i&&typeof i.type==='string').map(i=>(i.type==='maxpfx'&&(i.type='ixloop'),i.id=sid(i.id),i.until=num(i.until,s.day),i.cost=num(i.cost,0),i.msg=String(i.msg||'').slice(0,400),i.fix=i.fix==null?undefined:String(i.fix).slice(0,60),i));
+  // A cut on one segment of a branched cable (65-cut-units.js) names a segment the catalog still has, else the whole cable.
+  // A fault of a branch leg (25-branch-faults.js) on a leg the catalog no longer has is dropped: on the whole cable it
+  // would take down the trunk too.
+  s.inc=s.inc.filter(i=>{const m=typeof i.ref==='string'&&/^cab:([^:]+):[^:]*$/.exec(i.ref);if(!m||CSEG.has(i.ref))return true;if(BU_TYPES.includes(i.type))return false;i.ref='cab:'+m[1];return true;});
   // Cable ships (85-incidents/50-cable-ships.js): voyages of known ships, and what a subsea cut knows about its ship.
   {const F=s.fleet&&typeof s.fleet==='object'&&!Array.isArray(s.fleet)?s.fleet:{},o={};
    for(const id of Object.keys(F)){const f=F[id];if(!own(SHIP,id)||!f||typeof f!=='object')continue;const n=k=>num(f[k],s.day);
      const v={inc:typeof f.inc==='string'?f.inc.slice(0,40):null,link:typeof f.link==='string'?f.link.slice(0,40):'',t:clamp(num(f.t,0.5),0,1),e:f.e==='b'?'b':'a',dep:n('dep'),arr:n('arr'),done:n('done'),back:n('back'),fx:num(f.fx,0),fy:num(f.fy,0)};
      if(f.rs!=null){v.rs=n('rs');v.rt=clamp(num(f.rt,0),0,1);}v.arr=Math.max(v.arr,v.dep);v.done=Math.max(v.done,v.arr);v.back=Math.max(v.back,v.done);if(v.back>s.day)o[id]=v;}
    s.fleet=o;
-   for(const i of s.inc){if(i.type!=='cut'||i.st==null){for(const k of ['ship','seaq','st','sw','sp','sl'])delete i[k];continue;}
+   for(const i of s.inc){if(i.type==='shunt'&&i.fail!=null){const f=Math.round(+i.fail);if(Number.isFinite(f)&&f>=s.day&&f<i.until)i.fail=f;else delete i.fail;}if(!(i.type==='cut'||i.type==='bufault')||i.st==null){for(const k of ['ship','seaq','st','sw','sp','sl'])delete i[k];continue;}
      i.st=clamp(num(i.st,0.5),0.03,0.97);i.sw=int(i.sw,1,30,4);i.sp=int(i.sp,0,60,0);i.sl=typeof i.sl==='string'?i.sl.slice(0,40):'';i.rushed=!!i.rushed||undefined;
      if(i.ship!=null&&!(own(SHIP,i.ship)&&o[i.ship]&&o[i.ship].inc===i.id))i.ship=null;if(i.ship==null){i.ship=null;i.seaq=1;}else delete i.seaq;}
    for(const l of s.links)if(l.ship2&&l.kind==='df'&&l.own&&l.sub)l.ship2=1;else delete l.ship2;
@@ -125,11 +137,30 @@ function sanitize(s){
      three Normal presets, unchanged (its validated mods kept). So an edited or imported save cannot stop the clock or print money. */
   {const r=s.rules&&typeof s.rules==='object'&&!Array.isArray(s.rules)?s.rules:{};
   const m={mods:s.mode==='normal'&&!s.scn?r.mods:[]};s.rules=s.scn&&typeof s.scn==='object'?makeRules('oncall',m):s.mode==='sandbox'?makeRules('sandbox',{...m,chaos:r.chaos}):makeRules(NORMAL_PRESETS.includes(r.preset)?r.preset:'oncall',m);}
+  // Real optics: straight builds and hollow core only on your own land fiber, hollow core up to HC.km (50-dark-fiber.js).
+  {const rw=s.mode==='normal'&&s.rules.mods.includes('optics')||!!(s.scn&&typeof s.scn==='object'&&s.scn.rules&&s.scn.rules.optics);
+   // Reach (60-reach-and-subsea.js): the first load with the new table gives the fibers already bought 90 days; none without the mode.
+   if(!rw)delete s.reachGrace;else s.reachGrace=Number.isFinite(s.reachGrace)&&s.reachGrace>=0?int(s.reachGrace,0,s.day+REACH_GRACE,0):s.day+REACH_GRACE;
+   for(const l of s.links){const ok=rw&&l.kind==='df'&&l.own&&!l.sub;if(l.straight!==undefined&&!(ok&&l.straight===true))delete l.straight;if(l.hc!==undefined&&!(ok&&l.hc===true&&l.km<=HC.km))delete l.hc;}
+   // A line system per pair (39-line-systems.js): every pair of a land fiber gets one from l.sys, an unknown one becomes
+   // the ROADMaster; pair 0 is l.sys. Without the mode, one line system per fiber as ever.
+   // One line system per fiber: a swap booked for its customers (#537) is the next one up, at most MNT_NOTICE days away.
+   for(const l of s.links){if(l.mntDn!==undefined){if(l.kind==='df'&&Number.isFinite(l.mntDn)&&l.mntDn>s.day)l.mntDn=s.day+1;else delete l.mntDn;}
+    if(l.kind!=='df'||!rw||l.sub){if(l.kind==='df'&&DF_SYS[l.sys].rw)l.sys='roadm';delete l.sysP;delete l.pDown;const m=l.mnt;
+     if(m&&typeof m==='object'&&l.kind==='df'&&own(DF_SYS,m.y)&&m.y===({lite:'roadm',roadm:'cl'})[l.sys]&&Number.isFinite(m.day))l.mnt={p:0,y:m.y,day:Math.max(s.day,Math.min(Math.round(m.day),s.day+MNT_NOTICE))};else delete l.mnt;continue;}
+    const n=l.own?Math.max(1,l.pairs|0):1,P=Array.isArray(l.sysP)?l.sysP:[];l.sysP=Array.from({length:n},(_,i)=>P[i]===undefined?l.sys:own(DF_SYS,P[i])?P[i]:'roadm');l.sys=l.sysP[0];
+    const d=l.pDown,m=l.mnt,ix=p=>Number.isInteger(p)&&p>=0&&p<n;
+    if(d!==undefined){if(d&&typeof d==='object'&&ix(d.p)&&Number.isFinite(d.until)&&d.until>s.day){l.pDown={p:d.p,until:Math.min(Math.round(d.until),s.day+3)};if(d.mnt)l.pDown.mnt=1;}else delete l.pDown;}
+    if(m!==undefined){if(m&&typeof m==='object'&&ix(m.p)&&own(DF_SYS,m.y)&&Number.isFinite(m.day))l.mnt={p:m.p,y:m.y,day:Math.max(s.day,Math.min(Math.round(m.day),s.day+MNT_NOTICE))};else delete l.mnt;}}
+   // The optical grid (39-optical-grid.js): ROADM cards, optical sites and express waves; none without the mode.
+   lpSanitize(s,rw);}
+  // The template for new fibers (#383): a line system and optic of this game, or none.
+  {const t=s.fibTpl;s.fibTpl=t&&typeof t==='object'&&own(DF_SYS,t.sys)&&(!DF_SYS[t.sys].rw||rw0)?{sys:t.sys,o:own(OPT,t.o)?t.o:'',n:own(OPT,t.o)?int(t.n,0,TPL_MAX,0):0,spares:t.spares===true}:null;}
   specSanitize(s);lcSanitize(s);
   cmFix(s);
   optxFix(s);
   caiFix1(s);
-  pieSanitize(s);pieIncFix(s);volFix(s);
+  pieSanitize(s);pieIncFix(s);volFix(s);pstFix(s);
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   if(s.te){if(typeof s.te!=='object')s.te=null;else{s.te.on=!!s.te.on;s.te.l2=s.te.l2===true;s.te.script=typeof s.te.script==='string'?s.te.script.slice(0,4000):'';}}

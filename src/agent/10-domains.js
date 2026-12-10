@@ -42,6 +42,8 @@ const API_DOMAINS={
   // The optical engineering team (optxHire, optxMode…).
   optxSize:{table:'OPTX',kind:'key'},
   optxMode:{kind:'enum',values:['ask','auto']},
+  // Pie staff (pstHire, pstSwap).
+  pstWho:{table:'PST',kind:'key'},
   opsPopKind:{kind:'enum',values:()=>OPS_POP.slice()},
   opsTplKey:{kind:'enum',values:()=>OPS_TPL.slice()},
   // The three POP standards (#315).
@@ -61,7 +63,7 @@ const API_DOMAINS={
   pzRouteMode:{kind:'enum',values:['normal','fast']},
   // The bulk PNI order takes one network or null for every network at every shared POP (ACT.pniAll).
   pniAllNet:{kind:'fn',ok:v=>v===null||(typeof v==='string'&&!!NET[v])},
-  dashTab:{kind:'enum',values:()=>{hsDtabSync();return DTABS.slice();}},
+  dashTab:{kind:'enum',values:()=>{hsDtabSync();return DTABS.filter(k=>k!=='lease'||!dtabOff(k));}},
   dashSortKey:{kind:'enum',values:['name','asn','type','traffic','cost','lost']},
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},

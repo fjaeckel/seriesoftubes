@@ -312,9 +312,9 @@ const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
 // Every fetch the page makes, answered from a table: url -> status (a missing url is a network failure).
-const fake = (ev, table) => ev(`window.__asked=[];window.fetch=(u,o)=>{__asked.push(String(u));const st=(${JSON.stringify(table)})[String(u)];
-  return st===undefined?Promise.reject(new TypeError('offline')):Promise.resolve({ok:st===200,status:st,text:async()=>'{}',json:async()=>({})});}`);
-const ask = async (ev, p) => { ev(`window.__got=null;liveFetch(${JSON.stringify(p)}).then(r=>{__got=r.status},e=>{__got='failed'})`); await new Promise((r) => setTimeout(r, 20)); return { got: ev('__got'), asked: JSON.parse(ev('JSON.stringify(__asked)')) }; };
+const fake = (ev, table) => { ev('window').__table = table; ev(`window.__asked=[];window.fetch=(u,o)=>{__asked.push(String(u));const st=__table[String(u)];
+  return st===undefined?Promise.reject(new TypeError('offline')):Promise.resolve({ok:st===200,status:st,text:async()=>'{}',json:async()=>({})});}`); };
+const ask = async (ev, p) => { ev('window').__p = p; ev(`window.__got=null;liveFetch(__p).then(r=>{__got=r.status},e=>{__got='failed'})`); await new Promise((r) => setTimeout(r, 20)); return { got: ev('__got'), asked: JSON.parse(ev('JSON.stringify(__asked)')) }; };
 
 test('on the website, content comes from the page\'s own origin as before', async () => {
   const { ev, errors } = load();

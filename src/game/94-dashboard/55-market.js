@@ -62,6 +62,8 @@ function bazHome(D,dash){if(!D.rows.length)return bazEmpty();const C=S.cm,none=!
   const hot=D.rows.slice().sort((x,y)=>y.H-x.H||y.mo-x.mo||(x.k<y.k?-1:1)).slice(0,3);
   h+=`<div class="dcols bz-two"><div class="panel2"><h3>${tr('market.hottest')}</h3>${hot.map(x=>`<button class="bz-hot" data-act="marketOpen" data-args="${esc(JSON.stringify({k:x.k}))}"><span class="nm">${cmRouteName(x.r)}</span>${cmHeatTag(x.r)}<b>${tr('common.price_mo',{price:fmt$(x.mo)})}</b><span class="bz-car" aria-hidden="true">›</span></button>`).join('')}</div>`
     +`<div class="panel2"><h3>${tr('market.news')}</h3>${C.news.length?C.news.slice(0,2).map(n=>`<div class="bz-nl"><span class="bz-nd">${cmAgo(n)}</span><span>${cmNewsText(n)}</span></div>`).join('')+`<div class="btns">${btn(tr('market.all_news'),'marketOpen',{t:'news'},'ghost sm')}</div>`:`<p class="empty">${tr('market.no_news')}</p>`}</div></div>`;
+  // waves through a POP (Real optics, 93-ui/72-optical-grid.js)
+  if(!dash)h+=lpBazHtml();
   return h;}
 // The dashboard's tab: the way into the window, and its overview.
 function marketTab(){const D=bazData();

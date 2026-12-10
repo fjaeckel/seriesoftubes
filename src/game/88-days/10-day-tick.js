@@ -32,6 +32,9 @@ function* dayPreRun(){
   if(!S.phpDone&&d>45&&Math.random()<1/400)catDo('world',elephant);
   if(R&&R.teMoved)S.stats.teMax=Math.max(S.stats.teMax||0,R.teMoved);
   {const t1=!!S.won&&isTier1();if(S.t1Now&&!t1)ntc('goal',tr('day_tick.you_are_no_longer_tier_1',{why:t1Why()}),'bad');S.t1Now=t1;}
+  // Real optics: the day after a save first loads with the new reach, one notice if any fiber will run slower when its grace ends.
+  if(optRw()&&d===S.reachGrace-REACH_GRACE+1){const sl=S.links.filter(l=>l.kind==='df'&&rchOld(l)&&(l.ch||[]).some(c=>optG(c,{...l,id:0})<optG(c,l)));
+    if(sl.length)ntc('build',trn('day_tick.old_reach_grace',sl.length,{d:S.reachGrace-d,day:dateStr(S.reachGrace)}),'bad',[{l:tr('common.open'),act:'selLink',args:{id:sl[0].id}}]);}
   if(S.grace&&S.grace.until===d){ntc('peer',tr('day_tick.the_courtesy_route_has_ended_new'),'bad',[{l:tr('common.open_noc'),act:'leftTab',args:{t:'noc'}}]);}
   catDo('inc',()=>{if(R)ddosTrack(ddosAll(S,false).filter(a=>a.until>=d));ddosExpire();ddosTick();});
   // What the Great Firewall drops is not your outage: it alone kept Anchors Away's 99.5% out of reach (playtest).
@@ -43,9 +46,17 @@ function* dayPreRun(){
   if(S.cnLic&&S.cnLic.state==='pending'&&d>=S.cnLic.ready){S.cnLic.state='ok';ntc('goal',tr('day_tick.license_granted_your_joint_venture'),'goal');sfx('coin');}
   // cable ships: home again, sent to waiting cuts (50-cable-ships.js)
   catDo('inc',shipDay);
+  // rented spectrum: the host's windows, cuts and neighbours (37-spectrum-rent.js)
+  catDo('inc',()=>rsDay(d));
+  // a shunt fault on a branch leg may give way into a cut (25-branch-faults.js)
+  catDo('inc',()=>buShuntDay(d));
   // resolve incidents
   for(const i of S.inc.slice())if(i.until<=d){const o=incOpen(i),l=o&&o.a==='link'&&S.links.find(x=>x.id===o.v),where=l?CITY[l.a].name+'–'+CITY[l.b].name:o&&o.a==='city'?CITY[o.v].name:'';clearInc(i);
     ntc('inc',where?tr('day_tick.resolved_what_where_is_back_to',{what:incTitle(i.type),where:esc(where)}):tr('day_tick.resolved_what',{what:incTitle(i.type)}),'good',[],o);}
+  // Real optics: line-system migrations booked a week ago (39-line-systems.js, #537).
+  mntDay(d);
+  // Express waves whose buyer left (39-optical-grid.js): their optics go back on the shelf.
+  if(optRw())lpPrune();
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
   for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1),P=eyeP(c);
@@ -53,6 +64,8 @@ function* dayPreRun(){
     else p.bb.d=Math.max(Math.min(3,P),p.bb.d*(1-(0.9-sf)*0.04));}
   return d;}
 function* dayPost(d){
+  // Lifeline (#556): the offers the day finds; any new one that touches a POP cut off from home is dropped.
+  const had=modeOn('lifeline')?new Set(S.offers):null;
   yield* catRun('inc',ddosNewsRun());ddosTrack();
   for(const t of S.transit){(t.hist=t.hist||[]).push(R.useT[t.id]||0);if(t.hist.length>30)t.hist.shift();}
   S.cash+=(R.revMo-R.costMo)/monLen(d);
@@ -61,7 +74,7 @@ function* dayPost(d){
   {const top=custLevel();if(top>(S.lvl||1)){for(let lv=(S.lvl||1)+1;lv<=top;lv++){track('level_'+lv);ntc('goal',lvToast(lv),'goal');}S.lvl=top;sfx('coin');}}
   for(const l of S.links){if(l.kind!=='df')continue;
     if(l.ready===d){delete l.lay;ntc('build',`<b>${l.own?tr('day_tick.your_fiber_is_finished_a_b',{a:CITY[l.a].name,b:CITY[l.b].name}):tr('day_tick.dark_fiber_handed_over_a_b',{a:CITY[l.a].name,b:CITY[l.b].name})}</b><br>${(l.ch||[]).length?tr('day_tick.channels_are_lighting_up_now'):tr('day_tick.it_is_dark_add_optics_to')}`,'goal',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);sfx('coin');}
-    if(l.own&&l.ready>d&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));ntc('build',tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:CITY[l.a].name,b:CITY[l.b].name}),'');}}
+    if(l.own&&l.ready>d&&!sysFollow(l,d)&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));ntc('build',tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:CITY[l.a].name,b:CITY[l.b].name}),'');}}
   // DDoS protection SLA: a protected customer under attack who goes down, or is blackholed, is paid out (once per attack).
   for(const a of ddosAll()){
     for(const b of S.biz)if(b.type==='scrub'&&b.id===a.tgt&&!(a.sla||[]).includes(b.id)&&(a.bh||ddosSf(a)<0.85)){
@@ -95,9 +108,11 @@ function* dayPost(d){
   catDo('money',()=>loanTick(d));
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;
   // offers
-  S.offers=S.offers.filter(o=>o.exp>d);
+  // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
+  S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
+  cutOffersDrop(had);
   yield DAY_REST;
   // failures & events
   // Chaos (the rules) scales how often: calm waits about three times as long, spicy comes almost twice as often, none never.
@@ -116,6 +131,8 @@ function* dayPost(d){
   yield* catRun('staff',opsRun(d));
   if(optxOn())yield DAY_REST;
   yield* catRun('staff',optxRun(d));
+  if(pstOn())yield DAY_REST;
+  yield* catRun('staff',pstRun(d));
   if(S.pie){pieDay(d);pieTier();}
   fedLostDay();// players you cannot reach: the NOC warns (89-fedplay-unreached.js)
   if(S.fed&&fedPlayDay())yield;// a swap partner's wave comes or goes (89-fedplay-deals.js)
@@ -124,6 +141,7 @@ function* dayPost(d){
   catDo('goal',()=>{checkGoals();scnTick(d);});
   catDo('conf',()=>confTick(d));
   catDo('deals',()=>specDay(d));
+  cutOffersDrop(had);
   // money trouble
   if(S.cash<0){S.neg++;if(S.neg===1)ntc('money',tr('day_tick.you_are_in_the_red_cancel'),'bad',hyper()?[{l:tr('common.open'),act:'bank',args:{}}]:[]);}
   else S.neg=0;

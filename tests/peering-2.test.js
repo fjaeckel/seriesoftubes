@@ -24,6 +24,66 @@ test('cache boxes share a router port, as many as its speed holds (#252)', () =>
   assert.equal(ev("portsUsed('fra')") - base, 3, 'the second site has its own');
   assert.deepEqual(errors, []);
 });
+
+// #534: one POP's ports are counted from that POP's own boxes, not from every box in the world, and still right after
+// boxes come, go and move site.
+test("counting one POP's ports reads only that POP's cache boxes", () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  const base = ev("portsUsed('fra')");
+  ev(boxes(40) + "window.__rd=0;for(let i=0;i<500;i++){const x={id:'p'+i,net:'cfl',site:'a'};Object.defineProperty(x,'city',{get(){window.__rd++;return 'par';},enumerable:true});S.caches.push(x);}");
+  ev("portsUsed('fra');window.__rd=0;for(let i=0;i<10;i++){portsUsed('fra');cachePorts('fra');}");
+  assert.equal(ev('window.__rd'), 0, "Paris's boxes are not looked at");
+  assert.equal(ev("portsUsed('fra')") - base, 2, '40 boxes behind two 3.2T ports');
+  ev("S.caches=S.caches.filter(x=>x.id!=='ca0'&&x.id!=='ca1')");
+  assert.equal(ev("portsUsed('fra')") - base, 2, 'two gone: 38 still need two ports');
+  ev("S.caches=S.caches.filter(x=>!/^ca(3|4|5|6|7|8)$/.test(x.id))");
+  assert.equal(ev("portsUsed('fra')") - base, 1, '32 left fit one port');
+  ev("S.pops.fra.site2=true;S.caches.find(x=>x.id==='ca9').site='b'");
+  assert.equal(ev("portsUsed('fra')") - base, 2, 'a box moved to the second site takes a port there');
+  assert.deepEqual(errors, []);
+});
+
+// #373: boxes racked before the routers took 400G ports are upgraded in place, one CDN at a POP or all of them at once.
+test('undersized boxes are upgraded in place: same box, the bigger size and rent, only as far as ports allow (#373)', () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(3) + "S.caches.push({id:'big',city:'fra',net:'cfl',site:'a',g:CACHE_BIG});compute()");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 3, 'the old 100G boxes are undersized, the 400G one is not');
+  assert.equal(ev("cacheRow('fra',NET.cfl).includes('data-act=\"cacheUp\"')"), true, 'its row in the city panel offers the upgrade');
+  const mo0 = ev('cachesMo()');
+  ev("ACT.cacheUp({city:'fra',net:'cfl'})");
+  assert.equal(ev("S.caches.map(x=>x.id+':'+cacheG(x)).join()"), 'ca0:400,ca1:400,ca2:400,big:400', 'the same boxes, now 400G');
+  assert.equal(ev('cachesMo()') - mo0, 3 * (ev('CACHE_BIG_MO') - ev('CACHE_MO')), 'paying the difference in rent');
+  // With no router port to spare, nothing changes.
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(2) + "let i=0;while(portsMax('fra')-portsUsed('fra')>0)S.caches.push({id:'f'+i++,city:'fra',net:'ggl',site:'a',g:CACHE_BIG});while(!cachePortsAdd('fra',[{site:'a'}]))S.caches.push({id:'f'+i++,city:'fra',net:'ggl',site:'a'});compute()");
+  ev("ACT.cacheUp({city:'fra',net:'cfl'})");
+  assert.equal(ev('S.caches.filter(x=>x.net===\'cfl\'&&cacheSmall(x)).length'), 2);
+  assert.deepEqual(errors, []);
+});
+
+test('the Utilities sheet lists every undersized box first, then upgrades exactly that list; the intern can do it too (#373)', () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(4) + "ACT.utilities({city:'fra'})");
+  assert.equal(ev('cacheUpAll().n'), 4);
+  ev("ACT.cacheUpAll({city:'fra'})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 4, 'the first tap only shows the list');
+  assert.match(ev("$('modalCard').textContent"), /Frankfurt/);
+  ev("ACT.cacheUpAll({city:'fra',ok:1,quote:'stale'})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 4, 'a list that moved is not upgraded');
+  ev("ACT.cacheUpAll({city:'fra',ok:1,quote:cacheUpAll().key})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 0);
+  // The intern's cache order, with Upgrade small boxes on.
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(2) + "S.lvl=3;ACT.opsHire({id:'kevin'});closeModal();S.ops.floor=0;S.ops.on.caches=true;S.ops.cap.caches=0;opsDay(S.day)");
+  assert.equal(ev('S.caches.filter(x=>x.id.startsWith(\'ca\')&&cacheSmall(x)).length'), 2, 'off by default');
+  ev("S.ops.p.caches={up:true};opsDay(S.day+1)");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 0);
+  assert.match(ev('opsLine(S.ops.log[0])'), /upgraded cache boxes in Frankfurt/);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── gangnam ───────────────────────────────────────────────────────────────────────────────────────────────────────

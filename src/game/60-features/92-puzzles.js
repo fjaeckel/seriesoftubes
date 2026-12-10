@@ -49,7 +49,10 @@ const pzPackOpen=(k,p)=>{const P=PZ_PACKS.find(x=>x.id===k);return !!P&&pzStarsT
 const pzMood=(a,b,sub)=>{const k=waveMarket(a,b,sub);return k.m/k.ero;};
 // Overland (when the two cities share a landmass) and every cable between them, each with its price factor and latency.
 function pzRoutes(a,b){const out=[],sub=isSub(a,b);
-  if(!sub){const km=kmBetween(a,b);out.push({via:'land',cab:null,km,sub:false,f:landMult(a,b)*pzMood(a,b,false),ms:km*1.3/200});}
+  // A stitched land route costs at least what the sea does, as in the main game (stitchX()).
+  if(!sub){const km=landKm(a,b),m=pzMood(a,b,true);let f=landMult(a,b)*pzMood(a,b,false);
+    if(stitched(a,b)){f=Math.max(f,WAVE_SUBX*m);for(const c of cablesFor(a,b))f=Math.max(f,waveKm(c.km)*WAVE_SUBX*CAB[c.cid].price*m/waveKm(km));}
+    out.push({via:'land',cab:null,km,sub:false,f,ms:km*1.3/200});}
   for(const c of cablesFor(a,b))if(!out.some(r=>r.via===c.cid))out.push({via:c.cid,cab:c.cid,km:c.km,sub:true,f:CAB[c.cid].price*pzMood(a,b,true),ms:c.km*(CAB[c.cid].lat||1)/200});
   return out;}
 const pzMo=(r,tier,div)=>Math.round(waveMo(r.km,r.sub,tier)*r.f*(div?DIVERSE:1));
@@ -64,9 +67,17 @@ const PZ_RG=RG.map((r,i)=>i).filter(i=>RG[i].lvl<=3&&!RG[i].noPz).sort((a,b)=>RG
 function pzRtCost(g,rt){let s=Math.round(RG[g].cost*hwMul('rt'));for(let k=1;k<rt;k++)s+=routerCost(g,k);return s+PZ_YEAR*((rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[g].mo);}
 const pzRouterCost=c=>{const p=S.pops[c];return p?pzRtCost(p.rgen||0,p.routers||1):0;};
 function pzSpend(){let s=0;for(const c in S.pops)s+=pzPopCost(c)+pzRouterCost(c);for(const l of S.links)s+=l.mo*PZ_YEAR;return s;}
-// What one backhoe or one anchor takes out: waves in the same trench, or every wave on the same cable (a cable fails
-// as a whole, as in the main game's diversity checks).
+// pzUnit(l): the trench or the whole cable a link is in, which names it and is what the weekly generators count (a
+// whole cable is never easier to survive than its segments, so their builds still pass).
 const pzUnit=l=>l.cable?'cab:'+l.cable:String(l.trench||l.id);
+// What one backhoe or one anchor takes out, as the main game's cuts see it (65-cut-units.js): a trench, a flat cable as a
+// whole, or one segment of a branched cable, so two legs of one cable fail together only where they share glass.
+// pzCuts(l): the units a link hangs on (shared arrays: never mutate); pzUnits(): every unit of the build once, in link
+// order; pzHit(l,u): does cutting u (a unit, or a whole cable) take l down.
+const pzCuts=l=>l.cable?linkUnits(l):[pzUnit(l)];
+// Units that take out the same links are one check (a branched cable's segments often do), the first of them kept.
+const pzUnits=()=>{const seen=new Set();return [...new Set(S.links.flatMap(pzCuts))].filter(u=>{const k=S.links.map((l,j)=>pzHit(l,u)?j:'').join();return !seen.has(k)&&seen.add(k);});};
+const pzHit=(l,u)=>u===pzUnit(l)||pzCuts(l).includes(u);
 // ---------- the traffic ----------
 // Origins are transit ports the size of a content farm; circuits are L2VPN customers; eyeballs come with their POP.
 const PZ_NET='lvl',PZ_ORIG=5;
@@ -90,7 +101,7 @@ function pzRingOk(ls){const nb={};for(const l of ls){(nb[l.a]=nb[l.a]||new Set()
 // The same build always gets the same answer, so pzEval() keeps the last one (it routes once, then once per cut).
 const pzSig=()=>JSON.stringify([S.pops,S.links,S.pairMet||null,S.biz.map(b=>b.route),S.pz.budget]);
 /* ⭐ every flow delivered in full (circuits within their latency cap), and the twists; ⭐⭐ the year's spend within
-   budget; ⭐⭐⭐ N-1 under load: whichever single trench or cable is cut, every priority flow still gets all of its traffic
+   budget; ⭐⭐⭐ N-1 under load: whichever single trench, cable or cable segment is cut, every priority flow still gets all of its traffic
    (best-effort flows may drop). The cut is routed by compute() like the real thing. */
 function pzEval(){const sig=pzSig(),c0=UI.pzEv;if(c0&&(c0.sig===sig||UI.pzMk))return c0.e;// mid-scene the monkey's cuts are not the build
   const P=S.pz,hot=UI.hotMap;compute();const R0=R,got=pzGot(),spend=pzSpend(),peak={},pk=()=>{for(const c in R.nodeLoad)peak[c]=Math.max(peak[c]||0,R.nodeLoad[c]);};pk();
@@ -98,8 +109,8 @@ function pzEval(){const sig=pzSig(),c0=UI.pzEv;if(c0&&(c0.sig===sig||UI.pzMk))re
   const tw=[];if(P.noSub)tw.push({k:'sub',ok:!S.links.some(l=>l.sub)});
   if(P.ring)tw.push({k:'ring',ok:pzRingOk(S.links)});
   if(P.avoid.length)tw.push({k:'avoid',ok:P.avoid.every(c=>!S.pops[c])});
-  const del=flows.every(x=>x.full&&x.fast),goal=del&&tw.every(t=>t.ok),units=[...new Set(S.links.map(pzUnit))],cuts=[];
-  if(goal)try{for(const u of units){const ls=S.links.filter(l=>pzUnit(l)===u);for(const l of ls)l.cut=1;
+  const del=flows.every(x=>x.full&&x.fast),goal=del&&tw.every(t=>t.ok),units=pzUnits(),cuts=[];
+  if(goal)try{for(const u of units){const ls=S.links.filter(l=>pzHit(l,u));for(const l of ls)l.cut=1;
       try{compute();pk();const g=pzGot(),lost=[];P.dem.forEach((f,i)=>{if(!f.be&&!pzFull(f,g[i]))lost.push({i,g:Math.max(0,f.g-g[i].g)});});if(lost.length)cuts.push({u,lost,g:lost.reduce((a,x)=>a+x.g,0)});}
       finally{for(const l of ls)l.cut=0;}}}
     finally{R=R0;UI.hotMap=hot;}

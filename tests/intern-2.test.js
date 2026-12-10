@@ -181,8 +181,9 @@ test('an old save without the order loads with it off, and a member still joins 
 
 // ─── intern-optical-upgrade ────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The intern upgrades optical transport: line systems up a size (only where the traffic gets around the day-long swap and
-// no customer rides the fiber), optics traded for bigger ones on full, hot fiber, or every fiber up to a chosen line system.
+// The intern upgrades optical transport: line systems up a size (only where the traffic gets around the day-long swap; with
+// a customer's waves on the fiber, on a night booked a week ahead), optics traded for bigger ones on full, hot fiber, or
+// every fiber up to a chosen line system.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -243,18 +244,80 @@ test('no way around, or a customer on the fiber: no swap; bigger optics instead,
   assert.ok(ev("S.spares.zr4") > 0, 'the old optics went on the shelf');
   assert.ok(cash0 - ev('S.cash') > 0);
   assert.match(ev('opsLine(S.ops.log[0])'), /swapped \d+ optics for bigger ones \(Frankfurt–Amsterdam 400G→800G\)/);
-  // A customer's wave on the fiber: the intern never swaps its line system, even with a way around.
+  // A customer's wave on the fiber: no swap today, even with a way around (it is booked for a night, below).
   const { ev: ev2 } = game(t, "S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:1})");
   order(ev2, { at: 80, swap: false });
   heat(ev2);
   ev2('opsDay(S.day)');
   assert.equal(fiber(ev2).sys, 'lite');
+  assert.equal(fiber(ev2).down, false);
+  assert.deepEqual(errors, []);
+});
+
+// #537: in a classic game a customer's wave held its fiber on the old line system forever. Now, as with Real optics, the
+// swap is booked for a night a week ahead, its customers credited a day and not counted down; dark pairs never hold it up.
+test('classic: with a customer on the fiber, the line system moves on a maintenance night booked a week ahead (#537)', t => {
+  const { ev, errors } = game(t, "S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  order(ev, { at: 80, swap: false });
+  heat(ev);
+  const c0 = ev('S.cash');
+  ev('opsDay(S.day)');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.links[0].mnt)')), { p: 0, y: 'roadm', day: ev('S.day') + 7 }, 'booked, not done');
+  assert.equal(fiber(ev).sys, 'lite');
+  assert.equal(fiber(ev).down, false, 'nothing dark today');
+  assert.equal(c0 - ev('S.cash'), ev("sysCost('roadm')"), 'the price of the click');
+  // A save keeps the booking.
+  assert.equal(ev('migrate(JSON.parse(JSON.stringify(S))).links[0].mnt.y'), 'roadm');
+  ev('S.day+=7;window.__c=S.cash;mntDay(S.day);compute()');
+  assert.equal(fiber(ev).sys, 'roadm');
+  assert.equal(fiber(ev).down, true, 'dark for the night');
+  assert.equal(ev('__c-S.cash'), 100, "a day's credit");
+  assert.ok(ev("fiberOk(S.biz.find(b=>b.id==='cw'))"), 'the customer knew: no outage counted against it');
+  ev('S.day++;compute()');
+  assert.equal(fiber(ev).down, false, 'back the next day');
+  // A dark pair sold whole rides other glass: it does not hold the swap up.
+  const { ev: ev2 } = game(t, "S.links[0].ch.length=16;S.biz.push({id:'dp',name:'Pair',city:'fra',city2:'ams',type:'dfpair',link:'f',bw:1,rate:3000});compute()");
+  order(ev2, { at: 80, swap: false });
+  heat(ev2);
+  ev2('opsDay(S.day)');
+  assert.equal(fiber(ev2).sys, 'roadm', 'swapped tonight, as without a customer');
+  assert.equal(ev2('S.links[0].mnt'), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: with a customer on the fiber, the line system moves on a maintenance night booked a week ahead (#537)', t => {
+  const { ev, errors } = game(t, "S.mode='normal';S.rules.mods=['optics'];S.links[0].ch.length=15;S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  order(ev, { at: 80, swap: false });
+  heat(ev);
+  const c0 = ev('S.cash');
+  ev('opsDay(S.day)');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.links[0].mnt)')), { p: 0, y: 'roadm', day: ev('S.day') + 7 }, 'booked, not done');
+  assert.equal(fiber(ev).sys, 'lite');
+  assert.equal(c0 - ev('S.cash'), ev("sysCost('roadm')"), 'the price of the click');
+  ev('S.day+=7;mntDay(S.day);compute()');
+  assert.equal(fiber(ev).sys, 'roadm');
+  assert.ok(ev("fiberOk(S.biz.find(b=>b.id==='cw'))"), 'the customer knew: no outage counted against it');
   assert.deepEqual(errors, []);
 });
 
 // #347: buyers on the capacity market the fiber cannot serve count like your own traffic running hot. Here your traffic
 // fills 75% (under the order's 80%), and with a quarter kept back the broker has no 100G or 400G wave left to sell.
 const market = "for(const p of CM_W)S.cm.p[p]={on:true,min:CM_MIN[p][0],floor:CM_FLOOR[0]};R.load.f=dfCap(S.links[0])*0.75";
+
+// #533: the optics orders look at what is sold on every fiber once a run, not once per fiber: soldSlots() without a
+// snapshot filters every customer, so it made big networks' nights cost fibers × customers.
+test('the optical orders add up sold waves once a run, however many fibers there are', t => {
+  const per = extra => {
+    const { ev, errors } = game(t, extra);
+    ev("S.ops.on.optup=S.ops.on.optics=S.ops.on.optmod=true;S.ops.p.optup={at:80};S.ops.p.optmod={to:'best'};" +
+      "for(let i=0;i<300;i++)S.biz.push({id:'cw'+i,name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'x',slots:1,bw:400,rate:1});" +
+      "window.__ss=0;const ss=soldSlots;soldSlots=(l,u)=>{if(!u)window.__ss++;return ss(l,u);};opsDay(S.day)");
+    assert.deepEqual(errors, []);
+    return ev('window.__ss');
+  };
+  const cold = "for(let i=0;i<30;i++)S.links.push({id:'d'+i,a:'fra',b:'par',kind:'df',own:true,sys:'lite',ch:['zr4'],km:480,trench:'t'+i,ready:0,cut:0,mo:1,pairs:1})";
+  assert.equal(per(cold), per(''), 'thirty more quiet fibers cost no more passes over the customers');
+});
 })();
 
 // ─── intern-optics ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -295,6 +358,26 @@ test('#262 the biggest optic that fits the budget, and it never swaps what is al
   const b = game(t, ['zr4'], 0.95, { pick: 'big' });
   assert.deepEqual(lit(b.ev), ['zr4', 'zr4'], 'hot fiber gets more of what is lit');
   assert.deepEqual(a.errors, []); assert.deepEqual(b.errors, []);
+});
+
+// #536: each job's addition to the monthly bill was booked by adding up the whole network before and after it. A job
+// now starts from the bill the last one left, unless the page ran in between (a click may have changed it).
+test('#536 the shift books each optic onto the bill without two full bill passes per job', (t) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev(BASE);
+  h.ev(fiber(['zr4'], 0));
+  // With a spares shelf, every optic adds to the monthly bill.
+  h.ev("S.links.at(-1).spares=true;R.load.f=dfCap(S.links.at(-1))*20;window.__m0=opsMoNow();window.__n=0;window.__mo=opsMoNow;opsMoNow=()=>{__n++;return __mo()};" +
+    // A click while the day rests between two jobs: the fiber's lease goes up, and the page has run.
+    "window.__q=opsQuiet;window.__s=0;opsQuiet=f=>{if(++__s===3){S.links.at(-1).mo+=1000;RW.gap++;}return __q(f)};" +
+    "S.ops.on.optics=true;opsDay(S.day);opsQuiet=__q;opsMoNow=__mo");
+  const jobs = h.ev("S.ops.log[0].r.find(r=>r[0]==='optics')[1]");
+  assert.ok(jobs >= 4, 'several optics in one shift');
+  assert.ok(h.ev('__n') <= jobs + 2, 'about one bill pass per job, not two');
+  assert.ok(h.ev('S.ops.addMo.optics') > 0, 'the optics add to the bill');
+  assert.equal(h.ev('S.ops.addMo.optics'), h.ev('opsMoNow()-__m0-1000'), 'what the optics added, and not the click');
+  assert.deepEqual(h.errors, []);
 });
 
 })();
@@ -593,6 +676,72 @@ test('twoup answers exactly as the set of providers did', () => {
       return JSON.stringify([REQS.twoup.ok({}),new Set(S.transit.map(t=>t.net)).size>=2||S.transit.length===0]);})()`));
     assert.equal(now, old, nets.slice(0, 5).join(',') + (nets.length > 5 ? `… (${nets.length})` : ''));
   }
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── intern-light-pair ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (#338): with 24 pairs per trench, "Light another pair" lights the next pair of a fiber of your own whose
+// lit pairs are full and run hot, within its Above and Budget, through the same click as the pair button.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// The fiber starts full: 27 × 1.6T fill a ROADMaster pair's 4,800 GHz (step 2b).
+const game = (t, mods) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev(`beginGame('Pairs','fra',{mode:'normal',preset:'freeze',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+    "S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;S.lvl=6;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.inc=[];if(!S.pops.ams)ACT.buildPop({city:'ams'});" +
+    "S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'f',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:Array(27).fill('tp16'),km:450,trench:'t1',ready:0,day:0,cut:0,mo:1,pairs:1});compute();" +
+    "ACT.opsHire({id:'annie'});S.ops.floor=0;closeModal()");
+  return h;
+};
+const pairs = ev => ev("S.links.find(l=>l.id==='f').pairs");
+// The controls of the order on the Ops sheet: its switch and dials.
+const onSheet = ev => ev("[...$('modalCard').querySelectorAll('[data-args]')].filter(b=>{try{return JSON.parse(b.dataset.args).k==='pair';}catch(e){return false;}}).length");
+const hot = (ev, x) => ev(`R.load.f=dfCap(S.links.find(l=>l.id==='f'))*${x}`);
+
+test('Real optics: a full, hot fiber of your own gets its next pair, at the price of the click', t => {
+  const { ev, errors } = game(t, ['optics']);
+  assert.equal(ev("opsUse('pair')"), true);
+  ev("S.ops.on.pair=true;S.ops.p.pair={at:80}");
+  hot(ev, 0.7);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 1, 'under Above: nothing');
+  const want = ev("pairCost(S.links.find(l=>l.id==='f'))"), c0 = ev('S.cash');
+  hot(ev, 0.9);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  assert.equal(c0 - ev('S.cash'), want, 'what the pair button costs');
+  assert.match(ev('opsLine(S.ops.log[0])'), /Frankfurt–Amsterdam/);
+  // the new pair is empty, so not full: no third pair however hot
+  hot(ev, 0.99);
+  ev('S.day++;opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  // Budget: a pair costs more than the smallest budget
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='f'));S.ops.cap.pair=10000");
+  hot(ev, 0.99);
+  ev('S.day++;opsDay(S.day)');
+  assert.equal(pairs(ev), 2);
+  assert.ok(S_log(ev).includes('pair'), 'the budget ran out');
+  // the order is on the sheet with its two dials, Above and Budget
+  ev("S.ops.p.pair={at:80};opsModal()");
+  assert.ok(onSheet(ev) >= 3, 'its switch, Above and Budget');
+  assert.deepEqual(errors, []);
+});
+const S_log = ev => JSON.parse(ev('JSON.stringify(S.ops.log[0].r.filter(x=>x[0]==="broke").flatMap(x=>x[2]))'));
+
+test('without Real optics the order is not offered and never runs', t => {
+  const { ev, errors } = game(t, []);
+  assert.equal(ev("opsUse('pair')"), false);
+  ev('opsModal()');
+  assert.equal(onSheet(ev), 0);
+  ev("S.ops.on.pair=true");
+  hot(ev, 0.99);
+  ev('opsDay(S.day)');
+  assert.equal(pairs(ev), 1);
   assert.deepEqual(errors, []);
 });
 })();

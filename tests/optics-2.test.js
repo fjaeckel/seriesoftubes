@@ -458,6 +458,27 @@ test('the switch turns back on, refuses a route with no fiber, and survives a re
   assert.equal(ev("S.cm.off['lon|nyc']"), 1);
   assert.deepEqual(errors, []);
 });
+
+// #344: one switch in Lambda Bazaar for every route at once, live fiber and fiber being built alike. A convenience over
+// the per-route switch, so every game has it.
+test('one switch leaves every route alone, or trades on all of them again', () => {
+  const { ev, errors } = setup();
+  ev("if(!S.pops.par)ACT.buildPop({city:'par'});S.links.push({id:'g',a:'lon',b:'par',kind:'df',own:false,sys:'roadm',ch:['zr4'],km:340,ready:0,day:0,cut:0,mo:1,trench:'g'});after()");
+  const sw = () => J(ev, "(()=>{UI.bazTab='routes';bazModal();const b=$('modalCard').querySelector('[data-act=mktRouteAll]');return b&&{on:b.getAttribute('aria-checked'),args:JSON.parse(b.dataset.args)};})()");
+  assert.deepEqual(sw(), { on: 'true', args: { v: 0 } });
+  ev("$('modalCard').querySelector('[data-act=mktRouteAll]').click()");
+  assert.deepEqual(J(ev, "[S.cm.off['lon|nyc'],S.cm.off['lon|par']]"), [1, 1]);
+  assert.deepEqual(sw(), { on: 'false', args: { v: 1 } });
+  handOver(ev);
+  assert.deepEqual(traded(ev), [null, 0], 'nothing sells on the route being built');
+  // one route back on by hand, then the switch puts every route on
+  ev("ACT.mktRoute({k:'lon|par'})");
+  assert.deepEqual(sw(), { on: 'false', args: { v: 1 } });
+  ev("ACT.mktRouteAll({v:1})");
+  assert.deepEqual(J(ev, 'Object.keys(S.cm.off)'), []);
+  ev('closeModal()');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── optic-ports ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -641,6 +662,945 @@ test('join all route servers preserves existing sessions and covers rival and re
   ev('ACT.utilityRouteServers()');
   assert.equal(ev('JSON.stringify(S.rs)'), rs, 'repeat never toggles a session off');
   assert.equal(ev('utilityRouteServers().length'), 0);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── low-latency-builds ────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 10): your own land fiber can be ordered straight (1.03× great circle
+// instead of 1.1×) and, from level 8 on routes up to 1,000 km, in hollow core (×0.68 latency).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Speedy','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','mad'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+// Opens the order screen for your own fiber a–b, picks the options, orders it and returns the new link.
+const order = (ev, b, st, hc) => JSON.parse(ev(`(()=>{UI.lmode='df';UI.dfSrc='build';UI.dfSys='roadm';openLinkModal('fra','${b}');
+  ACT.dfStraight({v:${st}});ACT.dfHollow({v:${hc}});const c0=S.cash,n=S.links.length;ACT.orderDf({});const l=S.links[n];
+  return JSON.stringify(l?{km:l.km,straight:!!l.straight,hc:!!l.hc,lat:linkLat(l),paid:c0-S.cash,days:l.ready-S.day}:null);})()`));
+const btns = (ev, act) => JSON.parse(ev(`JSON.stringify([...document.querySelectorAll('[data-act=${act}]')].map(b=>b.disabled))`));
+
+test('Real optics: straight builds and hollow core cut the latency of your own land fiber, at a price', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const base = ev("sysCost('roadm')+ampCount(kmBetween('fra','ams'))*ampUp(true)"), dig = ev("digCost(kmBetween('fra','ams'))");
+  const days = ev("dfBuildDays(kmBetween('fra','ams'))");
+  const std = order(ev, 'ams', false, false);
+  assert.ok(Math.abs(std.lat - std.km * 1.1 / 200) < 1e-9);
+  assert.equal(std.paid, base + dig);
+  assert.equal(std.days, days);
+  const st = order(ev, 'ams', true, false);
+  assert.ok(st.straight && !st.hc);
+  assert.ok(Math.abs(st.lat - st.km * 1.03 / 200) < 1e-9);
+  assert.equal(st.paid, base + Math.round(dig * 1.6));
+  assert.ok(st.days > days * 1.4, 'half again the build time');
+  const hc = order(ev, 'ams', false, true);
+  assert.ok(hc.hc && !hc.straight);
+  assert.ok(Math.abs(hc.lat - hc.km * 1.1 / 200 * 0.68) < 1e-9);
+  assert.equal(hc.paid, base + dig * 5);
+  const both = order(ev, 'ams', true, true);
+  assert.ok(Math.abs(both.lat - both.km * 1.03 / 200 * 0.68) < 1e-9);
+  // The order screen shows both choices, and the panel of a hollow-core fiber what it saves.
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','ams')");
+  assert.deepEqual(btns(ev, 'dfStraight'), [false, false]);
+  assert.deepEqual(btns(ev, 'dfHollow'), [false, false]);
+  ev("closeModal();UI.sel={type:'link',id:S.links.find(l=>l.hc&&!l.straight).id};renderPanel()");
+  assert.match(ev("$('panel').innerHTML"), new RegExp((hc.km * 1.1 / 200 * 0.32).toFixed(2)));
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: hollow core waits for level 8 and stops at 1,000 km', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  assert.ok(ev("kmBetween('fra','mad')") > 1000);
+  assert.equal(order(ev, 'mad', true, true).hc, false, 'too long');
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','mad')");
+  assert.deepEqual(btns(ev, 'dfHollow'), [false, true]);
+  ev('closeModal();S.lvl=7');
+  assert.equal(order(ev, 'ams', false, true).hc, false, 'level 7');
+  ev("S.lvl=8");
+  assert.equal(order(ev, 'ams', false, true).hc, true);
+  // a leased fiber is neither straight nor hollow
+  ev("UI.dfSrc='lease';UI.dfStr=UI.dfHc=true;UI.pending={a:'fra',b:'ams'};ACT.orderDf({})");
+  assert.equal(ev("(l=>!!(l.straight||l.hc))(S.links.at(-1))"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save keeps straight and hollow core only where they are allowed', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  ev(`S.links.push({id:'ok',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'ok',straight:true,hc:true},
+    {id:'far',a:'fra',b:'mad',kind:'df',own:true,sys:'roadm',ch:[],km:1450,ready:0,day:0,cut:0,mo:1,trench:'far',straight:true,hc:true},
+    {id:'iru',a:'fra',b:'ams',kind:'df',own:false,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'iru',straight:true,hc:true},
+    {id:'odd',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:360,ready:0,day:0,cut:0,mo:1,trench:'odd',straight:'yes',hc:1})`);
+  const fixed = s => JSON.parse(ev(`JSON.stringify(Object.fromEntries(sanitize(${s}).links.filter(l=>['ok','far','iru','odd'].includes(l.id)).map(l=>[l.id,[!!l.straight,!!l.hc]])))`));
+  assert.deepEqual(fixed('JSON.parse(JSON.stringify(S))'), { ok: [true, true], far: [true, false], iru: [false, false], odd: [false, false] });
+  // the same save without Real optics loses both
+  assert.deepEqual(fixed("(s=>{s.rules.mods=[];return s;})(JSON.parse(JSON.stringify(S)))"), { ok: [false, false], far: [false, false], iru: [false, false], odd: [false, false] });
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics nothing is offered and nothing changes', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  ev("UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','ams')");
+  assert.deepEqual(btns(ev, 'dfStraight'), []);
+  assert.deepEqual(btns(ev, 'dfHollow'), []);
+  ev("closeModal();UI.dfStr=UI.dfHc=true");
+  const l = order(ev, 'ams', true, true);
+  assert.deepEqual([l.straight, l.hc], [false, false]);
+  assert.ok(Math.abs(l.lat - l.km * 1.1 / 200) < 1e-9);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── cheap-glass ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 4): 24 pairs in your own trench, its huts billed once per route and
+// shared by its pairs (sysAmpMo, as #530 bills subsea segments), $12k amplifiers, and a bulk optics contract at PAIRS_LV.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Glassy','per',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=10;S.inc=[];S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['mel','syd','bne','adl'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+const trench = (ev, pairs) => ev(`S.links=S.links.filter(l=>l.kind!=='df');S.links.push({id:'t',a:'syd',b:'mel',kind:'df',own:true,sys:'roadm',ch:[],km:850,ready:0,day:0,cut:0,mo:1,trench:'own:t',pairs:${pairs}});compute();R.cost.optical`);
+
+test('Real optics: a four-pair trench pays its huts once, and a new pair only its amplifiers', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const amps = ev('ampCount(850)');
+  assert.equal(amps, 8);
+  assert.equal(trench(ev, 1), amps * 600);
+  assert.equal(trench(ev, 4), amps * 600, 'four pairs share one chain of huts');
+  assert.equal(ev("linkAmps(S.links.find(l=>l.id==='t')).mo"), amps * 600);
+  assert.equal(ev("pairCost(S.links.find(l=>l.id==='t'))"), ev("DF_SYS.roadm.cost") + amps * 12000);
+  // lighting the fifth pair costs its ROADM and amplifiers once, and nothing more a month
+  const c0 = ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');return S.cash;})(S.links.find(l=>l.id==='t'))");
+  ev("ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 5);
+  assert.equal(c0 - ev('S.cash'), ev("DF_SYS.roadm.cost") + amps * 12000);
+  ev('compute()');
+  assert.equal(ev('R.cost.optical'), amps * 600);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: 24 pairs per trench, kept by a save; leases stay one pair', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  trench(ev, 23);
+  assert.equal(ev("pairsMax(S.links.find(l=>l.id==='t'))"), 24);
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='t'));ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24);
+  ev("(l=>{l.ch=Array(chMax(l)).fill('tp16');})(S.links.find(l=>l.id==='t'));ACT.addPair({id:'t'})");
+  assert.equal(ev("S.links.find(l=>l.id==='t').pairs"), 24, 'the 25th is refused');
+  // the Hyperscaler's resale desk still sells no more than a classic trench holds
+  trench(ev, 2);
+  assert.equal(ev("hsrPairs(S.links.find(l=>l.id==='t'))"), ev('PAIRS_BIG') - 2);
+  trench(ev, 24);
+  const kept = (s) => ev(`sanitize(${s}).links.find(l=>l.id==='t').pairs`);
+  assert.equal(kept('JSON.parse(JSON.stringify(S))'), 24);
+  assert.equal(kept("(s=>{s.rules.mods=[];return s;})(JSON.parse(JSON.stringify(S)))"), 4, 'a classic save clamps as ever');
+  // a leased pair has no pair button and stays one pair
+  ev("S.links.push({id:'iru',a:'syd',b:'bne',kind:'df',own:false,sys:'roadm',ch:[],km:750,ready:0,day:0,cut:0,mo:1,trench:'iru'});ACT.addPair({id:'iru'})");
+  assert.equal(ev("pairBtn(S.links.find(l=>l.id==='iru'))"), '');
+  assert.equal(ev("S.links.find(l=>l.id==='iru').pairs"), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: from PAIRS_LV every optic is 15% cheaper, and the level says so', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const base = ev("S.lvl=PAIRS_LV-1;OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')");
+  assert.equal(ev('optCost("tp16")'), Math.round(base));
+  ev('S.lvl=PAIRS_LV');
+  assert.equal(ev('optCost("tp16")'), Math.round(ev("OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')") * 0.85));
+  assert.equal(ev("pairsMax({kind:'df',own:true,sys:'roadm',pairs:1})"), 24);
+  assert.equal(ev('lvInfo(PAIRS_LV-1).unlock'), ev("tr('businesses.the_ai_agent_era_bulk_optics')"));
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics pairs, hut bills, optics prices and own subsea cables are as before', () => {
+  const sys = "ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']});S.day=Math.max(...S.links.map(l=>l.ready))+1;";
+  const subsea = (ev) => JSON.parse(ev(`(()=>{${sys}const m=sysAmpMo(S.day);return JSON.stringify(S.links.filter(l=>l.cs).map(l=>m.get(l)));})()`));
+  const on = load();
+  start(on.ev, ['optics']);
+  const withRw = subsea(on.ev);
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.ok(withRw.length === 5 && withRw.every((m) => m > 0));
+  assert.deepEqual(subsea(ev), withRw, 'Real optics leaves subsea huts alone');
+  const amps = ev('ampCount(850)');
+  assert.equal(trench(ev, 4), amps * 300 * 4, 'each pair its own chain, as ever');
+  assert.equal(ev("sysAmpMo(S.day).has(S.links.find(l=>l.id==='t'))"), false);
+  assert.equal(ev("pairCost(S.links.find(l=>l.id==='t'))"), ev("DF_SYS.roadm.cost") + amps * 8000);
+  assert.equal(ev("S.lvl=PAIRS_LV-1;pairsMax(S.links.find(l=>l.id==='t'))"), 4);
+  assert.equal(ev("S.lvl=PAIRS_LV;pairsMax(S.links.find(l=>l.id==='t'))"), 8);
+  assert.equal(ev('optCost("tp16")'), Math.round(ev("OPT.tp16.cost*techMul(OPT.tp16.lvl)*hwMul('opt')")));
+  assert.equal(ev('lvInfo(PAIRS_LV-1).unlock'), ev("tr('businesses.the_ai_agent_era_eyeballs_want')"));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(on.errors, []);
+});
+})();
+
+// ─── spectrum ──────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 2b, Proposal 1): a pair has a spectrum budget in GHz and each optic takes its width,
+// alien waves 75 GHz a block. Classic games keep their channel slots.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Spectrum','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e9;S.lvl=10;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){S.pops[c].rgen=13;S.pops[c].routers=4;}");
+const fiber = (ev, id, sys, km = 400, ch = '[]') => ev(`S.links.push({id:'${id}',a:'fra',b:'ams',kind:'df',own:true,sys:'${sys}',ch:${ch},km:${km},ready:0,day:0,cut:0,mo:1,trench:'own:${id}',pairs:1});compute()`);
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+const wave = (link, slots) => `S.biz.push({id:'w${link}',type:'wwave',link:'${link}',slots:${slots},rate:1000,name:'W',city:'fra',city2:'ams',bw:1,reqs:[],mood:80,since:0,day:0,what:'x'});`;
+
+test('Real optics: a pair never takes more than its GHz, alien waves counted 75 GHz a block', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'f', 'roadm');
+  assert.equal(ev(`ghzFit(${L('f')},'tp16')`), 27, '4,800 GHz holds 27 × 175 GHz');
+  ev("ACT.setChCount({id:'f',o:'tp16',n:28})");
+  assert.equal(ev(`${L('f')}.ch.length`), 0, 'asking for one too many is refused');
+  ev("ACT.setChCount({id:'f',o:'tp16',n:27})");
+  assert.equal(ev(`${L('f')}.ch.length`), 27);
+  ev("ACT.addCh({id:'f',o:'tp16'})");
+  assert.equal(ev(`${L('f')}.ch.length`), 27, 'addCh refuses an optic that no longer fits');
+  assert.equal(ev(`ghzFit(${L('f')},'zr4')`), 1, 'the 75 GHz left takes one 400ZR+');
+  ev(wave('f', 1));
+  assert.equal(ev(`ghzFit(${L('f')},'zr4')+freeCh(${L('f')})`), 0, 'a block sold as an alien wave takes it');
+  ev("ACT.addCh({id:'f',o:'zr4'})");
+  assert.equal(ev(`ghzUsed(${L('f')})+soldGhz(${L('f')})`), 4800);
+  assert.equal(ev(`dfOver(${L('f')})`), false);
+  ev("ACT.addPair({id:'f'})");
+  assert.equal(ev(`ghzMax(${L('f')})`), 9600, 'a full pair lets you light the next one');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: the fixed mux refuses a 175 GHz transponder and takes 800ZR+', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'm', 'lite');
+  assert.match(ev(`chWhy(${L('m')},'tp16')`), /ROADMaster/);
+  assert.equal(ev(`ghzFit(${L('m')},'tp16')`), 0);
+  ev("ACT.setChCount({id:'m',o:'zr8',n:8})");
+  assert.equal(ev(`${L('m')}.ch.length`), 8, '8 × 800ZR+ fill 1,200 GHz');
+  ev("ACT.addCh({id:'m',o:'zr4'})");
+  assert.equal(ev(`${L('m')}.ch.length`), 8);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an old fiber with 64 × 1.6T on a ROADMaster loads over budget with every channel', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'o', 'roadm', 400, "Array(64).fill('tp16')");
+  ev(`${wave('o', 2)}S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`${L('o')}.ch.length`), 64, 'nothing goes dark');
+  assert.equal(ev(`dfLit(${L('o')})`), 64 * 1600);
+  assert.equal(ev("S.biz.filter(b=>b.type==='wwave').length"), 1, 'its sold wave stays');
+  assert.equal(ev(`dfOver(${L('o')})`), true);
+  ev("ACT.addCh({id:'o',o:'zr4'});ACT.rmCh({id:'o',o:'tp16'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 63, 'adds are refused, removing still works');
+  ev("ACT.addCh({id:'o',o:'tp16'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 63, 'what was removed comes back only if it fits');
+  assert.equal(ev(`freeCh(${L('o')})`), 0, 'nothing more sells');
+  ev(`UI.sel={t:'link',id:'o'};renderAll()`);
+  assert.ok(ev(`document.body.textContent.includes(tr('action_helpers.over_budget_since_the_optical_rework'))`));
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: alien spectrum only sells in blocks an optic that reaches can use (#535)', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fiber(ev, 'n', 'roadm', 400); fiber(ev, 'l', 'roadm', 5000); fiber(ev, 'x', 'lite', 5000);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(['n','l','x'].map(i=>wwLo(S.links.find(x=>x.id===i))))")), [1, 3, null], 'only transponders reach 5,000 km, and none on a fixed mux');
+  assert.equal(ev(`freeCh(${L('x')})`), 0);
+  for (let i = 0; i < 20; i++) assert.ok(ev(`fiberOffer('wwave',${L('l')},()=>'B').slots`) >= 3, 'a wave on the long fiber is wide enough for a 1.6T');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics, a fiber still holds channel slots', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  fiber(ev, 'c', 'roadm');
+  ev("ACT.setChCount({id:'c',o:'tp16',n:64})");
+  assert.equal(ev(`${L('c')}.ch.length`), 64);
+  assert.equal(ev(`dfLit(${L('c')})`), 64 * 1600);
+  assert.equal(ev(`freeCh(${L('c')})+dfOver(${L('c')})`), 0);
+  assert.match(ev(`chWhy(${L('c')},'zr4')`), /64 channels/);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── vendors-on-the-line ───────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 6): a transponder on another vendor's line system is an alien wave and
+// loses 15% of every mode's reach; ZR+ pluggables (open standard) and the fixed mux (passive) never. A line-system
+// firmware update now and then drops the alien waves, on mixed fibers only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Vendors','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','par','lon'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()`);
+const fiber = (ev, id, b, sys, ch) => ev(`S.links.push({id:'${id}',a:'fra',b:'${b}',kind:'df',own:true,sys:'${sys}',ch:${JSON.stringify(ch)},km:Math.round(kmBetween('fra','${b}')*1.1),ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1})`);
+const modes = (ev, o, sys) => JSON.parse(ev(`JSON.stringify(optModes('${o}',{kind:'df',km:500,sys:'${sys}'}))`));
+const base = (ev, o) => JSON.parse(ev(`JSON.stringify(rchModes('${o}',optRw()))`));
+const offered = (ev, id) => JSON.parse(ev(`UI.sel={type:'link',id:'${id}'};renderPanel();JSON.stringify([...new Set([...$('panel').querySelectorAll('[data-act=addCh]')].map(b=>JSON.parse(b.dataset.args).o))])`));
+
+test('Real optics: an alien transponder loses 15% of every mode, ZR+ and the fixed mux never', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const k = base(ev, 'tp16k');
+  assert.deepEqual(modes(ev, 'tp16k', 'roadm'), k.map(([g, r]) => [g, Math.round(r * 0.85)]), 'Knockia on a Sienna ROADMaster');
+  assert.deepEqual(modes(ev, 'tp16k', 'cl'), k.map(([g, r]) => [g, Math.round(r * 0.85)]));
+  assert.deepEqual(modes(ev, 'tp16', 'roadm'), base(ev, 'tp16'), 'Sienna on Sienna');
+  for (const o of ['zr4', 'zr8']) for (const sys of ['lite', 'roadm', 'cl']) assert.deepEqual(modes(ev, o, sys), base(ev, o), `${o} on ${sys}`);
+  // A mixed fiber: its Knockia channels reach less, the panel says so, and the Knock-Knock is offered (and cheaper).
+  fiber(ev, 'mx', 'ams', 'roadm', ['tp16', 'tp16k']);
+  const full = base(ev, 'tp16')[0][1], km = Math.round(full * 0.9);
+  assert.deepEqual(base(ev, 'tp16k'), base(ev, 'tp16'), 'the Knock-Knock borrows the WaveMagic 1.6T reach row');
+  assert.equal(ev(`regenNeed('tp16k',{km:${km},sys:'roadm'})`), 1, '90% of full reach is past 85%');
+  assert.equal(ev(`regenNeed('tp16',{km:${km},sys:'roadm'})`), 0);
+  assert.equal(ev("OPT.tp16k.ghz"), ev("OPT.tp16.ghz"));
+  assert.ok(offered(ev, 'mx').includes('tp16k'));
+  assert.ok(ev('OPT.tp16k.cost<OPT.tp16.cost'));
+  assert.equal(ev("[...$('panel').querySelectorAll('.orow')].filter(r=>/👽/.test(r.innerHTML)).length"), 1, 'one alien model on this fiber');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a line-system firmware incident drops alien waves on mixed fibers only', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'pure', 'ams', 'roadm', ['tp16', 'tp16']);
+  fiber(ev, 'zr', 'par', 'lite', ['zr4', 'zr8']);
+  ev('compute()');
+  ev("__reseed(3);fireFailure('alienfw')");
+  assert.equal(ev("S.inc.filter(i=>i.type==='alienfw').length"), 0, 'no mixed fiber, no incident');
+  fiber(ev, 'mx', 'lon', 'roadm', ['tp16', 'tp16k', 'tp16k']);
+  ev('compute()');
+  const lit0 = JSON.parse(ev("JSON.stringify(Object.fromEntries(S.links.filter(l=>l.kind==='df').map(l=>[l.id,dfLit(l)])))"));
+  for (const seed of [1, 2, 3, 4, 5]) {
+    ev(`S.inc=[];for(const l of S.links)l.chFail=null;__reseed(${seed});fireFailure('alienfw')`);
+    const i = JSON.parse(ev("JSON.stringify(S.inc.find(i=>i.type==='alienfw'))"));
+    assert.deepEqual(i.links, ['mx']);
+    const lit = JSON.parse(ev("JSON.stringify(Object.fromEntries(S.links.filter(l=>l.kind==='df').map(l=>[l.id,dfLit(l)])))"));
+    assert.deepEqual(lit, { ...lit0, mx: lit0.mx - 2 * ev("optG('tp16k',S.links.find(l=>l.id==='mx'))") }, 'only the alien channels go dark');
+  }
+  // It clears with the incident.
+  ev("clearInc(S.inc.find(i=>i.type==='alienfw'))");
+  assert.equal(ev("dfLit(S.links.find(l=>l.id==='mx'))"), lit0.mx);
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics there are no vendors on the line', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.deepEqual(modes(ev, 'tp16k', 'roadm'), base(ev, 'tp16k'));
+  assert.equal(ev("techOk('opt','tp16k',OPT.tp16k.lvl)"), false);
+  fiber(ev, 'f', 'ams', 'roadm', ['tp16']);
+  assert.ok(!offered(ev, 'f').includes('tp16k'));
+  assert.ok(offered(ev, 'f').includes('tp16'));
+  assert.ok(ev("!!chWhy(S.links.find(l=>l.id==='f'),'tp16k')"), 'cannot be added');
+  // even a Knockia shelf smuggled onto a ROADMaster is not alien, and no firmware incident comes
+  ev("S.links.find(l=>l.id==='f').ch.push('tp16k');compute();__reseed(3);fireFailure('alienfw')");
+  assert.equal(ev("S.inc.filter(i=>i.type==='alienfw').length"), 0);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── subsea-power ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 6, Proposal 2): a subsea pair of your own carries at most what its repeaters' power
+// allows, by the length of the whole route (subPairCap()), and an optic that would only add stranded capacity is refused.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Power','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];ACT.buildPop({city:'nyc'});for(const c of ['fra','nyc']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+// A subsea cable of your own, 2,000 km: a 1.6T transponder runs at full rate, and 28 Tbps of power fills before 4,800 GHz does.
+const cable = (ev, id, km = 2000) => ev(`S.links.push({id:'${id}',a:'fra',b:'nyc',kind:'df',own:true,sub:true,seaDesign:'standard',sys:'roadm',ch:[],km:${km},cable:null,ready:0,day:0,cut:0,mo:1,trench:'own:${id}',pairs:1});compute()`);
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+
+test('Real optics: Perth–Sydney on a branched system gets the power cap of its whole sea path', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  ev("for(const c of ['per','mel','syd','bne'])ACT.buildPop({city:c});ACT.buildSys({lands:['per','mel','syd','bne'],br:['mel','syd'],routes:'per-mel,per-syd,per-bne,mel-syd,syd-bne',stubs:['adl']})");
+  const r = JSON.parse(ev("JSON.stringify((l=>({km:l.km,sea:sysKm(sysOf(l),l.cg),first:sysOf(l).segs[l.cg[0]].km,n:l.cg.length,cap:subPairCap(l)}))(S.links.find(l=>l.cs&&l.a==='per'&&l.b==='syd')))"));
+  assert.ok(r.n > 2 && r.km === r.sea, 'the route crosses trunk and leg, its length all of them');
+  assert.equal(r.cap, Math.round(ev(`subPwrKm(${r.km})`)), 'the cap of the whole path');
+  assert.ok(r.cap < ev(`subPwrKm(${r.first})`), 'less than the Perth trunk segment alone would allow');
+  assert.ok(r.cap > 24000 && r.cap < 28000, 'between 3,000 and 6,000 km the cap falls in a straight line');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an optic past the power limit is refused, upgrades and another pair raise the cap', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  cable(ev, 's');
+  assert.deepEqual([+ev(`optG('tp16',${L('s')})`), +ev(`subPairCap(${L('s')})`)], [1600, 28000]);
+  assert.equal(ev(`ghzFit(${L('s')},'tp16')`), 18, 'power, not spectrum (27), sets how many more fit');
+  ev("ACT.setChCount({id:'s',o:'tp16',n:19})");
+  assert.equal(ev(`${L('s')}.ch.length`), 0, 'asking for one past the power limit is refused');
+  ev("ACT.setChCount({id:'s',o:'tp16',n:18})");
+  assert.equal(ev(`dfLit(${L('s')})`), 28000, '18 × 1.6T light 28.8T, the pair carries 28T');
+  assert.equal(ev(`chWhy(${L('s')},'zr4')`), ev("tr('action_helpers.pair_at_its_power_limit')"));
+  ev("ACT.addCh({id:'s',o:'tp16'})");
+  assert.equal(ev(`${L('s')}.ch.length`), 18, 'adding past the limit is refused');
+  assert.ok(ev(`ghzFree(${L('s')})`) >= 75 && ev(`freeCh(${L('s')})`) === 0 && ev(`cmSpare(${L('s')},'spec')`) === 0, 'free spectrum without power sells nothing');
+  assert.equal(ev(`dfOver(${L('s')})`), false, 'the last optic in may cross the cap');
+  ev(`UI.sel={t:'link',id:'s'};renderAll()`);
+  assert.ok(ev(`document.body.textContent.includes(tr('link_panels.repeater_power_up_to_t_a_pair',{t:'28T'}))`), 'the panel shows the cap');
+  // Premium submarine terminals: +10%; Optical engineering +20% more.
+  ev(`${L('s')}.subterminal=0;compute()`);
+  assert.equal(ev(`subPairCap(${L('s')})`), 30800);
+  assert.equal(ev(`dfLit(${L('s')})`), 28800, 'the stranded 0.8T comes back');
+  ev(`${L('s')}.subengineering=0;compute()`);
+  assert.equal(ev(`subPairCap(${L('s')})`), 36400);
+  ev("ACT.setChCount({id:'s',o:'tp16',n:22})");
+  assert.equal(ev(`dfLit(${L('s')})`), 22 * 1600);
+  // Another pair: twice the power.
+  ev(`${L('s')}.subterminal=${L('s')}.subengineering=undefined;compute()`);
+  assert.equal(ev(`dfFull(${L('s')})`), true, 'a pair at its power limit is full');
+  ev("ACT.addPair({id:'s'})");
+  assert.deepEqual([+ev(`${L('s')}.pairs`), +ev(`pwrMax(${L('s')})`), +ev(`dfLit(${L('s')})`)], [2, 56000, 22 * 1600]);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: an old cable past its power keeps every optic and takes nothing new; seats show their cap', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  assert.deepEqual([3000, 4500, 6000, 8000, 10000, 15000].map(km => +ev(`subPwrKm(${km})`)), [28000, 26000, 24000, 21000, 18000, 18000]);
+  cable(ev, 'o');
+  ev(`${L('o')}.ch=Array(27).fill('tp16');S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`${L('o')}.ch.length`), 27, 'nothing goes dark');
+  assert.equal(ev(`dfLit(${L('o')})`), 28000, 'it carries what its power allows');
+  assert.equal(ev(`dfOver(${L('o')})`), true);
+  ev("ACT.addCh({id:'o',o:'zr4'})");
+  assert.equal(ev(`${L('o')}.ch.length`), 27);
+  ev(`S.links.push({...${L('o')},id:'seat',seat:true,trench:'seat:seat',cname:'Seaty',ch:[],pairs:1,km:6000});compute()`);
+  assert.ok(ev(`seatPanel(${L('seat')})`).includes(ev("tr('specialist.up_to_t_per_pair',{t:'24T'})")), 'a seat says what its pair carries');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics, subsea pairs have no power limit', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  cable(ev, 'c');
+  ev("ACT.setChCount({id:'c',o:'tp16',n:30})");
+  assert.equal(ev(`${L('c')}.ch.length`), 30);
+  assert.equal(ev(`dfLit(${L('c')})`), 30 * ev(`optG('tp16',${L('c')})`));
+  assert.ok(ev(`dfLit(${L('c')})`) > 28000);
+  assert.equal(ev(`pwrOn(${L('c')})`), false);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── a-menu-of-line-systems ────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 7): seven line systems, one per fiber pair (l.sysP), and migrating a lit
+// pair: hitless where its channels fit on another pair, a night dark otherwise, booked a week ahead when customers ride
+// the fiber (#537).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Menu','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];S.biz=[];S.offers=[];S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','par','lon'])if(!S.pops[c])ACT.buildPop({city:c});for(const c of ['fra','ams','par','lon']){S.pops[c].rgen=13;S.pops[c].routers=8;}closeModal()`);
+const fiber = (ev, id, o) => ev(`S.links.push(Object.assign({id:'${id}',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:400,ready:0,day:0,cut:0,mo:100,trench:'own:${id}',pairs:1},${JSON.stringify(o)}));compute()`);
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+
+test('Real optics: Metro Gnome refuses a span past 120 km, Raman Noodle reaches 25% further', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // Ordered: a 121 km route cannot have one; 120 km can.
+  const n0 = ev("S.links.length");
+  ev("UI.pending={a:'fra',b:'ams'};UI.dfSrc='build';UI.dfSys='metro';kmBetween=(k=>(a,b)=>a==='fra'&&b==='ams'?121:k(a,b))(kmBetween);ACT.orderDf()");
+  assert.equal(ev("S.links.length"), n0, 'no Metro Gnome on 121 km');
+  ev("kmBetween=(k=>(a,b)=>a==='fra'&&b==='ams'?120:k(a,b))(kmBetween);UI.pending={a:'fra',b:'ams'};UI.dfSys='metro';ACT.orderDf()");
+  assert.deepEqual(J(ev, "[S.links.at(-1).sys,S.links.at(-1).sysP]"), ['metro', ['metro']]);
+  // On a lit pair: refused past 120 km a span, and a regen cannot be taken out from under it.
+  fiber(ev, 'm', { km: 121, sysP: ['roadm'] });
+  assert.match(ev("pairSysWhy(S.links.at(-1),0,'metro')"), /120/);
+  fiber(ev, 'r', { km: 200, regen: 1, sysP: ['metro'], sys: 'metro' });
+  ev("ACT.regen({id:'r',d:-1})");
+  assert.equal(ev("S.links.find(l=>l.id==='r').regen"), 1);
+  // No huts on a Metro Gnome; double on a Raman pair.
+  assert.equal(ev("linkAmps(S.links.find(l=>l.id==='r')).mo"), 0);
+  // Raman: every mode 25% further; the order screen offers all seven.
+  const base = J(ev, "rchModes('tp16',true)");
+  assert.deepEqual(J(ev, "optModes('tp16',{kind:'df',km:500,sys:'raman',id:'x',day:S.day})"), base.map(([g, r]) => [g, Math.round(r * 1.25)]));
+  fiber(ev, 'rm', { km: 1800, sys: 'raman', sysP: ['raman'], ch: ['tp16', 'tp16'] });
+  const km = Math.round(base[0][1] * 1.2);
+  ev(`S.links.find(l=>l.id==='rm').km=${km}`);
+  assert.equal(ev("optG('tp16',S.links.find(l=>l.id==='rm'))"), 1600, 'full rate past the usual full-rate reach');
+  assert.ok(ev("optG('tp16',{...S.links.find(l=>l.id==='rm'),sys:'roadm',sysP:['roadm']})") < 1600);
+  assert.equal(ev("linkAmps(S.links.find(l=>l.id==='rm')).mo"), ev(`ampCount(${km})*HUT_MO*2`));
+  // Raman pumps burn dirty connectors: an incident of their own takes that pair dark until it is cleaned.
+  ev("compute();fireFailure('raman')");
+  assert.deepEqual(J(ev, "[S.inc.at(-1).type,S.links.find(l=>l.id==='rm').pDown.p,dfLit(S.links.find(l=>l.id==='rm'))]"), ['raman', 0, 0]);
+  ev("clearInc(S.inc.at(-1))");
+  assert.ok(ev("dfLit(S.links.find(l=>l.id==='rm'))") > 0);
+  ev("kmBetween=(k=>(a,b)=>k(a,b))(kmBetween);UI.pending={a:'fra',b:'par'};UI.lmode='df';UI.dfSrc='build';openLinkModal('fra','par')");
+  assert.equal(ev("document.querySelectorAll('#modal [data-act=dfSys]').length"), 7);
+  assert.deepEqual(errors, []);
+});
+
+test("Real optics: an old save's fibers keep their line system on every pair", () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'c', { sys: 'cl', pairs: 3, ch: Array(60).fill('tp16') });
+  fiber(ev, 'z', { sys: 'lite', own: false, ch: ['zr4', 'zr8'] });
+  fiber(ev, 'x', { sys: 'raman', pairs: 2, sysP: ['raman', 'roadm'], ch: ['tp16'] });
+  ev("for(const l of S.links)if(l.id==='c'||l.id==='z')delete l.sysP");
+  const lit = J(ev, "['c','z'].map(id=>dfLit(S.links.find(l=>l.id===id)))");
+  ev("const s=JSON.parse(JSON.stringify(S));s.links.find(l=>l.id==='x').sysP[1]='bogus';S=migrate(s);compute()");
+  assert.deepEqual(J(ev, "['c','z','x'].map(id=>S.links.find(l=>l.id===id)).map(l=>[l.sys,l.sysP])"),
+    [['cl', ['cl', 'cl', 'cl']], ['lite', ['lite']], ['raman', ['raman', 'roadm']]], 'unknown ids become the ROADMaster; pair 0 is l.sys');
+  assert.deepEqual(J(ev, "['c','z'].map(id=>dfLit(S.links.find(l=>l.id===id)))"), lit, 'nothing lit goes dark');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: migrating a pair moves its waves to a pair with room, else books a night with a credit (#537)', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'f', { pairs: 2, sysP: ['roadm', 'roadm'], ch: Array(20).fill('tp16') });
+  ev("const f=fiberOffer('wwave',S.links.find(l=>l.id==='f'),()=>'Wave Co');f.slots=2;S.offers.push(f);ACT.accept({id:f.id})");
+  assert.equal(ev("S.biz.filter(b=>b.type==='wwave').length"), 1);
+  // Room on pair 2: pair 1 moves to Open Sesame with nothing going down.
+  const lit = ev("dfLit(S.links.find(l=>l.id==='f'))");
+  ev("ACT.pairSys({id:'f',p:0,y:'open'})");
+  assert.deepEqual(J(ev, "(l=>[l.sys,l.sysP,!!l.pDown,!!l.mnt])(S.links.find(l=>l.id==='f'))"), ['open', ['open', 'roadm'], false, false]);
+  assert.ok(ev("dfLit(S.links.find(l=>l.id==='f'))") > 0.9 * lit, 'still lit (Open Sesame reaches 5% less)');
+  // Both pairs full: moving pair 2 needs a night, booked a week ahead because a customer rides the fiber.
+  ev("ACT.setChCount({id:'f',o:'tp16',n:52});compute()");
+  assert.equal(ev("migPlan(S.links.find(l=>l.id==='f'),1,'raman')"), 'night');
+  const c0 = ev('S.cash');
+  ev("ACT.pairSys({id:'f',p:1,y:'raman'})");
+  const m = J(ev, "S.links.find(l=>l.id==='f').mnt");
+  assert.deepEqual(m, { p: 1, y: 'raman', day: ev('S.day') + 7 });
+  assert.equal(ev("S.links.find(l=>l.id==='f').sysP[1]"), 'roadm', 'nothing changes before the night');
+  assert.ok(ev('S.cash') < c0, 'paid when booked');
+  // The night: pair 2 dark, its customer kept whole and paid a day's credit.
+  const rate = ev("S.biz.find(b=>b.type==='wwave').rate"), c1 = ev('S.cash');
+  ev("S.day+=7;mntDay(S.day);compute()");
+  const l = J(ev, "(l=>({sysP:l.sysP,d:l.pDown,mnt:l.mnt||null,lit:dfLit(l),p0:sysPack(l).P[0].n}))(S.links.find(l=>l.id==='f'))");
+  assert.deepEqual([l.sysP, l.d.p, l.d.mnt, l.mnt], [['open', 'raman'], 1, 1, null]);
+  assert.equal(l.lit, l.p0 * ev("optG('tp16',S.links.find(l=>l.id==='f'),'open')"), 'only the pair left lit carries');
+  assert.equal(c1 - ev('S.cash'), Math.round(rate / 30));
+  assert.ok(ev("fiberOk(S.biz.find(b=>b.type==='wwave'))"));
+  ev("S.day++;compute()");
+  assert.ok(ev("dfLit(S.links.find(l=>l.id==='f'))") > l.lit, 'back the next day');
+  // The fiber sheet on a phone: a row per pair, the menu of seven under the one opened.
+  ev("window.innerWidth=360;UI.sel={type:'link',id:'f'};pnSet('s:ls',true);ACT.pairSysOpen({id:'f',p:1})");
+  assert.equal(ev("$('panel').querySelectorAll('[data-act=pairSysOpen]').length"), 3, 'two pairs and the next one');
+  assert.equal(ev("$('panel').querySelectorAll('.sysm [data-act=pairSys]').length"), 7);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: while a migration is booked nothing goes in that would not fit after it, and one that no longer fits is called off', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  fiber(ev, 'f', { pairs: 2, sysP: ['roadm', 'roadm'], ch: Array(79).fill('zr4') });
+  ev("S.biz.push({id:'cw',name:'Wave',city:'fra',city2:'ams',type:'wwave',link:'f',slots:1,bw:400,rate:3000});compute()");
+  const L = "S.links.find(l=>l.id==='f')";
+  // Pair 2 onto Rainbow-in-a-Box: 4,800 + 1,200 GHz, exactly what is lit and sold. A night, booked.
+  ev("ACT.pairSys({id:'f',p:1,y:'lite'})");
+  assert.equal(ev(`${L}.mnt.y`), 'lite');
+  assert.equal(ev(`ghzMax(${L})`), 6000);
+  assert.equal(ev(`chWhy(${L},'zr4')`), ev(`tr('line_systems.booked_no_room',{n:2,sys:DF_SYS.lite.n,date:dateStr(${L}.mnt.day)})`));
+  ev("ACT.setChCount({id:'f',o:'zr4',n:127})");
+  assert.equal(ev(`${L}.ch.length`), 79, 'nothing more goes in');
+  // Whatever got in anyway (here by hand): on the night the move no longer fits, so it is called off and paid back.
+  ev(`${L}.ch.push('zr4','zr4')`);
+  const back = ev(`pairSysCost(${L},1,'lite')`), c0 = ev('S.cash');
+  ev("S.day+=7;mntDay(S.day);compute()");
+  assert.deepEqual(J(ev, `(l=>[l.sysP,!!l.mnt,!!l.pDown])(${L})`), [['roadm', 'roadm'], false, false]);
+  assert.equal(ev('S.cash') - c0, back, 'its price back, no credit to pay');
+  assert.ok(ev(`ghzUsed(${L})+soldGhz(${L})<=ghzMax(${L})`));
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics the line systems are the three they were', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.deepEqual(J(ev, "Object.keys(DF_SYS).filter(sysOk)"), ['lite', 'roadm', 'cl']);
+  assert.equal(ev("techOk('sys','metro',1)"), false);
+  ev("UI.pending={a:'fra',b:'ams'};UI.lmode='df';UI.dfSrc='build';UI.dfSys='metro';openLinkModal('fra','ams')");
+  assert.equal(ev("document.querySelectorAll('#modal [data-act=dfSys]').length"), 3);
+  ev("ACT.orderDf()");
+  assert.deepEqual(J(ev, "(l=>[l.sys,l.sysP===undefined])(S.links.at(-1))"), ['lite', true]);
+  fiber(ev, 'o', { sys: 'raman', sysP: ['raman'], pairs: 2, pDown: { p: 0, until: 99 } });
+  ev("S=migrate(JSON.parse(JSON.stringify(S)));compute()");
+  assert.deepEqual(J(ev, "(l=>[l.sys,l.sysP===undefined,l.pDown===undefined])(S.links.find(l=>l.id==='o'))"), ['roadm', true, true]);
+  // The ladder is as ever: a swap darkens the whole fiber for a day.
+  ev("const l=S.links.find(l=>l.id==='o');l.sys='roadm';ACT.upSys({id:'o'})");
+  assert.deepEqual(J(ev, "(l=>[l.sys,l.eqDown])(S.links.find(l=>l.id==='o'))"), ['cl', ev('S.day') + 1]);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── fiber-template ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #383: one of your fibers as the template for new ones: line system, optics and spares kit, in every game.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a fiber template gives every new fiber its line system, optics and spares kit (#383)', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Tpl','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=LEVELS.length;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;for(const c of ['ams','par','lon'])ACT.buildPop({city:c});for(const c of ['fra','ams','par','lon']){S.pops[c].rgen=13;S.pops[c].routers=8;}closeModal()");
+  assert.equal(ev('S.fibTpl'), null, 'none in a new game');
+  ev("S.links.push({id:'t',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:['tp16','tp16','tp16','zr4'],km:400,ready:0,day:0,cut:0,mo:1,trench:'t',spares:true});compute()");
+  ev("ACT.fibTpl({id:'t'})");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.fibTpl)')), { sys: 'roadm', o: 'tp16', n: 3, spares: true });
+  ev("UI.dfSys=undefined;UI.pending={a:'fra',b:'par'};UI.lmode='df';UI.dfSrc='build';ACT.orderDf()");
+  assert.deepEqual(JSON.parse(ev("(l=>JSON.stringify([l.sys,l.ch,l.spares]))(S.links.at(-1))")), ['roadm', ['tp16', 'tp16', 'tp16'], true]);
+  // Kept in the save, repaired when broken, none in an old save.
+  ev("S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.fibTpl.o'), 'tp16');
+  ev("const s=JSON.parse(JSON.stringify(S));s.fibTpl={sys:'nope'};S=migrate(s)");
+  assert.equal(ev('S.fibTpl'), null);
+  ev("const s=JSON.parse(JSON.stringify(S));delete s.fibTpl;S=migrate(s)");
+  assert.equal(ev('S.fibTpl'), null);
+  // Cleared: orders start bare again.
+  ev("ACT.fibTpl({id:'t'});ACT.fibTplClear();UI.dfSys='roadm';UI.pending={a:'fra',b:'par'};UI.lmode='df';UI.dfSrc='lease';ACT.orderDf()");
+  assert.equal(ev("S.links.filter(l=>l.kind==='df').length"), 3);
+  assert.deepEqual(JSON.parse(ev("(l=>JSON.stringify([l.ch,l.spares]))(S.links.at(-1))")), [[], false]);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── fiber-joins ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (optical rework step 5a, Proposal 8 "Joins", #58): two of your fibers that meet at a POP joined into one
+// longer fiber, and back (20-world/67-fiber-joins.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Joins','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  "S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent=1e9;S.biz=[];S.offers=[];S.inc=[];S.spares={};for(const c of ['ams','lon'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c of ['fra','ams','lon']){S.pops[c].rgen=13;S.pops[c].routers=8;}");
+// fra–ams on a C+L system with two pairs, ams–lon on a ROADMaster with one: 900 km each, so a 1.6T runs at full rate on
+// either and drops a mode over the joined 1,800 km.
+const fibers = ev => ev("S.links.push({id:'f1',a:'fra',b:'ams',kind:'df',own:true,sys:'cl',pairs:2,ch:['tp16','tp16','tp16','tp16','zr8','zr8'],km:900,sub:false,cable:null,ready:0,day:0,cut:0,mo:100,trench:'f1'}," +
+  "{id:'f2',a:'lon',b:'ams',kind:'df',own:true,sys:'roadm',pairs:1,ch:['tp16','tp16','tp16'],km:900,sub:false,cable:null,ready:0,day:0,cut:0,mo:200,trench:'f2'});compute()");
+const L = id => `S.links.find(x=>x.id==='${id}')`;
+
+test('Real optics: two fibers joined at a POP are one fiber end to end, and unjoin back', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  const lat = ev(`linkLat(${L('f1')})+linkLat(${L('f2')})`), ams = ev("portsUsed('ams')"), fra = ev("portsUsed('fra')"), lon = ev("portsUsed('lon')");
+  assert.equal(ev(`optG('tp16',${L('f1')})`), 1600);
+  // the panel offers the join at Amsterdam, at 360 px too
+  ev("window.innerWidth=360;window.innerHeight=740;UI.sel={type:'link',id:'f1'};renderAll()");
+  assert.ok(ev('isPhone()'));
+  assert.ok(ev(`[...document.querySelectorAll('#panelBody [data-act="joinDf"]')].some(b=>JSON.parse(b.dataset.args).to==='f2'&&!b.disabled)`), 'a join button for ams–lon');
+  ev('window.innerWidth=1280;window.innerHeight=800');
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  const j = "S.links.find(x=>x.spans)";
+  assert.equal(ev(`S.links.some(x=>x.id==='f1'||x.id==='f2')`), false, 'the two fibers are now one');
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify([${j}.a,${j}.b,${j}.km,${j}.sys,${j}.pairs|0])`)), ['fra', 'lon', 1800, 'roadm', 1], 'the weaker span: its line system and pairs');
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${j}.ch)`)), ['tp16', 'tp16', 'tp16'], 'only optics lit on both spans run end to end');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 4, zr8: 2 }, 'the rest go on the shelf');
+  assert.equal(ev(`optG('tp16',${j})`), 1200, 'the 1.6T re-modes on the joined length');
+  assert.equal(ev(`dfLit(${j})`), 3 * 1200);
+  assert.ok(Math.abs(ev(`linkLat(${j})`) - lat) < 1e-9, 'latency is the sum of both spans');
+  // ports only at the two ends: Amsterdam's routers no longer see it
+  assert.equal(ev("portsUsed('ams')"), ams - 7 * ev("chPorts('tp16','ams')") - 2 * ev("chPorts('zr8','ams')"), 'every channel at the join is gone');
+  assert.ok(ev("portsUsed('fra')") < fra && ev("portsUsed('lon')") === lon, 'the ends keep only the channels that run through');
+  // a cut on either span takes it down, and lands on one of them
+  for (const tr of ['f1', 'f2']) assert.equal(ev(`cutHits(${j},'${tr}')`), true);
+  assert.ok(['f1', 'f2'].includes(ev(`cutUnit(${j})`)));
+  ev(`S.inc.push({id:'c1',type:'cut',ref:'f2',until:S.day+5,msg:'x',cost:0});for(const x of S.links)if(cutHits(x,'f2'))x.cut=S.day+5;compute()`);
+  assert.equal(ev(`linkDown(${j})`), true);
+  assert.ok(ev("cutNote('f2')").includes('London'), 'the cut names its span');
+  // a save keeps the join
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.equal(ev(`${j}.spans.map(s=>s.id).join()`), 'f1,f2');
+  // unjoin: both fibers back with the joined optics, the second set from the shelf; the open cut follows its span
+  ev(`ACT.unjoinDf({id:${j}.id})`);
+  assert.equal(ev('S.links.some(x=>x.spans)'), false);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(['f1','f2'].map(id=>{const l=S.links.find(x=>x.id===id);return [l.a,l.b,l.km,l.sys,l.pairs,l.ch.length,l.cut>S.day];}))`)),
+    [['fra', 'ams', 900, 'cl', 2, 3, false], ['lon', 'ams', 900, 'roadm', 1, 3, true]]);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 1, zr8: 2 });
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: no join with customers on a fiber; sanitize drops a join whose spans are gone', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  ev("S.biz.push({id:'b1',type:'wwave',link:'f2',city:'lon',city2:'ams',slots:1,rate:1000,name:'X',bw:1,reqs:[]})");
+  assert.ok(ev(`jnWhy(${L('f1')},${L('f2')})`).length > 0, 'customers ride ams–lon');
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  assert.equal(ev('S.links.some(x=>x.spans)'), false);
+  ev("S.biz=[];ACT.joinDf({id:'f1',to:'f2'})");
+  const j = "S.links.find(x=>x.spans)";
+  assert.ok(ev(`!!${j}`));
+  // spans with a broken chain: the joined fiber goes, its optics to the shelf, nothing new appears
+  ev(`${j}.spans[1].b='par';S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev(`S.links.filter(x=>x.kind==='df').length`), 0, 'no fiber made up from a broken join');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.spares)')), { tp16: 7, zr8: 2 }, 'its three optics are on the shelf');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a join runs the weakest line system on every pair, Metro Gnome only within its span; unjoin restores each pair', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  const push = (id, a, b, km, sysP, o = {}) => ev(`S.links.push(Object.assign({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'${sysP[0]}',sysP:${JSON.stringify(sysP)},pairs:${sysP.length},ch:[],km:${km},sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'${id}'},${JSON.stringify(o)}));compute()`);
+  push('x', 'fra', 'ams', 900, ['scl', 'roadm'], { ch: ['tp16', 'tp16'] });
+  push('y', 'lon', 'ams', 900, ['cl', 'cl', 'cl'], { ch: ['tp16'] });
+  ev("S.links.find(l=>l.id==='x').pDown={p:1,until:S.day+1}");
+  assert.equal(ev(`jnWhy(${L('x')},${L('y')})`), ev("tr('joins.why_maint',{a:'Frankfurt',b:'Amsterdam'})"), 'not while a pair is down');
+  ev("delete S.links.find(l=>l.id==='x').pDown;S.links.find(l=>l.id==='y').mnt={day:S.day+7,p:0}");
+  assert.ok(ev(`jnWhy(${L('x')},${L('y')})`).length > 0, 'nor with a maintenance night booked');
+  ev("delete S.links.find(l=>l.id==='y').mnt;ACT.joinDf({id:'x',to:'y'})");
+  const j = 'S.links.find(x=>x.spans)';
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify([${j}.sys,${j}.pairs,${j}.sysP,${j}.ch])`)), ['roadm', 2, ['roadm', 'roadm'], ['tp16']], 'the weakest system on the smaller count of pairs');
+  ev(`ACT.unjoinDf({id:${j}.id})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(['x','y'].map(id=>{const l=S.links.find(z=>z.id===id);return [l.sysP,l.pairs,l.ch];}))`)),
+    [[['scl', 'roadm'], 2, ['tp16']], [['cl', 'cl', 'cl'], 3, ['tp16']]], 'each span gets its own line systems back');
+  // Metro Gnome has no huts: 120 km per optical span, the joined length counted
+  push('m1', 'fra', 'par', 100, ['metro']);
+  push('m2', 'par', 'lon', 100, ['roadm']);
+  assert.match(ev(`jnWhy(${L('m1')},${L('m2')})`), /120/);
+  ev("S.links.find(l=>l.id==='m2').regen=1;ACT.joinDf({id:'m1',to:'m2'})");
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(S.links.filter(x=>x.spans).map(x=>[x.sysP,x.regen]))`)), [[['metro'], 1]], 'a regen site at the join keeps its spans short');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics no join is offered', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  fibers(ev);
+  assert.equal(ev(`jnCands(${L('f1')}).length`), 0);
+  ev("UI.sel={type:'link',id:'f1'};renderAll()");
+  assert.equal(ev(`document.querySelectorAll('#panelBody [data-act="joinDf"]').length`), 0);
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(S.links.filter(x=>x.kind==='df').map(x=>x.id))`)), ['f1', 'f2']);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── renting-spectrum ──────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Real optics (docs/optical-rework.md, Proposal 9): 75 GHz blocks rented on a computer-run carrier's line system and lit
+// with your own optics, as its tenant. Frankfurt–Berlin's host runs a Sienna system that takes channels up to 300 GHz,
+// Frankfurt–Milan's a Knockia one (300 GHz), Frankfurt–Amsterdam's a Sienna one that takes nothing over 150 GHz.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (ev, mods) => ev(`beginGame('Tenant','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e12;S.lvl=LEVELS.length;S.inc=[];S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
+  for(const c of ['fra','ber','mil','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();for(const c in S.pops)S.pops[c].rgen=RG.length-1`);
+const rent = (ev, b, blocks = 4, term = 1) => ev(`(()=>{ACT.orderSpec({a:'fra',b:'${b}',blocks:${blocks},term:${term}});const l=S.links.find(l=>l.kind==='spec'&&l.b==='${b}');if(l){S.day=l.ready;compute();}return l?l.id:null;})()`);
+const L = id => `S.links.find(l=>l.id==='${id}')`;
+
+test('Real optics: rented spectrum lights only what its blocks hold, with your optics and ports', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(['ber','mil','ams'].map(b=>SPX_HOSTS[rsHost('fra',b)].w))")), [300, 300, 150]);
+  const id = rent(ev, 'ber', 4);
+  assert.ok(id, 'rented');
+  assert.ok(ev(`(()=>{const r=${L(id)}.mo/(rsBlockMo('fra','ber',1)*4);return r>0.6&&r<1.6;})()`), 'priced per block from the route market (a week of heat later)');
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'dark until optics go in');
+  const p0 = ev("portsUsed('ber')");
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});ACT.addCh({id:'${id}',o:'tp16'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(id)}.ch)`)), ['tp16'], '300 GHz hold one 175 GHz transponder');
+  ev(`ACT.addCh({id:'${id}',o:'zr4'});ACT.addCh({id:'${id}',o:'zr4'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(id)}.ch)`)), ['tp16', 'zr4'], 'and one 75 GHz pluggable beside it');
+  const lit = ev(`optG('tp16',${L(id)})+optG('zr4',${L(id)})`);
+  assert.ok(lit > 0);
+  assert.equal(ev(`capOf(${L(id)})`), lit);
+  assert.equal(ev(`linkDown(${L(id)})`), false);
+  assert.ok(ev("portsUsed('ber')") > p0, 'its optics take router ports');
+  // Optics smuggled past the blocks light nothing more.
+  ev(`${L(id)}.ch.push('tp16','tp32');compute()`);
+  assert.equal(ev(`capOf(${L(id)})`), lit, 'capped by the blocks');
+  // A narrow host refuses wide optics.
+  const n = rent(ev, 'ams', 4);
+  ev(`ACT.addCh({id:'${n}',o:'tp16'})`);
+  assert.deepEqual(JSON.parse(ev(`JSON.stringify(${L(n)}.ch)`)), [], 'no 175 GHz channel on a 150 GHz host');
+  assert.ok(ev(`rsChWhy(${L(n)},'tp16')`));
+  // Neither joined to your own fiber nor ridden by an express wave: the line system and its ROADMs are the host's.
+  ev(`S.links.push({id:'own',a:'fra',b:'ber',kind:'df',own:true,sys:'roadm',ch:[],km:450,ready:0,day:0,cut:0,mo:1,trench:'own'})`);
+  assert.equal(ev(`jnWhy(${L(id)},S.links.find(l=>l.id==='own'))`), null);
+  assert.equal(ev(`pwrOn(${L(id)})||lpGOn(${L(id)})>0`), false, 'and never power-limited for express waves');
+  assert.ok(ev(`!lpGraph(75).get('fra')||lpGraph(75).get('fra').every(([,f])=>f.kind==='df')`));
+  assert.equal(ev(`rsChWhy(${L(n)},'zr8')`), '');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: the host\'s line system decides which of your transponders are alien', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // The host's line system is one of the game's own: Frankfurt–Berlin a Sienna C+L, Washington–Ashburn a Knockia Metro
+  // Gnome (short enough), Frankfurt–Milan Open Sesame (alien to nobody, a little less reach).
+  const sys = (a, b) => ev(`rsSys(rsHost('${a}','${b}'),rsKm('${a}','${b}').km)`);
+  assert.deepEqual([sys('fra', 'ber'), sys('ash', 'was'), sys('fra', 'mil')], ['cl', 'metro', 'open']);
+  const link = (a, b) => `{kind:'spec',a:'${a}',b:'${b}',km:rsKm('${a}','${b}').km,host:rsHost('${a}','${b}'),sys:rsSys(rsHost('${a}','${b}'),rsKm('${a}','${b}').km),blocks:4,ch:[]}`;
+  const modes = (a, b, o) => JSON.parse(ev(`JSON.stringify(optModes('${o}',${link(a, b)}))`));
+  const base = (o, x = 1) => JSON.parse(ev(`JSON.stringify(rchModes('${o}',true))`)).map(([g, r]) => [g, Math.round(r * x)]);
+  assert.deepEqual(modes('fra', 'ber', 'tp16'), base('tp16'), 'Sienna on a Sienna host');
+  assert.deepEqual(modes('fra', 'ber', 'tp16k'), base('tp16k', 0.85), 'Knockia on a Sienna host');
+  assert.deepEqual(modes('ash', 'was', 'tp16'), base('tp16', 0.85), 'Sienna on a Knockia host');
+  assert.deepEqual(modes('ash', 'was', 'tp16k'), base('tp16k'));
+  assert.deepEqual(modes('fra', 'mil', 'tp16'), base('tp16', 0.95), 'Open Sesame: nobody is alien, the reach is its own');
+  assert.deepEqual(modes('ash', 'was', 'zr8'), base('zr8'), 'ZR+ is never alien');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a maintenance window and a host cut take rented spectrum down; a noisy neighbour slows it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber');
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});compute();__reseed(5)`);
+  const full = ev(`capOf(${L(id)})`);
+  // A window booked for tomorrow: down for that night only.
+  ev(`${L(id)}.mw=S.day+1;dayTick()`);
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'down on the night of the window');
+  assert.ok(ev("S.inc.some(i=>i.type==='specmw')"));
+  ev('dayTick()');
+  assert.equal(ev(`linkDown(${L(id)})`), false, 'back the next day');
+  // The host's cut: no rush repair.
+  ev(`S.inc=[];rsCut(${L(id)},3);compute()`);
+  assert.equal(ev(`linkDown(${L(id)})`), true);
+  const inc = JSON.parse(ev("JSON.stringify(S.inc.find(i=>i.type==='speccut'))"));
+  assert.equal(inc.cost, 0);
+  ev(`ACT.fixInc({id:'${inc.id}'})`);
+  assert.equal(ev(`linkDown(${L(id)})`), true, 'a tenant cannot hurry it');
+  ev(`S.day=${inc.until}-1;dayTick()`);
+  assert.equal(ev(`linkDown(${L(id)})`), false, 'back when the host has fixed it');
+  // A noisy neighbour: one mode down until it settles.
+  ev(`rsNoise(${L(id)},4);compute()`);
+  const lo = ev(`capOf(${L(id)})`);
+  assert.ok(lo > 0 && lo < full, 'one mode slower');
+  ev(`S.day=${L(id)}.noisy-1;dayTick()`);
+  assert.equal(ev(`capOf(${L(id)})`), full);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: no spectrum for rent where geopolitics keeps dark fiber off the market', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics', 'geopolitics']);
+  ev("ACT.buildPop({city:'sgn'});closeModal()");
+  assert.equal(ev("dfAllowed('sgn','pnh')"), false);
+  assert.equal(ev("rsWhy('sgn','pnh')"), ev("dfNoWhy('sgn','pnh')"));
+  ev("ACT.orderSpec({a:'sgn',b:'pnh',blocks:4,term:1})");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  ev("openLinkModal('sgn','pnh');ACT.dfMode({m:'df'});ACT.dfSrc({v:'spec'})");
+  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=orderSpec],[data-act=rsPick]').length"), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save keeps a sound rented link and drops a broken one', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 2);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'})`);
+  const good = JSON.parse(ev(`JSON.stringify(${L(id)})`));
+  const bad = [{ host: (good.host + 1) % 6 }, { blocks: 5 }, { term: 9 }, { mo: 0 }, { ready: 'x' }].map((x, i) => ({ ...good, ...x, id: 'bad' + i }));
+  ev(`S.links.push(...${JSON.stringify(bad)});${L(id)}.noisy='soon';S=sanitize(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.filter(l=>l.kind==='spec').map(l=>l.id))")), [id]);
+  assert.equal(ev(`'noisy' in ${L(id)}`), false);
+  assert.ok(ev(`capOf(${L(id)})`) > 0, 'the sound one still carries');
+  // Loaded into a game without Real optics, rented spectrum is gone.
+  ev("S.rules.mods=[];S=sanitize(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a save never rents for nothing, and its scenario field cannot split the mode', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 1);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});S.links.push({id:'own',a:'fra',b:'mil',kind:'df',own:true,sys:'roadm',pairs:24,sysP:Array(24).fill('roadm'),ch:[],km:700,ready:0,day:0,cut:0,mo:1,trench:'own'})`);
+  // A broken scenario field, a rent of nearly nothing and a term to the end of time.
+  ev(`(()=>{const s=JSON.parse(JSON.stringify(S));s.scn=1;const l=s.links.find(l=>l.id==='${id}');l.mo=0.01;l.end=1e9;S=sanitize(s);compute();})()`);
+  assert.equal(ev("'scn' in S"), false, 'no scenario');
+  assert.equal(ev("optRw()"), true, 'so the Normal game keeps its Real optics');
+  assert.equal(ev("(l=>l.pairs<=pairsMax(l))(S.links.find(l=>l.id==='own'))"), true, 'and every pair it allows');
+  assert.ok(ev(`${L(id)}.mo>=rsMoMin('fra','ber',1)*4&&rsMoMin('fra','ber',1)>1`), 'never below the cheapest price the route has had');
+  assert.ok(ev(`${L(id)}.end<=Math.max(${L(id)}.ready,S.day)+365`), 'one term at most');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a transponder on rented spectrum takes the router ports of the rate a noisy neighbour leaves it', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  const id = rent(ev, 'ber', 4, 1);
+  ev(`ACT.addCh({id:'${id}',o:'tp16'});S.pops.ber.rgen=RG.findIndex((r,i)=>portG(i)===400);compute()`);
+  const ports = () => ev(`chPorts('tp16','ber',undefined,${L(id)})`);
+  assert.equal(ports(), 4, '1.6T on 400G ports');
+  ev(`rsNoise(${L(id)},4);compute()`);
+  assert.equal(ev(`rsOptG('tp16',${L(id)})`), 1200);
+  assert.equal(ports(), 3, 'one mode down, one port fewer');
+  assert.deepEqual(errors, []);
+});
+
+test('without Real optics nothing is offered for rent', () => {
+  const { ev, errors } = load();
+  start(ev, []);
+  assert.ok(ev("rsWhy('fra','ber')"));
+  ev("openLinkModal('fra','ber');ACT.dfMode({m:'df'});ACT.dfSrc({v:'spec'})");
+  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=orderSpec]').length"), 0);
+  assert.equal(ev("[...$('modalCard').querySelectorAll('[data-act=dfSrc]')].some(b=>JSON.parse(b.dataset.args).v==='spec')"), false);
+  ev("ACT.orderSpec({a:'fra',b:'ber',blocks:4,term:1})");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── pair-pressure ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The Pair Pressure scenario plays with Real optics, its own cable open and quick lead times, and its goal is a max flow
+// over your own lit glass: parallel routes add up, the thinnest stretch caps each, express waves on it count once, and
+// leased glass and rented spectrum count for nothing.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('Pair Pressure: Real optics, and Tbps on your own glass from Dallas to Frankfurt', () => {
+  const { ev, errors } = load();
+  ev("ACT.startScn({id:'pp',sure:1});if(UI.pendGame)ACT.pitchSkip();closeModal()");
+  assert.ok(ev('optRw()&&cabOpen()'), 'Real optics on, your own cable open');
+  assert.equal(ev("S.rules.preset+' '+rule('lead')"), 'oncall real', 'M4: On-call underneath');
+  assert.equal(ev('leadDays(100)'), 10, 'quick lead times');
+  const fib = (id, a, b, n, own = true) => ev(`S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:${own},sys:'roadm',ch:Array(${n}).fill('tp16'),km:kmBetween('${a}','${b}'),trench:'${id}',cut:0,day:0,ready:0,pairs:2});compute()`);
+  const cap = (id) => ev(`dfCap(S.links.find(l=>l.id==='${id}'))`);
+  fib('d1', 'dal', 'nyc', 40); fib('t1', 'nyc', 'fra', 10);
+  assert.equal(ev('ppFlow()'), Math.min(cap('d1'), cap('t1')), 'the thinnest stretch caps a route');
+  fib('d2', 'dal', 'chi', 10); fib('t2', 'chi', 'fra', 20);
+  assert.equal(ev('ppFlow()'), Math.min(cap('d1'), cap('t1')) + Math.min(cap('d2'), cap('t2')), 'parallel routes add up');
+  const f = ev('ppFlow()');
+  assert.ok(f > ev('Math.min(dfCap(S.links.find(l=>l.id==="d1")),dfCap(S.links.find(l=>l.id==="t1")))') && f < ev('PP_G'));
+  fib('x', 'nyc', 'fra', 50, false);
+  assert.equal(ev('ppFlow()'), f, 'a leased fiber does not count');
+  ev("S.links.push({id:'sp',a:'nyc',b:'fra',kind:'spec',host:'x',sys:'roadm',blocks:40,term:1,ch:Array(10).fill('tp16'),km:6000,own:false,trench:'sp',cut:0,day:0,ready:0});compute()");
+  assert.equal(ev('ppFlow()'), f, 'rented spectrum does not count');
+  // Express waves: one over your own fibers adds what it runs at (its spectrum is out of theirs); one over a lease does not.
+  ev("S.cash=1e9;for(const c of ['dal','chi','nyc','fra'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();S.lps.push({id:'w1',a:'dal',b:'fra',path:['d2','t2'],o:'tp16',regen:[]},{id:'w2',a:'dal',b:'fra',path:['d1','x'],o:'tp16',regen:[]});LPV++;compute()");
+  const w = ev("lpRate(lpIx().by.get('w1'))");
+  assert.ok(w > 0 && !ev("linkDown(lpIx().by.get('w1'))"));
+  assert.equal(ev('ppFlow()'), f + w, 'an express wave on your own glass counts once');
+  assert.equal(ev("SCN.find(x=>x.id==='pp').ok()"), f + w >= ev('PP_G'));
+  assert.equal(ev('scnProg().items.length'), 1);
   assert.deepEqual(errors, []);
 });
 })();

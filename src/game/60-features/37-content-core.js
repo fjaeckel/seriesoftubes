@@ -79,7 +79,8 @@ const lvRegions=()=>{const x=lvX();return x?x.regions():regionsCount();};
 const lvAi=()=>{const x=lvX();return x&&x.ai?x.ai():0;};
 const lvPlacesLabel=()=>{const x=lvX();return x?x.label():tr('common.pops');};
 // Level i (0-based) as this charter tells it: {n, q, unlock}.
-const lvInfo=i=>{const x=lvX();return ((x&&x.levels)||LEVELS)[i];};
+// Real optics: PAIRS_LV brings the bulk optics contract instead of more pairs (50-dark-fiber.js).
+const lvInfo=i=>{const x=lvX(),L=((x&&x.levels)||LEVELS)[i];return L&&!(x&&x.levels)&&i===PAIRS_LV-1&&optRw()?{...L,unlock:tr('businesses.the_ai_agent_era_bulk_optics')}:L;};
 const lvTitle=lv=>{const x=lvX();return x&&x.title?x.title(lv):tr('hud_and_panels.customer_level_lv_name',{lv,name:lvInfo(lv-1).n});};
 const lvEyebrow=lv=>{const x=lvX();return x&&x.eyebrow?x.eyebrow(lv):tr('progress.customer_level_lv_of_max',{lv,max:LEVELS.length});};
 const lvToast=lv=>{const x=lvX();if(x&&x.toast)return x.toast(lv);const L=lvInfo(lv-1);return tr('day_tick.customer_level_lv_name_new_customers',{lv,name:L.n,unlock:L.unlock})+`<br><i>${esc(L.q)}</i>`;};

@@ -34,7 +34,7 @@ const FIND_GO=[
  {id:'d-links',i:'📊',l:()=>tr('common.links'),dt:'links'},
  {id:'d-routers',i:'📊',l:()=>tr('common.routers'),dt:'routers'},
  {id:'d-pops',i:'📊',l:()=>tr('common.pops'),dt:'pops'},
- {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease'},
+ {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease',ok:()=>!dtabOff('lease')},
  {id:'d-market',i:'📊',l:()=>tr('market.tab'),dt:'market'},
  {id:'goals',i:'🎯',l:()=>tr('common.goals'),lt:'goals'},
  {id:'deals',i:'🤝',l:()=>tr('common.deals'),lt:'deals'},
@@ -101,7 +101,7 @@ function findRows(q,from){
   if(from){const ids=findCities(q,from);
     if(!ids.length)return `<p class="meta" style="margin:10px 0">${q.trim()?tr('find.no_city_matches_q',{q:esc(q.trim())}):tr('find.type_a_city_a_country')}</p>`;
     return ids.map((c,i)=>{const C=CITY[c],p=S.pops[c],land=(findIndex().find(e=>e.id===c)||{}).land||'';
-      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(C.name)}</span><span class="meta">${esc([land,C.ix,kmBetween(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
+      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(C.name)}</span><span class="meta">${esc([land,C.ix,linkKm(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
   if(!fold(q))return findStart();
   const gs=findAll(q);if(!gs.length)return `<p class="meta" style="margin:10px 0">${tr('find.nothing_matches_q',{q:esc(q.trim())})}</p>`;
   let n=0;return gs.map(({g,rows})=>{const cap=UI.findMore===g?FIND_ALL:FIND_CAP,more=Math.min(rows.length,FIND_ALL)-cap;
@@ -111,7 +111,7 @@ const findFit=()=>{const v=window.visualViewport;if(v)$('modal').style.setProper
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('modal').hidden&&$('modal').className==='find')findFit();});
 /* The same box picks where a new link from one of your POPs goes (#343): on a crowded phone map, dragging from a POP
    to a city far away is fiddly, so you type the other end and get the link window the drag would have opened. */
-function findOpen(from){if(!S||!UI.started)return;from=from&&S.pops[from]?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
+function findOpen(from){if(!S||!UI.started)return;from=from&&(S.pops[from]||osOn(from))?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
   const title=from?tr('find.link_from_city',{city:CITY[from].name}):tr('find.find_anything');findFit();
   openModal(`<div class="findtop"><div style="display:flex;align-items:center"><h2>${from?'🔗':'🔍'} ${esc(title)}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><input class="t" id="findIn" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(from?tr('find.city_country_or_exchange'):tr('find.city_network_customer_link'))}" aria-label="${esc(title)}" aria-controls="findList"></div>
     <div id="findList" class="findlist" role="list">${findRows('',from)}</div>${from?`<p class="meta" style="margin:8px 0 0">${tr('find.pick_where_the_link_goes')}</p>`:isPhone()?'':`<p class="meta" style="margin:8px 0 0">${tr('find.press_slash_or_ctrl_k')}</p>`}`,'find');

@@ -8,9 +8,9 @@
 // pnis: PNIs and their augments wait for the other network's team, or (instant) are up the moment they are ordered.
 const RULE_DEF={clock:true,chaos:'normal',lead:'real',market:true,money:'normal',gates:'ladder',sea:'ships',confs:true,broke:'lose',moods:'normal',pnis:'wait',mods:[]};
 // Additional options a Normal game can start with (S.rules.mods), each on its own.
-const GAME_MODS=['autarky','geopolitics','lifeline','outcast','perseverance'];
-const GAME_MOD_ICON={autarky:'🪨',geopolitics:'🗺️',lifeline:'🛟',outcast:'🚫',perseverance:'💪'};
-const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode')};
+const GAME_MODS=['autarky','geopolitics','lifeline','optics','outcast','perseverance'];
+const GAME_MOD_ICON={autarky:'🪨',geopolitics:'🗺️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪'};
+const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode')};
 const challengeModsOn=s=>!!(s&&s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.some(m=>GAME_MODS.includes(m)));
 const RULE_LATE=['sea','confs','broke','moods','pnis'];
 const RULE_OK={clock:[true,false],chaos:['none','calm','normal','spicy'],lead:['real','quick'],market:[true,false],money:['normal','infinite'],gates:['ladder','open'],sea:['ships','timer'],confs:[true,false],broke:['lose','rescue'],moods:['normal','patient'],pnis:['wait','instant']};
@@ -29,6 +29,9 @@ const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_br
 const SPICY_LONG=1.5,LEAD_QUICK=10;
 function rule(k){const r=S&&S.rules;return r&&r[k]!==undefined?r[k]:RULE_DEF[k];}
 const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes(id));
+/* Real optics mode (the optical rework, docs/optical-rework.md): fibers count spectrum in GHz and subsea power, optics reach what
+   ships today. Opt-in while it is tried out; a scenario can turn it on with rules.optics. Every rework rule asks optRw(). */
+const optRw=()=>modeOn('optics')||scnRule('optics');
 // Lifeline mode: the home POP can never be decommissioned.
 const homeKept=c=>c===S.home&&modeOn('lifeline');
 function rulePreset(){const p=S&&S.rules&&S.rules.preset;return p&&Object.prototype.hasOwnProperty.call(PRESETS,p)?p:'oncall';}
@@ -36,7 +39,8 @@ const shipsOn=()=>rule('sea')!=='timer',confsOn=()=>rule('confs')!==false;
 function gatesOpen(){return rule('gates')==='open';}
 function chaosMul(){const c=CHAOS[rule('chaos')];return c?c.m:1;}
 // Days until something ordered arrives: as quoted, or a tenth of it (at least a day) with quick lead times.
-function leadDays(n){return rule('lead')==='quick'?Math.max(1,Math.round(n/LEAD_QUICK)):n;}
+// A scenario with rules.quick (Pair Pressure) gets quick lead times on top of On-call: its puzzle is the glass, not the wait.
+function leadDays(n){return rule('lead')==='quick'||scnRule('quick')?Math.max(1,Math.round(n/LEAD_QUICK)):n;}
 // A fresh, valid rules object: the preset's values, with any valid overrides on top.
 function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESETS,preset)?preset:'oncall',P=PRESETS[p],r={preset:p};o=o&&typeof o==='object'?o:{};
   // The later rules are written only where they differ from the classic game, so older networks' rules stay as they were.
@@ -52,10 +56,12 @@ const ruleTag=()=>ruleTags().join(' ');
    clearInc() finds it), never something else that happens to end the same day. */
 function stretchInc(i){if(rule('chaos')!=='spicy'||!i||!(i.until>S.day)||i.start!==S.day)return;const U=i.until,V=S.day+Math.ceil((U-S.day)*SPICY_LONG);if(V===U)return;i.until=V;
   const f=(o,k)=>{if(o&&o[k]===U)o[k]=V;},E=S.ev,T=i.type,r=i.ref,L=()=>S.links.find(l=>l.id===r);
-  if(T==='cut'||T==='redsea'){for(const l of S.links)if((l.trench||l.id)===r)f(l,'cut');}
+  if(T==='cut'||T==='redsea'||T==='bufault'||T==='bupow'||T==='buwss'){for(const l of S.links)if(cutHits(l,r))f(l,'cut');}
   else if(T==='fatwave'||T==='label')f(L(),'cut');
   else if(T==='ctrlplane'){for(const id of Array.isArray(i.links)?i.links:[])f(S.links.find(l=>l.id===id),'cut');}
   else if(T==='amp'||T==='roadmff')f(L(),'eqDown');else if(T==='mtu')f(L(),'deg');else if(T==='loss')f(L()?.loss,'until');else if(T==='optic')f(L()?.chFail,'until');
+  else if(T==='raman')f(L()?.pDown,'until');else if(T==='rdeg')f(S.roadm&&S.roadm[r],'f');
+  else if(T==='alienfw'){for(const id of Array.isArray(i.links)?i.links:[])f(S.links.find(l=>l.id===id)?.chFail,'until');}
   else if(['crash','power','oops','cleaner','maint','shutdown'].includes(T))f(S.pops[r],'down');
   else if(T==='ring')f(S.pops[r],'ringcut');else if(T==='ac')f(S.pops[r],'hot');
   else if(T==='transit'||T==='prepend')f(S.transit.find(t=>t.id===r),'down');

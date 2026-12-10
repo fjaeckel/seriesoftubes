@@ -615,6 +615,37 @@ test('#137 old saves load, and new fields from a save are checked', () => {
   assert.equal(ev("S.biz.find(b=>b.id==='lc1').lcCr"), 1234);
   assert.deepEqual(errors, []);
 });
+
+// #539: between two cities with fast and slow links, a latency contract rides the fastest ones that hold it, and is as
+// fast as the slowest of those, not as the fastest link of the bundle. New York to London: two big Grace Hopscotch
+// waves, and Hibernia Express-o, about 4 ms faster.
+test('#539 a latency contract is as fast as the links that can carry it, and two never share one fast wave', () => {
+  const { ev, errors } = load();
+  ev(start);
+  const w = (id, cab, tier) => `S.links.push({id:'${id}',a:'nyc',b:'lon',kind:'wave',tier:${tier},cable:'${cab}',sub:true,km:cablePair('${cab}','nyc','lon').km,cut:0,mo:0,day:0,ready:0});`;
+  ev(pop('nyc') + pop('lon') + w('g1', 'grace', 6) + w('g2', 'grace', 6) + w('hx', 'hibx', 0));
+  const grace = ev("linkLat(S.links[0])+0.05"), hibx = ev("linkLat(S.links[2])+0.05");
+  assert.ok(grace - hibx > 3);
+  const lc = (id, bw, max) => `S.biz.push({id:'${id}',city:'nyc',city2:'lon',name:'Shortest Path Securities',type:'lowlat',bw:${bw},rate:500,reqs:['lat'],latMax:${max},mood:100,since:S.day-30});`;
+  const budget = (hibx + grace) / 2;
+  // 3.2T with only 10G of Hibernia: the offer already says no, and signed it runs at Grace's latency
+  ev('compute()');
+  assert.equal(ev(`REQS.lat.ok({id:'offer',city:'nyc',city2:'lon',bw:3200,latMax:${budget}})`), false, 'the offer does not promise what 10G cannot carry');
+  ev(lc('a', 3200, budget) + 'compute()');
+  assert.ok(Math.abs(ev('R.l2lat.a') - grace) < 1e-9, 'it runs at the latency of the waves that carry it');
+  assert.equal(ev("REQS.lat.ok(S.biz.find(b=>b.id==='a'))"), false);
+  assert.equal(ev('R.load.hx'), 10, 'Hibernia is full with its share');
+  // Hibernia big enough: it meets the SLA
+  ev("S.links[2].tier=5;compute()");
+  assert.ok(Math.abs(ev('R.l2lat.a') - hibx) < 1e-9);
+  assert.equal(ev("REQS.lat.ok(S.biz.find(b=>b.id==='a'))"), true);
+  // One 1.6T Hibernia wave and two 1.6T contracts: the tighter budget gets it, the other rides Grace, whoever signed first
+  ev(`S.links[2].tier=4;S.biz=[];${lc('loose', 1600, budget)}${lc('tight', 1600, budget - 0.5)}compute()`);
+  assert.ok(Math.abs(ev('R.l2lat.tight') - hibx) < 1e-9);
+  assert.ok(Math.abs(ev('R.l2lat.loose') - grace) < 1e-9);
+  assert.equal(ev('R.l2.loose') + ev('R.l2.tight'), 3200, 'both are carried in full');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── moscow-premium ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -721,7 +752,7 @@ test('the faster sales trial signs exactly the offers the two-pass trial signs',
     const seen = { yes: 0, no: 0, skipped: 0, third: 0 };
     ev('window.__n=0;const _c=compute;window.compute=function(){__n++;return _c.apply(this,arguments)}');
     for (let day = 0; day < 3; day++) {
-      ev(`__reseed(${2000 + day});S.offers=[];for(let i=0;i<10;i++)spawnOffer();`);
+      ev(`__reseed(${2000 + day});S.offers=[];for(let i=0;i<12;i++)spawnOffer();`);
       // Small offers that fit, and on alternate days a squeeze, so offers fail on capacity and on others' service too.
       ev(`for(const o of S.offers)o.bw=Math.max(1,Math.round(o.bw*${day % 2 ? 1 : 0.05}))`);
       if (day % 2) ev('for(const c in S.pops)S.pops[c].bb&&(S.pops[c].bb.d*=1.3)');
@@ -816,8 +847,8 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   // It lands and lights with your own optics.
   ev(`S.day=${l.ready};S.pops.syd.rgen=S.pops.akl.rgen=1;ACT.addCh({id:'${l.id}',o:'zr4'});compute()`);
   assert.ok(ev(`dfCap(S.links.find(l=>l.id==='${l.id}'))`) > 0, 'lit');
-  ev(`ACT.subUpgrade({id:'${l.id}',k:'terminal'})`);
-  assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subterminal`), undefined, 'the consortium owns the terminals');
+  ev(`S.lvl=LEVELS.length;ACT.subUpgrade({id:'${l.id}',k:'engineering'});S.lvl=2`);
+  assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subengineering`), undefined, 'the cable under the sea is the consortium\'s design');
   ev(`ACT.regen({id:'${l.id}',d:1})`);
   assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').regen|0`), 0, 'no regen sites on a consortium seat');
   // An older save's regens on a seat are cleared; an optic that cannot reach without them goes back to the shelf.
@@ -828,6 +859,29 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   // A cut on the cable cuts your share.
   ev(`S.links=S.links.filter(l=>l.id==='${l.id}');runNow(eval('('+failureRun.toString().replace('for(const o of opts){r-=o[1];if(r<=0){type=o[0];break;}}',\"type='cut';\")+')')())`);
   assert.ok(ev(`linkDown(S.links.find(l=>l.id==='${l.id}'))`), 'the cut takes your pairs down too');
+  assert.deepEqual(errors, []);
+});
+
+// #541: a long seat lit with 1.6T optics carried 400G each; premium terminals in the landing stations are the seat
+// holder's own gear, as on a cable of your own. Optical engineering stays the consortium's.
+test('#541 a consortium seat takes premium terminals, and its long-haul optics carry more', () => {
+  const { ev, errors } = load();
+  ev(start);
+  ev("S.lvl=LEVELS.length;S.cash=1e9;S.seatOff={a:'syd',b:'lax',name:'Southern Crossover',km:13000,exp:S.day+30};ACT.seatBuy({n:1})");
+  const id = ev("S.links.find(l=>l.seat).id"), L = `S.links.find(l=>l.id==='${id}')`;
+  ev(`S.day=${L}.ready;S.pops.syd.rgen=S.pops.lax.rgen=RG.findIndex(r=>r.maxLT>=6);ACT.addCh({id:'${id}',o:'tp16'});compute()`);
+  const before = ev(`optG('tp16',${L})`);
+  ev(`ACT.subUpgrade({id:'${id}',k:'engineering'})`);
+  assert.equal(ev(`${L}.subengineering`), undefined, 'no optical engineering on a seat');
+  const cash = ev('S.cash');
+  ev(`ACT.subUpgrade({id:'${id}',k:'terminal'})`);
+  assert.equal(cash - ev('S.cash'), ev(`subUpgradeCost(${L},'terminal')`), 'premium terminals at their price');
+  ev(`S.day=${L}.subterminal;compute()`);
+  assert.ok(ev(`optG('tp16',${L})`) > before, 'each optic carries more once they are in');
+  // Saves keep the terminals on a seat and drop engineering nobody could buy.
+  ev(`const o=JSON.parse(JSON.stringify(S));o.links.find(l=>l.id==='${id}').subengineering=1;window.__m=migrate(o)`);
+  assert.equal(ev(`Number.isFinite(__m.links.find(l=>l.id==='${id}').subterminal)`), true);
+  assert.equal(ev(`__m.links.find(l=>l.id==='${id}').subengineering`), undefined);
   assert.deepEqual(errors, []);
 });
 

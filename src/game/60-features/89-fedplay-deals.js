@@ -305,7 +305,7 @@ function fedPlayDay(){const f=S.fed;if(!f)return false;let ch=fedWaveLinks(S);hs
   for(const d of f.deals){if(d.deal!=='swap')continue;const T=d.terms.take,has=S.links.find(l=>l.fsw===d.id);
     const mine=S.links.filter(l=>!l.fsw&&(l.a===T.a&&l.b===T.b||l.a===T.b&&l.b===T.a)),cut=d.on&&mine.length>0&&mine.every(linkDown);
     if(cut&&!has&&popUp(T.a)&&popUp(T.b)){let tier=LT.findIndex(x=>x.g*1000>=T.mbps);if(tier<0)tier=LT.length-1;
-      S.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:kmBetween(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fsw:'+d.id,cut:0,day:S.day,fsw:d.id});
+      S.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fsw:'+d.id,cut:0,day:S.day,fsw:d.id});
       fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}
     else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}}
   return ch;}

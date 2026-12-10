@@ -6,7 +6,7 @@ const ACT={
  help:()=>showHelp(),
  dash:()=>{if(!S||pzOn())return;const d=$('dash');d.hidden=!d.hidden;if(!d.hidden){renderDash();winIn($('dashCard'));}else winBack();},
  dashClose:()=>{$('dash').hidden=true;winBack();},
- dashTab:({k})=>{if(k==='infra')k='links';hsDtabSync();if(!DTABS.includes(k)||k==='market'&&hyper())return;UI.dtab=k;renderDash();const d=$('dash');if(d)d.scrollTop=0;},
+ dashTab:({k})=>{if(k==='infra')k='links';hsDtabSync();if(!DTABS.includes(k)||dtabOff(k))return;UI.dtab=k;renderDash();const d=$('dash');if(d)d.scrollTop=0;},
  dashSort:({k})=>{if(!['name','asn','type','traffic','cost','lost'].includes(k))return;listReset('traffic');if(UI.dashSort===k)UI.dashDir=-(UI.dashDir||-1);else{UI.dashSort=k;UI.dashDir=k==='name'||k==='type'||k==='asn'?1:-1;}renderDash();},
  bank:()=>{if(!S||pzOn())return;UI.confirm=null;$('dash').hidden=true;const b=$('bankBox');b.hidden=false;UI._bh=null;UI.bankOpen={};renderBank();winIn($('bankCard'));},
  bankClose:()=>{UI.confirm=null;$('bankBox').hidden=true;winBack();},
@@ -77,7 +77,7 @@ const ACT={
   else if(o.bank)ACT.bank();},
  findMore:({g})=>{if(!FIND_G.includes(g)||$('modal').hidden||!$('findIn'))return;UI.findMore=g;findDraw();},
  // A link from one of your POPs to a city you type instead of dragging to (#343): the same window the drag opens.
- findLink:({city})=>{if(!isCity(city)||!S.pops[city]||pzOn())return;findOpen(city);},
+ findLink:({city})=>{if(!isCity(city)||!(S.pops[city]||osOn(city))||pzOn())return;findOpen(city);},
  linkTo:({a,b})=>{if(!isCity(a)||!isCity(b)||a===b||pzOn()||!linkFromOk(a)||!linkToOk(b))return;$('dash').hidden=true;sfx('click');openLinkModal(a,b);},
  focusCity:({city})=>{selectCity(city);const C=CITY[city];cam.x=C.x;cam.y=C.y;cam.z=Math.max(cam.z,1.2);if(innerWidth<760)UI.leftOpen=false;renderLeft();},
  popStep:({d})=>{const L=popOrder(),n=L.length;if(!n)return;const i=UI.sel&&UI.sel.type==='city'?L.indexOf(UI.sel.id):-1;$('dash').hidden=true;ACT.focusCity({city:L[i<0?(d>0?0:n-1):(i+(d>0?1:n-1))%n]});},

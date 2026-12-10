@@ -328,6 +328,20 @@ test('the registry check runs a relay built from the base branch, never from the
   assert.match(job, /::stop-commands::\$stop/);
   assert.match(job, /FILES: \$\{\{ steps\.files\.outputs\.files \}\}/);
   assert.doesNotMatch(job, /run:[^\n]*\$\{\{/, 'no expressions inside run scripts');
+  // The weekly liveness pull request: only its stamps may change, and then the files are checked offline.
+  assert.match(job, /HEAD_REF" = federation-liveness/);
+  assert.match(job, /jq -cS "\$strip" "\$f"/);
+  assert.match(job, /how=\(--offline\); else how=\(--base HEAD\^1\)/);
+});
+
+// Actions runs `run:` with bash -e, which set -uo pipefail does not undo: `out=$(cmd); code=$?` would end the step at
+// the first failing file, before printing why (or, weekly, at the first silent server).
+test('the registry checks survive a failing file', () => {
+  for (const f of ['ci.yml', 'federation-liveness.yml']) {
+    const w = code('.github/workflows/' + f);
+    assert.doesNotMatch(w, /out=\$\([^\n]*\); code=\$\?/, f);
+    assert.match(w, /code=0; out=\$\("\$RUNNER_TEMP\/relay" check-registry [^\n]*\) \|\| code=\$\?/, f);
+  }
 });
 
 test('the entrypoint: both modes, a token unless told otherwise, and the servers run directly', () => {
@@ -881,11 +895,11 @@ test('a dry run prices every command that has a price, and changes nothing', () 
     cleanPipe: { id: ev('S.transit[0].id') }, buyIx: { city: 'ams', tier: 1 }, foundIx: { city: 'nyc' }, myIxUp: { city: 'nyc' },
     pni: { city: 'fra', net: 'lvl', tier: 1 }, cache: { city: 'fra', net: 'nfx' }, buildLink: { a: 'fra', b: 'nyc', tier: 1 }, upLink: { id: wave, tier: 2 },
     rmLink: { id: wave }, buyNni: { city: 'fra', prov: fab, tier: 0 }, lagNni: { city: 'fra', prov: fab, d: 1 }, buyVxc: { a: 'fra', b: 'ams', prov: fab, t: 0 }, upVxc: { id: wave, t: 1 },
-    orderDf: { a: 'fra', b: 'ams', source: 'lease', system: 'lite' }, orderCable: { a: 'lis', b: 'nyc' }, subUpgrade: { id: df, k: 'terminal' },
-    crews: { id: df }, addCh: { id: df, o: 'zr4' }, addPair: { id: df }, upSys: { id: df }, regen: { id: df, d: 1 }, buySpare: { o: 'zr4' }, sellSpare: { o: 'zr4' }, sellSpares: { o: 'zr4' },
+    orderDf: { a: 'fra', b: 'ams', source: 'lease', system: 'lite' }, orderSpec: { a: 'fra', b: 'ams', blocks: 4, term: 1 }, orderCable: { a: 'lis', b: 'nyc' }, buildSys: { lands: ['lis', 'nyc'], routes: 'lis-nyc' }, sysLight: { id: 'none', a: 'lis', b: 'nyc' }, sysBranch: { id: 'none', c: 'nyc' }, sysBranchCancel: { id: 'none' }, sysPairs: { id: 'none' }, subUpgrade: { id: df, k: 'terminal' },
+    crews: { id: df }, joinDf: { id: df, to: 'none' }, unjoinDf: { id: df }, addCh: { id: df, o: 'zr4' }, addPair: { id: df }, upSys: { id: df }, pairSys: { id: df, p: 0, y: 'roadm' }, rdmCard: { city: 'fra' }, osBuild: { city: 'stg' }, lpBuild: { a: 'fra', b: 'ams', o: 'tp16' }, regen: { id: df, d: 1 }, buySpare: { o: 'zr4' }, sellSpare: { o: 'zr4' }, sellSpares: { o: 'zr4' },
     setChCount: { id: df, o: 'zr4', n: 2 }, repayLoan: { id: 'none' }, buildScrub: { city: 'ams', tier: 1 }, scrubUp: { city: 'fra', tier: 1 },
     fixInc: { id: 'none' }, confGo: { key: T('catalog', { name: 'conferences' })[0].key }, confSponsor: { key: T('catalog', { name: 'conferences' })[0].key },
-    opsHire: { id: ev('Object.keys(INTERNS)[0]') }, optxHire: { size: 's' }, caiHire: { m: 'pro' }, opsNewPop: { city: 'nyc' }, pniAll: { net: 'cog', tier: 1 }, seatBuy: { n: 2 }, layShip: { id: df }, seaRush: { id: df },
+    opsHire: { id: ev('Object.keys(INTERNS)[0]') }, optxHire: { size: 's' }, pstHire: { who: 'dir' }, cacheUp: { city: 'fra', net: 'cfl' }, caiHire: { m: 'pro' }, opsNewPop: { city: 'nyc' }, pniAll: { net: 'cog', tier: 1 }, seatBuy: { n: 2 }, layShip: { id: df }, seaRush: { id: df },
     utilityKit: { city: 'fra' }, utilityCaches: { city: 'fra' }, acceptFix: { id: 'none' }, ptApply: { city: 'fra', k: 'medium' }, ptAll: { k: 'medium' }, teDeploy: { script: 'spill at 85%' }, upLinkX: {},
     hsLaunch: { cc: 'DE' }, hsRegion: { city: 'fra' }, hsEdge: { city: 'fra' }, hsfNpcEdge: { city: 'fra', net: 'dtk' }, hsJobTake: { id: 'none' }, hsTrain: { city: 'fra', k: 0 }, hsDrill: { city: 'fra' }, hsPrecool: { city: 'fra' }, pieRd: { k: 'reuse' }, pieAnt: { id: 'none' }, pieTower: { city: 'sin' },
     hsUtil: { city: 'fra' }, hsFund: { city: 'fra' }, hsHeat: { city: 'fra' }, hsGen: { city: 'fra', k: 'sol' },

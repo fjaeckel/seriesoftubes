@@ -36,8 +36,8 @@ const optxUps=km=>{const n=subNeed(km);return n?{terminal:n.includes('terminal')
 function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+'|'+b:b+'|'+a;
   let cost,days,km,up0,u=null;
   if(sub){if(ownCabWhy(a,b))return null;u=optxUps(seaQuote(a,b,'standard').km);if(!u)return null;const q=seaQuote(a,b,'standard',u);cost=q.cost;days=q.days;km=q.km;up0=Math.round(km*OWNCAB_OM);}
-  else{km=kmBetween(a,b);if(km>1500||!dfAllowed(a,b)||glassLvl()<2)return null;const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
-    cost=digCost(km)+sysCost(sys)+ampCount(km)*AMP_COST;days=dfBuildDays(km);up0=Math.round(km*0.15);}
+  else{km=landKm(a,b);if(km>1500||!dfAllowed(a,b)||glassLvl()<2)return null;const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+    cost=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true);days=dfBuildDays(km);up0=Math.round(km*0.15);}
   // Only what the cable can carry: managed waves no optic lights this far are never sold there (#424).
   const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,sub,u))*mkt()*cmCut();
   const lease=S.links.filter(l=>l.kind==='wave'&&!l.fwv&&edgeKey(l)===k).reduce((s,l)=>s+(l.mo||0),0);
@@ -49,7 +49,7 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
 function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,c=[];
   for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k))continue;
-    if(!isSub(a,b)&&kmBetween(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
+    if(!isSub(a,b)&&landKm(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
   c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
   // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.
@@ -59,11 +59,11 @@ function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;
-  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering};
+  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,r:UI.dfStr,h:UI.dfHc};UI.dfStr=UI.dfHc=false;
     try{UI.pending={a:q.a,b:q.b};UI.lmode='df';
       if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
       else{UI.dfSrc='build';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();}}
-    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;}});
+    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.r;UI.dfHc=ui.h;}});
   if(S.links.length<=n0)return false;const l=S.links.at(-1),T=S.optx;T.jobs.push(l.id);T.spent+=Math.max(0,c0-S.cash);T.prop=T.prop.filter(p=>p.k!==q.k);return true;}
 /* A mistake, now and then (one day in 90 for a small team, 360 for a large one): a fat-fingered config darkens a lit
    fiber until tomorrow (only one with another way around it), a build slips one to four weeks, or costs 5 to 15% more.
