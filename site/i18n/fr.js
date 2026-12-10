@@ -7187,6 +7187,7 @@
 "sales.ceo_sky":"En orbite : une partie de golf sur deux se joue avec le Fondateur, pour le plus gros contrat en orbite qui rentre, à -30 %. Les marchés nerveux lui coûtent : des prix plus bas en orbite, et pas de golf du tout quand ils sont très nerveux.",
 "sales.ceo_took_over":"{name} a pris les ventes en main personnellement. Il est sûr de vendre mieux que personne.",
 "sales.commission":"{name} a signé. Commission du requin : {cost}.",
+"sales.commission_no_cash":"<b>Pas encore.</b><br>Le requin veut {cost} de commission dès la signature de ce contrat, et tu ne les as pas.",
 "sales.decline_below":"Refuser sous",
 "sales.desk":"Service commercial",
 "sales.eng_booked":"{name} vous a inscrit à {conf} à {city} ({cost}). Le badge est déjà prêt.",

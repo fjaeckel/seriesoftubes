@@ -7189,6 +7189,7 @@
 "sales.ceo_sky":"Im Orbit: jede zweite Golfrunde spielt er mit dem Gründer, für den größten Orbit-Deal, der passt, mit 30 % Rabatt. Nervöse Märkte kosten ihn: niedrigere Orbit-Preise, und gar kein Golf, wenn sie sehr nervös sind.",
 "sales.ceo_took_over":"{name} hat den Vertrieb persönlich übernommen. Er ist sicher, dass er besser verkauft als alle.",
 "sales.commission":"{name} hat unterschrieben. Provision für den Hai: {cost}.",
+"sales.commission_no_cash":"<b>Noch nicht.</b><br>Der Hai will {cost} Provision, sobald dieser Deal unterschrieben ist, und so viel hast du nicht.",
 "sales.decline_below":"Ablehnen unter",
 "sales.desk":"Vertrieb",
 "sales.eng_booked":"{name} hat dich für {conf} in {city} angemeldet ({cost}). Das Badge liegt schon bereit.",

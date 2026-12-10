@@ -7189,6 +7189,7 @@
 "sales.ceo_sky":"궤도: 골프 두 번에 한 번은 창업자와 함께 쳐서, 감당할 수 있는 가장 큰 궤도 계약을 30% 할인으로 따와요. 시장이 불안하면 손해예요: 궤도 가격이 떨어지고, 아주 불안하면 골프 자체를 안 쳐요.",
 "sales.ceo_took_over":"{name}이(가) 직접 영업을 맡았어요. 누구보다 영업을 잘한다고 확신하고 있어요.",
 "sales.commission":"{name} 계약 완료. 상어에게 줄 커미션: {cost}.",
+"sales.commission_no_cash":"<b>아직은 안 돼요.</b><br>이 계약에 서명하는 순간 상어가 커미션 {cost}을(를) 원하는데, 그만한 돈이 없어요.",
 "sales.decline_below":"거절 기준",
 "sales.desk":"영업 데스크",
 "sales.eng_booked":"{name}이(가) {city}에서 열리는 {conf}에 등록해 뒀어요({cost}). 목걸이 명찰은 이미 받아 왔대요.",

@@ -7187,6 +7187,7 @@
 "sales.ceo_sky":"Em órbita: metade das partidas de golfe é com o Fundador, pelo maior contrato em órbita que couber, com 30% de desconto. Mercados nervosos custam caro: preços menores em órbita, e nada de golfe quando estão muito nervosos.",
 "sales.ceo_took_over":"{name} assumiu as vendas pessoalmente. Tem certeza de que vende melhor que ninguém.",
 "sales.commission":"{name} assinou. Comissão do tubarão: {cost}.",
+"sales.commission_no_cash":"<b>Ainda não.</b><br>O tubarão quer {cost} de comissão assim que este contrato for assinado, e você não tem esse dinheiro.",
 "sales.decline_below":"Recusar abaixo de",
 "sales.desk":"Vendas",
 "sales.eng_booked":"{name} inscreveu você no {conf} em {city} ({cost}). O crachá já está pronto.",
