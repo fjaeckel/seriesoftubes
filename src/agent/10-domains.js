@@ -42,6 +42,8 @@ const API_DOMAINS={
   // The optical engineering team (optxHire, optxMode…).
   optxSize:{table:'OPTX',kind:'key'},
   optxMode:{kind:'enum',values:['ask','auto']},
+  // Pie staff (pstHire, pstSwap).
+  pstWho:{table:'PST',kind:'key'},
   opsPopKind:{kind:'enum',values:()=>OPS_POP.slice()},
   opsTplKey:{kind:'enum',values:()=>OPS_TPL.slice()},
   // The three POP standards (#315).

@@ -3,8 +3,8 @@ const opsCycle=(a,v)=>a[(a.indexOf(v)+1)%a.length];
 // A pick from a list (v: its position, as the sheet's dropdown sends it), or without v the next value (the MCP tools step).
 const opsPick=(a,cur,v)=>{if(v===undefined)return opsCycle(a,cur);const i=Number(v);return Number.isInteger(i)&&i>=0&&i<a.length?a[i]:undefined;};
 // The sheet is drawn again after a pick: keep the keyboard on the list that was used.
-// The same controls sit in the optical team's sheet: draw again whichever sheet is open.
-const opsSheet=()=>$('modal').className==='optx'?optxModal():opsModal();
+// The same controls sit in the optical team's and the pie staff's sheets: draw again whichever sheet is open.
+const opsSheet=()=>{const c=$('modal').className;return c==='optx'?optxModal():c==='pst'?pstModal():opsModal();};
 const opsRedraw=(act,args)=>{opsSheet();const j=JSON.stringify(args);for(const el of $('modalCard').querySelectorAll(`[data-chg="${act}"]`))if(el.dataset.args===j){el.focus();break;}};
 Object.assign(ACT,{
  opsOpen:()=>{if(S)opsModal();},
@@ -18,7 +18,7 @@ Object.assign(ACT,{
  opsParam:({k,p,v})=>{if(!opsCtl(k)||!own(OPSK[k].p,p))return;const P=OPSK[k].p[p],x=opsPick(opsOpts(k,p),opsP(k,p),v);if(x===undefined||!(P.ok?P.ok(x):P.v.includes(x)))return;
    (S.ops.p[k]||(S.ops.p[k]={}))[p]=x;sfx('click');after();opsRedraw('opsParam',{k,p});},
  opsCap:({k,v})=>{if(!opsCtl(k)||!OPSK[k].cap)return;const x=opsPick(opsCapsNow(k),opsCap(k),v);if(x===undefined)return;S.ops.cap[k]=x;sfx('click');after();opsRedraw('opsCap',{k});},
- opsFloor:({v})=>{if(!opsHired()&&!optxOn())return;const x=opsPick(OPS_FLOORS,S.ops.floor,v);if(x===undefined)return;S.ops.floor=x;sfx('click');after();opsRedraw('opsFloor',{});},
+ opsFloor:({v})=>{if(!opsHired()&&!optxOn()&&!pstOn())return;const x=opsPick(OPS_FLOORS,S.ops.floor,v);if(x===undefined)return;S.ops.floor=x;sfx('click');after();opsRedraw('opsFloor',{});},
  opsCity:({v})=>{if(!S||!S.pops[v])return;UI.opsCity=v;opsModal();},
  opsPop:({k,city})=>{if(!opsHired()||!OPS_POP.includes(k)||!S.pops[city])return;const sk=S.ops.skip,a=sk[city]||[];sk[city]=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(!sk[city].length)delete sk[city];
    UI.opsCity=city;sfx('click');after();opsModal();},

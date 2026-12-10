@@ -131,6 +131,8 @@ function* dayPost(d){
   yield* catRun('staff',opsRun(d));
   if(optxOn())yield DAY_REST;
   yield* catRun('staff',optxRun(d));
+  if(pstOn())yield DAY_REST;
+  yield* catRun('staff',pstRun(d));
   if(S.pie){pieDay(d);pieTier();}
   fedLostDay();// players you cannot reach: the NOC warns (89-fedplay-unreached.js)
   if(S.fed&&fedPlayDay())yield;// a swap partner's wave comes or goes (89-fedplay-deals.js)
