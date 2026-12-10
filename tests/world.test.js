@@ -385,6 +385,14 @@ test('a city above another needs less room than one beside it: Tallinn keeps its
   assert.deepEqual(['hel', 'tll'].map(id => f.find(v => v.id === id).dem), [false, false]);
   assert.deepEqual(errors, []);
 });
+
+test('Tallinn is a harbour town like Helsinki: on land, with its bay right above it', t => {
+  const { ev, errors } = game(t);
+  // Half a map pixel is about 5 km here: the drawn bay reaches down to where Tallinn is drawn.
+  const shore = id => JSON.parse(ev(`JSON.stringify((c=>[onLand(c.x,c.y),onLand(c.x,c.y-0.5)])(CITY.${id}))`));
+  assert.deepEqual(shore('tll'), [true, false]);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── colombia-coast ────────────────────────────────────────────────────────────────────────────────────────────────
