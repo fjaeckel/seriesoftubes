@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Pie Control can now be handed to pie staff: hire a Launch Director, a Registrar or a Comptroller once you have a rocket company, and they keep your crusts topped up and your landing rights paid every day. The Director books launches months ahead and flies the heavy rocket's test flights, the Registrar renews rights early and buys them wherever a dish or the Ex-Im loan needs them, and the Comptroller keeps a cash reserve, insures every launch, sits out storms and safe mode, and never lets the Ex-Im covenants slip. (#375)
 - Cache boxes can now be upgraded in place: once your routers take 400G ports, each CDN's row in the city panel offers to swap its older 100G boxes for 400G ones, paying only the difference in rent. The Utilities sheet lists every undersized box on the network and upgrades them all in one go, and the NOC intern's cache order can do it for you. (#373)
 - Signing one of the shark's deals by hand can no longer bankrupt you on the spot. As when he signs at the desk, the deal now waits until your cash covers his commission, and the game tells you how much he wants. (#571)
 

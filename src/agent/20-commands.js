@@ -480,6 +480,11 @@ const API_CMD={
    doc:'Build the optical team\'s proposed route i (0 first, as state(\'optx\').prop lists them), priced again now: dug fiber on land, your own cable under the sea.'},
  optxDrop:{args:[['i','integer']],watch:['optx'],
    doc:'Turn down the optical team\'s proposed route i; the next plan may bring it back.'},
+/* ---------- pie staff ---------- */
+ pstHire:{args:[['who','pstWho']],quote:a=>({setup:PST_MO}),watch:['pst'],
+   doc:'Hire a pie specialist once you have a rocket company: dir (Launch Director: plans ahead, counts wear, books pads up to 90 days out, flies the heavy rocket\'s test flights), reg (Registrar: renews landing rights 90 days early, buys rights where dishes or the Ex-Im loan need them) or cmp (Comptroller: launches only above a cash and stock reserve, always insured, never in a storm or safe mode, keeps the Ex-Im covenants clear). A salary a month. They take the launch order (pie) over from the intern and run landing rights (lic). Only in a game with a clock.'},
+ pstSwap:{args:[['who','pstWho']],watch:['pst'],doc:'Put another pie specialist (dir, reg or cmp) in place of the one you have, at the same salary.'},
+ pstFire:{args:[],confirm:'double',watch:['pst'],doc:'Let the pie specialist go. Booked launches still fly; the intern takes the launch order back and landing rights are yours again.'},
 /* ---------- the bulk PNI order ---------- */
  pniAll:{args:[['net','pniAllNet'],['tier','pniTier']],
    quote:a=>{const b=pniBatch(a.net,a.tier);return b?{setup:b.cost,monthly:b.mo,blocked:(b.blocked||[]).map(q=>q.why).filter(Boolean)}:{};},
@@ -832,6 +837,7 @@ const API_VIEW={
  opsOpen:{args:[],doc:'Open the Ops sheet: the NOC intern\'s mood, weekly shift report and standing orders.'},
  caiOpen:{args:[],doc:'Open CapAIcity: the hire offer, or its forecast, customers by margin and services by profit.'},
  caiGo:{args:[['k','caiKind'],['id','string']],doc:'Close CapAIcity and show one forecast row: the link, or the city where the port or routers are.'},
+ pstOpen:{args:[],doc:'Open the pie staff sheet: the specialists to hire, or yours, their log and the launch and landing rights orders they run.'},
  optxOpen:{args:[],doc:'Open the optical engineering sheet: the team, how it builds, the routes it proposes, its log and the optical orders it runs.'},
  salesOpen:{args:[],doc:'Open the sales desk sheet: the three kinds of salesperson, who is at the desk and what they cost.'},
  opsCity:{args:[['v','cityId',false]],doc:'Show one POP\'s standing-order exceptions in the Ops sheet.'},

@@ -295,6 +295,104 @@ test('saves: junk settings are repaired, an old save loads with the order off', 
 });
 })();
 
+// ─── pie-staff ─────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Pie staff (#375): a specialist takes the launch order over from the intern and runs landing rights, each with their own judgement.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// A normal game with open gates (real money), a company, a factory, a pad in Singapore, 400 pies on the shelf; no intern.
+const BASE = "ACT.start({});S.cash=1e11;for(const g of GOALS)S.done[g.id]=0;S.lvl=3;S.nextFail=S.nextEvent=1e9;UI.speed=0;" +
+  "S.rules=makeRules('sandbox');S.rules.preset='freeze';S.mode='normal';for(const c of ['sin','fra'])if(!S.pops[c])ACT.buildPop({city:c});compute();" +
+  "ACT.pieFound();ACT.pieFactory();ACT.piePad({city:'sin'});S.pie.stock=400;S.ops.floor=0;compute()";
+function game(t, who) {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev(BASE);
+  if (who) h.ev(`ACT.pstHire({who:'${who}'});closeModal();S.ops.on.pie=true;S.ops.on.lic=true;S.ops.p.pie={cr:'short'};S.ops.cap.pie=0;S.ops.cap.lic=0`);
+  return h;
+}
+const day = (ev) => ev('dayGo(pstRun(S.day),(g,v)=>g.next(v))');
+
+test('each specialist books launches their own way, at the price a click pays', t => {
+  const D = game(t, 'dir'), R = game(t, 'reg'), C = game(t, 'cmp');
+  assert.equal(D.ev("pstOn()&&!opsMine('pie')&&opsPst('lic')&&S.pst.who"), 'dir');
+  const c0 = R.ev('S.cash'); day(R.ev);
+  const nR = R.ev('S.pie.q.length');
+  assert.ok(nR >= 2, 'the Registrar books like the intern');
+  assert.equal(c0 - R.ev('S.cash'), R.ev('S.pie.q.reduce((a,L)=>a+L.paid,0)'), 'paid exactly what was booked');
+  assert.equal(R.ev('S.pie.q.every(L=>L.day<=S.day+leadDays(PIE_PREP+PIE_OPS_AHEAD)&&!L.ins)'), true);
+  assert.match(R.ev('pstLine(S.pst.log[0])'), /^Rita booked \d+ launches \(Shortcrust/);
+  // The Director books further ahead, as pads free up.
+  day(D.ev);
+  assert.ok(D.ev('S.pie.q.length') > nR, 'the Director books more of the coming months');
+  assert.equal(D.ev('S.pie.q.some(L=>L.day>S.day+leadDays(PIE_PREP+PIE_OPS_AHEAD))'), true);
+  // Heavy research bought: the Director flies one test flight at a time; the others never do.
+  D.ev("S.pie.rd.heavy=true;S.pie.pads[0].next=S.day");day(D.ev);
+  assert.equal(D.ev('S.pie.q.filter(L=>L.test).length'), 1);
+  R.ev("S.pie.rd.heavy=true");day(R.ev);
+  assert.equal(R.ev('S.pie.q.some(L=>L.test)'), false);
+  // The Comptroller insures every launch, keeps a reserve and holds launches in safe mode.
+  C.ev('S.pie.safe=true');day(C.ev);
+  assert.equal(C.ev('S.pie.q.length'), 0, 'nothing in safe mode');
+  C.ev('S.pie.safe=false;S.cash=pstReserve()+1');day(C.ev);
+  assert.equal(C.ev('S.pie.q.length'), 0, 'nothing that would dip into the reserve');
+  C.ev('S.cash=1e11');day(C.ev);
+  assert.ok(C.ev('S.pie.q.length') >= 2);
+  assert.equal(C.ev('S.pie.q.every(L=>L.ins)&&S.pie.stock>=PST_STOCK'), true, 'insured, and pies left on the shelf');
+  for (const h of [D, R, C]) assert.deepEqual(h.errors, []);
+});
+
+test('landing rights: renewed ahead of time by everyone, new countries only by the Registrar, never while refused', t => {
+  const R = game(t, 'reg'), C = game(t, 'cmp');
+  for (const { ev } of [R, C]) ev("S.ops.on.pie=false;ACT.pieDish({city:'sin'});ACT.pieDish({city:'fra'});S.pie.lic.SG={state:'ok',until:S.day+60};compute()");
+  day(C.ev);
+  assert.equal(C.ev('S.pie.lic.SG.until-S.day'), 60, 'the Comptroller waits until 30 days are left');
+  assert.equal(C.ev('!S.pie.lic.DE'), true, 'and buys no country that never had rights');
+  C.ev('S.pie.lic.SG.until=S.day+20');day(C.ev);
+  assert.equal(C.ev('S.pie.lic.SG.until-S.day'), 380, 'renewed for a year from when it ran out');
+  const c0 = R.ev('S.cash'); day(R.ev);
+  assert.equal(R.ev('S.pie.lic.SG.until-S.day'), 420);
+  assert.equal(R.ev("S.pie.lic.DE&&S.pie.lic.DE.until-S.day"), 360, 'the Registrar buys where a dish needs rights');
+  assert.equal(c0 - R.ev('S.cash'), R.ev("pieLicPrice('SG')+pieLicPrice('DE')"), 'at the Dishes tab price');
+  assert.match(R.ev('pstLine(S.pst.log[0])'), /landing rights 2 times \(Germany, Singapore\)/);
+  R.ev("S.pie.lic.DE={state:'refused',until:S.day+20};S.ops.p.lic={y:5}");day(R.ev);
+  assert.equal(R.ev("S.pie.lic.DE.state"), 'refused', 'a refusal is waited out');
+  for (const h of [R, C]) assert.deepEqual(h.errors, []);
+});
+
+test('the Comptroller keeps the Ex-Im covenants clear: the launch target booked early, a dish and rights in its country', t => {
+  const C = game(t, 'cmp'), R = game(t, 'reg');
+  for (const { ev } of [C, R]) ev("S.ops.p.pie={cr:'short',goal:60};pieCohort('short',CRUSTS.short.full,false);ACT.buildPop({city:'lis'});" +
+    "S.pie.gov.ex={cc:'PT',amt:5e8,apr:0.02,term:60,n:100,exp:S.day+90};pieEximTake();compute()");
+  day(C.ev);
+  // Over the goal, as many as the pad can fly within the booking window; the rest in the days after.
+  assert.ok(C.ev('S.pie.q.length') >= 2, 'the launch target is booked over the goal');
+  assert.equal(C.ev('100-pstEximNeed()'), C.ev('S.pie.q.reduce((a,L)=>a+L.n,0)'));
+  assert.equal(C.ev("pieEximDishOk(pieEximLoan())&&pieLicOk('PT')"), true, 'a dish in Portugal, with rights');
+  day(R.ev);
+  assert.equal(R.ev('S.pie.q.length'), 0, 'the others keep to the goal');
+  assert.equal(R.ev("pieEximDishOk(pieEximLoan())"), false);
+  for (const h of [C, R]) assert.deepEqual(h.errors, []);
+});
+
+test('saves keep the specialist and their log; junk is repaired; without a company there is nobody', t => {
+  const h = game(t, 'cmp'), { ev } = h;
+  day(ev);
+  ev("S.pst.log.push({d:1,r:[['lic',1,['ZZ','SG']],['nope',1,[]]]});S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.pst.who'), 'cmp');
+  assert.equal(ev("JSON.stringify(S.pst.log.at(-1).r)"), '[["lic",1,["SG"]]]');
+  ev("S.pst.who='boss';S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.pst.who'), null);
+  ev("S.pst.who='dir';S.pie.co=null;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('pstOn()'), false);
+  ev("delete S.pst;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("JSON.stringify(S.pst)"), '{"who":null,"hired":0,"log":[]}');
+  assert.deepEqual(h.errors, []);
+});
+})();
+
 // ─── pie-pace ──────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // Pie in the Sky, the early game: the Launch tab's pace forecast and pad nudge (piePace, piePadTip), patchy-sky customers
