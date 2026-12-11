@@ -176,7 +176,7 @@ test('no circuit of any kind between North and South Korea, and still none betwe
 (() => {
 // Every UN member's capital is a city on the map (Vatican City is served from Rome, five kilometres away). Each region's
 // list grows as its capitals arrive; a capital is there when a city of that country sits within 25 km of it, or carries
-// its name (Tallinn is drawn south of its real spot so it does not sit on Helsinki).
+// its name.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -374,6 +374,26 @@ test('five city sizes from eyeballs: megacities are rare, outposts are huts', t 
   assert.ok(n[4] <= 20, `megacities stay rare: ${n[4]}`);
   // bigger cities draw bigger, near and far
   assert.equal(ev("[1,2,3,4].every(t=>SKY_H[t]>SKY_H[t-1]&&SKY_W[t]>SKY_W[t-1]&&FAR_R[t]>FAR_R[t-1])"), true);
+  assert.deepEqual(errors, []);
+});
+
+test('a city above another needs less room than one beside it: Tallinn keeps its skyline under Helsinki', t => {
+  const { ev, errors } = game(t);
+  // The same two cities, the same distance apart on screen: stacked they both fit, side by side the smaller is a dot.
+  const room = (dx, dy) => JSON.parse(ev(`JSON.stringify((()=>{const v=[{C:CITY.hel,sx:500,sy:300},{C:CITY.tll,sx:${500 + dx},sy:${300 + dy}}];cityRoom(v,1.35);return v.map(x=>x.dem);})())`));
+  assert.deepEqual(room(0, 45), [false, false], 'above each other');
+  assert.deepEqual(room(45, 0), [false, true], 'side by side');
+  // And on the map, where the city finder lands (zoom 7): both capitals drawn, Tallinn at its real spot.
+  const f = frame(ev, 7, ev('CITY.tll.x'), ev('CITY.tll.y'));
+  assert.deepEqual(['hel', 'tll'].map(id => f.find(v => v.id === id).dem), [false, false]);
+  assert.deepEqual(errors, []);
+});
+
+test('Tallinn is a harbour town like Helsinki: on land, with its bay right above it', t => {
+  const { ev, errors } = game(t);
+  // Half a map pixel is about 5 km here: the drawn bay reaches down to where Tallinn is drawn.
+  const shore = id => JSON.parse(ev(`JSON.stringify((c=>[onLand(c.x,c.y),onLand(c.x,c.y-0.5)])(CITY.${id}))`));
+  assert.deepEqual(shore('tll'), [true, false]);
   assert.deepEqual(errors, []);
 });
 })();
