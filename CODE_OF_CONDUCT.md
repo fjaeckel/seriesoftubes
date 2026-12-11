@@ -30,6 +30,8 @@ project, online or at a conference bar after NANOG.
   move on.
 - **Keep the jokes kind.** This game runs on puns. The target of a joke is a network,
   a cable or a router, never a person or a group of people.
+- **Be Kind.** This overlaps with **Assume good intent.**; but it deserves emphasis. While
+  we might disagree, we should never be rude or dismissive of others.
 
 ## What we don't accept
 
