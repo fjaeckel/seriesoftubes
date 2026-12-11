@@ -50,7 +50,7 @@ If someone makes you or others feel unwelcome or unsafe, tell the maintainer, Fr
 in a private message in the Signal group. You do not need to be the person it happened
 to, and you do not need proof or perfect wording. Reports are kept confidential.
 
-We will listen, look at what happened, and do what fits: a friendly word, a request to
+He will listen, look at what happened, and do what fits: a friendly word, a request to
 edit or delete something, a warning, or removing someone from the project's spaces for a
 while or for good. Whoever reports in good faith will never be punished for it.
 
