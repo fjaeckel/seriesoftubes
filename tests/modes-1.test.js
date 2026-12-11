@@ -771,6 +771,16 @@ test('Outcast blocks built-in IX ports and additions without blocking own IXes o
   assert.deepEqual(errors, []);
 });
 
+test('Outcast is never offered a loan that asks for public IX peering (#574)', () => {
+  const { ev, errors } = load();
+  const covs = () => JSON.parse(ev("rating=()=>'AAA';const seen=new Set();for(let i=0;i<300;i++){S.loanOffers=[];spawnLoanOffer(false);for(const o of S.loanOffers)o.covs.forEach(c=>seen.add(c));}JSON.stringify([...seen])"));
+  ev('ACT.start({})');
+  assert.ok(covs().includes('spaetzle'), 'a normal game does get the Spätzle-IX condition');
+  start(ev);
+  assert.ok(!covs().includes('spaetzle'), 'Outcast cannot buy a public IX port, so no lender asks for one');
+  assert.deepEqual(errors, []);
+});
+
 test('additional modifiers survive Normal saves and are cleared from Sandbox and scenarios', () => {
   const { ev, errors } = load();
   start(ev);
