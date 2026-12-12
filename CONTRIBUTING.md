@@ -94,8 +94,10 @@ takes a human to read, check and close, and that time comes out of the game.
 
 So: write issues yourself, about what *you* saw. Only open a pull request you have run,
 tested and can explain. Automated issues and pull requests are closed without a detailed
-review, and accounts that keep sending them may be blocked. A short, honest, human-written
-contribution is always welcome, even if your English or your code isn't perfect yet.
+review, and accounts that keep sending them may be blocked.
+
+A short, honest, human-written contribution is always welcome, even if your English or your
+code isn't perfect yet. However, it must provide all translations, as explained below.
 
 ### What every pull request needs
 
