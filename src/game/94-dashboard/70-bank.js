@@ -15,7 +15,7 @@ const bankOpen=k=>!!(UI.bankOpen&&UI.bankOpen[k]);
 // Why the rating is what it is: the same steps rating() adds up, each with a tick or a cross.
 function ratingWhy(){const rev=R.revMo||0,pay=(R.cost&&R.cost.loans)||0,st=S.loanStrikes||0,steps=[1e5,5e5,2e6].filter(x=>rev>x).length;
   const li=(ok,t)=>`<div class="meta"><b style="color:${ok?'var(--eye)':'var(--bad)'}">${ok?'✓':'✗'}</b> ${t}</div>`;
-  return `<div class="bwhy">${li(steps>0,tr('bank.rt_revenue',{rev:fmt$(rev),n:steps}))}${li(R.revMo>R.costMo,tr('bank.rt_profit'))}${li(rev&&(R.revMo-R.costMo)/rev>=0.25,tr('bank.rt_margin'))}${li(S.cash>=0,tr('bank.rt_cash'))}${li(!rev||pay/rev<=0.3,tr('bank.rt_loans'))}${li(!st,trn('bank.rt_strikes',st))}<p class="meta">${tr('bank.rt_lead')}</p></div>`;}
+  return `<div class="bwhy">${li(steps>0,tr('bank.rt_revenue',{rev:fmt$(rev),n:steps}))}${li(R.revMo>R.costMo,tr('bank.rt_profit'))}${li(rev&&(R.revMo-R.costMo)/rev>=0.25,tr('bank.rt_margin'))}${li(S.cash>=0,tr('bank.rt_cash'))}${li(!rev||pay/rev<=0.3,tr('bank.rt_loans'))}${li(!st,trn('bank.rt_strikes',st))}<p class="meta">${tr('bank.rt_lead')}${st?' '+tr('bank.rt_strikes_heal'):''}</p></div>`;}
 function renderBank(){
   if(!S||$('bankBox').hidden)return;const rt=rating(),net=R.revMo-R.costMo;
   const tag=(t,c='st')=>`<span class="tag ${c}">${t}</span>`;

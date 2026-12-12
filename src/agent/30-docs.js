@@ -84,7 +84,7 @@ const API_STATE_DOC={
  ar:{type:'map',doc:'The running architect run: its HQ, brief index, gold sites, spend and the build it started from.'},
  loans:{type:'array',doc:'Active loans: bank, balance, APR, term, share (equity banks).'},
  loanOffers:{type:'array',doc:'Pending loan offers.'},
- loanStrikes:{type:'integer',doc:'How many loan offers you have let lapse.'},
+ loanStrikes:{type:'integer',doc:'Bank penalties on your record; each lowers the credit rating a notch (at most 3). Paying off a loan that ran 180 days or more removes one.'},
  confReg:{type:'map',doc:'Conferences registered for, by key; "sp" when sponsoring.'},
  hw:{type:'map',doc:'Hardware market: price shocks and any price lock.'},
  capDeal:{type:'map',doc:'The pending capacity deal from a capacity conference.'},
