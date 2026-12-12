@@ -109,6 +109,24 @@ test('bank: broke players get emergency offers, broken conditions cost a penalty
   assert.ok(ev("S.loans.find(l=>l.id==='c1').bal") > 100000, 'penalty added after 10 days of breach');
 });
 
+test('bank: paying off a loan that ran six months takes a penalty off your record (#573)', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e6;S.loanStrikes=3");
+  const loan = (id, age) => ev(`S.loans.push({id:'${id}',bank:'db',start:S.day-${age},amount:1e5,bal:1e5,apr:0.1,pay:1000,left:12,term:24,share:0,covs:[],base:{sub:0}})`);
+  // Taken and repaid at once: no credit for that.
+  loan('fresh', 0); ev("ACT.repayLoan({id:'fresh'});ACT.repayLoan({id:'fresh'})");
+  assert.equal(ev("S.loans.some(l=>l.id==='fresh')"), false);
+  assert.equal(ev('S.loanStrikes'), 3, 'a loan repaid the day it was taken clears nothing');
+  // Repaid early after half a year of payments.
+  loan('old', 200); ev("ACT.repayLoan({id:'old'});ACT.repayLoan({id:'old'})");
+  assert.equal(ev('S.loanStrikes'), 2);
+  // Paid off on schedule at its last statement.
+  loan('last', 365); ev("const l=S.loans.find(x=>x.id==='last');l.bal=0.5;l.left=1;let d=S.day;while(!monthiversary(l.start,d))d++;loanTick(d)");
+  assert.equal(ev("S.loans.some(l=>l.id==='last')"), false);
+  assert.equal(ev('S.loanStrikes'), 1);
+  assert.deepEqual(errors, []);
+});
+
 test('bank: the venture vultures take a share of revenue instead of payments', () => {
   const { ev } = load();
   ev("ACT.start({});ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});for(let i=0;i<30;i++)dayTick()");
