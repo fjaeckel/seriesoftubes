@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The project follows
 - Signing one of the shark's deals by hand can no longer bankrupt you on the spot. As when he signs at the desk, the deal now waits until your cash covers his commission, and the game tells you how much he wants. (#571)
 - Banks no longer offer Outcast players a loan that asks them to peer at a public exchange, a condition they could never meet. (#574)
 - Bank penalties no longer stay on your credit record forever: paying off a loan that ran at least six months, on schedule or early, takes one penalty off again. The rating's explanation in the Bank says so. (#573)
+- The Theme and Pop-ups settings now work on the title screen too. Their buttons, and Choose under Per topic, did nothing there until a game was running.
 
 ## [5.13.2] — 2026-12-09
 

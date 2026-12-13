@@ -1055,6 +1055,25 @@ test('every control works from its line at 360 px, the line shows what is on, an
   assert.equal(ev('$("modal").hidden'), true, 'Done closes');
   assert.deepEqual(errors, []);
 });
+
+test('every button in Settings works from the title screen too, before any game', () => {
+  const { ev, errors, dom } = load();
+  try {
+    // Unfolded, so the per-topic buttons are there as well. Each button is clicked on a fresh window and only has to
+    // reach its action: what the actions do is tested above.
+    const open = "showTitle();ACT.settings({});UI.ncOpen=true;refreshSettings()";
+    ev(open);
+    const n = ev("document.querySelectorAll('#modal [data-act]').length");
+    assert.ok(n >= 20);
+    for (let i = 0; i < n; i++) {
+      const r = ev(`(()=>{${open};const b=document.querySelectorAll('#modal [data-act]')[${i}],a=b.dataset.act,f=ACT[a];let hit=false;
+        ACT[a]=()=>{hit=true;};try{b.click();}finally{ACT[a]=f;}return a+(hit?'':' does nothing');})()`);
+      assert.doesNotMatch(r, /does nothing/);
+    }
+    assert.equal(ev('S'), null, 'still no game');
+  } finally { dom.window.close(); }
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── space-resume ──────────────────────────────────────────────────────────────────────────────────────────────────
