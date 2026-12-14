@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The project follows
 - Banks no longer offer Outcast players a loan that asks them to peer at a public exchange, a condition they could never meet. (#574)
 - Bank penalties no longer stay on your credit record forever: paying off a loan that ran at least six months, on schedule or early, takes one penalty off again. The rating's explanation in the Bank says so. (#573)
 - The Theme and Pop-ups settings now work on the title screen too. Their buttons, and Choose under Per topic, did nothing there until a game was running.
+- A DDoS attack on a POP that no link joins to the rest of your network now only comes in through that POP's own ports. It no longer fills ports, uses up Flowspec rules or slows customers at POPs on the far side of the world. (#591)
 
 ## [5.13.2] — 2026-12-09
 
