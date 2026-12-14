@@ -403,3 +403,29 @@ test('#345 a flood bigger than every center is pulled in by the nearest, and the
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── ddos-islands ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// #591: a flood came in on every port you have, even at POPs no backbone joins to the target, so an attack on a POP
+// on its own filled ports, Flowspec rules and bystanders' traffic halfway round the world. The internet only reaches
+// the target through the POPs on its own island, as its normal traffic does.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('#591 a flood on a POP no link joins enters only there, and leaves the other POPs alone', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;S.nextFail=1e9;S.nextEvent=1e9;ACT.buildPop({city:'nyc'});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'nyc',net:'cog',tier:1})");
+  ev("for(const c of ['fra','nyc'])S.pops[c].rgen=RG.findIndex(r=>r.n==='Arrrhipster 7280R')");
+  ev("S.biz.push({id:'g',type:'game',name:'Lag Lords',city:'nyc',bw:10,rate:100,mood:80,since:0,reqs:[]},{id:'d',type:'dia',name:'Bystander',city:'fra',bw:5,rate:100,mood:80,since:0,reqs:[]});compute()");
+  assert.equal(ev("S.links.length"), 0, 'Frankfurt and New York are islands');
+  ev("S.ev.ddos={id:'atk',city:'nyc',tgt:'g',vec:'dns',gbps:300,start:S.day,until:S.day+2,bh:false};compute()");
+  const m = JSON.parse(ev("(()=>{const m=ddosReport(ddosAll()[0]);return JSON.stringify({ports:[...new Set(m.portList.map(p=>p.city))],fs:m.fsAt,full:m.full})})()"));
+  assert.deepEqual(m.ports, ['nyc'], 'it enters only on New York\'s ports');
+  assert.deepEqual(m.fs, ['nyc'], 'and only New York\'s routers spend a Flowspec rule');
+  assert.equal(m.full, 1, 'New York\'s transit is full');
+  assert.ok(ev("bizSf(S.biz.find(b=>b.id==='d'),linkIds())") >= 0.97, 'the bystander in Frankfurt is fine');
+  assert.notEqual(ev("R.ddosHot.fra"), 1, 'Frankfurt\'s ports are not marked hot');
+  assert.deepEqual(errors, []);
+});
+})();

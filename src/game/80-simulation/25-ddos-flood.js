@@ -8,16 +8,17 @@
 // Does this private peer honour blackhole communities? About half do, the same ones in every game.
 function pniHonours(n){let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))|0;return (h&2)===0;}
 const ddRank=e=>e.k==='p'?1:e.k==='ix'?2:e.k==='t'?3:9;
-// Adds to `out` (exit -> Gbps) the share of g that reaches you on each exit, before upstream tools.
-function ddosSpread(g,E,okBy,out){if(g<=0)return;let tot=0;const pick=[];
+// Adds to `out` (exit -> Gbps) the share of g that reaches you on each exit, before upstream tools. Only exits on
+// the target's island (on(e)) carry it: the internet reaches a POP no backbone joins only through its own ports (#591).
+function ddosSpread(g,E,okBy,out,on){if(g<=0)return;let tot=0;const pick=[],ok=e=>e.id!=='~grace'&&(!on||on(e));
   for(const n of NETS){const s=NSH[n.id]||0,L=okBy[n.id];if(s<=0||!L||!L.length)continue;let best=9,sac=false;
-    for(const e of L){if(e.id==='~grace')continue;const r=ddRank(e);if(r<best)best=r;}
-    if(best===9)continue;if(best===1)for(const e of L)if(e.k==='p'&&e.sac)sac=true;
-    let cap=0;for(const e of L)if(ddRank(e)===best&&e.id!=='~grace'&&(!sac||e.sac))cap+=e.cap;
+    for(const e of L){if(!ok(e))continue;const r=ddRank(e);if(r<best)best=r;}
+    if(best===9)continue;if(best===1)for(const e of L)if(e.k==='p'&&e.sac&&ok(e))sac=true;
+    let cap=0;for(const e of L)if(ddRank(e)===best&&(!sac||e.sac)&&ok(e))cap+=e.cap;
     if(cap<=0)continue;tot+=s;pick.push(s,L,best,sac,cap);}
   if(tot<=0)return;
   for(let k=0;k<pick.length;k+=5){const s=pick[k],L=pick[k+1],best=pick[k+2],sac=pick[k+3],cap=pick[k+4],w=g*s/tot;
-    for(const e of L)if(ddRank(e)===best&&e.id!=='~grace'&&(!sac||e.sac))out.set(e,(out.get(e)||0)+w*e.cap/cap);}}
+    for(const e of L)if(ddRank(e)===best&&(!sac||e.sac)&&ok(e))out.set(e,(out.get(e)||0)+w*e.cap/cap);}}
 // How much of a scrubbing center is engaged for this attack: 0, half on the first day of on-demand diversion, or all.
 function scrubEng(a){if(!hasScrub()||a.bh)return 0;if(S.scrubMode!=='ondemand')return 1;
   const from=S.ddosAuto&&S.ddosAuto.scrub===false?a.eng:(a.eng??a.start);if(from===undefined||from===null)return 0;return S.day<=from?0.5:1;}
@@ -32,7 +33,7 @@ function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF
   const recs=[],room={};
   for(const a of live){const c=a.city,m={attack:a,tgt:a.tgt,g:a.gbps,bh:!!(a.bh||X.autoBh),ports:new Map(),up:0,fs:0,fsAt:[],fsFull:[],fsNone:[],deliv:0,pulled:0,cleaned:0,over:0,parts:[],tf:1,col:0,slowed:0,eng:0};
     recs.push(m);R2.ddos.push(m);if(!popUp(c)||!S.pops[c]){m.offline=true;continue;}
-    m.eng=m.bh?0:scrubEng(a);const pull=a.gbps*m.eng,sp=new Map();ddosSpread(a.gbps-pull,E,okBy,sp);
+    m.eng=m.bh?0:scrubEng(a);const pull=a.gbps*m.eng,sp=new Map();const T=X.spd&&X.spd[c];ddosSpread(a.gbps-pull,E,okBy,sp,T&&(e=>T[e.ci]<Infinity));
     for(const [e,g] of sp){let left=g;
       if(m.bh)left*=e.k==='p'?(pniHonours(e.net)?0:1):RTBH_LEFT[e.k]??1;else if(e.clean)left*=0.1;
       m.up+=g-left;if(left>1e-9){m.ports.set(e,{off:left,in:0});e.J+=left;}}
