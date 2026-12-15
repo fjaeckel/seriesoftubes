@@ -4,6 +4,7 @@ function dfModalBody(a,b,km,pop){
   if(seaCab(a,b)&&UI.dfSrc==='cable')return ownCabBody(a,b,pop);
   {const w=isleWhyAB(a,b);if(w)return `<p class="lead" style="margin-top:10px">${esc(w)}</p>`;}
   const no=landNoWhy(a,b),noP=no?`<p class="note" style="margin-top:10px">${no}</p>`:'';
+  if(isSub(a,b)&&inlandNo(a,b))return `<p class="lead" style="margin-top:10px">${no}</p>`;
   if(modeOn('autarky')&&isSub(a,b))return noP+ownCabTeaser(a,b);
   const sea=!isSub(a,b)&&seaCab(a,b)?ownCabTeaser(a,b):'';
   if(cnCity(a)&&cnCity(b))return `<p class="lead" style="margin-top:10px">${modeOn('autarky')?tr('fiber_modals.autarky_no_way_into_china'):tr('fiber_modals.in_mainland_china_only_the_state')}</p>`;
