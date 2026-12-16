@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Corridors no longer leave Pyongyang or Asmara unable to connect to anywhere. As well, corridors have been rationalised; outside of geopolitics, Iran can connect to Pakistan, and Pakistan to India and Bangaladesh.
 - Tallinn is back on Estonia's north coast, on its own bay across the water from Helsinki, and Riga on its gulf: both were drawn far too far south, with Tallinn at the Latvian border.
 - Two cities right above each other on the map, like Helsinki and Tallinn, both keep their skylines sooner as you zoom in.
 - Three more Estonian towns are on the map: Pärnu, the summer capital on the way to Riga, where you can land your own cable; Tartu, the university town; and Jõhvi, on the way to Narva.
