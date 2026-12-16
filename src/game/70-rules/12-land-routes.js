@@ -25,11 +25,11 @@ const LAND_OPEN=['CA','MX','US'],landOpen=C=>C.reg==='EU'||LAND_OPEN.includes(C.
 const LAND_CORR={
   andes:'AR BO BR CL CO EC GY PE PY SR UY VE', // Silica, Internexa: South America is joined up, but not across the Darién
   cab:'AO CD CF CG CM GA GQ TD', // the Central African Backbone; Kinshasa–Brazzaville is 20 km across the river
-  capecairo:'AO BI BW CD EG ET DJ KE LS MW MZ NA RW SD SS SZ TZ UG ZA ZM ZW', // one carrier's land link from the Cape to Cairo, and Angola–Namibia
+  capecairo:'AO BI BW CD EG ER ET DJ KE LS MW MZ NA RW SD SO SS SZ TZ UG ZA ZM ZW', // one carrier's land link from the Cape to Cairo, and Angola–Namibia
   centralasia:'AF CN IR KG KZ RU TJ TM TR UZ', // Kazakh and Russian transit to China; Trans-Asia-Europe runs Turkmenistan–Iran–Turkey
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'EU BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
-  gulf:'AE BH IQ JO KW OM QA SA', // the Gulf states' own crossings
+  middleeast:'AE BH IQ IR JO KW OM QA SA YE',
   hispaniola:'DO HT', // one island, one border
   indochina:'CN HK KH LA MM MO MY SG TH VN', // mainland Southeast Asia and south China
   khyber:'AF PK', // through the Khyber Pass and Chaman
@@ -37,7 +37,6 @@ const LAND_CORR={
   maghreb:'DZ EG LY MA TN', // the North African coast road
   persia:'EU AM AZ GE IQ IR KW TR', // Europe-Persia Express Gateway, the Turkey-Iraq transit
   redca:'BZ CR GT HN MX NI PA SV', // Central America's backbone, along the power lines from Mexico to Panama
-  silkroad:'CN PK', // over the Khunjerab pass
   southasia:'BD BT IN MM NP', // India's links to its neighbours, Myanmar included
 };
 const LANDC={};for(const k in LAND_CORR)for(const c of LAND_CORR[k].split(' '))(LANDC[c]=LANDC[c]||[]).push(k);
