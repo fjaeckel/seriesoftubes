@@ -26,7 +26,7 @@ const LAND_CORR={
   andes:'AR BO BR CL CO EC GY PE PY SR UY VE', // Silica, Internexa: South America is joined up, but not across the Darién
   cab:'AO CD CF CG CM GA GQ TD', // the Central African Backbone; Kinshasa–Brazzaville is 20 km across the river
   capecairo:'AO BI BW CD EG ER ET DJ KE LS MW MZ NA RW SD SO SS SZ TZ UG ZA ZM ZW', // one carrier's land link from the Cape to Cairo, and Angola–Namibia
-  centralasia:'AF CN IR KG KZ RU TJ TM TR UZ', // Kazakh and Russian transit to China; Trans-Asia-Europe runs Turkmenistan–Iran–Turkey
+  centralasia:'AF CN IR KG KP KZ RU TJ TM TR UZ', // Kazakh and Russian transit to China; Trans-Asia-Europe runs Turkmenistan–Iran–Turkey
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
   middleeast:'AE BH IQ IR JO KW OM QA SA YE',
