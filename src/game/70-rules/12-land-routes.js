@@ -30,12 +30,13 @@ const LAND_CORR={
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
   middleeast:'AE BH IQ IR JO KW OM QA SA YE',
+  hindustan: 'BD IN PK',
   hispaniola:'DO HT', // one island, one border
   indochina:'CN HK KH LA MM MO MY SG TH VN', // mainland Southeast Asia and south China
   khyber:'AF PK', // through the Khyber Pass and Chaman
   levant:'IL IQ JO LB SY', // the Levant's crossings (Israel's closed borders stay closed in Geopolitics games: GEO_IL_NO, GEO_FROZEN)
   maghreb:'DZ EG LY MA TN', // the North African coast road
-  persia:'AM AZ GE IQ IR KW TR', // Europe-Persia Express Gateway, the Turkey-Iraq transit
+  persia:'AM AZ GE IQ IR KW PK TR',
   redca:'BZ CR GT HN MX NI PA SV', // Central America's backbone, along the power lines from Mexico to Panama
   southasia:'BD BT IN MM NP', // India's links to its neighbours, Myanmar included
 };
