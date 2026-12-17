@@ -19,11 +19,22 @@ function pill(t,font,w,h,r,fill,ink,stroke,lw,x,y,ty){
     rr(-w/2,-h/2,w,h,r);g.fill();g.stroke();g.fillStyle=ink;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,ty);});
   // Whole device pixels, so the text stays as sharp as before.
   blit(e,Math.round((x-e.w/2)*DPR)/DPR,Math.round((y-e.h/2)*DPR)/DPR,e.w,e.h);}
+// 1–28 December the routers dress for the season. The sprite keys carry it, so the pictures follow; a page left open
+// checks again each day (timers top out at ~24 days), so the hats come off by themselves on the 29th.
+let HAT=false;
+function hatSeason(){try{const d=new Date();HAT=d.getMonth()===11&&d.getDate()<=28;
+  if(HAT){const end=new Date(d.getFullYear(),11,29);setTimeout(hatSeason,Math.min(end-d+1000,864e5));}}catch(e){HAT=false;}}
+hatSeason();
+// The hat in the router's frame: its brim sits on the box top at y, s wide; the tip flops right, to miss the antennas.
+function hatPaint(y,s){const w=s/2;ctx.save();ctx.strokeStyle='#1E2640';ctx.lineWidth=Math.max(1.2,s/9);ctx.fillStyle='#E8283C';
+  ctx.beginPath();ctx.moveTo(-w*0.85,y);ctx.quadraticCurveTo(-w*0.6,y-s*0.85,w*0.05,y-s*0.85);ctx.quadraticCurveTo(w*0.5,y-s*0.85,w*0.5,y-s*0.5);ctx.lineTo(w*0.85,y);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#FFFFFF';rr(-w,y-s*0.12,s,s*0.26,s*0.13);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(w*0.5,y-s*0.5,s*0.13,0,7);ctx.fill();ctx.stroke();ctx.restore();}
 // Zoomed out a city is a small picture (a dot, or your POP's box), kept as a sprite; a POP in trouble glows under it.
 function drawCityFar(C,sx,sy,sc,now,lyOverride){
   const p=S.pops[C.id],down=p&&p.down>S.day,sel=UI.sel&&UI.sel.type==='city'&&UI.sel.id===C.id,hov=UI.hover===C.id||(UI.snap&&UI.snap.id===C.id);
   if(p&&!down&&R.cityDem[C.id]>0&&sfOf(R,C.id)<0.9)dot(sx,sy,12,'rgba(255,77,94,1)',.35+.25*Math.sin(now/200));
-  const t=cTier(C.id),ph=sel?Math.floor(now/40)%8:-1,f=(p?1:0)|(down?2:0)|(p&&p.site2?4:0)|(p&&(p.routers||1)>=2?8:0)|(hov?16:0)|(hasIxAt(C.id)?32:0)|(CM.off.has(C.id)?64:0)|(CM.inc.has(C.id)?128:0);
+  const t=cTier(C.id),ph=sel?Math.floor(now/40)%8:-1,f=(p?1:0)|(down?2:0)|(p&&p.site2?4:0)|(p&&(p.routers||1)>=2?8:0)|(hov?16:0)|(hasIxAt(C.id)?32:0)|(CM.off.has(C.id)?64:0)|(CM.inc.has(C.id)?128:0)|(p&&HAT?256:0);
   // The key, kept per city and built again only when the picture changes.
   let m=FKEY.get(C.id);if(!m||m.f!==f||m.t!==t||m.ph!==ph)FKEY.set(C.id,m={f,t,ph,k:'far|'+t+'|'+f+'|'+ph});
   stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph));
@@ -38,6 +49,7 @@ function cityFarStatic(C,p,down,sel,hov,ph){ctx.strokeStyle='#1E2640';
     if(p.site2){ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(9,6);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;rr(5,3,9,7,3);ctx.fill();ctx.stroke();}
     if((p.routers||1)>=2){ctx.fillStyle=down?'#6E7590':'#D63B7F';rr(-6,-7,15,10,4);ctx.fill();ctx.stroke();}
     ctx.fillStyle=col;rr(-8,-5,16,10,4);ctx.fill();ctx.stroke();
+    if(HAT)hatPaint(-5,12);
   }else{// The dot grows with the city's eyeballs; a megacity glows a little (75-city-size.js).
     const t=cTier(C.id),r=FAR_R[t]*(hov?1.3:1);if(t===4){ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(0,0,r+4.5,0,7);ctx.fill();}
     ctx.fillStyle=hasIxAt(C.id)?'#FFD23F':'#FFFFFF';ctx.lineWidth=t>=3?1.6:1.3;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();}
@@ -83,6 +95,7 @@ function cityStatic(C,p,t,cs,k,ph,st){const down=st.down;
     if((p.routers||1)>=2){ctx.fillStyle=down?'#6E7590':'#D63B7F';rr(-13,-13,34,16,6);ctx.fill();ctx.stroke();}
     if(p.gen){ctx.fillStyle='#FFD23F';rr(-27,-1,9,11,2);ctx.fill();ctx.stroke();}
     ctx.fillStyle=down?'#8A91A8':'#FF4F9A';rr(-17,-7,34,16,6);ctx.fill();ctx.stroke();
+    if(HAT)hatPaint(-7,18);
     if((p.rgen||0)>0){const G=RG[p.rgen||0];ctx.fillStyle=G.badge?'#7CFFB2':'#FFD23F';ctx.beginPath();ctx.arc(17,-7,6,0,7);ctx.fill();ctx.lineWidth=1.8;ctx.stroke();ctx.fillStyle='#1E2640';ctx.font='900 8px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(G.badge||String(G.cls+1),17,-6.5);ctx.lineWidth=2.2;}
     if(down){ctx.fillStyle='#fff';ctx.font='900 14px "Baloo 2", sans-serif';ctx.textAlign='center';ctx.fillText('zzz',20,-14);}
     if(flip)ctx.restore();
@@ -96,7 +109,7 @@ function cityStatic(C,p,t,cs,k,ph,st){const down=st.down;
 const CKEY=new Map();
 function citySprite(C,p,t,cs,kq,ph,st){const id=C.id,
     f=(st.down?1:0)|(p?2:0)|(p&&p.site2?4:0)|(p&&p.site2&&siteDown(id,'b')?8:0)|(p&&p.ringcut>S.day?16:0)|(p&&p.gen?32:0)|(C.au?64:0)|(st.ixDraw?128:0)|
-      (st.ixHot?256:0)|(S.myIx[id]?512:0)|(hasIxAt(id)?1024:0)|(!p&&ixQuiet(id)?2048:0)|(st.feed?4096:0)|(st.inc?8192:0),
+      (st.ixHot?256:0)|(S.myIx[id]?512:0)|(hasIxAt(id)?1024:0)|(!p&&ixQuiet(id)?2048:0)|(st.feed?4096:0)|(st.inc?8192:0)|(p&&HAT?16384:0),
     ro=p?(p.routers||1):0,rg=p?(p.rgen||0):0,ix=ixName(id)||'',sp=st.sel?ph.sel:-1,dd=ph.dd;
   let m=CKEY.get(id);
   if(!m||m.t!==t||m.kq!==kq||m.f!==f||m.ro!==ro||m.rg!==rg||m.ix!==ix||m.sp!==sp||m.dd!==dd)CKEY.set(id,m={t,kq,f,ro,rg,ix,sp,dd,k:['city',id,t,kq,f,ro,rg,ix,sp,dd].join('|')});

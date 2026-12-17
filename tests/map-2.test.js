@@ -656,3 +656,31 @@ test('giving the card up for good frees what it holds and lets the context go, a
 });
 
 })();
+
+// ─── router-season ─────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('the season changes the routers\' pictures, near and far, and they still draw', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});after()");
+  const keys = () => JSON.parse(ev(`(()=>{const o=[];for(const z of [2.2,0.5]){cam.z=z;cam.x=CITY.fra.x;cam.y=CITY.fra.y;draw(1000);}
+    for(const id of ['fra'])o.push(CKEY.get(id)&&CKEY.get(id).k,FKEY.get(id)&&FKEY.get(id).k);return JSON.stringify(o);})()`));
+  ev('HAT=false');const off = keys();
+  ev('HAT=true');const on = keys();
+  assert.ok(off.every(k => k), 'every router was drawn');
+  on.forEach((k, i) => assert.notEqual(k, off[i], 'its picture is a new one'));
+  assert.deepEqual(errors, []);
+});
+
+test('the routers dress up only from the 1st to the 28th of December', () => {
+  const { ev } = load();
+  const at = (d) => ev(`(()=>{const D=Date;Date=class extends D{constructor(...a){super(...(a.length?a:['${d}']));}};try{hatSeason();return HAT;}finally{Date=D;}})()`);
+  assert.equal(at('2026-11-30T12:00:00'), false);
+  assert.equal(at('2026-12-01T12:00:00'), true);
+  assert.equal(at('2026-12-28T23:00:00'), true);
+  assert.equal(at('2026-12-29T00:30:00'), false);
+});
+})();
