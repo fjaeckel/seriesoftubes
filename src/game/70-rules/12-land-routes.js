@@ -59,7 +59,10 @@ function landKm(a,b){const s=kmBetween(a,b),k=landRaw(CIDX[a],CIDX[b]);return k>
 const linkKm=(a,b)=>isSub(a,b)?kmBetween(a,b):landKm(a,b);
 // Why two cities of one landmass have no land route ('' when they have one, or are on two landmasses).
 function landNoWhy(a,b){const A=CITY[a],B=CITY[b];if(!landmass(A,B)||landOk(A,B))return '';
-  const k=landKm(a,b),s=kmBetween(a,b);return landRaw(CIDX[a],CIDX[b])===0||k>LAND_DETOUR*s&&k-s>LAND_SLACK?tr('land_routes.no_land_route_the_sea_is'):tr('land_routes.no_land_route_no_carrier_sells');}
+  const k=landKm(a,b),s=kmBetween(a,b),sea=landRaw(CIDX[a],CIDX[b])===0||k>LAND_DETOUR*s&&k-s>LAND_SLACK,h=inlandNo(a,b);
+  return sea?(h?tr('land_routes.no_land_route_sea_hop'):tr('land_routes.no_land_route_the_sea_is')):h?tr('land_routes.no_land_route_no_carrier_hop'):tr('land_routes.no_land_route_no_carrier_sells');}
+// One landmass, no land route, and a city with no cable landing: no cable joins them either, only hops overland (#600).
+const inlandNo=(a,b)=>!(landing(a)&&landing(b))&&landmass(CITY[a],CITY[b])&&!landOk(CITY[a],CITY[b]);
 // The order screens' note when the land route runs a lot longer than the straight line.
 function landNote(a,b){if(isSub(a,b))return '';const x=landKm(a,b)/kmBetween(a,b);return x>=LAND_NOTE?tr('land_routes.the_land_route_runs_x',{x:x.toFixed(1)}):'';}
 // Stitched: two countries, and between continents, or longer than STITCH_KM outside Europe and North America.
