@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.14.0] — 2026-12-17
+
 - A link to an inland city that no carrier reaches overland, like Casablanca to Bamako, is no longer labelled subsea: the order screen says there is no direct route and to build it hop by hop, without suggesting a cable that cannot land there. (#600)
 - Tallinn is back on Estonia's north coast, on its own bay across the water from Helsinki, and Riga on its gulf: both were drawn far too far south, with Tallinn at the Latvian border.
 - Two cities right above each other on the map, like Helsinki and Tallinn, both keep their skylines sooner as you zoom in.
