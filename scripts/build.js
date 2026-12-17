@@ -13,6 +13,7 @@ const { shipped, ROOT } = require('./lib/page');
 
 const VERSION = process.env.VERSION || require(path.join(ROOT, 'package.json')).version;
 const BUILD_DATE = process.env.BUILD_DATE || new Date().toISOString().slice(0, 10);
+const BUILD = path.resolve(ROOT, process.env.BUILD || 'build');
 const OUT = path.resolve(ROOT, process.env.OUT || '_site');
 const die = (msg) => { console.error(`error: ${msg}`); process.exit(1); };
 
@@ -20,6 +21,7 @@ if (!/^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$/.test(VERSION)) die(`VERSIO
 if (!/^\d{4}-\d{2}-\d{2}$/.test(BUILD_DATE)) die(`BUILD_DATE '${BUILD_DATE}' is not YYYY-MM-DD`);
 if (OUT === ROOT || OUT === path.join(ROOT, 'site') || OUT === path.join(ROOT, 'src')) die(`refusing to build into ${OUT}`);
 
+fs.mkdirSync(BUILD);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 if (fs.existsSync(path.join(OUT, 'index.html'))) die('site/index.html must not exist: the page is assembled from src/');

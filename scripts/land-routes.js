@@ -14,7 +14,7 @@ const path = require('node:path');
 const { load } = require('../tests/harness');
 const { landRoutes } = require('./lib/land-grid');
 
-const OUT = path.join(__dirname, '..', 'src', 'game', '20-world', '68-land-routes.js');
+const OUT = path.join(__dirname, '..', 'build', '68-land-routes.js');
 
 function make() {
   const { ev } = load();
