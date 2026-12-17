@@ -20,6 +20,14 @@ The [Signal group](https://signal.group/#CjQKIJwvEt5fYt1pvw7J2pV664CyUyGJXmAJLV8
 reports: anything meaningful (a bug, an idea, a balance problem) goes into an issue,
 even if you first mentioned it in the chat. Things said only in Signal get lost.
 
+## Response times
+
+Series of Tubes is made in spare time. Issues and pull requests are read and reviewed
+when there is time, and that can take days or weeks. Please don't ping, @-mention or
+message the maintainer to ask for a review or a reply: it doesn't make things faster,
+and the time it takes comes out of the game. Decisions about the game and the project
+are made on GitHub, not in Signal or in private messages.
+
 ## Development
 
 The game is one static page with no framework, hosted on GitHub Pages. Its source is split into

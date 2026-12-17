@@ -22,6 +22,8 @@ project, online or at a conference bar after NANOG.
   Judge the idea, not the grammar.
 - **Disagree about ideas, not people.** Argue about peering policy, balance and puns as
   hard as you like. Criticise the change, never the person who made it.
+- **Respect people's time.** Everyone here, the maintainer included, takes part in their
+  spare time. A slow reply, or no reply, is not a slight.
 - **Assume good intent.** Text loses tone. If something reads badly, ask before you
   react.
 - **Give credit.** Thank people for reports, fixes and ideas, and say where an idea came
@@ -41,7 +43,10 @@ project, online or at a conference bar after NANOG.
 - Threats, intimidation, stalking, or encouraging anyone else to do these things.
 - Sharing someone's private information (an address, a phone number, a real name they
   have not shared) without their permission.
-- Trolling, deliberately derailing discussions, or flooding issues and chats.
+- Trolling, deliberately derailing discussions, or flooding issues and chats, including
+  repeatedly pinging or messaging people to demand a reply.
+- Discussing other people's behaviour in issues, pull requests or other public threads.
+  Concerns about a person go privately to the maintainer (see below).
 - Continuing to contact someone after they have asked you to stop.
 
 ## If something happens
