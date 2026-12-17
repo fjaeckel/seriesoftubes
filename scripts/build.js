@@ -8,7 +8,8 @@
 //   REQUIRE_NOTES=1 npm run build                   fail when CHANGELOG.md has no bullets for this version
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const childProcess = require('node:child_process');
+const { execFileSync } = childProcess;
 const { shipped, ROOT } = require('./lib/page');
 
 const VERSION = process.env.VERSION || require(path.join(ROOT, 'package.json')).version;
@@ -21,7 +22,17 @@ if (!/^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$/.test(VERSION)) die(`VERSIO
 if (!/^\d{4}-\d{2}-\d{2}$/.test(BUILD_DATE)) die(`BUILD_DATE '${BUILD_DATE}' is not YYYY-MM-DD`);
 if (OUT === ROOT || OUT === path.join(ROOT, 'site') || OUT === path.join(ROOT, 'src')) die(`refusing to build into ${OUT}`);
 
-fs.mkdirSync(BUILD);
+// Ensure the build directory exists, and build products as needed.
+try {
+  fs.mkdirSync(BUILD);
+} catch (err) {
+  if (err.code !== 'EEXIST') {
+    throw err;
+  }
+}
+
+
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 if (fs.existsSync(path.join(OUT, 'index.html'))) die('site/index.html must not exist: the page is assembled from src/');
