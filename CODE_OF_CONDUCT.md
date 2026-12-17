@@ -44,7 +44,7 @@ project, online or at a conference bar after NANOG.
 - Sharing someone's private information (an address, a phone number, a real name they
   have not shared) without their permission.
 - Trolling, deliberately derailing discussions, or flooding issues and chats, including
-  repeatedly pinging or messaging people to demand a reply.
+  repeatedly pinging or messaging people for a reply.
 - Discussing other people's behaviour in issues, pull requests or other public threads.
   Concerns about a person go privately to the maintainer (see below).
 - Continuing to contact someone after they have asked you to stop.
