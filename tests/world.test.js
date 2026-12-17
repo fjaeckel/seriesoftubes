@@ -604,8 +604,8 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
   const sea = ev("Math.min(...cablesOk('hkg','sin').map(c=>{UI.via=c.cid;const w=waveRoute('hkg','sin',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
   assert.ok(l.mo >= sea, `the land wave (${l.mo}) costs at least the cheapest cable's (${sea})`);
   // Stockholm to Warsaw round the Baltic is too far across borders, and India to Singapore or Thailand is on no corridor a
-  // carrier sells: no direct overland link (build it hop by hop), and the order screens say why.
-  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_the_sea_is'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_sells']]) {
+  // carrier sells: no direct overland link (build it hop by hop; from inland Warsaw or Delhi not by sea either), and the order screens say why.
+  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_sea_hop'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_hop']]) {
     assert.equal(ev(`isSub('${a}','${b}')`), true, `${a}–${b}`);
     ev(`UI.via='';UI.lmode='wave';openLinkModal('${a}','${b}')`);
     assert.ok(card(ev).includes(ev(`tr('${why}')`)), `${a}–${b} says why`);
@@ -614,6 +614,27 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
     ev('closeModal()');
   }
   ev('window.innerWidth=1280');
+  assert.deepEqual(errors, []);
+});
+
+test('a route to an inland city that no carrier sells is not called subsea, nor sent by sea (#600)', () => {
+  const { ev, errors } = load();
+  ev(start + ['cas', 'bko', 'alg', 'nim'].map(pop).join('') + 'compute()');
+  for (const [a, b] of [['cas', 'bko'], ['alg', 'nim']]) {
+    for (const m of ['wave', 'df']) {
+      ev(`UI.via='';UI.lmode='${m}';window.innerWidth=360;openLinkModal('${a}','${b}')`);
+      const eb = ev("document.querySelector('#modalCard .eyebrow').textContent"), t = card(ev);
+      assert.ok(!eb.includes(ev("tr('common.subsea_a6be')")), `${a}–${b} (${m}): not labelled subsea: ${eb}`);
+      assert.ok(t.includes(ev("tr('land_routes.no_land_route_no_carrier_hop')")), `${a}–${b} (${m}): build it hop by hop`);
+      assert.ok(!t.includes(ev("tr('land_routes.no_land_route_no_carrier_sells')")), `${a}–${b} (${m}): no "go by sea"`);
+      assert.ok(!t.includes(ev(`tr('own_cable.city_has_no_cable_landing_station',{city:CITY['${b}'].name})`)), `${a}–${b} (${m}): no sea option to grey out`);
+      ev('closeModal()');
+    }
+  }
+  // A coastal pair on one landmass still goes by sea.
+  ev("UI.lmode='wave';openLinkModal('bom','sin')");
+  assert.ok(ev("document.querySelector('#modalCard .eyebrow').textContent").includes(ev("tr('common.subsea_a6be')")));
+  ev('closeModal();window.innerWidth=1280');
   assert.deepEqual(errors, []);
 });
 
