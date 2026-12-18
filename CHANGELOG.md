@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Asmara can be linked over land again, to Djibouti, Addis Ababa and Khartoum: it has no cable landing, so before it could not be linked to anything. Mogadishu, Sanaa and Pyongyang also get their real land routes to their neighbours, and Pakistan to Iran over the border at Taftan. (#602)
+
 ## [5.14.0] — 2026-12-17
 
 - A link to an inland city that no carrier reaches overland, like Casablanca to Bamako, is no longer labelled subsea: the order screen says there is no direct route and to build it hop by hop, without suggesting a cable that cannot land there. (#600)
