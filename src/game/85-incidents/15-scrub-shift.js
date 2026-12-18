@@ -43,7 +43,10 @@ function wrFrac(s,c){const val=s[c.f],num=WR_NUM.has(c.f),pf=c.f==='dst'&&String
 function wrMatch(s,r){let m=1;for(const c of r.c){m*=wrFrac(s,c);if(m<=0)return 0;}return m;}
 // Matches are the same until a rule or a component changes: cached per fight (components get new ids when they change).
 const WR_MC=new WeakMap();
-function wrM(f,r,c){let M=WR_MC.get(f);if(!M||M.size>20000)WR_MC.set(f,M=new Map());const k=r.id+'|'+c.id;let v=M.get(k);if(v===undefined)M.set(k,v=wrMatch(c.s,r));return v;}
+// A rule scoped to a victim's addresses (dst=ip or dst=pfx, r.t) names that customer's prefix: in another customer's fight
+// it matches nothing.
+const wrScoped=r=>r.c.some(c=>c.f==='dst'&&c.op==='='&&(c.v==='ip'||c.v==='pfx'));
+function wrM(f,r,c){let M=WR_MC.get(f);if(!M||M.size>20000)WR_MC.set(f,M=new Map());const k=r.id+'|'+c.id;let v=M.get(k);if(v===undefined)M.set(k,v=r.t&&r.t!==f.tgt&&wrScoped(r)?0:wrMatch(c.s,r));return v;}
 /* ---------- traffic: signatures of the floods and of the real users they hide among ---------- */
 const WR_GEO_REFL={eu:.35,am:.35,ap:.3},WR_GEO_HOME={ap:.5,am:.25,eu:.25},WR_GEO_HOST={eu:.45,am:.4,ap:.15},WR_GEO_EVEN={eu:.34,am:.33,ap:.33};
 // Reflectors: [source port, length, share that arrives as IP fragments (no ports, only the scrubber reassembles them)].

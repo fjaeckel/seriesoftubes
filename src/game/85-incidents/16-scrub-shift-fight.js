@@ -158,7 +158,7 @@ function wrSanitize(s){const on=s.mode==='normal'&&s.rules&&Array.isArray(s.rule
   const atks=[s.ev.ddos,...(s.ev.ddosMore||[])].filter(Boolean);
   if(!on){s.wr=null;s.wrRules=[];for(const a of atks){delete a.wrq;delete a.wrF;delete a.wrT;}return;}
   const ids=new Set();s.wrRules=(Array.isArray(s.wrRules)?s.wrRules:[]).filter(r=>r&&typeof r==='object'&&wrWhereOk(r.w,s)).map(r=>{const id=int(r.id,1,1e9,1);
-    const c=(Array.isArray(r.c)?r.c:[]).slice(0,8).map(wrCondOk).filter(Boolean);return {id,w:r.w,a:r.a==='limit'?'limit':'drop',v:r.a==='limit'?clamp(num(r.v,0),0,1e9):0,c,on:Math.max(0,num(r.on,0))};})
+    const c=(Array.isArray(r.c)?r.c:[]).slice(0,8).map(wrCondOk).filter(Boolean);const o={id,w:r.w,a:r.a==='limit'?'limit':'drop',v:r.a==='limit'?clamp(num(r.v,0),0,1e9):0,c,on:Math.max(0,num(r.on,0))};if(typeof r.t==='string'&&r.t&&r.t.length<=60&&wrScoped(o))o.t=r.t;return o;})
     .filter(r=>!ids.has(r.id)&&ids.add(r.id)).slice(0,WR_RULES_MAX);
   for(const a of atks){if(a.wrF!==undefined){const F=a.wrF&&typeof a.wrF==='object'?a.wrF:{},o={tf:clamp(num(F.tf,1),0,1),u:{},e:{}};if(F.gone)o.gone=1;if(WR_GRADES.includes(F.g))o.g=F.g;
       for(const k of ['u','e'])if(F[k]&&typeof F[k]==='object')for(const c of Object.keys(F[k]))if(isCity(c))o[k][c]=clamp(num(F[k][c],1),0,5);a.wrF=o;}

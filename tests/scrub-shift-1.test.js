@@ -113,6 +113,11 @@ test('the outcome feeds the day: handed over, the attack routes as the fight lef
   assert.ok(tfDay <= ev('S.ev.ddos.wrF.tf') + 1e-9, 'the day serves the target what the fight did');
   if (ev("['S','A','B'].includes(UI.wrDone[0].sc.grade)")) assert.ok(ev('S.cash') > cash, 'a good grade pays');
   assert.ok(ev('wrRules().every(r=>r.on===0)'), 'rules stay, live');
+  // Rules scoped to the victim's prefix (dst=pfx) name it, and do nothing in another customer's fight.
+  ev("(()=>{const a={id:'x2',city:'lon',tgt:'bb:lon',vec:'ntp',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);S.ev.ddosMore.push(a);compute();runNow(ddosNewsRun());wrTick(1);})()");
+  assert.ok(ev("wrRuleStats(wrFight('x2')).every(r=>r.hit===0&&r.fp===0)"), 'another prefix');
+  assert.match(ev("wrRuleStats(wrFight('x2'))[0].txt"), /Lag Lords/);
+  ev("ACT.wrClose({handover:true})");
   // The same flood with nothing done: it reaches the target through the day's routing.
   const p2 = setup('ntp');
   p2.ev("S.wr.f[0].at.nx=1e9;ACT.wrClose({handover:true})");

@@ -15,7 +15,9 @@ function wrConds(x){if(Array.isArray(x))return {c:x.map(wrCondOk).filter(Boolean
 const wrCondTxt=c=>c.f+c.op+c.v;
 function wrWhereTxt(w,f){const k=wrKindOf(w),r=w.slice(k.length+1);if(k==='edge')return 'acl '+r;if(k==='scrub')return 'scrub';if(k==='host')return 'host';
   const e=f&&f.x.ex.find(x=>x.k===r);return (k==='tk'?'ticket ':'fs ')+(e?e.nm:r);}
-const wrRuleTxt=(r,f)=>`${wrWhereTxt(r.w,f)} ${r.a}${r.a==='limit'?' '+r.v:''} ${r.c.length?r.c.map(wrCondTxt).join(' '):'all'}`;
+// A rule scoped to another customer's addresses says whose.
+const wrTgtNm=t=>{if(String(t).startsWith('bb:'))return CITY[t.slice(3)]?CITY[t.slice(3)].name:t;const b=S.biz.find(x=>x.id===t);return b?b.name:t;};
+const wrRuleTxt=(r,f)=>`${wrWhereTxt(r.w,f)} ${r.a}${r.a==='limit'?' '+r.v:''} ${r.c.length?r.c.map(wrCondTxt).join(' '):'all'}${r.t&&(!f||r.t!==f.tgt)?' ('+wrTgtNm(r.t)+')':''}`;
 /* Adds a rule to the fight's network: o = {where: 'edge:CITY' | 'fs:EXIT' | 'tk:EXIT' | 'scrub' | 'host', act: 'drop' |
    'limit', val: Mbps for a limit, conds: text or [{f, op, v}]}. Returns {ok, id} or {err} (text for the player). */
 function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=String(o.where||''),k=wrKindOf(w),ref=w.slice(k.length+1);
@@ -34,7 +36,7 @@ function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=S
   const used=wrUsed(w),cap=wrCapOf(w);if(used>=cap)return {err:tr('wr.con_full',{used,cap,w:esc(wrWhereTxt(w,f))})};
   if(wrRules().length>=WR_RULES_MAX)return {err:tr('wr.con_full',{used:WR_RULES_MAX,cap:WR_RULES_MAX,w:'*'})};
   const cost=k==='fs'?WR_FS_COST:0;if(cost){if(S.cash<cost)return {err:tr('wr.con_cash')};S.cash-=cost;f.sc.sp+=cost;}
-  const id=wrRules().reduce((n,r)=>Math.max(n,r.id),0)+1;wrRules().push({id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]});return {ok:1,id,s:WR_LIVE[k]};}
+  const id=wrRules().reduce((n,r)=>Math.max(n,r.id),0)+1;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
 function wrRuleDel(id){const L=wrRules(),i=L.findIndex(r=>r.id===+id);if(i<0)return false;L.splice(i,1);return true;}
 // Upstream blackhole, diversion to the scrubbing center, and the knobs: on is the war-room time they were asked for.
 function wrSet(f,k,on){const clk=S.wr?S.wr.clk:0;if(k==='rtbh'){f.rt=on?clk:-1;return true;}if(k==='divert'){if(on&&!f.x.sc)return false;f.dv=on?(f.dv>=0?f.dv:clk):-1;return true;}

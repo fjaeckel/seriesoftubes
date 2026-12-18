@@ -171,7 +171,8 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
   rest of the fight counts as served. S ≥ 95 with under 0.2% collateral and 95% availability, A ≥ 85, B ≥ 70,
   C ≥ 52, F below. Bonus cash `4000 × era` for B, twice for A, four times for S; the target's mood +8/+8/+4/−5/−15;
   more than 0.3% collateral pays service credits (half the share of a month's revenue).
-- **Rules after a fight** stay and keep their slots. A rule at a POP (or a transit's Flowspec there) that is not scoped
+- **Rules after a fight** stay and keep their slots. A rule scoped with `dst=ip`/`dst=pfx` names that fight's customer's
+  prefix (`r.t`): in another customer's fight it matches nothing. A rule at a POP (or a transit's Flowspec there) that is not scoped
   to the victim (`dst=ip`/`dst=pfx`) costs the city the share of its everyday traffic it matches, in `compute()`.
 - **Attacker.** Patience 1, −0.25 per check where it got less than 35% through (−0.17 at BGP at 3 a.m., which checks every
   12–25 s instead of 20–40 s, has 1.5× the budget and sometimes mutates twice); it gives up at 0. Budget: 1.8–2.4× its
