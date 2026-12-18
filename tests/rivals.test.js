@@ -357,3 +357,86 @@ test('the tallies: a courted customer let go and a carrier poached at renewal co
   assert.equal(ev('S.rv.r[0].lt'), 2);
   assert.deepEqual(errors, []);
 });
+
+test('home broadband: a rival in your city takes subscribers and price, and the share counts revenue', (t) => {
+  const { ev, errors } = game(t);
+  ev("ACT.launchBB({city:'fra'});S.pops.fra.bb.d=eyeP('fra')*0.9;S.rv.r.forEach(x=>{x.cities=x.cities.filter(c=>c!=='fra')});compute()");
+  const free = ev('R.revMo');
+  assert.deepEqual(J(ev, "[rvBbCap('fra'),rvBbArpu('fra')]"), [1, 1]);
+  ev("S.rv.r[0].k='cs';S.rv.r[0].cities.push('fra');rvBbDirty();compute()");
+  assert.ok(ev("rvBbCap('fra')") < 1 && ev("rvBbArpu('fra')") < 1);
+  assert.ok(ev('R.revMo') <= free, 'cheaper plans next door cost you');
+  // Over the year, subscribers drift down to what the rival leaves you.
+  ev("for(let i=0;i<120;i++)dayTick()");
+  assert.ok(ev('S.pops.fra.bb.d') < ev("eyeP('fra')*0.9"));
+  const sh = J(ev, 'rvShare()');
+  assert.ok(Math.abs(sh.reduce((a, x) => a + x.p, 0) - 1) < 1e-9 && sh.find((x) => x.w === 0).v > ev('S.rv.r[0].n*rvArpu(S.rv.r[0])'), 'shares of revenue, broadband included');
+  assert.deepEqual(errors, []);
+});
+
+test('depeering: a sane fee; called and real, your subscribers in its cities go partly unserved; rerouted, they are served', (t) => {
+  const { ev, errors } = game(t);
+  ev("ACT.launchBB({city:'fra'});S.pops.fra.bb.d=100;S.rv.r[0].cities.push('fra');compute();S.rv.st=null;S.rv.nx=S.day;S.biz.push({id:'b1',city:'fra',city2:null,type:'dia',bw:5,rate:600,name:'B1',reqs:[],mood:90,since:0,te:S.day+300},{id:'b2',city:'fra',city2:null,type:'dia',bw:5,rate:600,name:'B2',reqs:[],mood:90,since:0,te:S.day+300},{id:'b3',city:'fra',city2:null,type:'dia',bw:5,rate:600,name:'B3',reqs:[],mood:90,since:0,te:S.day+300})");
+  ev("S.rv.st={k:'dp',w:0,from:S.day,until:S.day+7,fee:Math.max(15000,Math.round(rvStake(0)*RV_DP_FEE/1000)*1000),rc:10000,ph:'ask'};rvBbDirty()");
+  assert.ok(ev('S.rv.st.fee') <= Math.max(15000, ev('0.2*R.revMo') + 1000));
+  ev("rvCall=function(){S.rv.st.ph='off';S.rv.st.until=S.day+12;rvBbDirty();};ACT.rvDepeer({a:'bluff'});compute()");
+  assert.ok(ev("rvBbSf('fra')") < 1, 'part of them unserved');
+  ev('rvStuntDay(S.day)');
+  assert.ok(J(ev, "S.biz.filter(b=>b.city==='fra').map(b=>b.mood)").every((m) => m <= 60), 'and customers sulk');
+  ev("S.rv.st={k:'dp',w:0,from:S.day,until:S.day+7,fee:30000,rc:10000,ph:'ask'};rvBbDirty();const c=S.cash;ACT.rvDepeer({a:'route'});window.__c=c-S.cash");
+  assert.equal(ev('S.rv.st.ph'), 'off');
+  assert.equal(ev("rvBbSf('fra')"), 1, 'rerouted: everyone served');
+  assert.ok(ev('__c') >= 10000);
+  assert.deepEqual(errors, []);
+});
+
+test('fire sale: priced near a full build with the far POP, never copied back by the seller', (t) => {
+  const { ev, errors } = game(t);
+  const w = ev(LAYER);
+  ev(`S.rv.r[${w}].l.push({a:'ber',b:'fra',k:'df',d:0});rvSale(S.day,${w},S.rv.r[${w}].l.at(-1))`);
+  const F = J(ev, 'S.rv.fs');
+  const full = ev(`digCost(${F.km})+sysCost(rvFsSys(${F.km}))+ampCount(${F.km})*AMP_COST`);
+  assert.ok(F.price >= 0.7 * full + ev("popCost('ber')") - 1000 && F.price <= 0.9 * full + ev("popCost('ber')") + 1000, JSON.stringify([F, full]));
+  ev('ACT.rvFsBuy()');
+  assert.ok(ev("!!S.pops.ber"), 'the far POP comes with it');
+  assert.ok(J(ev, `S.rv.r[${w}].nc`).includes('ber|fra'));
+  ev(`S.rv.q=[];S.rv.ls=S.day-1;rvSpot(S.day);rvCopy(S.day,${w},'ber','fra')`);
+  assert.equal(ev("S.rv.q.some(q=>q.k==='fib')"), false, 'not taken for new glass');
+  assert.equal(ev(`S.rv.r[${w}].l.some(L=>L.a==='ber'&&L.b==='fra')`), false, 'the seller does not copy it');
+  assert.deepEqual(errors, []);
+});
+
+test('no market, no squeeze; a bust rival takes its squeeze and ship with it; a takeover only of who still has a POP', (t) => {
+  const soft = game(t, ['rivals'], 'freeze');
+  soft.ev("rvCorner(S.day,0,'build')");
+  assert.equal(soft.ev('S.rv.hw'), null);
+  assert.equal(soft.ev('rvLead()'), 0);
+  const { ev, errors } = game(t);
+  const w = ev("S.rv.r.findIndex(x=>RV_ROSTER[x.k].bust)");
+  ev(`rvCorner(S.day,${w},'opt');rvBookShip(S.day,${w},'lon');S.rv.r[${w}].cities.push('fra','ams');S.rv.r[${w}].n=12;S.rv.r[${w}].cash=-1;S.rv.r[${w}].sb=1;rvBurn(S.day,${w})`);
+  assert.deepEqual(J(ev, '[S.rv.hw,S.rv.sh]'), [null, null]);
+  const B = J(ev, 'S.rv.bust');
+  const keep = B.L.filter((y) => y.c === 'fra').length;
+  ev("S.pops.ams.down=0;delete S.pops.ams");
+  const n0 = ev('S.biz.length');
+  ev('ACT.rvBuy()');
+  assert.equal(ev('S.biz.length'), n0 + keep, 'only those that still have a POP');
+  assert.deepEqual(errors, []);
+});
+
+test('a Hyperscaler game keeps no rivals; the late game: a merger and an offer for your customers', (t) => {
+  const { ev, errors } = game(t);
+  ev("ACT.charter({k:'hyper'})");
+  assert.equal(ev('S.rv'), null);
+  const g = game(t);
+  g.ev("S.day=1000;S.rv.mx=0;S.rv.r.forEach((x,i)=>{x.mood=i===0?10:60;x.out=0;});rvMerge(S.day)||rvMerge(S.day+1)||rvMerge(S.day+2)||rvMerge(S.day+3)");
+  assert.equal(g.ev('S.rv.r.filter(x=>x.mg).length'), 1, 'one merged away');
+  const s = J(g.ev, 'S');
+  assert.deepEqual(J(g.ev, `migrate(JSON.parse(${lit(JSON.stringify(s))})).rv.r.map(x=>!!x.mg)`), s.rv.r.map((x) => !!x.mg));
+  g.ev("const w=S.rv.r.findIndex(x=>!x.out);S.rv.r[w].mood=70;S.rv.r[w].cities.push('fra');for(let i=0;i<3;i++)S.biz.push({id:'s'+i,city:'fra',city2:null,type:'dia',bw:5,rate:600,name:'S'+i,reqs:[],mood:70,since:0,te:S.day+300});rvSellAsk(S.day)");
+  assert.ok(g.ev('!!rvOb()'));
+  const c0 = g.ev('S.cash');
+  g.ev("ACT.rvSell({a:'yes'})");
+  assert.ok(g.ev('S.cash') > c0 && g.ev("S.biz.filter(b=>/^s\\d/.test(b.id)).length") < 3);
+  assert.deepEqual([errors, g.errors], [[], []]);
+});

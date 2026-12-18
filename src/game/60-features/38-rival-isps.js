@@ -45,9 +45,9 @@
    month, arpu what a customer pays them, sb their one rescue round. Headlines: won (signs an offer you let wait), po (poaches at renewal), war,
    dn (its outage), fu (a fed-up customer), bust, sbh (the rescue round); taunt [worried, smug]. */
 const RV_ROSTER={
- tk:{n:'Telekomedy',i:'🏛️',home:'home',pace:75,d0:8,km:700,str:0.72,likes:['dia','edu','sov','hft','sdwan','l2vpn','scrub'],bid:[1.0,1.15],ag:0.8,n0:6,og:3,bb:0.22,cf:0.9,st:['dp','dn'],
+ tk:{n:'Telekomedy',i:'🏛️',home:'home',pace:75,d0:8,km:700,str:0.72,likes:['dia','edu','sov','hft','sdwan','l2vpn','scrub'],bid:[1.0,1.15],ag:0.8,n0:6,og:3,bb:0.18,cf:0.9,st:['dp','dn'],
   won:[N_('rivals.won_tk_fax'),N_('rivals.won_tk_fired'),N_('rivals.won_tk_install')],po:[N_('rivals.po_tk_footnote'),N_('rivals.po_tk_lunch')],dn:[N_('rivals.dn_tk_pdf'),N_('rivals.dn_tk_status')],taunt:[N_('rivals.taunt_tk_0'),N_('rivals.taunt_tk_1')]},
- cs:{n:'Cheapskate Transit',i:'🛒',home:'near',pace:30,d0:4,km:1500,str:0.55,likes:['host','game','isp','provedor','stream'],bid:[0.62,0.78],ag:1.2,n0:3,og:6,bb:0.12,bp:0.08,cf:0.7,st:['war','dp','dn'],fed:1,
+ cs:{n:'Cheapskate Transit',i:'🛒',home:'near',pace:30,d0:4,km:1500,str:0.55,likes:['host','game','isp','provedor','stream'],bid:[0.62,0.78],ag:1.2,n0:3,og:6,bb:0.1,bp:0.06,cf:0.7,st:['war','dp','dn'],fed:1,
   won:[N_('rivals.won_cs_pinky'),N_('rivals.won_cs_upto'),N_('rivals.won_cs_coupon')],po:[N_('rivals.po_cs_half'),N_('rivals.po_cs_spreadsheet')],war:[N_('rivals.war_cs_sale'),N_('rivals.war_cs_oversub'),N_('rivals.war_cs_billboard')],
   dn:[N_('rivals.dn_cs_backup'),N_('rivals.dn_cs_phone')],fu:[N_('rivals.fu_cs_measured'),N_('rivals.fu_cs_ticket')],taunt:[N_('rivals.taunt_cs_0'),N_('rivals.taunt_cs_1')]},
  br:{n:'Burnrate Networks',i:'🔥',seed:['sjc'],home:'AM',pace:12,d0:3,km:5000,str:0.62,likes:['stream','gpu','ai','cgame','metav','esport'],bid:[0.7,0.85],ag:1.1,n0:2,og:7,cf:0.8,st:['war','dn'],
@@ -61,13 +61,13 @@ const RV_ROSTER={
   bust:1,cash:2e7,base:9e5,city:5e4,arpu:8e3,sb:2e7,
   won:[N_('rivals.won_hb_token'),N_('rivals.won_hb_moon')],po:[N_('rivals.po_hb_airdrop'),N_('rivals.po_hb_nft')],war:[N_('rivals.war_hb_halving'),N_('rivals.war_hb_pump')],
   dn:[N_('rivals.dn_hb_heat'),N_('rivals.dn_hb_mining')],bust:[N_('rivals.bust_hb_rug')],sbh:N_('rivals.sb_hb_token'),taunt:[N_('rivals.taunt_hb_0'),N_('rivals.taunt_hb_1')]},
- gr:{n:'Grassroots Fiber Co-op',i:'🌱',home:'home',pace:90,d0:2,km:300,str:0.85,likes:['edu','dia','isp'],bid:[0.9,1.0],ag:0.6,dl:8,n0:3,og:2,bb:0.2,bp:0.02,cf:0.88,st:['dn'],
+ gr:{n:'Grassroots Fiber Co-op',i:'🌱',home:'home',pace:90,d0:2,km:300,str:0.85,likes:['edu','dia','isp'],bid:[0.9,1.0],ag:0.6,dl:8,n0:3,og:2,bb:0.15,bp:0.02,cf:0.88,st:['dn'],
   won:[N_('rivals.won_gr_vote'),N_('rivals.won_gr_potluck')],po:[N_('rivals.po_gr_neighbour'),N_('rivals.po_gr_jam')],dn:[N_('rivals.dn_gr_goat'),N_('rivals.dn_gr_fair')],taunt:[N_('rivals.taunt_gr_0'),N_('rivals.taunt_gr_1')]},
- ob:{n:'Orbitrary Broadband',i:'🛰️',seed:['mia'],home:'AM',pace:8,d0:6,km:20000,str:0.5,lat:-0.3,likes:['dia','host','provedor'],bid:[0.8,0.95],ag:1.0,n0:1,og:5,bb:0.08,cf:0.85,st:['war','dn'],
+ ob:{n:'Orbitrary Broadband',i:'🛰️',seed:['mia'],home:'AM',pace:8,d0:6,km:20000,str:0.5,lat:-0.3,likes:['dia','host','provedor'],bid:[0.8,0.95],ag:1.0,n0:1,og:5,bb:0.06,cf:0.85,st:['war','dn'],
   bust:1,cash:4e7,base:3e6,city:1e4,arpu:8e3,sb:3.5e7,
   won:[N_('rivals.won_ob_coverage'),N_('rivals.won_ob_dish')],po:[N_('rivals.po_ob_view'),N_('rivals.po_ob_ping')],war:[N_('rivals.war_ob_launch'),N_('rivals.war_ob_sky')],
   dn:[N_('rivals.dn_ob_storm'),N_('rivals.dn_ob_pigeon')],bust:[N_('rivals.bust_ob_deorbit')],sbh:N_('rivals.sb_ob_space'),taunt:[N_('rivals.taunt_ob_0'),N_('rivals.taunt_ob_1')]},
- bs:{n:'Bundlesaurus Cable',i:'🦕',seed:['phl'],home:'AM',pace:45,d0:5,km:1500,str:0.6,likes:['dia','stream','game'],bid:[0.75,0.9],ag:0.9,n0:5,og:3,bb:0.25,bp:0.03,cf:0.82,st:['war','dp','dn'],fed:1,
+ bs:{n:'Bundlesaurus Cable',i:'🦕',seed:['phl'],home:'AM',pace:45,d0:5,km:1500,str:0.6,likes:['dia','stream','game'],bid:[0.75,0.9],ag:0.9,n0:5,og:3,bb:0.2,bp:0.03,cf:0.82,st:['war','dp','dn'],fed:1,
   bust:1,cash:3e7,base:2.2e6,city:4e4,arpu:1.2e4,sb:1.5e7,
   won:[N_('rivals.won_bs_landline'),N_('rivals.won_bs_channels')],po:[N_('rivals.po_bs_remote'),N_('rivals.po_bs_bundle')],war:[N_('rivals.war_bs_triple'),N_('rivals.war_bs_promo')],
   dn:[N_('rivals.dn_bs_squirrel'),N_('rivals.dn_bs_window')],fu:[N_('rivals.fu_bs_landline')],bust:[N_('rivals.bust_bs_cord')],sbh:N_('rivals.sb_bs_refi'),taunt:[N_('rivals.taunt_bs_0'),N_('rivals.taunt_bs_1')]},
@@ -125,7 +125,7 @@ function rvShare(){const L=[{w:-1,n:S.biz.filter(clOn).length,v:Math.max(0,(R&&R
 const RVBB={S:null,d:-1,m:null};
 function rvBbMap(){if(!rvOn())return null;if(RVBB.S===S&&RVBB.d===S.day)return RVBB.m;const m={},V=S.rv,P=rvStunt(),dp=P&&P.k==='dp'&&P.ph==='off'&&!P.rt&&P.until>S.day?new Set(rvMine(P.w)):null;
   for(const c in S.pops){if(!S.pops[c].bb)continue;let take=0,arpu=1;for(const w of rvAt(c)){const D=rvD(w);take+=D.bb||0;arpu*=1-(D.bp||0);}
-    const W=rvWar(CITY[c].reg);if(W){if(W.m)arpu*=1-W.f/2;else take+=W.f/2;}
+    const W=rvWar(CITY[c].reg);if(W){if(W.m)arpu*=1-W.f/2;else take+=W.f/3;}
     if(take||arpu<1||dp&&dp.has(c))m[c]={cap:Math.max(0.4,1-take),arpu,sf:dp&&dp.has(c)?RV_DP_SF:1};}
   Object.assign(RVBB,{S,d:S.day,m});return m;}
 const rvBbDirty=()=>{RVBB.S=null;},rvBb=c=>{const m=rvBbMap(),e=m&&m[c];return e||null;};
@@ -270,10 +270,10 @@ function rvOffer(c,q,exp){const ts=['dia','host','game','isp','stream'].filter(t
    and its one rescue round): K a month. Competition decides the rest: every city of its footprint where you have a POP
    costs it RV_OV more (it must market against you there), a price war it wages costs it K more while it lasts, every
    contested customer it loses to you RV_HIT months of K (wasted marketing, a sales team that missed its number), every
-   one it wins from you RV_GAIN of a month back. A strong, expanding player bankrupts it in two years or so; a weak one may
+   one it wins from you RV_GAIN of a month back. A strong, expanding player bankrupts it in two to three years; a turtle may
    never. Each raises one rescue round when nearly broke; at zero it goes bust and its customers are yours to buy (one
    takeover at a time). */
-const RV_LIFE=60,RV_OV=0.08,RV_HIT=1.5,RV_GAIN=0.5;
+const RV_LIFE=84,RV_OV=0.15,RV_HIT=2,RV_GAIN=0.5;
 const rvK=x=>{const D=RV_ROSTER[x.k];return D.bust?(D.cash+D.sb)/RV_LIFE:0;};
 function rvHurt(w){const x=S.rv&&S.rv.r[w];if(x&&!x.out)x.cash-=rvK(x)*RV_HIT;}
 function rvGain(w){const x=S.rv&&S.rv.r[w];if(x&&!x.out)x.cash+=rvK(x)*RV_GAIN;}
