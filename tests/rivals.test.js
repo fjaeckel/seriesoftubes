@@ -40,6 +40,11 @@ test('three rivals from the roster, seeded on the network and kept by saves; jun
   assert.equal(new Set(m.r.map((x) => x.k)).size, 3);
   assert.ok(m.r.every((x) => ev(`own(RV_ROSTER,'${x.k}')`) && x.cities.length));
   assert.deepEqual([m.of, m.st, m.bust], [{}, null, null]);
+  // A save from before the game's seed keeps rolling on its AS number (the same luck as before).
+  const noSd = { ...s, rv: { ...s.rv } }; delete noSd.rv.sd; delete noSd.rv.ks;
+  const m2 = J(ev, `migrate(JSON.parse(${lit(JSON.stringify(noSd))})).rv`);
+  assert.equal(m2.sd, s.asn);
+  assert.deepEqual(m2.ks, ks);
   // A save without the field, from before the modifier, loads with rivals made for it.
   const old = { ...s }; delete old.rv;
   assert.equal(J(ev, `migrate(JSON.parse(${lit(JSON.stringify(old))})).rv.r`).length, 3);
@@ -85,10 +90,12 @@ test('renewal: an unhappy customer in a rival city is warned about, then poached
 test('bust: a rival out of cash offers its customers, and buying them signs them', (t) => {
   const { ev, errors } = game(t);
   const w = ev("S.rv.r.findIndex(x=>RV_ROSTER[x.k].bust)");
-  ev(`S.rv.r[${w}].cities.push('fra','ams');S.rv.r[${w}].cash=-1;S.rv.r[${w}].sb=1;rvBurn(S.day,${w})`);
+  ev(`S.rv.r[${w}].cities.push('fra','ams');S.rv.r[${w}].n=12;S.rv.r[${w}].cash=-1;S.rv.r[${w}].sb=1;rvBurn(S.day,${w})`);
   const B = J(ev, 'S.rv.bust');
   assert.equal(B.w, w);
   assert.ok(B.n >= 3 && B.price > 0, JSON.stringify(B));
+  // Not all the smallest everyday deal: its own mix of kinds and sizes.
+  assert.ok(new Set(J(ev, 'rvBustList(S.rv.bust,S.rv.bust.n).map(b=>b.type+b.bw)')).size > 1);
   assert.equal(ev(`S.rv.r[${w}].out`), 1);
   // Two years of the bills it buys.
   const mo = ev('rvBustList(S.rv.bust,S.rv.bust.n).reduce((a,b)=>a+bizMo(b),0)');
@@ -101,6 +108,30 @@ test('bust: a rival out of cash offers its customers, and buying them signs them
   // A bust rival never bids again.
   ev(offer('o9') + ';rvDay(S.day)');
   assert.notEqual(ev("(S.rv.of.o9||{}).w"), w);
+  assert.deepEqual(errors, []);
+});
+
+test('passing on a bust rival: its customers scatter, a few call you, and a new rival moves into its slot', (t) => {
+  const { ev, errors } = game(t);
+  const w = ev("S.rv.r.findIndex(x=>RV_ROSTER[x.k].bust)");
+  const ks = J(ev, 'S.rv.r.map(x=>x.k)');
+  const n0 = J(ev, 'S.rv.r.map(x=>x.n)');
+  ev(`S.rv.r[${w}].cities.push('fra','ams');S.rv.r[${w}].n=20;S.rv.r[${w}].cash=-1;S.rv.r[${w}].sb=1;rvBurn(S.day,${w});ACT.rvPass()`);
+  const n1 = J(ev, 'S.rv.r.map(x=>x.n)');
+  const got = n1.reduce((a, n, i) => a + (i === w ? 0 : n - n0[i]), 0);
+  assert.ok(got <= 4, `most scatter: the others got ${got} of 20`);
+  assert.ok(ev('S.rv.sc.n') > 0, 'some will call you');
+  // Weeks go by: the orphans call (offers that say where they come from), then a newcomer from the rest of the roster.
+  const ex = J(ev, `(()=>{const ex=new Set();for(let i=0;i<160;i++){S.day++;rvDay(S.day);for(const o of S.offers)if(o.rvK==='ex'){ex.add(o.id);if(ex.size===1)window.__note=bRisk(o);}}return [...ex];})()`);
+  assert.ok(ex.length >= 1, 'an orphan called');
+  assert.match(ev('__note'), /went bust/);
+  const x = J(ev, `S.rv.r[${w}]`);
+  assert.ok(!ks.includes(x.k) && !x.out, `a new rival in the slot: ${x.k}`);
+  assert.ok(x.n <= 6 && x.cities.length > 0, 'it starts small');
+  assert.deepEqual(J(ev, 'S.rv.ks'), [...ks, x.k]);
+  assert.ok(ev("S.offers.every(o=>o.rvK!=='ex')"), 'leftover orphans are ordinary offers now');
+  const s = J(ev, 'S');
+  assert.deepEqual(J(ev, `migrate(JSON.parse(${lit(JSON.stringify(s))})).rv`), s.rv);
   assert.deepEqual(errors, []);
 });
 

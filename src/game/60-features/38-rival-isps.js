@@ -1,19 +1,26 @@
 /* ---------- Rival ISPs: three competitors on your map (the 'rivals' game modifier) ----------
    Off by default; a Normal game can start with it (GAME_MODS). Never in a Hyperscaler game, which has rival clouds
-   (38-hyper-rivals.js) instead. Each game picks three rivals from the roster (RV_ROSTER, rvPick(): seeded on the AS
-   number, at least one of them able to go bust). Every roll is a hash of the AS number and what it is about (rvU),
-   never Math.random, so the same network always meets the same rivals and the same luck.
+   (38-hyper-rivals.js) instead. Each game picks three rivals from the roster (RV_ROSTER, rvPick(): at least one of
+   them able to go bust); when one goes bust, a new one from the rest of the roster enters some weeks later. Every roll
+   is a hash of the game's seed S.rv.sd and what it is about (rvU), never Math.random, so a game always meets the same
+   rivals and the same luck. The seed mixes the AS number with the home city and the network's name at the start (the
+   suggested AS numbers come from a narrow range); saves from before it keep their AS number as the seed, and their luck.
    State, S.rv (null unless the modifier is on; made by rvNew() in beginGame, repaired by rvFix() in sanitize). A rival
    is named by its index w in S.rv.r (0–2); its personality is rvD(w), its roster entry.
+   - sd the seed (above), ks [every roster key this game has met, oldest first: an entrant is never one of them].
    - r[w]: {k (the roster key), cash (dollars; only rivals that can go bust burn it), cities [city ids, its footprint,
-     oldest first], n its customers, lt customers you lost to it, bt contested customers you won against it, mood 0–100
-     (its confidence: up when it wins, down when you do), g the day its footprint grows next, out 1 once bust,
-     sb 1 once it raised its rescue round}.
+     oldest first], n its customers (a few at the start; it grows by the deals it wins against you, your customers who
+     leave in its cities, and a slow trickle of its own, quicker while its mood is high), lt customers you lost to it,
+     bt contested customers you won against it, mood 0–100 (its confidence: up when it wins, down when you do), g the
+     day its footprint grows next, out 1 once bust, sb 1 once it raised its rescue round}.
    - of[offer id]: {w, bid (price per Gbps a month), d (the day it signs them)}, or {w:-1}: decided, no bid. Offers a
-     rival sent you (o.rvW its index, o.rvK 'fu' fed up with it, 'dn' its outage's refugees) get no bid.
+     rival sent you (o.rvW its index, o.rvK 'fu' fed up with it, 'dn' its outage's refugees, 'ex' orphans of a bust
+     one you passed on) get no bid.
    - st: the stunt on, or null. {k:'war', w, reg, from, until, f (the cut), m (1 while you match)};
      {k:'dp', w, from, until, fee, ph 'ask' (answer by until) | 'off' (depeered until until)}; {k:'dn', w, reg, from, until}.
    - bust: a takeover offer, or null: {w, d (the day it went bust), n customers, price, until}.
+   - sc: the orphans of a bust rival you passed on, still calling, or null: {w, n left, nx the day the next one calls}.
+   - ne the day a new rival enters in a bust one's slot (0: none due; the scoreboard keeps three until the roster runs out).
    - nx the earliest day of the next stunt, fu of the next fed-up customer, pv of the next pivot (HashBrown);
      wn/pc (customer id: the term already warned about / decided at renewal).
    Read helpers for the interface: rvOn(), rvD(w), rvName(w), rvIcon(w), rvOf(o) the bid on an open offer or null,
@@ -23,36 +30,37 @@
    Actions (90-actions/87-rival-isps.js): rvMatch {id}, rvWar {on}, rvDepeer {a:'pay'|'route'|'bluff'}, rvBuy, rvPass. */
 /* The roster. n name (a pun, never translated), i icon, seed [first-choice cities] and home ('home' your city, 'near'
    the biggest other hub on your continent, or a continent), pace days per new city, d0 cities at the start, km how far
-   it reaches for the next city, str how much customers trust it, likes the kinds it is strongest with, lat its
-   strength against latency-bound deals, bid its price against yours, ag how keen it is to bid, dl extra days before it
-   signs, per customers a new city brings, n0 customers at the start, st its stunts, fed its customers get fed up and
-   call you. Those with bust burn cash: cash at the start, base and city what they burn a month, arpu what a customer
-   pays them, sb their one rescue round. Headlines: won (signs an offer you let wait), po (poaches at renewal), war,
+   it reaches for the next city, str how much customers trust it, likes the kinds it is strongest with (and most of
+   what a takeover brings), lat its strength against latency-bound deals, bid its price against yours, ag how keen it is
+   to bid, dl extra days before it signs, n0 customers at the start (about what you have after a month or two), og the
+   customers a year it signs by itself at mood 50 (a footprint is reach, not customers), st its stunts, fed its
+   customers get fed up and call you. Those with bust burn cash: cash at the start, base and city what they burn a
+   month, arpu what a customer pays them, sb their one rescue round. Headlines: won (signs an offer you let wait), po (poaches at renewal), war,
    dn (its outage), fu (a fed-up customer), bust, sbh (the rescue round); taunt [worried, smug]. */
 const RV_ROSTER={
- tk:{n:'Telekomedy',i:'🏛️',home:'home',pace:75,d0:8,km:700,str:0.72,likes:['dia','edu','sov','hft','sdwan','l2vpn','scrub'],bid:[1.0,1.15],ag:0.8,per:10,n0:120,st:['dp','dn'],
+ tk:{n:'Telekomedy',i:'🏛️',home:'home',pace:75,d0:8,km:700,str:0.72,likes:['dia','edu','sov','hft','sdwan','l2vpn','scrub'],bid:[1.0,1.15],ag:0.8,n0:6,og:3,st:['dp','dn'],
   won:[N_('rivals.won_tk_fax'),N_('rivals.won_tk_fired'),N_('rivals.won_tk_install')],po:[N_('rivals.po_tk_footnote'),N_('rivals.po_tk_lunch')],dn:[N_('rivals.dn_tk_pdf'),N_('rivals.dn_tk_status')],taunt:[N_('rivals.taunt_tk_0'),N_('rivals.taunt_tk_1')]},
- cs:{n:'Cheapskate Transit',i:'🛒',home:'near',pace:30,d0:4,km:1500,str:0.55,likes:['host','game','isp','provedor','stream'],bid:[0.62,0.78],ag:1.2,per:6,n0:60,st:['war','dn'],fed:1,
+ cs:{n:'Cheapskate Transit',i:'🛒',home:'near',pace:30,d0:4,km:1500,str:0.55,likes:['host','game','isp','provedor','stream'],bid:[0.62,0.78],ag:1.2,n0:3,og:6,st:['war','dp','dn'],fed:1,
   won:[N_('rivals.won_cs_pinky'),N_('rivals.won_cs_upto'),N_('rivals.won_cs_coupon')],po:[N_('rivals.po_cs_half'),N_('rivals.po_cs_spreadsheet')],war:[N_('rivals.war_cs_sale'),N_('rivals.war_cs_oversub'),N_('rivals.war_cs_billboard')],
   dn:[N_('rivals.dn_cs_backup'),N_('rivals.dn_cs_phone')],fu:[N_('rivals.fu_cs_measured'),N_('rivals.fu_cs_ticket')],taunt:[N_('rivals.taunt_cs_0'),N_('rivals.taunt_cs_1')]},
- br:{n:'Burnrate Networks',i:'🔥',seed:['sjc'],home:'AM',pace:12,d0:3,km:5000,str:0.62,likes:['stream','gpu','ai','cgame','metav','esport'],bid:[0.7,0.85],ag:1.1,per:3,n0:12,st:['war','dn'],
+ br:{n:'Burnrate Networks',i:'🔥',seed:['sjc'],home:'AM',pace:12,d0:3,km:5000,str:0.62,likes:['stream','gpu','ai','cgame','metav','esport'],bid:[0.7,0.85],ag:1.1,n0:2,og:7,st:['war','dn'],
   bust:1,cash:2.5e7,base:1.15e6,city:6e4,arpu:1e4,sb:3e7,
   won:[N_('rivals.won_br_hoodie'),N_('rivals.won_br_kombucha'),N_('rivals.won_br_deck')],po:[N_('rivals.po_br_pingpong'),N_('rivals.po_br_lifetime')],war:[N_('rivals.war_br_free'),N_('rivals.war_br_growth')],
   dn:[N_('rivals.dn_br_friday'),N_('rivals.dn_br_ai')],bust:[N_('rivals.bust_br_ai')],sbh:N_('rivals.sb_br_vibes'),taunt:[N_('rivals.taunt_br_0'),N_('rivals.taunt_br_1')]},
- nn:{n:'Switzerlink',i:'🧀',seed:['zrh'],home:'EU',pace:40,d0:4,km:1200,str:0.66,likes:['host','edu','scrub','dia'],bid:[0.9,1.0],ag:0.7,per:5,n0:40,st:['dp','dn'],fed:1,
+ nn:{n:'Switzerlink',i:'🧀',seed:['zrh'],home:'EU',pace:40,d0:4,km:1200,str:0.66,likes:['host','edu','scrub','dia'],bid:[0.9,1.0],ag:0.7,n0:4,og:3,st:['dp','dn'],fed:1,
   won:[N_('rivals.won_nn_neutral'),N_('rivals.won_nn_ticket')],po:[N_('rivals.po_nn_abstain'),N_('rivals.po_nn_cheese')],dn:[N_('rivals.dn_nn_comment'),N_('rivals.dn_nn_both_sides')],
   fu:[N_('rivals.fu_nn_ticket')],taunt:[N_('rivals.taunt_nn_0'),N_('rivals.taunt_nn_1')]},
- hb:{n:'HashBrown Networks',i:'⛏️',home:'AS',pace:25,d0:3,km:3000,str:0.5,likes:['gpu','ai','host'],bid:[0.6,0.8],ag:1.0,per:4,n0:20,st:['war','dn'],
+ hb:{n:'HashBrown Networks',i:'⛏️',home:'AS',pace:25,d0:3,km:3000,str:0.5,likes:['gpu','ai','host'],bid:[0.6,0.8],ag:1.0,n0:2,og:4,st:['war','dn'],
   bust:1,cash:2e7,base:9e5,city:5e4,arpu:8e3,sb:2e7,
   won:[N_('rivals.won_hb_token'),N_('rivals.won_hb_moon')],po:[N_('rivals.po_hb_airdrop'),N_('rivals.po_hb_nft')],war:[N_('rivals.war_hb_halving'),N_('rivals.war_hb_pump')],
   dn:[N_('rivals.dn_hb_heat'),N_('rivals.dn_hb_mining')],bust:[N_('rivals.bust_hb_rug')],sbh:N_('rivals.sb_hb_token'),taunt:[N_('rivals.taunt_hb_0'),N_('rivals.taunt_hb_1')]},
- gr:{n:'Grassroots Fiber Co-op',i:'🌱',home:'home',pace:90,d0:2,km:300,str:0.85,likes:['edu','dia','isp'],bid:[0.9,1.0],ag:0.6,dl:8,per:8,n0:30,st:['dn'],
+ gr:{n:'Grassroots Fiber Co-op',i:'🌱',home:'home',pace:90,d0:2,km:300,str:0.85,likes:['edu','dia','isp'],bid:[0.9,1.0],ag:0.6,dl:8,n0:3,og:2,st:['dn'],
   won:[N_('rivals.won_gr_vote'),N_('rivals.won_gr_potluck')],po:[N_('rivals.po_gr_neighbour'),N_('rivals.po_gr_jam')],dn:[N_('rivals.dn_gr_goat'),N_('rivals.dn_gr_fair')],taunt:[N_('rivals.taunt_gr_0'),N_('rivals.taunt_gr_1')]},
- ob:{n:'Orbitrary Broadband',i:'🛰️',seed:['mia'],home:'AM',pace:8,d0:6,km:20000,str:0.5,lat:-0.3,likes:['dia','host','provedor'],bid:[0.8,0.95],ag:1.0,per:2,n0:10,st:['war','dn'],
+ ob:{n:'Orbitrary Broadband',i:'🛰️',seed:['mia'],home:'AM',pace:8,d0:6,km:20000,str:0.5,lat:-0.3,likes:['dia','host','provedor'],bid:[0.8,0.95],ag:1.0,n0:1,og:5,st:['war','dn'],
   bust:1,cash:4e7,base:3e6,city:1e4,arpu:8e3,sb:3.5e7,
   won:[N_('rivals.won_ob_coverage'),N_('rivals.won_ob_dish')],po:[N_('rivals.po_ob_view'),N_('rivals.po_ob_ping')],war:[N_('rivals.war_ob_launch'),N_('rivals.war_ob_sky')],
   dn:[N_('rivals.dn_ob_storm'),N_('rivals.dn_ob_pigeon')],bust:[N_('rivals.bust_ob_deorbit')],sbh:N_('rivals.sb_ob_space'),taunt:[N_('rivals.taunt_ob_0'),N_('rivals.taunt_ob_1')]},
- bs:{n:'Bundlesaurus Cable',i:'🦕',seed:['phl'],home:'AM',pace:45,d0:5,km:1500,str:0.6,likes:['dia','stream','game'],bid:[0.75,0.9],ag:0.9,per:2,n0:80,st:['war','dn'],fed:1,
+ bs:{n:'Bundlesaurus Cable',i:'🦕',seed:['phl'],home:'AM',pace:45,d0:5,km:1500,str:0.6,likes:['dia','stream','game'],bid:[0.75,0.9],ag:0.9,n0:5,og:3,st:['war','dp','dn'],fed:1,
   bust:1,cash:3e7,base:2.2e6,city:4e4,arpu:1.2e4,sb:1.5e7,
   won:[N_('rivals.won_bs_landline'),N_('rivals.won_bs_channels')],po:[N_('rivals.po_bs_remote'),N_('rivals.po_bs_bundle')],war:[N_('rivals.war_bs_triple'),N_('rivals.war_bs_promo')],
   dn:[N_('rivals.dn_bs_squirrel'),N_('rivals.dn_bs_window')],fu:[N_('rivals.fu_bs_landline')],bust:[N_('rivals.bust_bs_cord')],sbh:N_('rivals.sb_bs_refi'),taunt:[N_('rivals.taunt_bs_0'),N_('rivals.taunt_bs_1')]},
@@ -70,10 +78,15 @@ const RV_DP_BLINK=[N_('rivals.dp_blink_intern'),N_('rivals.dp_blink_typo')];
 const RV_DP_BACK=[N_('rivals.dp_back_hashtag'),N_('rivals.dp_back_golf'),N_('rivals.dp_back_forum')];
 const RV_BEAT=[N_('rivals.beat_parking'),N_('rivals.beat_brochure'),N_('rivals.beat_recount')];
 const RV_PIVOT=[N_('rivals.pivot_ai'),N_('rivals.pivot_quantum'),N_('rivals.pivot_web3')];
+// A new rival moves in; an orphan of a bust one calls.
+const RV_ENTER=[N_('rivals.enter_challenger'),N_('rivals.enter_cage'),N_('rivals.enter_launch'),N_('rivals.enter_nicer')];
+const RV_ORPHAN=[N_('rivals.orphan_hoodie'),N_('rivals.orphan_wifi'),N_('rivals.orphan_router')];
 const BR_GROW=[N_('rivals.br_kombucha'),N_('rivals.br_mood_board'),N_('rivals.br_scooters')];
 // Customers of a bust rival, when you buy them, are named the way startups are.
 const RV_BUY_NAMES=['Synergy.io','Quantumly','Disruptr Labs','Hyperlooped','Blockchain Bakery','Pivot Twice Inc.','Metaverse Mattresses','Vibes as a Service','Unicorn Hatchery','Growth Hack Hostel','Seed Round Salads','Runway Rentals'];
-const rvH=(s,q)=>hstr(((s&&s.asn)||0)+'|isp|'+q)%100000/100000;
+// The game's seed: S.rv.sd once made (rvNew), the AS number for saves from before it (rvFix).
+const rvSd=s=>s&&s.rv&&Number.isFinite(s.rv.sd)?s.rv.sd:hstr(((s&&s.asn)||0)+'|'+(s&&s.home)+'|'+(s&&s.name));
+const rvH=(s,q)=>hstr(rvSd(s)+'|isp|'+q)%100000/100000;
 const rvU=q=>rvH(S,q);
 const rvMode=()=>modeOn('rivals')&&!hyper();
 const rvOn=()=>rvMode()&&!!S.rv;
@@ -110,7 +123,8 @@ function rvGrow(s,x){const D=RV_ROSTER[x.k],home=CITY[s.home]?CITY[s.home].reg:'
   if(best)x.cities.push(best);return best;}
 function rvMake(s,k){const D=RV_ROSTER[k],d=s.day||0,x={k,cash:D.bust?Math.round(D.cash*(0.9+0.2*rvH(s,'cash0|'+k))):0,cities:[rvSeed(s,D)],n:D.n0,lt:0,bt:0,mood:50,g:d+Math.round(D.pace*(0.5+rvH(s,'g0|'+k)))};
   while(x.cities.length<D.d0&&rvGrow(s,x));return x;}
-function rvNew(s){const d=s.day||0;return {r:rvPick(s).map(k=>rvMake(s,k)),of:{},st:null,bust:null,nx:d+150+Math.floor(rvH(s,'nx0')*60),fu:d+90+Math.floor(rvH(s,'fu0')*40),pv:d+91,wn:{},pc:{}};}
+function rvNew(s){const d=s.day||0,sd=rvSd(s),t={...s,rv:{sd}},ks=rvPick(t);
+  return {sd,ks,r:ks.map(k=>rvMake(t,k)),of:{},st:null,bust:null,sc:null,ne:0,nx:d+150+Math.floor(rvH(t,'nx0')*60),fu:d+90+Math.floor(rvH(t,'fu0')*40),pv:d+91,wn:{},pc:{}};}
 
 /* Bids. A rival with the offer's city (either end) in its footprint may bid, decided once per offer. You win at your own
    price when you fit better: a POP there, the requirements met, happy customers on that continent, against how much
@@ -132,7 +146,7 @@ function rvBid(o){const V=S.rv;if(own(V.of,o.id))return V.of[o.id];let x={w:-1};
 const rvOf=o=>{const x=S.rv&&S.rv.of[o.id];return x&&x.w>=0&&S.rv.r[x.w]?x:null;};
 // The line under an offer: who bid, and whether you fit better (sign at your price) or must match (a button).
 function rvNote(o){if(!rvOn()||!S.offers.includes(o))return '';
-  if(o.rvW!==undefined&&rvD(o.rvW))return `<div class="meta">${rvIcon(o.rvW)} ${o.rvK==='dn'?tr('rivals.from_outage',{rival:esc(rvName(o.rvW))}):tr('rivals.from_fedup',{rival:esc(rvName(o.rvW))})}</div>`;
+  if(o.rvW!==undefined&&rvD(o.rvW)){const v={rival:esc(rvName(o.rvW))};return `<div class="meta">${rvIcon(o.rvW)} ${o.rvK==='dn'?tr('rivals.from_outage',v):o.rvK==='ex'?tr('rivals.from_bust',v):tr('rivals.from_fedup',v)}</div>`;}
   const x=rvOf(o);if(!x)return '';const F=rvFit(o,x),v={rival:esc(rvName(x.w)),price:fmt$(rvBill(o,x.bid)),date:dateStr(x.d)};
   let h=`<div class="meta">⚔️ ${tr('rivals.bid_line',v)}</div>`;
   if(F.win)return h+`<div class="meta">✅ ${tr('rivals.you_fit')}</div>`;
@@ -158,13 +172,23 @@ function rvRenew(d){if(!rvOn())return;const V=S.rv,ids=new Set(S.biz.map(b=>b.id
   for(const b of S.biz.slice()){if(!clOn(b)||!b.te||b.hag)continue;const te=b.te;if(!(te>d)||te-d>RV_WARN)continue;const w=rvFor(b);if(w<0)continue;const thr=rvThr(b),reg=CITY[b.city].reg,v={rival:esc(rvName(w)),name:esc(b.name)};
     if(V.wn[b.id]!==te&&b.mood<thr){V.wn[b.id]=te;toast(`⚔️ ${tr('rivals.courting',{...v,date:dateStr(te),p:thr})}`,'warn',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
     if(te-d<=2&&V.pc[b.id]!==te){V.pc[b.id]=te;const x=V.r[w];
-      if(b.mood<thr){clGone(b,'cheap');x.lt++;x.n++;x.mood=Math.min(100,x.mood+6);toast(`${rvIcon(w)} ${rvHead(rvD(w).po,'poach|'+b.name+'|'+te,{name:esc(b.name)})}`,'bad');sfx('err');}
+      if(b.mood<thr){RV_TAKE=w;clGone(b,'cheap');RV_TAKE=-1;x.mood=Math.min(100,x.mood+4);toast(`${rvIcon(w)} ${rvHead(rvD(w).po,'poach|'+b.name+'|'+te,{name:esc(b.name)})}`,'bad');sfx('err');}
       else{if(rvIgnored(reg)){const P=rvWar(reg);b.rate=Math.max(1,Math.round(b.rate*(1-P.f)));toast(tr('rivals.renewed_cheaper',{...v,p:pct(P.f)}),'warn');}
         if(V.wn[b.id]===te){x.bt++;x.mood=Math.max(0,x.mood-4);}}}}}
 
+// A customer of yours who leaves (unhappy, cancelled after outages, priced out at renewal) may sign with a rival in its
+// city: RV_LEFT of them do, the rest go to the long tail. One a rival poached (rvRenew, RV_TAKE its index) always does.
+// Called from clGone (75-customer-lifecycle.js) and the outage cancellation in dayTick.
+const RV_LEFT=0.4;let RV_TAKE=-1;
+function rvLeft(b){if(!rvOn()||!clOn(b)||!rvKind(b.type)||!CITY[b.city])return;const w=RV_TAKE>=0?RV_TAKE:rvFor(b);if(w<0||!rvLive(w))return;
+  if(RV_TAKE<0&&rvU('left|'+b.id)>=RV_LEFT)return;const x=S.rv.r[w];x.lt++;x.n++;x.mood=Math.min(100,x.mood+2);}
+
 /* A day: footprints grow, the startups burn cash, bids are lost, stunts come and go, fed-up customers call. */
 function rvDay(d){if(!rvMode())return;if(!S.rv)S.rv=rvNew(S);const V=S.rv;
-  V.r.forEach((x,w)=>{if(x.out||d<x.g)return;const D=RV_ROSTER[x.k],c=rvGrow(S,x);x.g=d+Math.max(3,Math.round(D.pace*(0.7+0.6*rvU('g|'+x.k+'|'+d))));if(!c)return;x.n+=D.per;
+  V.r.forEach((x,w)=>{if(x.out)return;const D=RV_ROSTER[x.k];
+    // Its own trickle of customers: og a year at mood 50, twice that at 100, half at 0.
+    if(rvU('og|'+x.k+'|'+d)<D.og*(0.5+x.mood/100)/365)x.n++;
+    if(d<x.g)return;const c=rvGrow(S,x);x.g=d+Math.max(3,Math.round(D.pace*(0.7+0.6*rvU('g|'+x.k+'|'+d))));if(!c)return;
     if(x.k==='br'&&x.cities.length%8===0)toast(`🔥 ${rvHead(BR_GROW,'bg|'+d,{n:x.cities.length})}`,'');});
   V.r.forEach((x,w)=>rvBurn(d,w));
   // HashBrown pivots every quarter.
@@ -179,8 +203,9 @@ function rvDay(d){if(!rvMode())return;if(!S.rv)S.rv=rvNew(S);const V=S.rv;
   if(d>=V.fu){V.fu=d+45+Math.floor(rvU('fu|'+d)*40);const ws=[0,1,2].filter(w=>rvLive(w)&&rvD(w).fed&&rvMine(w).length);
     if(ws.length&&S.offers.length<8){const w=ws[Math.floor(rvU('fw|'+d)*ws.length)],cs=rvMine(w),c=cs[Math.floor(rvU('fc|'+d)*cs.length)],o=rvOffer(c,'fu|'+d,d+20);
       if(o){o.rvW=w;o.rvK='fu';S.offers.push(o);toast(`${rvIcon(w)} ${rvHead(rvD(w).fu,'fh|'+d,{name:esc(o.name),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}}}
-  // A takeover offer lapses: the others share the customers.
-  if(V.bust&&V.bust.until<=d)rvBustEnd(false);}
+  // A takeover offer lapses: its customers scatter. Those you passed on call you now and then; a new rival moves in.
+  if(V.bust&&V.bust.until<=d)rvBustEnd(false);
+  rvOrphan(d);rvEnter(d);}
 // An offer a rival sends your way (fed up with it, or its outage): an everyday kind, the smallest size, today's price.
 function rvOffer(c,q,exp){const ts=['dia','host','game','isp','stream'].filter(t=>(BIZ_T[t].lv||1)<=lvl()),t=ts[Math.floor(rvU('ot|'+q)*ts.length)],T=BIZ_T[t];
   const list=(T.names||BIZ_N).filter(n=>!S.usedNames.includes(n));if(!list.length)return null;const name=list[Math.floor(rvU('on|'+q)*list.length)];useName(name);
@@ -191,23 +216,46 @@ function rvOffer(c,q,exp){const ts=['dia','host','game','isp','stream'].filter(t
 function rvBurn(d,w){const V=S.rv,x=V.r[w],D=RV_ROSTER[x.k];if(!D.bust||x.out)return;
   x.cash+=(x.n*D.arpu-D.base-D.city*x.cities.length)/monLen(d);
   if(!x.sb&&x.cash<5e6){x.sb=1;const b=Math.round(D.sb*(0.8+0.4*rvU('sb|'+x.k))/1e6)*1e6;x.cash+=b;toast(`${D.i} ${tr(D.sbh,{cash:fmt$(b)})}`,'');}
-  if(x.cash>=0||V.bust)return;x.out=1;x.cash=0;if(V.st&&V.st.w===w)rvStuntEnd(d);
+  if(x.cash>=0||V.bust)return;x.out=1;x.cash=0;if(V.st&&V.st.w===w)rvStuntEnd(d);for(const k of Object.keys(V.of))if(V.of[k].w===w)V.of[k]={w:-1};
   const B={w,d,n:0,price:0,until:d+30},L=rvBustList(B,Math.min(RV_BUY_MAX,Math.max(3,x.n)));B.n=L.length;B.price=Math.round(RV_BUY*L.reduce((a,b)=>a+bizMo(b),0)/1000)*1000;
   if(!B.n){V.bust=B;rvBustEnd(false,true);return;}V.bust=B;
   toast(`${D.i} ${rvHead(D.bust,'bust|'+x.k,{n:B.n})}<br>${tr('rivals.takeover_offer',{rival:esc(D.n),price:fmt$(B.price),mo:fmt$(B.price/RV_BUY),date:dateStr(B.until)})}`,'goal',
     [{l:tr('rivals.buy',{price:fmt$(B.price)}),act:'rvBuy',args:{}},{l:tr('rivals.pass'),act:'rvPass',args:{}}]);sfx('coin');}
-// The customers a takeover brings (the same list on the day it is offered and the day it is bought): small everyday
-// deals in your POPs where the rival was, at 80% of today's price (they are used to free months).
+// The customers a takeover brings (the same list on the day it is offered and the day it is bought): its own mix, mostly
+// the kinds it likes and the rest everyday deals, of every size, in your POPs where the rival was, at 80% of today's
+// price (they are used to free months). Only simple one-city deals: nothing with circuits, sites or orbits.
+const rvBuyKind=t=>{const T=BIZ_T[t];return !!T&&rvKind(t)&&T.rate>0&&!T.l2&&!T.nni&&!T.orbit&&!T.br&&(T.lv||1)<=lvl();};
 function rvBustList(B,n){const x=S.rv.r[B.w],pops=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)).sort(),both=pops.filter(c=>x.cities.includes(c)),at=both.length?both:pops,out=[];
-  if(!at.length)return out;const ts=['dia','host','game','isp','stream'].filter(t=>(BIZ_T[t].lv||1)<=lvl()),used=new Set(S.usedNames);
-  const names=RV_BUY_NAMES.flatMap(b=>[b,b+' II',b+' III',b+' IV']).filter(m=>!used.has(m));
-  for(let i=0;i<n&&names.length;i++){const q=B.d+'|'+i,c=at[Math.floor(rvU('bc|'+q)*at.length)],t=ts[Math.floor(rvU('bt|'+q)*ts.length)],T=BIZ_T[t],name=names.splice(Math.floor(rvU('bn|'+q)*names.length),1)[0];
-    out.push({id:uid(),city:c,city2:null,reqs:[],latMax:null,route:'normal',name,type:t,bw:(T.opts||[1])[0],rate:Math.round((CITY[c].au?T.rate*AU_ARPU:T.rate)*mkt()*0.8),mood:70,since:S.day,sites:null,slots:0});}
+  if(!at.length)return out;const D=RV_ROSTER[x.k],every=['dia','host','game','isp','stream'],likes=D.likes.filter(rvBuyKind),ts=[...likes,...likes,...every.filter(t=>rvBuyKind(t)&&!likes.includes(t))];
+  if(!ts.length)return out;const used=new Set(S.usedNames),names=RV_BUY_NAMES.flatMap(b=>[b,b+' II',b+' III',b+' IV']).filter(m=>!used.has(m));
+  for(let i=0;i<n&&names.length;i++){const q=B.d+'|'+i,c=at[Math.floor(rvU('bc|'+q)*at.length)],t=ts[Math.floor(rvU('bt|'+q)*ts.length)],T=BIZ_T[t],op=T.opts||[1],name=names.splice(Math.floor(rvU('bn|'+q)*names.length),1)[0];
+    // Sizes: mostly the smaller ones, now and then the biggest (u² leans low).
+    const bw=op[Math.min(op.length-1,Math.floor(rvU('bs|'+q)**2*op.length))];
+    out.push({id:uid(),city:c,city2:null,reqs:[],latMax:null,route:'normal',name,type:t,bw,rate:Math.round((CITY[c].au?T.rate*AU_ARPU:T.rate)*mkt()*0.8),mood:70,since:S.day,sites:null,slots:0});}
   return out;}
-// A takeover decided: bought (the customers are yours), or passed on or lapsed (the others share them).
+// A takeover decided: bought (the customers are yours), or passed on or lapsed (most scatter to the long tail, a few go
+// to the other rivals, and a handful call you over the next weeks). Either way a new rival moves in some weeks later.
+const RV_SCATTER=0.15,RV_ORPHANS=4;
 function rvBustEnd(bought,quiet){const V=S.rv,B=V.bust,x=V.r[B.w];V.bust=null;
-  if(!bought){const live=[0,1,2].filter(rvLive);for(const w of live)V.r[w].n+=Math.round(x.n/live.length);if(!quiet)toast(tr('rivals.takeover_passed',{rival:esc(RV_ROSTER[x.k].n)}),'');}
+  if(!bought){const live=[0,1,2].filter(rvLive);for(const w of live)V.r[w].n+=Math.round(x.n*RV_SCATTER/live.length);
+    const k=Math.min(RV_ORPHANS,Math.round(x.n*0.2));if(k&&!quiet)V.sc={w:B.w,n:k,nx:S.day+5+Math.floor(rvU('sc0|'+B.d)*7)};
+    if(!quiet)toast(tr('rivals.takeover_scattered',{rival:esc(RV_ROSTER[x.k].n)}),'');}
   x.n=0;x.cities=[];}
+// An orphan of a bust rival calls: an offer at today's price, in one of your POPs (where the rival was, if any).
+function rvOrphan(d){const V=S.rv,C=V.sc;if(!C||d<C.nx)return;if(!(C.n>0)||!V.r[C.w]||!V.r[C.w].out){V.sc=null;return;}C.nx=d+6+Math.floor(rvU('scn|'+d)*8);
+  const x=V.r[C.w],pops=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)).sort(),both=pops.filter(c=>rvRoots(x).includes(c)),at=both.length?both:pops;if(!at.length||S.offers.length>=10)return;
+  const c=at[Math.floor(rvU('scc|'+d)*at.length)],o=rvOffer(c,'sc|'+d,d+20);C.n--;if(!C.n)V.sc=null;if(!o)return;o.rvW=C.w;o.rvK='ex';S.offers.push(o);
+  toast(`${RV_ROSTER[x.k].i} ${rvHead(RV_ORPHAN,'sch|'+d,{name:esc(o.name),rival:esc(RV_ROSTER[x.k].n),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}
+// Where a bust rival was: its footprint is gone (x.cities empty), so its seed city stands in.
+const rvRoots=x=>[rvSeed(S,RV_ROSTER[x.k])];
+// A new rival enters in a bust one's slot, four to eight weeks after its customers were decided, from the part of the
+// roster this game has not met. It starts small, on its own home turf.
+function rvEnter(d){const V=S.rv,w=[0,1,2].find(w=>V.r[w].out&&!(V.bust&&V.bust.w===w)&&!(V.sc&&V.sc.w===w));
+  const left=RV_KEYS.filter(k=>!V.ks.includes(k));if(w===undefined||!left.length){V.ne=0;return;}
+  if(!V.ne){V.ne=d+28+Math.floor(rvU('ne|'+d)*28);return;}if(d<V.ne)return;V.ne=0;
+  const k=left.sort((a,b)=>rvU('ent|'+a)-rvU('ent|'+b)||(a<b?-1:1))[0],old=RV_ROSTER[V.r[w].k],x=rvMake(S,k);V.ks.push(k);V.r[w]=x;
+  for(const o of S.offers)if(o.rvW===w){delete o.rvW;delete o.rvK;}
+  const D=RV_ROSTER[k];toast(`${D.i} ${rvHead(RV_ENTER,'eh|'+k,{rival:esc(D.n),old:esc(old.n),city:CITY[x.cities[0]].name,n:x.n})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);}
 
 /* Stunts: one at a time, now and then once you have a few customers, by rivals that do them: a price war, a depeering
    threat, or an outage (its customers call you). */
@@ -238,7 +286,7 @@ function rvCall(d){const P=S.rv.st,v={rival:esc(rvName(P.w))};
 
 /* Saves: the state as it should be, from whatever came in. Unknown rival keys are replaced from this game's pick. */
 function rvFix(s){const on=s.mode==='normal'&&!!s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.includes('rivals');
-  for(const o of s.offers){if(o.rvW!==undefined&&!(on&&Number.isInteger(o.rvW)&&o.rvW>=0&&o.rvW<3&&['fu','dn'].includes(o.rvK))){delete o.rvW;delete o.rvK;}else if(o.rvW===undefined)delete o.rvK;}
+  for(const o of s.offers){if(o.rvW!==undefined&&!(on&&Number.isInteger(o.rvW)&&o.rvW>=0&&o.rvW<3&&['fu','dn','ex'].includes(o.rvK))){delete o.rvW;delete o.rvK;}else if(o.rvW===undefined)delete o.rvK;}
   if(!on){s.rv=null;return;}const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),V=obj(s.rv)?s.rv:null;if(!V||!Array.isArray(V.r)||V.r.length!==3){s.rv=rvNew(s);return;}
   const day=Math.max(0,Math.floor(+s.day||0)),n=(v,dv)=>Number.isFinite(+v)?+v:dv,I=(v,dv=0)=>Math.round(n(v,dv)),w=v=>clamp(I(v,-1),-1,2);
   const keys=[],spare=rvPick(s).concat(RV_KEYS);for(const x of V.r){const k=obj(x)&&own(RV_ROSTER,x.k)&&!keys.includes(x.k)?x.k:null;keys.push(k);}
@@ -247,7 +295,10 @@ function rvFix(s){const on=s.mode==='normal'&&!!s.rules&&Array.isArray(s.rules.m
     const cs=[...new Set((Array.isArray(x.cities)?x.cities:[]).filter(c=>typeof c==='string'&&OFFC.includes(c)))];
     const o={k,cash:clamp(n(x.cash,D.cash||0),-1e12,1e13),cities:cs,n:Math.max(0,I(x.n,D.n0)),lt:Math.max(0,I(x.lt)),bt:Math.max(0,I(x.bt)),mood:clamp(n(x.mood,50),0,100),g:I(x.g,day+D.pace)};
     if(x.out&&D.bust)o.out=1;if(x.sb)o.sb=1;if(!o.out&&!o.cities.length)o.cities=[rvSeed(s,D)];return o;});
-  const offs=new Set(s.offers.map(o=>o.id)),biz=new Set(s.biz.map(b=>b.id)),R={r,of:{},st:null,bust:null,nx:I(V.nx,day+90),fu:I(V.fu,day+60),pv:I(V.pv,day+91),wn:{},pc:{}};
+  // The seed: saves from before it rolled on the AS number alone, which this keeps. Every key met, the current three included.
+  const sd=Number.isFinite(V.sd)?clamp(Math.floor(V.sd),0,1e10):Math.max(0,Math.floor(+s.asn||0)),ks=[];
+  for(const k of (Array.isArray(V.ks)?V.ks:[]).concat(r.map(x=>x.k)))if(own(RV_ROSTER,k)&&!ks.includes(k))ks.push(k);
+  const offs=new Set(s.offers.map(o=>o.id)),biz=new Set(s.biz.map(b=>b.id)),R={sd,ks,r,of:{},st:null,bust:null,sc:null,ne:Math.max(0,I(V.ne)),nx:I(V.nx,day+90),fu:I(V.fu,day+60),pv:I(V.pv,day+91),wn:{},pc:{}};
   if(obj(V.of))for(const k of Object.keys(V.of).slice(0,200)){const x=V.of[k];if(!offs.has(k)||!obj(x))continue;const v=w(x.w);R.of[k]=v<0?{w:-1}:{w:v,bid:Math.max(1,I(x.bid,1)),d:I(x.d,day)};}
   for(const f of ['wn','pc'])if(obj(V[f]))for(const k of Object.keys(V[f]).slice(0,2000))if(biz.has(k))R[f][k]=I(V[f][k]);
   const P=V.st;if(obj(P)){const v=w(P.w),b={w:v,from:I(P.from,day),until:I(P.until,day)};
@@ -255,4 +306,5 @@ function rvFix(s){const on=s.mode==='normal'&&!!s.rules&&Array.isArray(s.rules.m
     else if(v>=0&&P.k==='dp')R.st={k:'dp',...b,fee:Math.max(1000,I(P.fee,15000)),ph:P.ph==='off'?'off':'ask'};
     else if(v>=0&&P.k==='dn'&&own(REG,P.reg))R.st={k:'dn',...b,reg:P.reg};}
   const B=V.bust,bw=obj(B)?w(B.w):-1;if(bw>=0&&r[bw].out)R.bust={w:bw,d:I(B.d,day),n:clamp(I(B.n),0,RV_BUY_MAX),price:Math.max(0,I(B.price)),until:I(B.until,day)};
+  const C=V.sc,cw=obj(C)?w(C.w):-1;if(cw>=0&&r[cw].out&&I(C.n)>0)R.sc={w:cw,n:Math.min(RV_ORPHANS,I(C.n)),nx:I(C.nx,day)};
   s.rv=R;}

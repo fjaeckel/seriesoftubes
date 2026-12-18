@@ -55,7 +55,7 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 // A new customer: its first term and the market it signed in.
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 function clRenew(b,rate){b.rate=Math.max(0,Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
-function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);}
+function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeft(b);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.

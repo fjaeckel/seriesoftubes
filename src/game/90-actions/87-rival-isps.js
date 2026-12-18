@@ -28,4 +28,4 @@ Object.assign(ACT,{
   const n=S.biz.length,r0=o.rate,F=x?rvFit(o,x):null;if(F&&!F.win)o.rate=Math.min(o.rate,x.bid);f(a);
   if(S.biz.length<=n){o.rate=r0;return;}const w=x?x.w:from,R1=S.rv.r[w],v={rival:esc(rvName(w)),name:esc(o.name)};R1.bt++;R1.mood=Math.max(0,R1.mood-5);
   if(x)delete S.rv.of[o.id];if(from>=0)R1.n=Math.max(0,R1.n-1);
-  toast(from>=0?tr('rivals.won_back',v):F.win?rvHead(RV_BEAT,'beat|'+rvQ(o),v):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}
+  toast(from>=0?o.rvK==='ex'?tr('rivals.won_orphan',v):tr('rivals.won_back',v):F.win?rvHead(RV_BEAT,'beat|'+rvQ(o),v):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}

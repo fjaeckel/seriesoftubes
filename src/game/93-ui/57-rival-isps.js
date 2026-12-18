@@ -7,7 +7,7 @@
 const RV_BLURB={br:N_('rivals_ui.blurb_br'),bs:N_('rivals_ui.blurb_bs'),cs:N_('rivals_ui.blurb_cs'),gr:N_('rivals_ui.blurb_gr'),hb:N_('rivals_ui.blurb_hb'),nn:N_('rivals_ui.blurb_nn'),ob:N_('rivals_ui.blurb_ob'),tk:N_('rivals_ui.blurb_tk')};
 const RV_COL={br:'#FF7A1A',bs:'#3FB37F',cs:'#F2C21B',gr:'#7BC043',hb:'#A07850',nn:'#E8283C',ob:'#5B6CFF',tk:'#7A5CC4'};
 // What a depeering threat sounds like from the rival making it, and what comes in the box with a bust one.
-const RV_VOICE={nn:N_('rivals_ui.dp_voice_nn'),tk:N_('rivals_ui.dp_voice_tk')},RV_VOICE_ANY=N_('rivals_ui.dp_voice_any');
+const RV_VOICE={bs:N_('rivals_ui.dp_voice_bs'),cs:N_('rivals_ui.dp_voice_cs'),nn:N_('rivals_ui.dp_voice_nn'),tk:N_('rivals_ui.dp_voice_tk')},RV_VOICE_ANY=N_('rivals_ui.dp_voice_any');
 const RV_BOX={br:N_('rivals_ui.to_box_br'),bs:N_('rivals_ui.to_box_bs'),hb:N_('rivals_ui.to_box_hb'),ob:N_('rivals_ui.to_box_ob')};
 const rvMood=m=>m<30?'😰':m<50?'😬':m<75?'😏':'😎';
 const rvHd=(eye,title)=>`<div class="mhead rv-hd"><div class="grow"><div class="eyebrow">${eye}</div><h2>${title}</h2></div><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>`;
