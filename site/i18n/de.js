@@ -4842,6 +4842,7 @@
 "link_panels.found_your_own_ix_cost_mo":"Eigenen IX gründen <small>{cost} + {mo}/Monat</small>",
 "link_panels.free_spectrum_x_of_y_ghz":"Freies Spektrum: {x} von {y} GHz",
 "link_panels.full_links_during_the_test":"Volle Links während des Tests",
+"link_panels.full_with_circuits_route_has_room":"Voll mit Circuits, und das mit Absicht: Jeder Circuit läuft auf einer eigenen Wave. Die Route hat noch Platz, es geht nichts verloren.",
 "link_panels.g_ghz_sold_as_alien_waves":"{g} GHz als Alien Waves verkauft",
 "link_panels.g_to_km_km":"{g} bis {km} km",
 "link_panels.giving_it_up_now_returns_price":"Wenn du jetzt aufgibst, bekommst du {price} zurück.",

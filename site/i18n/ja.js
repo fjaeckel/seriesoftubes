@@ -4843,6 +4843,7 @@
 "link_panels.found_your_own_ix_cost_mo":"自分のIXを設立 <small>{cost} + {mo}/月</small>",
 "link_panels.free_spectrum_x_of_y_ghz":"空きスペクトラム：{y} GHz中{x} GHz",
 "link_panels.full_links_during_the_test":"テスト中に満杯になるリンク",
+"link_panels.full_with_circuits_route_has_room":"回線で満杯ですが、これは仕様です。各回線は1本の波長に載ります。経路全体にはまだ余裕があるので、何も失われていません。",
 "link_panels.g_ghz_sold_as_alien_waves":"{g} GHzをエイリアンウェーブとして販売中",
 "link_panels.g_to_km_km":"{g}で{km} kmまで",
 "link_panels.giving_it_up_now_returns_price":"今手放すと{price}が戻ってきます。",
