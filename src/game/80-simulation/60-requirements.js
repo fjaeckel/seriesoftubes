@@ -113,7 +113,9 @@ function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='w
 // a spare pair in the trench. Random offers and broker listings follow the same rules and the same prices.
 // In Real optics games (optRw()) free channels are free 75 GHz blocks, and only where an optic of the wave's width
 // reaches (#535): a buyer's transponders follow the same physics as yours, and on subsea glass the pair's power too.
-const freeCh=(l,u)=>{if(!optRw())return chMax(l)-(l.ch||[]).length-soldSlots(l,u);const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
+// Classic games: free channel slots, on a fiber some optic in the game can light (optLv()).
+const chLeft=(l,u)=>chMax(l)-(l.ch||[]).length-soldSlots(l,u);
+const freeCh=(l,u)=>{if(!optRw())return wwLo(l)<Infinity?chLeft(l,u):0;const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
 // Real optics: the spectrum a fiber has left after its optics and the alien waves sold on it (each stored slot one
 // WW_GHZ block), and how many more of optic o fit. Over budget (an old fiber from before the rule): it keeps everything
 // and takes nothing new until it fits. Worked out when asked, never saved.
@@ -132,14 +134,15 @@ const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-s
   pwrFit=(l,o,u)=>{if(!pwrOn(l))return Infinity;const f=pwrFree(l,u),g=optG(o,l);return f<=0?0:g>0?Math.ceil(f/g):Infinity;},
   pwrFull=(l,u)=>pwrOn(l)&&pwrFree(l,u)<=0,
   pwrOver=(l,u)=>{if(!pwrOn(l))return false;let m=0;for(const o of new Set(l.ch||[]))if(OPT[o])m=Math.max(m,optG(o,l));return m>0&&-pwrFree(l,u)>=m;},
-  // The fewest blocks an alien wave needs for an optic that reaches on this fiber (Infinity: none reaches).
-  wwLo=l=>{if(!optRw())return 1;let m=Infinity;for(const o in OPT)if(optGhz(o,l)<=sysWmax(l)&&optG(o,l)>0)m=Math.min(m,Math.ceil(optGhz(o,l)/WW_GHZ));return m;},
+  // The fewest blocks an alien wave needs for an optic that reaches on this fiber (Infinity: none reaches). Classic games:
+  // one slot, where any optic in the game could light the fiber at its best (#535).
+  wwLo=l=>{if(!optRw())return optLv(l)?1:Infinity;let m=Infinity;for(const o in OPT)if(optGhz(o,l)<=sysWmax(l)&&optG(o,l)>0)m=Math.min(m,Math.ceil(optGhz(o,l)/WW_GHZ));return m;},
   // Alien waves a fiber could hold at most: channels, or blocks of its spectrum.
   wwMax=l=>optRw()?Math.floor(ghzMax(l)/WW_GHZ):chMax(l),
   // Room for your own optics: free channels, or free spectrum in the narrowest optic's width.
-  dfRoom=(l,u)=>optRw()?(pwrFull(l,u)?0:Math.floor(ghzFree(l,u)/WW_GHZ)):freeCh(l,u),
+  dfRoom=(l,u)=>optRw()?(pwrFull(l,u)?0:Math.floor(ghzFree(l,u)/WW_GHZ)):chLeft(l,u),
   // A pair is full when nothing more fits: no more channels, or in Real optics none more of the optics it carries (or no power left).
-  dfFull=(l,u)=>{if(!optRw())return freeCh(l,u)<=0;if(pwrFull(l,u))return true;const f=ghzFree(l,u);let w=Infinity;for(const o of new Set(l.ch||[]))if(OPT[o])w=Math.min(w,optGhz(o,l));return f<(w===Infinity?WW_GHZ:w);};
+  dfFull=(l,u)=>{if(!optRw())return chLeft(l,u)<=0;if(pwrFull(l,u))return true;const f=ghzFree(l,u);let w=Infinity;for(const o of new Set(l.ch||[]))if(OPT[o])w=Math.min(w,optGhz(o,l));return f<(w===Infinity?WW_GHZ:w);};
 const wwWhat=(l,n)=>trn('requirements.n_400g_alien_wave_on_your',n,{a:CITY[l.a].name,b:CITY[l.b].name});
 function fiberOffer(t,l,nm,cut=1){
   if(t==='wwave'){const lo=wwLo(l),slots=lo+Math.floor(Math.random()*(Math.min(4,freeCh(l))-lo+1));

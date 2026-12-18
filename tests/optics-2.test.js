@@ -378,6 +378,22 @@ test('on a 360 px phone: a bottom sheet with every tab in view, every control wi
   for (const t of ['home', 'routes', 'prod', 'news', 'scout']) { ev(`ACT.bazTab({t:'${t}'})`); assert.ok(card(ev).length > 50, t); }
   assert.deepEqual(errors, []);
 });
+test('buyers ask only for waves an optic can carry on the route: 1.6T demand on a long subsea route goes to 800G (#584)', () => {
+  const { ev, errors } = load();
+  start(ev);
+  // Twelve years in, most buyers want 1.6T. Lisbon–New York on a cable of your own, 6,500 km: the fastest any optic runs
+  // that far is 1.2T, whatever upgrades go in; Frankfurt–Amsterdam on land carries 1.6T.
+  ev("S.day=365*12;for(const c of ['lis','nyc'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();S.links.push({id:'s',a:'lis',b:'nyc',kind:'df',own:true,sub:true,sys:'roadm',ch:Array(8).fill('tp16'),km:6500,ready:0,day:0,cut:0,mo:100,trench:'own:s',pairs:1});compute()");
+  fiber(ev, 'f', 'fra', 'ams');
+  const dem = (k, p, raw) => ev(`(r=>cmDem(${raw ? '{...r,ls:[]}' : 'r'},'${p}',S.day))(cmRoutes().get('${k}'))`);
+  assert.ok(dem('ams|fra', 'w1600') > 1, 'a short route wants 1.6T waves');
+  assert.equal(dem('lis|nyc', 'w1600'), 0, 'nobody asks for 1.6T where none gets across');
+  const bits = p => dem('lis|nyc', p) * ev(`CM_G['${p}']`), raw = p => dem('lis|nyc', p, true) * ev(`CM_G['${p}']`);
+  assert.ok(Math.abs(bits('w800') - raw('w800') - raw('w1600')) < 1e-6, 'they take 800G waves instead, as many bits');
+  ev("S.cm.p.w1600.on=S.cm.p.w800.on=true;S.cm.p.w1600.min=S.cm.p.w800.min=1");
+  assert.notEqual(ev("bazData().by.get('lis|nyc').ps.find(q=>q.p==='w1600').st"), 'optic', 'so the Bazaar does not ask for a bigger optic');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── managed-wave-optics ───────────────────────────────────────────────────────────────────────────────────────────
@@ -922,6 +938,22 @@ test('Real optics: alien spectrum only sells in blocks an optic that reaches can
   assert.deepEqual(JSON.parse(ev("JSON.stringify(['n','l','x'].map(i=>wwLo(S.links.find(x=>x.id===i))))")), [1, 3, null], 'only transponders reach 5,000 km, and none on a fixed mux');
   assert.equal(ev(`freeCh(${L('x')})`), 0);
   for (let i = 0; i < 20; i++) assert.ok(ev(`fiberOffer('wwave',${L('l')},()=>'B').slots`) >= 3, 'a wave on the long fiber is wide enough for a 1.6T');
+  assert.deepEqual(errors, []);
+});
+
+test('Without Real optics too, alien spectrum sells only where some optic in the game reaches (#535)', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, []);
+  // Your own cable under the sea: 20,000 km reaches with both submarine upgrades, 30,000 km with nothing.
+  for (const [id, km] of [['s', 20000], ['x', 30000]]) ev(`S.links.push({id:'${id}',a:'fra',b:'ams',kind:'df',own:true,sub:true,sys:'roadm',ch:[],km:${km},ready:0,day:0,cut:0,mo:1,trench:'own:${id}',pairs:1});compute()`);
+  assert.ok(ev(`freeCh(${L('s')})`) > 0);
+  assert.equal(ev(`freeCh(${L('x')})`), 0, 'no buyer brings optics that reach farther than any in the game');
+  ev(`S.cm.p.spec.on=true;S.cm.p.spec.min=1;for(let d=0;d<200;d++)cmDay(S.day+d)`);
+  assert.equal(ev("S.biz.some(b=>b.type==='wwave'&&b.link==='x')"), false);
+  // A wave sold there before keeps running.
+  ev(`${wave('x', 2)}S=migrate(JSON.parse(JSON.stringify(S)));compute()`);
+  assert.equal(ev("S.biz.filter(b=>b.type==='wwave'&&b.link==='x').length"), 1);
   assert.deepEqual(errors, []);
 });
 
@@ -1551,6 +1583,27 @@ test('Real optics: a transponder on rented spectrum takes the router ports of th
   ev(`rsNoise(${L(id)},4);compute()`);
   assert.equal(ev(`rsOptG('tp16',${L(id)})`), 1200);
   assert.equal(ports(), 3, 'one mode down, one port fewer');
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: spectrum no optic in the game can light is never rented; one signed before hands back free (#585)', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  // Fortaleza–Barranquilla, 4,482 km on land: its host lets nothing over 150 GHz on, the ZR+ pluggables do not reach,
+  // and the transponders that would are wider than that.
+  ev("for(const c of ['for','baq'])if(!S.pops[c])ACT.buildPop({city:c});closeModal()");
+  assert.equal(ev("SPX_HOSTS[rsHost('for','baq')].w"), 150);
+  ev("UI.rsN=16;openLinkModal('for','baq');ACT.dfMode({m:'df'});ACT.dfSrc({v:'spec'})");
+  assert.equal(ev("$('modalCard').querySelector('[data-act=orderSpec]').disabled"), true, 'the Rent button is off');
+  ev("ACT.orderSpec({a:'for',b:'baq',blocks:16,term:3})");
+  assert.equal(ev("S.links.some(l=>l.kind==='spec')"), false, 'and the order is refused');
+  // One signed before the rule keeps loading, says no regen site can help, and goes back without the rest of the term.
+  ev("S.links.push({id:'old',a:'for',b:'baq',kind:'spec',host:rsHost('for','baq'),blocks:8,term:3,ch:[],mo:30000,day:0,ready:0,end:900,cut:0});S=sanitize(JSON.parse(JSON.stringify(S)));compute()");
+  assert.ok(ev(`${L('old')}`), 'kept');
+  assert.doesNotMatch(ev(`rsChWhy(${L('old')},'zr8')`), /Add a regen site/, 'no regen site goes on rented spectrum');
+  assert.equal(ev(`rsBreak(${L('old')})`), 0);
+  // Where an optic fits, renting goes on as before.
+  assert.ok(rent(ev, 'ber'));
   assert.deepEqual(errors, []);
 });
 

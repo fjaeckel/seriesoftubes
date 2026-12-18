@@ -3,7 +3,7 @@
 Object.assign(ACT,{
  rsPick:({n,t})=>{if(SPX_BLOCKS.includes(n))UI.rsN=n;if(SPX_TERMS.includes(t))UI.rsT=t;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  orderSpec:({a,b,blocks,term})=>{if(!isCity(a)||!isCity(b)||a===b||!SPX_BLOCKS.includes(blocks)||!SPX_TERMS.includes(term))return;
-   const why=rsWhy(a,b);if(why){toast(esc(why),'bad');sfx('err');return;}if(!linkFromOk(a)||!linkToOk(b))return;
+   const why=rsWhy(a,b)||rsNoWhy(a,b,blocks);if(why){toast(esc(why),'bad');sfx('err');return;}if(!linkFromOk(a)||!linkToOk(b))return;
    const pop=S.pops[b]?0:popCost(b);if(pop&&!spend(pop))return;
    if(!S.pops[b]){S.pops[b]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(b);}
    const h=rsHost(a,b),k=rsKm(a,b),id=uid(),ready=S.day+leadDays(SPX_DAYS);

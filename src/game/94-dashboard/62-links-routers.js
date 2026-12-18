@@ -38,7 +38,7 @@ const linkMeta=l=>[tr(LK_L[lkOf(l)]),capName(l),`${linkLat(l).toFixed(1)} ms`].f
 // channels rented out as alien waves and capacity sold as managed waves, which come out of your own lit capacity (dfCap0).
 // With managed waves sold, also everything the fiber lights (dfLit), as the dark fiber's side panel does.
 const linkUse=(l,c)=>{const df=l.kind==='df'&&!(l.ready>S.day),mw=df?mwG(l):0,used=fmtG(R.load[l.id]||0),m=[mw?tr('dashboard.used_of_lit',{used,cap:fmtG(c),lit:fmtG(dfLit(l))}):tr('dashboard.used_of',{used,cap:fmtG(c)})];
-  if(df){const sold=soldSlots(l);m.push(optRw()?tr('dashboard.ghz_lit_sold_free',{lit:ghzUsed(l).toLocaleString(),sold:(sold*WW_GHZ).toLocaleString(),free:Math.max(0,ghzFree(l)).toLocaleString(),max:ghzMax(l).toLocaleString()}):tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,freeCh(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
+  if(df){const sold=soldSlots(l);m.push(optRw()?tr('dashboard.ghz_lit_sold_free',{lit:ghzUsed(l).toLocaleString(),sold:(sold*WW_GHZ).toLocaleString(),free:Math.max(0,ghzFree(l)).toLocaleString(),max:ghzMax(l).toLocaleString()}):tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,chLeft(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
   if(l.kind==='spec')m.push(tr('spectrum.ghz_of_blocks',{x:rsUsed(l).toLocaleString(),y:rsGhz(l).toLocaleString()}));
   return `<div class="meta">${m.map(x=>`<span class="optn">${x}</span>`).join(' · ')}</div>`;};
 // Sorted by route, parallel links sit together under one line with the route's total: links up, their load and

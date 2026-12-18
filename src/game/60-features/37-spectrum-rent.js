@@ -24,6 +24,14 @@ const rsKm=(a,b)=>{const sc=isSub(a,b)?subDfCable(a,b):null;return {km:sc?sc.km:
 const rsTrench=(a,b,h)=>'spec:'+h+':'+edgeKey({a,b});
 // Why nothing is for rent here: only in Real optics games, and only where dark fiber is for sale (5.11 geopolitics included).
 const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')?tr('spectrum.autarky_no_renting'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';
+// Whether any optic in the game could ever light n blocks rented here (#585): '' if one could, else why not. No regen
+// sites on rented spectrum, and nothing wider than the host allows or the blocks hold. Checked when you sign.
+const rsL=(a,b,n)=>{const h=rsHost(a,b),k=rsKm(a,b);return {kind:'spec',a,b,km:k.km,sub:!!k.sc,host:h,sys:rsSys(h,k.km),blocks:n,ch:[]};};
+function rsNoWhy(a,b,n){const L=rsL(a,b,n),w=rsH(L).w,v={host:WAVECO[L.host],km:L.km.toLocaleString(),w};if(!optLv(L,w))return tr('spectrum.no_optic_ever',v);
+  if(!optLv(L,Math.min(w,rsGhz(L)))){let g=Infinity;for(const o in OPT)if(optOk(o)&&optGhz(o,L)<=w&&optG(o,L)>0)g=Math.min(g,optGhz(o,L));return tr('spectrum.too_few_blocks',{...v,g,n:SPX_BLOCKS.find(x=>x*WW_GHZ>=g)});}
+  return '';}
+// A lease nothing can ever light (signed before #585): handing it back costs nothing.
+const rsNever=l=>!optLv(l,Math.min(rsH(l).w,rsGhz(l)));
 // A block a month: the route market's list price for spectrum (what carriers pay you for an alien wave), its heat today and
 // the market, a little off for a longer term.
 function rsBlockMo(a,b,t){const k=rsKm(a,b),r=cmRoute(a,b);r.km=k.km;r.sub=!!k.sc;
@@ -39,10 +47,10 @@ const rsLit=l=>{if(!(l.ready<=S.day))return 0;const cap=rsGhz(l),w=rsH(l).w;let 
   for(const c of l.ch||[]){if(c!==o){o=c;x=OPT[c]?rsOptG(c,l):0;ow=OPT[c]?optGhz(c,l):Infinity;}if(ow>w||u+ow>cap)continue;u+=ow;g+=x;}return g;};
 const rsOn=l=>rsLit(l)>0;
 // Handing it back before the term ends: the rest of the term.
-const rsBreak=l=>Math.max(0,Math.ceil((l.end-S.day)/30.42))*(l.mo||0);
+const rsBreak=l=>rsNever(l)?0:Math.max(0,Math.ceil((l.end-S.day)/30.42))*(l.mo||0);
 function rsChWhy(l,o){const O=OPT[o],H=rsH(l);if(!O)return '';if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});
   if(optGhz(o,l)>H.w)return tr('spectrum.host_refuses_wider',{host:WAVECO[l.host],w:H.w,g:optGhz(o,l)});
-  if(!optMode(o,l))return tr('action_helpers.too_far_even_at_its_slowest',{span:spanKm(l).toLocaleString(),max:optModes(o,l).at(-1)[1].toLocaleString()});
+  if(!optMode(o,l))return tr('spectrum.too_far_no_regen',{span:spanKm(l).toLocaleString(),max:optModes(o,l).at(-1)[1].toLocaleString()});
   if(rsFit(l,o)<1)return tr('spectrum.no_room',{free:Math.max(0,rsGhz(l)-rsUsed(l)).toLocaleString(),w:optGhz(o,l)});
   for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});}return '';}
 // The tenant's troubles, each also callable on its own (tests, a scenario).

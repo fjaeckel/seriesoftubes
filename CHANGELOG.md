@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Spectrum that no optic in the game could ever light can no longer be rented. On long land routes whose host takes nothing wider than 150 GHz, the ZR+ pluggables do not reach and the transponders are too wide, so the rent window now says so and the Rent button stays off; where only a later level's optic fits, it says from which level. A lease like that signed before keeps loading and can now be handed back for free, and the "too far" message on rented spectrum no longer suggests a regen site, which rented spectrum cannot take. (#585)
+- Lambda Bazaar buyers no longer ask for waves bigger than any optic can carry on the route. On a long subsea route where 1.2T is the fastest anything gets across, they buy 800G waves instead of waiting for a 1.6T optic you could never light there. (#584)
+- In classic games too, carriers buy alien waves only on fiber that some optic in the game could carry, at its slowest setting and with the best submarine terminals and optical engineering. Waves already sold on such a fiber keep running, and the dark fiber order screen refuses glass nothing could ever light. (#535)
+
 ## [5.14.0] — 2026-12-17
 
 - A link to an inland city that no carrier reaches overland, like Casablanca to Bamako, is no longer labelled subsea: the order screen says there is no direct route and to build it hop by hop, without suggesting a cable that cannot land there. (#600)

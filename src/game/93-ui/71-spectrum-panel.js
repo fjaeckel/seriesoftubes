@@ -14,5 +14,5 @@ function rsPanel(l){
   h+=`<p class="note">${tr('spectrum.panel_note')}</p></section>`;
   const br=rsBreak(l);
   h+=`<section><h3>${tr('spectrum.the_lease')}</h3><div class="kv"><span>${trn('spectrum.n_blocks',l.blocks)}</span><b>${tr('common.price_mo',{price:fmt$(l.mo)})}</b></div><div class="kv"><span>${trn('spectrum.term_n_years',l.term)}</span><b>${dateStr(l.end)}</b></div><p class="note">${tr('spectrum.renews_at_market')}</p></section>`;
-  h+=`${trafficSection(l,true)}${metricSection(l)}<section>${btn(UI.confirm===l.id?tr('link_panels.really_give_it_up'):tr('spectrum.hand_back'),'rmLink',{id:l.id},UI.confirm===l.id?'ghost sm':'ghost sm quiet')}${br>0?`<p class="note">${tr('spectrum.hand_back_costs',{price:fmt$(br)})}</p>`:''}</section></div>`;
+  h+=`${trafficSection(l,true)}${metricSection(l)}<section>${btn(UI.confirm===l.id?tr('link_panels.really_give_it_up'):tr('spectrum.hand_back'),'rmLink',{id:l.id},UI.confirm===l.id?'ghost sm':'ghost sm quiet')}${br>0?`<p class="note">${tr('spectrum.hand_back_costs',{price:fmt$(br)})}</p>`:rsNever(l)?`<p class="note">${tr('spectrum.hand_back_free')}</p>`:''}</section></div>`;
   return h;}
