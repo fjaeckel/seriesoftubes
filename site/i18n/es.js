@@ -8010,6 +8010,8 @@
 "wr.send":"Enviar",
 "wr.sheet_down":"Ver el mapa",
 "wr.sheet_up":"Ver toda la war room",
+"wr.speed_paused":"Reloj de la war room en pausa: toca para ir a 1×",
+"wr.speed_tap":"Reloj de la war room a {s}: toca para la siguiente velocidad",
 "wr.src_cdn":"redes de contenido",
 "wr.src_gamers":"jugadores",
 "wr.src_home":"routers caseros, hervidores inteligentes y vigilabebés",

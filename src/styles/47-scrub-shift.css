@@ -19,7 +19,8 @@
 .wrst.bad{background:#FFE2E6;animation:wrblink 1.2s ease-in-out infinite}
 .wratk b{font-size:13.5px}
 @keyframes wrblink{50%{box-shadow:0 0 0 3px rgba(255,77,94,.35)}}
-.wrtick{margin-top:6px;font-size:12.5px;line-height:1.3;padding:3px 8px;border-radius:9px;background:var(--paper);border:1.5px dashed var(--line);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wrtick{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:12.5px;line-height:1.3;padding:3px 8px;border-radius:9px;background:var(--paper);border:1.5px dashed var(--line);color:var(--ink);text-align:left;cursor:pointer}
+.wrtick>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .wrtick.atk{border-color:#FF8A9A;color:#B01E3A}
 .wrtut{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--sun);border-bottom:2.5px solid var(--edge);font-size:13px;line-height:1.3;font-weight:700}
 .wrtut .grow{flex:1 1 auto;min-width:0}.wrtut .b{flex:none}

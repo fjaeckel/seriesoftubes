@@ -10,7 +10,8 @@ Object.assign(ACT,{
  wrClose:({id,handover}={})=>{if(!wrOn())return;if(wrBool(handover)){const L=id!==undefined&&id!==null?[wrFight(id)].filter(Boolean):(S.wr?S.wr.f.slice():[]);for(const f of L)wrResolve(f,true);if(!wrActive())UI.wrOpen=false;after();return;}
    UI.wrOpen=false;renderAll();},
  wrPause:()=>{if(!S.wr)return;S.wr.pz=!S.wr.pz;sfx('click');after();},
- wrSpeed:({v}={})=>{if(!S.wr||![1,2,4].includes(+v))return;S.wr.spd=+v;sfx('click');after();},
+ // A speed also starts a paused clock, as the game's own speed buttons do (and a phone's one button cycles through them).
+ wrSpeed:({v}={})=>{if(!S.wr||![1,2,4].includes(+v))return;S.wr.spd=+v;S.wr.pz=false;sfx('click');after();},
  wrAddRule:({id,where,act,val,conds}={})=>{const f=wrCur(id),r=wrRuleAdd(f,{where,act,val,conds});
    if(r.err){wrConPush([{k:'err',t:r.err}]);sfx('err');}else{wrConPush([{k:'out',t:tr('wr.con_added',{id:r.id,s:r.s})}]);sfx('click');}after();return r;},
  wrDelRule:({id}={})=>{if(!wrRuleDel(id))return;sfx('click');after();},

@@ -8010,6 +8010,8 @@
 "wr.send":"Envoyer",
 "wr.sheet_down":"Voir la carte",
 "wr.sheet_up":"Voir toute la war room",
+"wr.speed_paused":"Horloge de la war room en pause : touchez pour passer à 1×",
+"wr.speed_tap":"Horloge de la war room à {s} : touchez pour la vitesse suivante",
 "wr.src_cdn":"réseaux de contenu",
 "wr.src_gamers":"joueurs",
 "wr.src_home":"box, bouilloires connectées et babyphones",

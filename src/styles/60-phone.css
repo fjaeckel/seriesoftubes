@@ -386,17 +386,25 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   #wrBox{top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;border-bottom:0;box-shadow:0 -3px 0 var(--edge);z-index:10;padding-bottom:env(safe-area-inset-bottom,0px)}
   #wrBox.peek{top:auto}
   #wrBox.peek .wrtabs,#wrBox.peek .wrbody,#wrBox.peek .wrfoot,#wrBox.peek .wrtut{display:none}
-  .wrgrab{display:block;flex:none;height:20px;width:100%;border:0;background:#FFF1F3;cursor:pointer;position:relative;padding:0}
-  .wrgrab i{position:absolute;left:50%;top:7px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--ink2)}
-  .wrhead{padding:2px 10px 6px}
-  .wrtitle h3{font-size:16px}
-  .wrctl .b.sm{min-width:34px;min-height:34px;padding:2px 6px}
-  .wrstats{grid-template-columns:1.3fr .9fr 1.15fr .8fr auto;gap:4px;margin-top:5px}
+  .wrgrab{display:block;flex:none;height:18px;width:100%;border:0;background:#FFF1F3;cursor:pointer;position:relative;padding:0}
+  .wrgrab i{position:absolute;left:50%;top:6px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--ink2)}
+  /* one dense header: a two-line title beside 40 px buttons, one row of stats with the mood as a face, the chat on one line */
+  .wrhead{padding:0 8px 6px}
+  .wrtitle{align-items:center;gap:6px}
+  .wrtitle .eyebrow{font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrtitle h3{font-size:15px;line-height:1.25}
+  .wrctl .b.sm{min-width:40px;min-height:40px;padding:2px 6px}
+  .wrctl .wrspd{min-width:46px;font-variant-numeric:tabular-nums}
+  .wrstats{grid-template-columns:1.3fr .9fr 1.15fr .8fr 40px;gap:4px;margin-top:4px}
   .wrst{padding:1px 5px 2px;border-radius:8px}.wrst b{font-size:14px}.wrst .lbl{font-size:8.5px;letter-spacing:.04em}.wrst small,.wrmt{display:none}
-  .wratk .lbl{display:none}.wratk{justify-content:center}.wratk b{font-size:20px}
-  .wrtut{font-size:12px;padding:5px 10px}
-  .wrtick{font-size:12px;margin-top:4px;-webkit-line-clamp:1}
-  .wrtabs{padding:5px 8px 0}.wrtabs button{font-size:12.5px;padding:3px 8px 2px;min-height:34px}
+  .wratk .lbl{display:none}.wratk{justify-content:center;align-items:center;padding:0}.wratk b{font-size:19px;line-height:1}
+  .wrtick{font-size:12px;margin-top:4px;padding:4px 8px;min-height:28px}.wrtick>span{display:block;white-space:nowrap;text-overflow:ellipsis}
+  /* the lesson: the first line of the tab's content, one line until tapped (focus opens it), held at the top while the tab scrolls */
+  .wrtut.ph{margin:-8px -10px 8px;padding:0 4px 0 10px;gap:6px;font-size:12.5px;border-bottom-width:2px;position:sticky;top:-8px;z-index:2}
+  .wrtut.ph .wrtut-t{line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;outline:0}
+  .wrtut.ph .wrtut-t:focus{white-space:normal;line-height:1.3;padding:6px 0}
+  .wrtut.ph .b{min-height:40px;min-width:40px;padding:2px 8px}
+  .wrtabs{padding:4px 8px 0}.wrtabs button{font-size:12.5px;padding:3px 8px 2px;min-height:40px}
   .wrbody{padding:8px 10px 12px}
   .wrchip{min-height:34px;justify-content:center}
   .wrchips.wrscr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px 3px}.wrchips.wrscr .wrchip{flex:none}
@@ -413,8 +421,10 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   #wrBox.peek{top:0}
   #wrBox.peek .wrtabs,#wrBox.peek .wrbody,#wrBox.peek .wrfoot,#wrBox.peek .wrtut{display:revert}
   .wrgrab{display:none}
-  .wrhead{padding:6px 10px 5px}
+  .wrhead{padding:4px 8px 5px}
   .wrtick{display:none}
-  .wrcon{height:clamp(110px,42vh,220px)}
+  .wrtut.ph{position:static}
+  .wrarm{display:flex;align-items:center;gap:8px}.wrarm p{margin:0;font-size:12px;flex:1 1 auto;min-width:0}.wrarm .btns{flex:none}
+  .wrcon{height:clamp(84px,calc(100vh - 276px),220px)}
   #wrPill{bottom:12px;left:calc(50% + var(--rail) / 2)}
 }

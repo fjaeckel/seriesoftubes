@@ -51,23 +51,30 @@ function wrHtml(f,ph){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.w
   let h=ph?`<button class="wrgrab" data-act="wrSheet" data-args="{}" aria-label="${esc(UI.wrPeek?tr('wr.sheet_up'):tr('wr.sheet_down'))}"><i aria-hidden="true"></i></button>`:'';
   // Several fights at once: one tab each.
   if(W.f.length>1)h+=`<div class="wrfights">${W.f.map(g=>{const t=wrStatus(g);return `<button class="wrfight${g===f?' on':''}" data-act="wrFocus" data-args="${esc(JSON.stringify({id:g.id}))}" aria-pressed="${g===f}"><b>${esc(DDOS_VEC[g.vec]?DDOS_VEC[g.vec].n:g.vec)}</b> <span class="${bad(t.tf)}">${pct(t.tf)}</span></button>`;}).join('')}</div>`;
-  h+=`<div class="wrhead"><div class="wrtitle"><div class="grow"><div class="eyebrow">🧽 ${tr('wr.war_room')} · ${esc(vec)}${f.cp?' · '+tr('ddos.carpet'):''}</div><h3>${esc(who)}</h3></div>`
-    +`<div class="wrctl">${btn(W.pz?'▶':'❚❚','wrPause',{},'ghost sm wrpz',false,W.pz?tr('common.play'):tr('common.pause'),` aria-label="${esc(W.pz?tr('common.play'):tr('common.pause'))}"`)}${[1,2,4].map(v=>segB(v+'×','wrSpeed',{v},W.spd===v)).join('')}`
+  // A phone gets one dense header: the speed is one button that cycles (paused, 1×, 2×, 4×), the hand-over a moon beside it.
+  const sl=W.pz?tr('wr.speed_paused'):tr('wr.speed_tap',{s:W.spd+'×'});
+  h+=`<div class="wrhead"><div class="wrtitle"><div class="grow"><div class="eyebrow">🧽 ${ph?'':tr('wr.war_room')+' · '}${esc(vec)}${f.cp?' · '+tr('ddos.carpet'):''}</div><h3>${esc(who)}</h3></div>`
+    +`<div class="wrctl">${ph?btn(W.pz?'❚❚':W.spd+'×',W.pz||W.spd<4?'wrSpeed':'wrPause',W.pz?{v:1}:W.spd<4?{v:W.spd*2}:{},(W.pz?'ghost':'pink')+' sm wrspd',false,sl,` aria-label="${esc(sl)}"`)
+      +btn('🌙','wrArm',{on:!UI.wrArm},'ghost sm',false,tr('wr.handover'),` aria-label="${esc(tr('wr.handover'))}" aria-pressed="${!!UI.wrArm}"`)
+      :btn(W.pz?'▶':'❚❚','wrPause',{},'ghost sm wrpz',false,W.pz?tr('common.play'):tr('common.pause'),` aria-label="${esc(W.pz?tr('common.play'):tr('common.pause'))}"`)+[1,2,4].map(v=>segB(v+'×','wrSpeed',{v},W.spd===v)).join('')}`
     +`${btn('🙈','wrClose',{},'ghost sm',false,tr('wr.hide'),` aria-label="${esc(tr('wr.hide'))}"`)}</div></div>`;
   h+=`<div class="wrstats">`
     +`<div class="wrst"><span class="lbl">${tr('wr.st_flood')}</span><b class="num">${wrG(s.g)}</b></div>`
     +`<div class="wrst ${bad(s.tf)}"><span class="lbl">${tr('wr.st_target')}</span><b class="num">${pct(s.tf)}</b><small>${tr('wr.st_avg',{p:pct(s.avail)})}</small></div>`
     +`<div class="wrst ${s.col>0.004?'bad':s.col>0.001?'warn':'ok'}"><span class="lbl">${tr('wr.st_collateral')}</span><b class="num">${(s.col*100).toFixed(s.col<0.1?2:1)}%</b></div>`
     +`<div class="wrst"><span class="lbl">${tr('wr.st_time')}</span><b class="num">${wrMS(s.t)}</b><small>${tr('wr.st_left',{t:wrMS(s.left)})}</small></div>`
-    +`<div class="wrst wratk"><span class="lbl">${tr('wr.st_attacker')}</span><b>${mood[0]}<span class="wrmt"> ${tr(mood[1])}</span></b><small>${esc(wrHandle(f))}</small></div></div>`;
+    +`<div class="wrst wratk" title="${esc(tr('wr.st_attacker')+': '+tr(mood[1]))}"><span class="lbl">${tr('wr.st_attacker')}</span><b>${mood[0]}<span class="wrmt"> ${tr(mood[1])}</span></b><small>${esc(wrHandle(f))}</small></div></div>`;
   // The newest line of the chat, so a change of tactics is seen from any pane.
-  const last=f.log[f.log.length-1];if(last)h+=`<div class="wrtick ${last.k}"><span aria-hidden="true">${WR_WHO[last.k]||'🦹'}</span> ${esc(tr(last.l))}</div>`;
+  // A tap on it opens the chat.
+  const last=f.log[f.log.length-1];if(last)h+=`<button class="wrtick ${last.k}" data-act="wrPane" data-args='{"p":"chat"}' title="${esc(tr('wr.pane_chat'))}"><span><span aria-hidden="true">${WR_WHO[last.k]||'🦹'}</span> ${esc(tr(last.l))}</span></button>`;
   h+=`</div>`;
-  if(f.tut&&!UI.wrTutOff)h+=wrTutStrip(f);
+  // On a phone the lesson sits in the tab's content, one line until tapped, so the tab keeps its height.
+  const tut=f.tut&&!UI.wrTutOff;if(tut&&!ph)h+=wrTutStrip(f,false);
   const unread=Math.max(0,f.log.length-((UI.wrLogSeen||{})[f.id]||0));
   h+=`<div class="tabs wrtabs" role="tablist">${WR_PANES.map(p=>`<button class="${p===pane?'on':''}" data-act="wrPane" data-args='${JSON.stringify({p})}' role="tab" aria-selected="${p===pane}"><span aria-hidden="true">${WR_PANE_I[p]}</span>&nbsp;<span class="tl">${tr(WR_PANE_L[p])}</span>${p==='rules'&&wrRules().length?`<span class="cnt">${wrRules().length}</span>`:''}${p==='chat'&&unread&&pane!=='chat'?`<span class="cnt red">${unread}</span>`:''}</button>`).join('')}</div>`;
-  h+=`<div class="wrbody scroll">${pane==='rules'?wrRulesPane(f):pane==='con'?wrConPane(f):pane==='chat'?wrChatPane(f):wrTrafficPane(f)}</div>`;
-  h+=`<div class="wrfoot">${UI.wrArm?`<div class="wrarm"><p>${tr('wr.handover_warn')}</p><div class="btns">${btn(tr('wr.handover_go'),'wrClose',{handover:true},'pink sm')}${btn(tr('wr.keep_fighting'),'wrArm',{on:false},'ghost sm')}</div></div>`
+  h+=`<div class="wrbody scroll">${tut&&ph?wrTutStrip(f,true):''}${pane==='rules'?wrRulesPane(f):pane==='con'?wrConPane(f):pane==='chat'?wrChatPane(f):wrTrafficPane(f)}</div>`;
+  // On a phone the hand-over is the moon in the header: the footer shows only to confirm it.
+  if(!ph||UI.wrArm)h+=`<div class="wrfoot">${UI.wrArm?`<div class="wrarm"><p>${tr('wr.handover_warn')}</p><div class="btns">${btn(tr('wr.handover_go'),'wrClose',{handover:true},'pink sm')}${btn(tr('wr.keep_fighting'),'wrArm',{on:false},'ghost sm')}</div></div>`
     :btn('🌙 '+tr('wr.handover'),'wrArm',{on:true},'ghost sm')}</div>`;
   return h;}
 /* ---------- the first fight's lesson: a strip of steps that follow what you do ---------- */
@@ -75,9 +82,10 @@ function wrTutStep(f){const B=wrB(),cs=[...new Set(f.x.ex.map(e=>e.c))],R2=wrRul
   if(!B.m.length&&!R2.length)return 1;if(!B.w.length&&!R2.length)return 2;if(!R2.length)return 3;
   if(!cs.every(c=>R2.some(r=>r.w==='edge:'+c))&&wrStatus(f).tf<0.9)return 4;return 5;}
 const WR_TUT=[N_('wr.tut_1'),N_('wr.tut_2'),N_('wr.tut_3'),N_('wr.tut_4'),N_('wr.tut_5')];
-function wrTutStrip(f){const k=wrTutStep(f),cs=[...new Set(f.x.ex.map(e=>e.c))].map(wrCityNm).join(', ');
+// On a phone its text is one line, whole while it has focus (a tap; a tap elsewhere folds it again).
+function wrTutStrip(f,ph){const k=wrTutStep(f),cs=[...new Set(f.x.ex.map(e=>e.c))].map(wrCityNm).join(', '),t=tr(WR_TUT[k-1],{cities:esc(cs)});
   const go=k===1&&UI.wrPane!=='traffic'?btn(tr('wr.pane_traffic'),'wrPane',{p:'traffic'},'sm'):(k===2||k===3)&&UI.wrPane!=='rules'?btn(tr('wr.pane_rules'),'wrPane',{p:'rules'},'sm'):'';
-  return `<div class="wrtut"><span class="wrtut-n">${k}/5</span><div class="grow">${tr(WR_TUT[k-1],{cities:esc(cs)})}</div>${go}${btn('×','wrTutOff',{},'ghost sm',false,tr('common.close'),` aria-label="${esc(tr('common.close'))}"`)}</div>`;}
+  return `<div class="wrtut${ph?' ph':''}"><span class="wrtut-n">${k}/5</span><div class="grow${ph?' wrtut-t" tabindex="0':''}">${t}</div>${go}${btn('×','wrTutOff',{},'ghost sm',false,tr('common.close'),` aria-label="${esc(tr('common.close'))}"`)}</div>`;}
 /* ---------- Traffic: what arrives where, by any field; tap a value to match on it ---------- */
 function wrPtName(p){return p.k==='net'?tr('wr.pt_net'):p.k==='exit'?esc(p.nm):p.k==='edge'?tr('wr.pt_edge',{city:esc(wrCityNm(p.c))}):p.k==='scrub'?tr('wr.pt_scrub'):tr('wr.pt_target');}
 function wrFields(f){const l7=f.cs.some(c=>c.l7&&c.g>0);return WR_FIELDS.filter(x=>x!=='rate'&&(l7||(x!=='path'&&x!=='ua')));}

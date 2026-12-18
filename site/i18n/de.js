@@ -8012,6 +8012,8 @@
 "wr.send":"Senden",
 "wr.sheet_down":"Karte zeigen",
 "wr.sheet_up":"Ganzen War Room zeigen",
+"wr.speed_paused":"War-Room-Uhr angehalten: tippen für 1×",
+"wr.speed_tap":"War-Room-Uhr bei {s}: tippen für die nächste Geschwindigkeit",
 "wr.src_cdn":"Content-Netze",
 "wr.src_gamers":"Gamer",
 "wr.src_home":"Heimrouter, smarte Wasserkocher und Babyfone",

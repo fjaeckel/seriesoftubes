@@ -259,7 +259,7 @@ test('on a phone the war room keeps its height for the tab: one speed button, th
   ev("innerWidth=360;innerHeight=740");
   ev(SETUP);
   ev('ACT.wrOpen({})');
-  assert.equal(ev("document.querySelectorAll('#wrBox [data-act=\"wrSpeed\"],#wrBox [data-act=\"wrPause\"]').length"), 0);
+  assert.equal(ev("document.querySelectorAll('#wrBox .wrctl [data-act=\"wrSpeed\"],#wrBox .wrctl [data-act=\"wrPause\"]').length"), 1);
   // The one speed button walks 1×, 2×, 4×, paused and back to 1×.
   const seen = [];
   for (let i = 0; i < 4; i++) { assert.ok(click(ev, '#wrBox .wrspd')); seen.push(ev("S.wr.pz?'pz':S.wr.spd")); }

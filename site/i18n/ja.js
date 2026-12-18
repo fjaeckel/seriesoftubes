@@ -8013,6 +8013,8 @@
 "wr.send":"送信",
 "wr.sheet_down":"地図を表示",
 "wr.sheet_up":"作戦室を全部表示",
+"wr.speed_paused":"作戦室の時計は一時停止中：タップで1×",
+"wr.speed_tap":"作戦室の時計は{s}：タップで次の速度",
 "wr.src_cdn":"コンテンツネットワーク",
 "wr.src_gamers":"ゲーマー",
 "wr.src_home":"家庭用ルーター、スマートケトル、ベビーモニター",

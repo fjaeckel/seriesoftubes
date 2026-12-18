@@ -8010,6 +8010,8 @@
 "wr.send":"Enviar",
 "wr.sheet_down":"Mostrar o mapa",
 "wr.sheet_up":"Mostrar a war room inteira",
+"wr.speed_paused":"Relógio da war room em pausa: toque para rodar a 1×",
+"wr.speed_tap":"Relógio da war room a {s}: toque para a próxima velocidade",
 "wr.src_cdn":"redes de conteúdo",
 "wr.src_gamers":"gamers",
 "wr.src_home":"roteadores de casa, chaleiras inteligentes e babás eletrônicas",

@@ -8012,6 +8012,8 @@
 "wr.send":"보내기",
 "wr.sheet_down":"지도 보기",
 "wr.sheet_up":"작전실 전체 보기",
+"wr.speed_paused":"작전실 시계 일시정지: 탭하면 1×로 진행",
+"wr.speed_tap":"작전실 시계 {s}: 탭하면 다음 속도",
 "wr.src_cdn":"콘텐츠 네트워크",
 "wr.src_gamers":"게이머",
 "wr.src_home":"가정용 라우터, 스마트 주전자, 아기 모니터",

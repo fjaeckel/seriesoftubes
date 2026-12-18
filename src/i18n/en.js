@@ -8011,6 +8011,8 @@
 "wr.send":"Send",
 "wr.sheet_down":"Show the map",
 "wr.sheet_up":"Show the whole war room",
+"wr.speed_paused":"War room clock paused: tap to run at 1×",
+"wr.speed_tap":"War room clock at {s}: tap for the next speed",
 "wr.src_cdn":"content networks",
 "wr.src_gamers":"gamers",
 "wr.src_home":"home routers, smart kettles and baby monitors",
