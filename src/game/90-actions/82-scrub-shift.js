@@ -39,11 +39,13 @@ Object.assign(ACT,{
  wrPlace:({w}={})=>{const B=wrB();w=String(w||'');B.w=B.w.includes(w)?B.w.filter(x=>x!==w):B.w.concat([w]);UI.wrMsg=null;wrRender();},
  wrActSet:({a,v}={})=>{const B=wrB();B.a=a==='limit'?'limit':'drop';if([10,100,1000].includes(+v))B.v=+v;wrRender();},
  wrClear:()=>{UI.wrB=null;UI.wrMsg=null;wrRender();},
- // The rule as built, at every place picked: one rule each, as the console would deploy them.
- wrDeploy:()=>{const f=wrCur(),B=wrB();if(!f||!B.w.length||!B.m.length)return;const ok=[],bad=[];
+ // The rule as built, at every place picked: one rule each, as the console would deploy them. A rule built somewhere else (the
+ // NOC window's War Room) comes with its places (comma-separated), action and matches; what fails there comes back as a toast.
+ wrDeploy:({id,where,act,val,conds}={})=>{const ext=where!==undefined,f=ext?wrCur(id):wrCur(),B=ext?{w:String(where).split(',').filter(Boolean).slice(0,40),a:act,v:val,m:[String(conds||'')]}:wrB();
+   if(!f||!B.w.length||!B.m.join('').trim())return;const ok=[],bad=[];
    for(const w of B.w){const r=wrRuleAdd(f,{where:w,act:B.a,val:B.v,conds:B.m.join(' ')});if(r.err)bad.push(r.err);else ok.push(r);}
    wrConPush(ok.map(r=>({k:'out',t:tr('wr.con_added',{id:r.id,s:r.s})})).concat(bad.map(t=>({k:'err',t}))));
-   UI.wrMsg=bad.length?{k:'err',t:bad[0]}:{k:'ok',t:trn('wr.deployed_n',ok.length)};if(!bad.length)B.w=[];sfx(bad.length?'err':'click');after();},
+   if(ext){if(bad.length)toast(bad[0],'bad');}else{UI.wrMsg=bad.length?{k:'err',t:bad[0]}:{k:'ok',t:trn('wr.deployed_n',ok.length)};if(!bad.length)B.w=[];}sfx(bad.length?'err':'click');after();},
  wrSend:()=>{const el=$('wrIn'),v=el?el.value.trim():'';if(!v)return;el.value='';UI.wrHi=-1;ACT.wrCmd({line:v});const e2=$('wrIn');if(e2&&!isPhone())e2.focus();},
  wrArm:({on}={})=>{UI.wrArm=wrBool(on);renderAll();},
  // Down to its peek, the sheet shows the map: other sheets get out of the way and the map moves to the fight.

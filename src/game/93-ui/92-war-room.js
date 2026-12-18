@@ -23,7 +23,7 @@ const wrB=()=>UI.wrB||(UI.wrB={w:[],a:'drop',v:100,m:[]});
 const wrCityNm=c=>CITY[c]?CITY[c].name:c;
 // The fight on show.
 const wrShown=()=>wrActive()?(wrFight(UI.wrTab)||S.wr.f[0]):null;
-function wrRender(){const el=$('wrBox'),pl=$('wrPill');if(!el||!pl)return;
+function wrRender(){if(NOC.win){nwWarDraw();return;}const el=$('wrBox'),pl=$('wrPill');if(!el||!pl)return;
   const on=!!(S&&UI.started&&wrActive());
   wrPmCheck();
   if(!on){if(!el.hidden){el.hidden=true;UI._wrh=null;document.body.classList.remove('wr-open');}if(!pl.hidden)pl.hidden=true;return;}
@@ -46,7 +46,8 @@ function wrPan(f,el){const cs=[...new Set(f.x.ex.map(e=>e.c).concat([f.tc]))].fi
   const box=el.getBoundingClientRect(),side=box.left>innerWidth*0.3,lft=id=>{const L=$(id),r=L&&!L.hidden?L.getBoundingClientRect():null;return r&&r.width>0&&r.right<innerWidth/2?r.right:0;};
   const l=side?Math.max(lft('left'),lft('tabbar')):0,r=side?box.left:innerWidth,t=side?(isPhone()?20:80):70,b=side?innerHeight:box.top,vw=r-l-40,vh=b-t-40;if(vw<120||vh<100)return;
   cam.z=clamp(Math.min(vw/Math.max(60,x1-x0+120),vh/Math.max(60,y1-y0+120)),0.6,3);cam.x=(x0+x1)/2-((l+r)/2-innerWidth/2)/cam.z;cam.y=(y0+y1)/2-((t+b)/2-innerHeight/2)/cam.z;}
-function wrHtml(f,ph){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.wrPane:'traffic',W=S.wr,vec=DDOS_VEC[f.vec]?DDOS_VEC[f.vec].n:f.vec,mood=WR_MOOD[f.at.e===0&&!f.at.gone&&f.t<f.at.nx?'busy':s.mood]||WR_MOOD.busy;
+// noc: drawn in the NOC window (94-dashboard/94-noc-war-room.js), which has nothing to hide it to.
+function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.wrPane:'traffic',W=S.wr,vec=DDOS_VEC[f.vec]?DDOS_VEC[f.vec].n:f.vec,mood=WR_MOOD[f.at.e===0&&!f.at.gone&&f.t<f.at.nx?'busy':s.mood]||WR_MOOD.busy;
   const a=ddosAll().find(x=>x.id===f.id),who=a?ddosWho(a):f.tgt,bad=v=>v<0.6?'bad':v<0.9?'warn':'ok';
   let h=ph?`<button class="wrgrab" data-act="wrSheet" data-args="{}" aria-label="${esc(UI.wrPeek?tr('wr.sheet_up'):tr('wr.sheet_down'))}"><i aria-hidden="true"></i></button>`:'';
   // Several fights at once: one tab each.
@@ -57,7 +58,7 @@ function wrHtml(f,ph){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.w
     +`<div class="wrctl">${ph?btn(W.pz?'❚❚':W.spd+'×',W.pz||W.spd<4?'wrSpeed':'wrPause',W.pz?{v:1}:W.spd<4?{v:W.spd*2}:{},(W.pz?'ghost':'pink')+' sm wrspd',false,sl,` aria-label="${esc(sl)}"`)
       +btn('🌙','wrArm',{on:!UI.wrArm},'ghost sm',false,tr('wr.handover'),` aria-label="${esc(tr('wr.handover'))}" aria-pressed="${!!UI.wrArm}"`)
       :btn(W.pz?'▶':'❚❚','wrPause',{},'ghost sm wrpz',false,W.pz?tr('common.play'):tr('common.pause'),` aria-label="${esc(W.pz?tr('common.play'):tr('common.pause'))}"`)+[1,2,4].map(v=>segB(v+'×','wrSpeed',{v},W.spd===v)).join('')}`
-    +`${btn('🙈','wrClose',{},'ghost sm',false,tr('wr.hide'),` aria-label="${esc(tr('wr.hide'))}"`)}</div></div>`;
+    +`${noc?'':btn('🙈','wrClose',{},'ghost sm',false,tr('wr.hide'),` aria-label="${esc(tr('wr.hide'))}"`)}</div></div>`;
   h+=`<div class="wrstats">`
     +`<div class="wrst"><span class="lbl">${tr('wr.st_flood')}</span><b class="num">${wrG(s.g)}</b></div>`
     +`<div class="wrst ${bad(s.tf)}"><span class="lbl">${tr('wr.st_target')}</span><b class="num">${pct(s.tf)}</b><small>${tr('wr.st_avg',{p:pct(s.avail)})}</small></div>`
@@ -116,9 +117,10 @@ function wrChart(f){const H=f.h;if(H.length<2)return '';const T=Math.max(f.T,1),
   return `<div class="wrsec"><svg class="wrchart" viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="${esc(tr('wr.chart'))}"><path d="${ln(3)}L${X(H[H.length-1][0])} 56L${X(H[0][0])} 56Z" class="g"/><path d="${ln(1)}" class="tf"/><path d="${ln(2)}" class="col"/><line x1="${X(f.t)}" x2="${X(f.t)}" y1="0" y2="60" class="now"/></svg>`
     +`<div class="wrleg"><span class="tf">${tr('wr.leg_target')}</span><span class="col">${tr('wr.leg_collateral')}</span><span class="g">${tr('wr.leg_flood')}</span></div></div>`;}
 // The console line: Enter sends, ↑/↓ walk through what you typed before. The match box: Enter adds.
-document.addEventListener('keydown',e=>{const t=e.target;if(!t||!t.id)return;
+function wrKey(e){const t=e.target;if(!t||!t.id)return;
   if(t.id==='wrMatchIn'&&e.key==='Enter'){e.preventDefault();tapRun(()=>ACT.wrMatchAdd());return;}
   if(t.id!=='wrIn')return;
   if(e.key==='Enter'){e.preventDefault();tapRun(()=>ACT.wrSend());return;}
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;const H=(UI.wrCon||[]).filter(l=>l.k==='in').map(l=>l.t);if(!H.length)return;e.preventDefault();
-  let i=UI.wrHi>=0?UI.wrHi:H.length;i=clamp(i+(e.key==='ArrowUp'?-1:1),0,H.length);UI.wrHi=i;t.value=i<H.length?H[i]:'';});
+  let i=UI.wrHi>=0?UI.wrHi:H.length;i=clamp(i+(e.key==='ArrowUp'?-1:1),0,H.length);UI.wrHi=i;t.value=i<H.length?H[i]:'';}
+document.addEventListener('keydown',wrKey);

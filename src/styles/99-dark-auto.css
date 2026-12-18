@@ -405,6 +405,8 @@
 :where(:root.dark) .nw-bar{background:#26324F}
 :where(:root.dark) .nw-btns{color:#CCD2E7}
 :where(:root.dark) .nw-btns .meta{color:#9FB0D3}
+:where(:root.dark) .nw-wr{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .nw-wr input.t::placeholder{color:var(--ink2)}
 @media (min-width:1001px){
 :where(:root.dark) .nw-grip{color:#6F80A8}
 :where(:root.dark) .nw-grip:hover,:where(:root.dark) .nw-grip:focus-visible{color:#E8EEFA;background:#1E2A4A}

@@ -300,3 +300,61 @@ test('on a phone the war room keeps its height for the tab: one speed button, th
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── the War Room on the NOC window ────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load, browser } = require('./harness');
+const { until } = require('./net');
+
+const SETUP = `UI.pitched=true;beginGame('Scrubbers','fra',{mode:'normal',preset:'oncall',rules:{mods:['scrubshift']}});if(UI.pendGame)ACT.pitchSkip();closeModal();
+  S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;S.stats.wrQ=1;UI.speed=0;
+  for(const c of ['ams','lon'])ACT.buildPop({city:c});for(const [a,b] of [['fra','ams'],['ams','lon'],['lon','fra']]){UI.pending={a,b};ACT.buildLink({tier:1});}closeModal();
+  for(const c of ['fra','ams','lon'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'ams',net:'tng',tier:1});ACT.buyTransit({city:'lon',net:'tly',tier:1});
+  S.biz.push({id:'g',type:'game',name:'Lag Lords',city:'fra',bw:10,rate:100,mood:80,since:0,reqs:[]});S.day=60;compute();save(true)`;
+const FIGHT = "(()=>{const a={id:'x1',city:'fra',tgt:'g',vec:'ntp',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;compute();runNow(ddosNewsRun());S.wr.pz=true;NOC.dirty=true})()";
+const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+const pump = (G) => G.ev('NOC.sent=-1e9;nocPump(performance.now())');
+const settle = async (ev, cond, what) => assert.ok(await until(() => ev(cond)), what || cond);
+const click = (h, sel) => h.ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)});if(!b)return false;b.click();return true;})()`);
+
+test('the War Room on the NOC window: looking around stays there, every change runs in the game', async (t) => {
+  const b = browser();
+  const G = load({ browser: b });
+  G.ev(SETUP);
+  assert.equal(G.ev('JSON.stringify(nocWr())'), 'null', 'no fight, no grades: nothing extra in the copy');
+  const W = load({ browser: b, url: 'https://tests.invalid/?noc=' + G.ev('UI.slot') });
+  t.after(() => { G.dom.window.close(); W.dom.window.close(); });
+  await settle(W.ev, 'UI.started===true');
+  assert.equal(W.ev("!!document.querySelector('#nwWar .nw-calm')"), true, 'between fights: the shift\'s status');
+  G.ev(FIGHT); pump(G);
+  await settle(W.ev, "!!document.querySelector('#nwWar .wrhead')", 'the fight shows on the wallboard');
+  assert.equal(W.ev("$('wrBox').innerHTML"), '', 'the game\'s own panel stays empty here');
+  assert.equal(W.ev("!!document.querySelector('#nwWar [data-act=\"wrClose\"]:not([data-args*=handover])')"), false, 'nothing to hide');
+  // A tap builds the rule here, and only here.
+  assert.ok(click(W, '#nwWar .wrrow'));
+  assert.equal(W.ev('UI.wrB.m.join(" ")'), 'sport=123');
+  assert.equal(G.ev('UI.wrB'), undefined);
+  W.ev("ACT.wrPane({p:'rules'})");
+  for (const c of ['fra', 'ams', 'lon']) assert.ok(click(W, `#nwWar [data-act="wrPlace"][data-args*="edge:${c}"]`), c);
+  const s0 = W.ev('JSON.stringify(S.wrRules)');
+  assert.ok(click(W, '#nwWar [data-act="wrDeploy"]'));
+  assert.equal(W.ev('JSON.stringify(S.wrRules)'), s0, 'the copy is never changed');
+  await settle(G.ev, 'wrRules().length===3', 'deployed in the game, at every place picked');
+  await settle(W.ev, "document.querySelectorAll('#nwWar .wrrule').length===3", 'and back on the wallboard');
+  // The console: typed here, run there, its output back here.
+  W.ev("ACT.wrPane({p:'con'});$('wrIn').value='rules';$('wrIn').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+  await settle(G.ev, "(UI.wrCon||[]).some(l=>l.k==='in'&&l.t==='rules')", 'the line ran in the game');
+  await settle(W.ev, "/noc&gt; |noc> /.test($('nwWar').querySelector('.wrcon').innerHTML)&&$('nwWar').querySelector('.wrcon').textContent.includes('rules')");
+  // The clock and the hand-over are the game's.
+  assert.ok(click(W, '#nwWar [data-act="wrPause"]'));
+  await settle(G.ev, 'S.wr.pz===false');
+  W.ev("ACT.wrArm({on:true})");
+  assert.ok(click(W, '#nwWar [data-act="wrClose"][data-args*="handover"]'));
+  await settle(G.ev, '!wrActive()', 'handed over');
+  pump(G);
+  await settle(W.ev, "!!document.querySelector('#nwWar .nw-calm [data-act=\"wrPost\"]')", 'the grade is on the wallboard');
+  assert.deepEqual(W.errors, []); assert.deepEqual(G.errors, []);
+});
+})();

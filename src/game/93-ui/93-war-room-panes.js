@@ -72,8 +72,9 @@ function wrPmOpen(i){const d=(UI.wrDone||[])[i];if(!d)return;const {f,sc,bonus,c
   h+=`<div class="btns" style="margin-top:12px">${btn(tr('common.close'),'closeModal',{},'')}${wrActive()?btn('🚨 '+tr('wr.btn_open'),'wrOpen',{},'pink'):''}</div>`;
   openModal(h,'wrpm');}
 // The DDoS tab's Scrub Shift section: how your shifts went, and the latest postmortems.
-function wrDashHtml(){if(!wrOn())return '';const st=S.stats,G=['S','A','B','C','F'],best=st.wrBest?WR_GRADES[st.wrBest-1]:'—',tile=(l,v,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
-  let h=`<div class="panel2" style="margin-top:12px"><h3>🧽 ${tr('title.scrubshift_mode')}</h3>`;
+// bare: just the content, for the NOC window's own War Room window (94-dashboard/94-noc-war-room.js), which has its title bar.
+function wrDashHtml(bare){if(!wrOn())return '';const st=S.stats,G=['S','A','B','C','F'],best=st.wrBest?WR_GRADES[st.wrBest-1]:'—',tile=(l,v,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+  let h=bare?'<div>':`<div class="panel2" style="margin-top:12px"><h3>🧽 ${tr('title.scrubshift_mode')}</h3>`;
   if(wrActive())h+=`<div class="btns">${btn('🚨 '+tr('wr.btn_open'),'wrOpen',{},'pink sm')}</div>`;
   h+=`<div class="dgrid ddtiles">${tile(tr('wr.dash_fights'),st.wrN||0,G.map(g=>`${g} ${st['wr'+g]||0}`).join(' · '))}${tile(tr('wr.dash_best'),best,'')}${tile(tr('wr.dash_gaveup'),st.wrWon||0,'')}</div>`;
   const D=UI.wrDone||[];if(D.length)h+=`<div class="btns">${D.map((d,i)=>btn(`${d.sc.grade} · ${esc(DDOS_VEC[d.f.vec]?DDOS_VEC[d.f.vec].n:d.f.vec)}`,'wrPost',{i},'ghost sm')).join('')}</div>`;

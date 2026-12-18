@@ -127,7 +127,10 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
   `divert on`, `top sport at fra`, `dump`, `rules`, `del 3`, `help`).
 - Header: target, attack size, target availability, collateral, elapsed / left, attacker mood, speed, pause.
 - Postmortem at the end: grade, what got through where, your best and worst rule, a joke.
-- Works in the NOC window? Read-only is fine; actions only in the main tab.
+- The NOC window (`94-dashboard/94-noc-war-room.js`): the War Room is a window of the wallboard, drawn by the same
+  `wrHtml()` from the copy of `S`; panes, the traffic view and the rule builder stay in that window, every change (rules,
+  switches, console lines, clock, hand-over) runs in the game tab. The copy carries the console (`UI.wrCon`) only while a
+  fight is open. Between fights the window shows the shift's grades and standing rules.
 
 ## Code layout (follow `edit-the-game`)
 
