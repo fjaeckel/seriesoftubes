@@ -1,5 +1,5 @@
 // Label widths by text (city labels by id, link labels and far-view labels by text): measuring text every frame is slow.
-const LBLW={},LINKW=new Map(),LBLF=new Map(),FKEY=new Map(),QKEY=new Map(),CM={off:new Set(),big:new Set(),inc:new Set(),far:false,dish:null};
+const LBLW={},LINKW=new Map(),LBLF=new Map(),FKEY=new Map(),QKEY=new Map(),CM={off:new Set(),big:new Set(),inc:new Set(),far:false,dish:null,rv:null};
 // Pie dishes (Pie in the Sky): city -> up?, or null without any, so most maps pay one null check per city.
 function pieDishMap(){const d=S.pie&&S.pie.dishes;if(!Array.isArray(d)||!d.length)return null;const m=new Map();for(const x of d)if(x&&x.city)m.set(x.city,m.get(x.city)||!(x.down>S.day));return m;}
 // Painted once per look (the load in 5% steps) and drawn as a sprite, so it shows on the graphics-card map as well.
@@ -151,6 +151,7 @@ function drawCity(C,sx,sy,sc,now,lyOverride,dem){
   blit(spr,sx-spr.ax*r,sy-spr.ay*r,spr.w*r,spr.h*r);
   cityMoving(C,p,t,cs,k,sx,sy,now,p?18:SKY_H[t],st,hot);
   if(CM.dish&&p&&CM.dish.has(C.id))dishBadge(sx,sy-13*k,CM.dish.get(C.id),CM.dl&&CM.dl[C.id],k); // between the antennas: the corners are taken
+  if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-13*k,sy+3*k,rk,k);} // a rival's city (Rival ISPs)
   // label
   if((cam.z>=0.62||p||sel||hov)&&(lyOverride!==null||hov)){
     ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const t=C.name,tw=LBLW[C.id+(p?1:0)]||(LBLW[C.id+(p?1:0)]=ctx.measureText(t).width+14),ly=lyOverride==null?sy+16*sc+8:lyOverride;

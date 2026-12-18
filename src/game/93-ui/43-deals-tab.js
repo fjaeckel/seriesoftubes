@@ -14,7 +14,7 @@ const dlSt=o=>!bHas(o)?0:reqOk(o)&&!pieOfferWhy(o)&&!(o.type==='cloud'&&hyper()&
 // today and haggles waiting for an answer; red while customers are unhappy.
 function dealsBadge(){let m=UI._dlb;const hg=clHags(),red=custStats().unhappy>0;
   if(!m||m.S!==S||m.R!==R||m.d!==S.day||m.n!==S.offers.length)m=UI._dlb={S,R,d:S.day,n:S.offers.length,rd:S.offers.filter(o=>dlSt(o)===2).length};
-  return {c:m.rd+hg,red};}
+  return {c:m.rd+hg+rvNeeds(),red};}
 // A heading that unfolds, as the city panel's sections do (pnSec): title, one-line summary, flags.
 function dlSec(k,title,sum,flags,body){const o=dlOpen(k);
   return `<section class="psec dl-sec${o?' on':''}"><div class="psh"><button class="psb" data-act="dealsFold" data-args='{"k":"${k}","o":${o?0:1}}' aria-expanded="${o}"><span class="psa">${o?'▾':'▸'}</span><span class="pst">${title}</span><span class="pss">${sum||''}</span>${flags||''}</button></div>${o?body():''}</section>`;}
@@ -56,12 +56,12 @@ function dlLvl(){const lv=S.lvl||1,nx=lvInfo(lv);
   return dlSec('lvl',lvTitle(lv),'','',()=>`<p class="note dl-lv">${lvNext(nx,true)}</p>`);}
 function dealsTab(){const st=custStats();
   // 1. Money at stake with a deadline: unhappy customers, renewals waiting for an answer.
-  let h=st.n&&st.unhappy?dlCust(st):'';
+  let h=rvDealsTop()+(st.n&&st.unhappy?dlCust(st):'');
   h+=clDealsHtml();
   // 2. Open offers, the ones you can sign first.
   h+=dlOffers();
   // 3. One line each.
-  h+=`<div class="dl-rest">${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
+  h+=`<div class="dl-rest">${rvDealsLine()}${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
   return h;}
 // The desktop tab's count: the same as the phone's.
 const dealsCnt=()=>{const d=dealsBadge();return d.c?`<span class="cnt${d.red?' red':''}">${d.c}</span>`:d.red?`<span class="cnt red dot" aria-hidden="true"></span>`:'';};

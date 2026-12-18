@@ -90,6 +90,9 @@ test('bust: a rival out of cash offers its customers, and buying them signs them
   assert.equal(B.w, w);
   assert.ok(B.n >= 3 && B.price > 0, JSON.stringify(B));
   assert.equal(ev(`S.rv.r[${w}].out`), 1);
+  // Two years of the bills it buys.
+  const mo = ev('rvBustList(S.rv.bust,S.rv.bust.n).reduce((a,b)=>a+bizMo(b),0)');
+  assert.equal(B.price, Math.round(24 * mo / 1000) * 1000);
   const n0 = ev('S.biz.length');
   ev('ACT.rvBuy()');
   assert.equal(ev('S.biz.length'), n0 + B.n);
@@ -108,4 +111,62 @@ test('a played year with rivals: stunts, bids and the offer card on a phone, no 
   ev('window.innerWidth=360;renderAll()');
   assert.ok(dom.window.document.body.innerHTML.length > 0);
   assert.deepEqual(errors, []);
+});
+
+test('the scoreboard: you and three rivals on a phone, the price war with its buttons, the map badges', (t) => {
+  const { ev, dom, errors } = game(t);
+  const doc = dom.window.document;
+  ev("window.innerWidth=360;S.rv.r[1].cities.push('fra');S.rv.st={k:'war',w:1,reg:'EU',from:S.day,until:S.day+30,f:0.2,m:0};renderAll();ACT.rvOpen()");
+  assert.equal(ev("$('modal').className"), 'rivals');
+  const card = doc.getElementById('modalCard');
+  assert.equal(card.querySelectorAll('.rv-r').length, 4, 'you and the three rivals');
+  for (let w = 0; w < 3; w++) assert.ok(card.textContent.includes(ev(`rvName(${w})`)));
+  assert.ok(card.querySelector('[data-act="rvWar"]'), 'the price war can be matched from here');
+  card.querySelector('[data-act="rvWar"]').click();
+  assert.equal(ev('S.rv.st.m'), 1);
+  assert.ok(doc.getElementById('modalCard').querySelector('[data-act="rvWar"][data-args*="0"]'), 'the window follows: stop matching');
+  // The Deals tab carries the war and opens the scoreboard; the map draws the rivals' cities.
+  ev("closeModal();ACT.leftTab({t:'deals'})");
+  assert.ok(doc.querySelector('#leftBody [data-act="rvOpen"]') && doc.querySelector('#leftBody [data-act="rvWar"]'));
+  ev("const h=CITY[S.home];cam.x=h.x;cam.y=h.y;cam.z=1.4;draw(1000)");
+  assert.equal(ev("CM.rv.get('fra')"), ev('S.rv.r.find(x=>x.cities.includes(\'fra\')).k'));
+  assert.deepEqual(errors, []);
+});
+
+test('a depeering threat and a takeover open their windows once; Buy signs the customers and closes it', (t) => {
+  const { ev, dom, errors } = game(t);
+  const doc = dom.window.document;
+  ev("S.rv.r[0].cities.push('fra','ams');S.rv.st={k:'dp',w:0,from:S.day,until:S.day+7,fee:40000,ph:'ask'};renderAll()");
+  assert.equal(ev("$('modal').className"), 'rvdp');
+  assert.equal(doc.querySelectorAll('#modalCard [data-act="rvDepeer"]').length, 3);
+  ev("closeModal();renderAll()");
+  assert.equal(ev("$('modal').hidden"), true, 'Decide later: it does not come back by itself');
+  ev("ACT.rvAskOpen({k:'dp'})");
+  doc.querySelector('#modalCard [data-act="rvDepeer"][data-args*="bluff"]').click();
+  assert.equal(ev("$('modal').hidden"), true, 'answered: the window closes');
+  // A startup goes bust: the takeover window, its price, Buy.
+  const w = ev("S.rv.r.findIndex(x=>RV_ROSTER[x.k].bust)");
+  ev(`S.rv.st=null;S.rv.r[${w}].cities.push('fra','ams');S.rv.r[${w}].cash=-1;S.rv.r[${w}].sb=1;rvBurn(S.day,${w});renderAll()`);
+  assert.equal(ev("$('modal').className"), 'rvbust');
+  const B = JSON.parse(ev('JSON.stringify(S.rv.bust)'));
+  assert.ok(doc.getElementById('modalCard').textContent.includes(ev(`fmt$(${B.price})`)));
+  const n0 = ev('S.biz.length');
+  doc.querySelector('#modalCard [data-act="rvBuy"]').click();
+  assert.equal(ev('S.biz.length'), n0 + B.n);
+  assert.equal(ev("$('modal').hidden"), true);
+  assert.equal(ev('S.rv.bust'), null);
+  assert.deepEqual(errors, []);
+});
+
+test('the title screen offers Rival ISPs as a switch', (t) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  h.ev("showTitle();const d=document.querySelector('details.add-options');if(d)d.open=true");
+  const b = h.dom.window.document.querySelector('[data-mode-id="rivals"]');
+  assert.ok(b, 'the switch');
+  assert.equal(b.getAttribute('role'), 'switch');
+  assert.match(b.closest('.add-opt').textContent, /Rival ISPs/);
+  b.click();
+  assert.ok(h.ev("UI.mods.includes('rivals')"));
+  assert.deepEqual(h.errors, []);
 });

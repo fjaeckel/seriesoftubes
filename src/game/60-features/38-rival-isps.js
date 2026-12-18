@@ -60,8 +60,8 @@ const RV_ROSTER={
 const RV_KEYS=Object.keys(RV_ROSTER);
 // RV_START: the day bids begin. RV_BID: the chance a rival in the city bids (times its keenness). RV_POACH(_WAR):
 // happiness under which a customer renewing in a rival's city leaves for it (in a price war you ignore). RV_BUY: months
-// of bills a takeover costs, for at most RV_BUY_MAX customers.
-const RV_START=20,RV_BID=0.5,RV_WARN=30,RV_POACH=55,RV_POACH_WAR=80,RV_BUY=12,RV_BUY_MAX=30;
+// of bills a takeover costs (two years: a bargain against winning them one by one, but a real decision), for at most RV_BUY_MAX customers.
+const RV_START=20,RV_BID=0.5,RV_WARN=30,RV_POACH=55,RV_POACH_WAR=80,RV_BUY=24,RV_BUY_MAX=30;
 // Customer kinds rivals compete for: the everyday ones, not fiber, waves, events or capacity deals.
 const rvKind=t=>!!clKind(t)&&!BIZ_T[t].fiber&&t!=='wwave';
 // Shared headlines: a depeering threat and how it ends, a contested deal you win, HashBrown's quarterly pivot.

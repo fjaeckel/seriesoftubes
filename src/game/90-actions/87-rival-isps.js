@@ -17,6 +17,10 @@ Object.assign(ACT,{
    const L=rvBustList(B,B.n);S.cash-=B.price;for(const b of L){useName(b.name);S.biz.push(clSign(b));}S.rv.r.forEach((x,w)=>{if(w!==B.w&&!x.out)x.mood=Math.max(0,x.mood-10);});
    toast(trn('rivals.takeover_done',L.length,{rival:esc(rvName(B.w))}),'goal');sfx('coin');rvBustEnd(true);after();},
  rvPass:()=>{if(!(rvOn()&&rvBust()))return;rvBustEnd(false);after();},
+ // The scoreboard (93-ui/57-rival-isps.js), a depeering threat's or a takeover's window again, the offers a rival bid on.
+ rvOpen:()=>rvOpenBoard(),
+ rvAskOpen:({k}={})=>{if(rvOn()&&['dp','bust'].includes(k))rvOpenAsk(k);},
+ rvDeals:()=>{if(!rvOn())return;closeModal();ACT.leftTab({t:'deals'});},
 });
 // An offer a rival bid on: you sign at your price when you fit better, otherwise at the rival's. Offers a rival sent
 // your way (fed up with it, its outage) count as won against it.
