@@ -80,9 +80,10 @@ const cmTopW=r=>r.tw!==undefined?r.tw:(r.tw=(g=>CM_W.filter(p=>CM_G[p]<=g).at(-1
    eyeballs at both ends (brMarket(), as before) and growth; managed waves split by the sizes buyers want now, fast
    waves from latency, the big ones and dark pairs from data centers at either end; dark pairs are mostly bought for
    shorter hauls. */
+// Rival ISPs: rivals' glass on the route shares its buyers and its price (rvDemF, rvRtF in 38-rival-moves.js).
 function cmDem(r,p,d,fc){const ls=r.ls&&r.ls.length,t=ls&&p!=='iru'&&(p==='spec'?!cmLitR(r):cmTopW(r));
   if(t===true||t===''||t&&CM_G[p]>CM_G[t])return 0;
-  const M=brMarket(r.a,r.b),H=cmHeat(r,p,d,fc),g=cmGrowth(d);
+  const M=brMarket(r.a,r.b)*rvDemF(r.a,r.b),H=cmHeat(r,p,d,fc),g=cmGrowth(d);
   if(p==='spec')return M*0.5*Math.pow(g,0.7)*H;
   if(p==='iru')return Math.min(2,M/12*(r.dc?2:1)*clamp(900/r.km,0.35,1.5))*Math.sqrt(g)*H;
   const dc=r.dc&&p!=='w100'?(p==='w400'?1.3:1.6):1;return M*160*Math.sqrt(r.lp)*g*(p===t?(p==='w100'?1:cmA(p,d)):cmShare(p,d))*dc*H/CM_G[p];}
@@ -96,8 +97,8 @@ function cmSold(rs){const m=new Map(),ids=new Map();for(const r of rs.values()){
    (as before, #203); a managed 100G wave 30% of that times the latency premium, bigger ones by CM_X; a dark pair two
    years of its lease up front, then 15% of it a month. */
 const cmF=r=>dfLeaseMo(r.km)+ampCount(r.km)*AMP_MO;
-function cmList(r,p){return p==='spec'?cmF(r)*WW_SHARE:p==='iru'?dfLeaseMo(r.km)*0.15:cmF(r)*WW_SHARE*0.3*r.lp*CM_X[p][r.sub?1:0];}
-const cmUpList=r=>dfLeaseMo(r.km)*0.9*24;
+function cmList(r,p){return rvRtF(r.a,r.b,p)*(p==='spec'?cmF(r)*WW_SHARE:p==='iru'?dfLeaseMo(r.km)*0.15:cmF(r)*WW_SHARE*0.3*r.lp*CM_X[p][r.sub?1:0]);}
+const cmUpList=r=>dfLeaseMo(r.km)*0.9*24*rvRtF(r.a,r.b,'iru');
 /* The price of the i-th unit from now, as a share of list: heat pushes it up or down (hot routes pay off), and each
    unit sold on the route makes the next one cheaper, down to 40% once its market is full. */
 function cmIdx(r,p,s,i,d,fc){const D=cmDem(r,p,d,fc),H=cmHeat(r,p,d,fc);return clamp(Math.pow(H,0.6),0.7,1.35)*(1-WW_FALL*Math.min(1,D>0?(s+i)/D:1));}

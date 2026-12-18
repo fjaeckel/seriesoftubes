@@ -16,6 +16,13 @@ Object.assign(ACT,{
  rvBuy:()=>{const B=rvOn()&&rvBust();if(!B)return;if(S.cash<B.price){toast(tr('rivals.takeover_no_cash',{price:fmt$(B.price),rival:esc(rvName(B.w))}),'bad');sfx('err');return;}
    const L=rvBustList(B,B.n);S.cash-=B.price;for(const b of L){useName(b.name);S.biz.push(clSign(b));}S.rv.r.forEach((x,w)=>{if(w!==B.w&&!x.out)x.mood=Math.max(0,x.mood-10);});
    toast(trn('rivals.takeover_done',L.length,{rival:esc(rvName(B.w))}),'goal');sfx('coin');rvBustEnd(true);after();},
+ // A carrier courted mid-term: match the rival's price, or let it go (it pays two months to leave).
+ rvCf:({a}={})=>{if(!(rvOn()&&rvCf())||!['match','go'].includes(a))return;rvCfEnd(a==='match');after();},
+ // A rival's fire sale: its fiber becomes yours.
+ rvFsBuy:()=>{const F=rvOn()&&rvFs();if(!F)return;if(S.cash<F.price){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}const v={rival:esc(rvName(F.w)),a:CITY[F.a].name,b:CITY[F.b].name,price:fmt$(F.price)};
+   if(!rvFsTake())return;toast(tr('rivals.fs_bought',v),'goal');sfx('coin');after();},
+ // The supply squeeze: reserve your allocation at a premium.
+ rvHwRes:()=>{const H=rvOn()&&rvHw();if(!H||H.ph!=='c'||H.res)return;const c=rvHwCost();if(!spend(c))return;H.res=1;toast(tr('rivals.hw_reserved',{cost:fmt$(c),what:tr(RV_WHAT[H.k]),date:dateStr(H.until)}),'good');after();},
  rvPass:()=>{if(!(rvOn()&&rvBust()))return;rvBustEnd(false);after();},
  // The scoreboard (93-ui/57-rival-isps.js), a depeering threat's or a takeover's window again, the offers a rival bid on.
  rvOpen:()=>rvOpenBoard(),
@@ -26,6 +33,6 @@ Object.assign(ACT,{
 // your way (fed up with it, its outage) count as won against it.
 {const f=ACT.accept;ACT.accept=a=>{const o=rvOn()&&a&&S.offers.find(x=>x.id===a.id),x=o?rvOf(o):null,from=o&&o.rvW!==undefined&&S.rv.r[o.rvW]?o.rvW:-1;if(!x&&from<0)return f(a);
   const n=S.biz.length,r0=o.rate,F=x?rvFit(o,x):null;if(F&&!F.win)o.rate=Math.min(o.rate,x.bid);f(a);
-  if(S.biz.length<=n){o.rate=r0;return;}const w=x?x.w:from,R1=S.rv.r[w],v={rival:esc(rvName(w)),name:esc(o.name)};R1.bt++;R1.mood=Math.max(0,R1.mood-5);
+  if(S.biz.length<=n){o.rate=r0;return;}const w=x?x.w:from,R1=S.rv.r[w],v={rival:esc(rvName(w)),name:esc(o.name)};R1.bt++;R1.mood=Math.max(0,R1.mood-5);rvSk(w,false);if(F&&!F.win)S.rv.mc++;
   if(x)delete S.rv.of[o.id];if(from>=0)R1.n=Math.max(0,R1.n-1);
   toast(from>=0?o.rvK==='ex'?tr('rivals.won_orphan',v):tr('rivals.won_back',v):F.win?rvHead(RV_BEAT,'beat|'+rvQ(o),v):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}

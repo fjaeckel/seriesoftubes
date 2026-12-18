@@ -201,3 +201,103 @@ test('the title screen offers Rival ISPs as a switch', (t) => {
   assert.ok(h.ev("UI.mods.includes('rivals')"));
   assert.deepEqual(h.errors, []);
 });
+
+// Round two (60-features/38-rival-moves.js): rivals build, copy your routes, answer your moves, corner the supply chain.
+const DF = "S.links.push({id:'df1',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',ch:[],km:landKm('fra','ams'),sub:false,cable:null,mo:50,trench:'df1',cut:0,day:0,ready:0,spares:false})";
+const WAVE = "S.biz.push({id:'w1',city:'fra',city2:'ams',link:'df1',type:'wwave',slots:2,what:'2 slots',name:'Wave Co',rate:20000,bw:1,reqs:[],mood:90,since:-100,te:S.day+900,mk:mkt()})";
+// A rival that lays glass of its own (Orbitrary has the sky instead).
+const LAYER = 'S.rv.r.findIndex(x=>!RV_NET[x.k].sat)';
+
+test('rivals build: links from their footprint, readable for the map', (t) => {
+  const { ev, errors } = game(t);
+  const w = ev(LAYER);
+  assert.ok(ev(`S.rv.r[${w}].l.length`) >= 1, 'a footprint comes with its links');
+  ev(`const x=S.rv.r[${w}];x.cities.push(OFFC.filter(c=>!x.cities.includes(c)).sort((a,b)=>kmBetween(a,x.cities[0])-kmBetween(b,x.cities[0]))[0]);x.lk=S.day+1;dayTick()`);
+  const L = J(ev, `rvLinks(${w})`);
+  const c = ev(`S.rv.r[${w}].cities.at(-1)`);
+  assert.ok(L.some((l) => l.a === c || l.b === c), 'its newest city gets a link');
+  assert.ok(L.every((l) => l.a < l.b && ['lit', 'df', 'sub'].includes(l.k) && typeof l.live === 'boolean'));
+  assert.deepEqual(J(ev, `rvPops(${w})`), J(ev, `S.rv.r[${w}].cities`));
+  assert.ok(J(ev, 'rvNet()').length >= L.length);
+  assert.deepEqual(errors, []);
+});
+
+test('copying your profitable route lowers what it sells for, and the carrier on it is courted', (t) => {
+  const { ev, errors } = game(t);
+  ev(`${DF};${WAVE};compute()`);
+  const w = ev(LAYER);
+  const before = J(ev, "[fiberOffer('dfpair',S.links.find(l=>l.id==='df1'),()=>'X').rate,cmList(cmRoute('ams','fra',[S.links.find(l=>l.id==='df1')]),'spec')]");
+  assert.equal(ev("rvRtF('fra','ams')"), 1);
+  // It copies when it builds next (the roll made certain), announces it, and lights it when built.
+  ev(`RV_NET[S.rv.r[${w}].k].cp=1;S.rv.r[${w}].lk=S.day+1;S.rv.cx=1e9;dayTick()`);
+  const L = J(ev, `S.rv.r[${w}].l.find(L=>L.c)`);
+  assert.deepEqual([L.a, L.b], ['ams', 'fra']);
+  assert.ok(L.d > ev('S.day'), 'being built');
+  assert.equal(ev("rvRtF('fra','ams')"), 1, 'nothing changes until it is lit');
+  ev(`S.rv.r[${w}].l.find(L=>L.c).d=S.day;RVE.S=null`);
+  assert.ok(ev("rvRtF('fra','ams','spec')") < 1 && ev("rvDemF('fra','ams')") < 1);
+  assert.ok(ev("rvRtF('fra','ams','w1600')") > ev("rvRtF('fra','ams','w400')"), 'the big waves are harder to copy');
+  const after = J(ev, "[fiberOffer('dfpair',S.links.find(l=>l.id==='df1'),()=>'X').rate,cmList(cmRoute('ams','fra',[S.links.find(l=>l.id==='df1')]),'spec')]");
+  assert.ok(after[0] < before[0] && after[1] < before[1]);
+  // The carrier on the route is courted: match the price, and it stays at less.
+  ev('S.rv.cx=0;dayTick()');
+  assert.equal(ev('S.rv.cf&&S.rv.cf.id'), 'w1');
+  const r0 = ev("S.biz.find(b=>b.id==='w1').rate");
+  ev("ACT.rvCf({a:'match'})");
+  assert.ok(ev("S.biz.find(b=>b.id==='w1').rate") < r0);
+  assert.equal(ev('S.rv.cf'), null);
+  assert.deepEqual(errors, []);
+});
+
+test('a rival answers a new POP a few days later: it moves in next door and cuts its prices there', (t) => {
+  const { ev, errors } = game(t);
+  ev('for(let i=0;i<35;i++)dayTick();RV_RX.pop=1;S.rv.rx=0;S.rv.q=[];S.rv.ls=S.day');
+  ev("ACT.buildPop({city:'par'});for(let i=0;i<12;i++)dayTick()");
+  assert.ok(ev("S.rv.r.some(x=>x.cities.includes('par'))"), 'a rival moved in');
+  assert.ok(ev('S.rv.ctc.par') > ev('S.day'), 'and cuts its prices there for a while');
+  assert.ok(ev('S.rv.rx') > ev('S.day'), 'the next answer waits');
+  assert.deepEqual(errors, []);
+});
+
+test('a fire sale: buy a rival\'s fiber cheap', (t) => {
+  const { ev, errors } = game(t);
+  const w = ev(LAYER);
+  ev(`S.rv.r[${w}].l.push({a:'ams',b:'fra',k:'df',d:0});S.rv.fs={w:${w},a:'ams',b:'fra',km:landKm('ams','fra'),price:50000,until:S.day+10}`);
+  const cash = ev('S.cash');
+  ev('ACT.rvFsBuy()');
+  assert.equal(ev("S.links.filter(l=>l.kind==='df'&&l.own&&edgeKey(l)==='ams|fra'&&l.ready<=S.day).length"), 1);
+  assert.ok(ev('S.cash') < cash, 'paid for (less any goal it completes)');
+  assert.equal(ev(`S.rv.r[${w}].l.some(L=>L.a==='ams'&&L.b==='fra')`), false, 'the rival no longer has it');
+  assert.equal(ev('S.rv.fs'), null);
+  assert.deepEqual(errors, []);
+});
+
+test('the supply chain: a cornered vendor, your reserved allocation, a booked cable ship', (t) => {
+  const { ev, errors } = game(t);
+  const p0 = ev('optCost("zr4")');
+  ev("rvCorner(S.day,0,'opt')");
+  assert.ok(ev('optCost("zr4")') > p0, 'optics cost more');
+  ev('ACT.rvHwRes()');
+  assert.equal(ev('optCost("zr4")'), p0, 'not for you once reserved');
+  ev("rvBookShip(S.day,0,'lon')");
+  assert.equal(ev('shipFree(SHIP[S.rv.sh.id])'), false);
+  assert.deepEqual(errors, []);
+});
+
+test('an older rival save loads: links seeded from the footprint, the rest defaulted', (t) => {
+  const { ev, errors } = game(t);
+  const s = J(ev, 'S');
+  for (const x of s.rv.r) { delete x.l; delete x.sk; delete x.lk; }
+  for (const k of ['q', 'rx', 'ls', 'mc', 'cx', 'ct', 'ctc', 'cf', 'fs', 'hw', 'sh']) delete s.rv[k];
+  const m = J(ev, `migrate(JSON.parse(${lit(JSON.stringify(s))})).rv`);
+  assert.ok(m.r.every((x) => Array.isArray(x.l) && x.sk === 0 && Number.isFinite(x.lk)));
+  assert.ok(m.r.some((x) => x.l.length), 'links from the cities it had');
+  assert.deepEqual([m.q, m.cf, m.fs, m.hw, m.sh], [[], null, null, null, null]);
+  // Junk is dropped.
+  s.rv.r[0].l = [{ a: 'zzz', b: 'fra', k: 'df', d: 0 }, { a: 'fra', b: 'ams', k: 'lit', d: 0 }, 'x'];
+  s.rv.fs = { w: 7 }; s.rv.q = [{ k: 'nope', w: 0 }];
+  const m2 = J(ev, `migrate(JSON.parse(${lit(JSON.stringify(s))})).rv`);
+  assert.deepEqual(m2.r[0].l, []);
+  assert.deepEqual([m2.fs, m2.q], [null, []]);
+  assert.deepEqual(errors, []);
+});
