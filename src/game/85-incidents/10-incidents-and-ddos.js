@@ -139,15 +139,16 @@ function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosR
   let h=`<div class="inc ddos" style="background:#FFE2E6;border:1px solid #FF8A9A"><div class="nm">🚨 ${tr('ddos.card_title',{g:fmtG(a.gbps),vec:esc(V.n)})}</div>
     <div class="meta"><b>${esc(ddosWho(a))}</b> · ${tr('ui.n_d_left',{n:Math.max(1,a.until-S.day)})}${a.carpet?' · '+tr('ddos.carpet'):''}</div>`;
   if(wrOn()&&wrFight(a.id))h+=`<div class="btns">${btn('🚨 '+tr('wr.btn_open'),'wrOpen',{id:a.id},'pink sm')}</div>`;
-  if(!m)return h+'</div>';
-  const engIdle=hasScrub()&&!a.bh&&m.eng<1&&S.scrubMode==='ondemand'&&S.ddosAuto&&S.ddosAuto.scrub===false&&a.eng===undefined;
+  // While its fight is open the attack has done nothing to the routing yet: the War Room is the whole story.
+  if(!m||wrOn()&&wrFight(a.id))return h+'</div>';
+  const engIdle=!wrOn()&&hasScrub()&&!a.bh&&m.eng<1&&S.scrubMode==='ondemand'&&S.ddosAuto&&S.ddosAuto.scrub===false&&a.eng===undefined;
   // 1. Upstream and the ports.
   if(a.bh)h+=(a.au?row(null,tr('ddos.row_auto_rtbh')):'')+row(true,tr('ddos.row_rtbh',{g:fmtG(m.up)}));
   if(m.portList&&m.portList.length){const full=m.portList.filter(p=>p.fac<0.97);
     h+=row(full.length?false:true,full.length?trn('ddos.row_ports_full',m.portList.length,{k:full.length,labs:esc(full.slice(0,2).map(p=>p.lab+' ('+CITY[p.city].name+')').join(', '))+(full.length>2?' +'+(full.length-2):'')}):trn('ddos.row_ports_ok',m.portList.length));
     if(m.slowed)h+=row(false,trn('ddos.row_slowed',m.slowed));}
-  // 2. Inside: Flowspec and scrubbing.
-  if(!a.bh){if(!V.fs)h+=row(null,tr('ddos.row_fs_none',{vec:esc(V.n)}));
+  // 2. Inside: Flowspec and scrubbing (in Scrub Shift neither acts by itself: the War Room's rules do).
+  if(!a.bh&&!wrOn()){if(!V.fs)h+=row(null,tr('ddos.row_fs_none',{vec:esc(V.n)}));
     else if(m.fs>1e-6)h+=row(true,tr('ddos.row_fs',{g:fmtG(m.fs),n:m.fsAt.length}))+(m.fsFull.length?row(false,tr('ddos.row_fs_full',{cities:esc(ddCities(m.fsFull))})):'');
     else if(m.fsFull.length)h+=row(false,tr('ddos.row_fs_full',{cities:esc(ddCities(m.fsFull))}));
     else if(m.portList&&m.portList.length)h+=row(null,tr('ddos.row_fs_no_router'));
@@ -170,5 +171,6 @@ function ddosSettings(){if(!S)return '';const pops=Object.keys(S.pops),fs=pops.f
   h+=`<div class="kv"><span>${tr('ddos.fs_pops')}</span><b>${fs.length}/${pops.length}</b></div>`;
   if(fs.length<pops.length)h+=`<p class="meta" style="margin:2px 0 6px">${tr('ddos.fs_help')}</p>`;
   const A=S.ddosAuto||{};
-  h+=`<div class="btns">${btn(A.rtbh?tr('ddos.auto_rtbh_on'):tr('ddos.auto_rtbh_off'),'ddosAuto',{k:'rtbh'},A.rtbh?'green sm':'sm')}${hasScrub()&&S.scrubMode==='ondemand'?btn(A.scrub===false?tr('ddos.auto_scrub_off'):tr('ddos.auto_scrub_on'),'ddosAuto',{k:'scrub'},A.scrub===false?'sm':'green sm'):''}${S.mode==='sandbox'?btn(tr('ddos.test_flood'),'ddosTest',{},'sm'):''}</div>`;
+  // Scrub Shift: no automation, the War Room instead.
+  if(!wrOn())h+=`<div class="btns">${btn(A.rtbh?tr('ddos.auto_rtbh_on'):tr('ddos.auto_rtbh_off'),'ddosAuto',{k:'rtbh'},A.rtbh?'green sm':'sm')}${hasScrub()&&S.scrubMode==='ondemand'?btn(A.scrub===false?tr('ddos.auto_scrub_off'):tr('ddos.auto_scrub_on'),'ddosAuto',{k:'scrub'},A.scrub===false?'sm':'green sm'):''}${S.mode==='sandbox'?btn(tr('ddos.test_flood'),'ddosTest',{},'sm'):''}</div>`;
   return h;}

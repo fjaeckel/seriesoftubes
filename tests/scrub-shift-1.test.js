@@ -187,6 +187,11 @@ test('the war room: tap a value into a rule, deploy it where the flood enters, a
   ev(SETUP);
   ev('ACT.wrOpen({})');
   assert.equal(ev("$('wrBox').hidden"), false, 'the war room is on screen');
+  // The classic DDoS card points at the War Room, with no automatic scrubbing to engage.
+  ev("S.scrubs=[{city:'fra',tier:0}];S.scrubMode='ondemand';S.ddosAuto.scrub=false");
+  assert.match(ev('ddosOne(S.ev.ddos)'), /wrOpen/);
+  assert.doesNotMatch(ev('ddosOne(S.ev.ddos)+ddosSettings()'), /ddosEngage|ddosAuto/);
+  ev("S.scrubs=[]");
   assert.equal(ev('!!S.wr.f[0].tut&&!!document.querySelector(".wrtut")'), true, 'the first fight comes with its lesson');
   // The biggest source port at the target is the reflector's; tapping it makes it a match.
   const ins = ev("JSON.parse(document.querySelector('#wrBox .wrrow').dataset.args).ins");
