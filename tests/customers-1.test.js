@@ -646,6 +646,28 @@ test('#539 a latency contract is as fast as the links that can carry it, and two
   assert.equal(ev('R.l2.loose') + ev('R.l2.tight'), 3200, 'both are carried in full');
   assert.deepEqual(errors, []);
 });
+
+// A 100G circuit on three parallel 100G waves fills the fastest one (#539) and leaves the route two-thirds empty: that wave
+// is full by design, not congested, so the panel, the NOC's congested list and the wave-upgrade order leave it alone.
+test('a wave full only of a circuit placed on it, beside a route with room, is not called congested', () => {
+  const { ev, errors } = load();
+  ev(start);
+  const w = (id) => `S.links.push({id:'${id}',a:'nyc',b:'chi',kind:'wave',tier:1,km:kmBetween('nyc','chi'),sub:false,mo:1,trench:'${id}',cut:0,day:0,ready:0});`;
+  ev(pop('nyc') + pop('chi') + w('w1') + w('w2') + w('w3'));
+  ev("S.biz.push({id:'tt',city:'nyc',city2:'chi',name:'Two-Factor Tacos',type:'l2vpn',bw:100,rate:100,reqs:[],mood:100,since:S.day-30});compute()");
+  assert.equal(ev('R.l2.tt'), 100, 'carried in full');
+  const full = ev("S.links.find(l=>(R.l2put[l.id]||0)>=99.9)?.id");
+  assert.ok(full, 'one wave holds the whole circuit');
+  assert.equal(ev(`cktFull(S.links.find(l=>l.id==='${full}'))`), true);
+  const panel = ev(`linkPanel('${full}')`);
+  assert.ok(panel.includes(ev("tr('link_panels.full_with_circuits_route_has_room')")));
+  assert.ok(!panel.includes(ev("tr('link_panels.congested_upgrade_it_or_add_a')")));
+  // Only the one wave left: the route is full too, and that is congestion again.
+  ev(`S.links=S.links.filter(l=>l.id==='${full}');compute()`);
+  assert.equal(ev(`cktFull(S.links[0])`), false);
+  assert.ok(ev(`linkPanel('${full}')`).includes(ev("tr('link_panels.congested_upgrade_it_or_add_a')")));
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── moscow-premium ────────────────────────────────────────────────────────────────────────────────────────────────

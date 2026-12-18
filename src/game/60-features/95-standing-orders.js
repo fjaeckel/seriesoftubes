@@ -376,7 +376,7 @@ const OPS_RUN={
  // The next wave size up on a hot leased wave: the same click (upLink) and its price, a month of the new size. Never where
  // dark fiber of your own runs or is being built on the route: that glass takes over, and decommissioning hands it back.
  *waveup(X){if(modeOn('autarky'))return;const at=opsP('waveup','at')/100,glass=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey));
-   for(const l of S.links.slice()){if(l.kind!=='wave'||l.fwv||linkDown(l)||glass.has(edgeKey(l)))continue;const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at)continue;
+   for(const l of S.links.slice()){if(l.kind!=='wave'||l.fwv||linkDown(l)||glass.has(edgeKey(l)))continue;const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at||cktFull(l,at))continue;
      let t=l.tier+1;while(LT[t]&&(subWaveWhy(t,l.km,l.sub)||soldOut(l.a,l.b,t,l.cable)||!waveOk(l.a,l.b,t)))t++;if(!LT[t])continue;
      const nm=Math.round(waveMo(l.km,l.sub,t)*(l.mult||1));if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
      if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:t});return l.tier!==t0;})){X.did('waveup',l.a+'|'+l.b+' '+LT[t].n);yield;}}},

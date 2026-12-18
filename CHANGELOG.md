@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- A wave that a circuit fills on its own is no longer called congested while the route beside it still has room. Each circuit rides one wave, so a 100G circuit fills a 100G wave by design; the link panel now says so instead of asking for an upgrade or a parallel link, the NOC's congested list leaves it out, and the wave upgrade standing order no longer pays to upgrade it.
 - You can found your own exchange in a city that already has one, as a rival to it. It costs more than founding one in an empty city, fills up much more slowly and takes fewer members per fabric: networks already peer at the incumbent, so the ones on no exchange there and the small ones come first, and the big content networks only once six others have. Members keep their ports at the incumbent, which loses no one, and your own port there stays as it is. Not in Outcast games. (#422)
 - Settings have a keyboard layout choice, QWERTY or AZERTY. On AZERTY, Z Q S D move the map and W undoes a removal instead of Z; the arrow keys work on both, the shortcut list (?) shows the keys for your layout, and the choice stays on this device. (#582)
 - The NOC dashboard has a Money tab: this month's revenue and costs line by line, largest first, each with its share, and how the monthly result moved over the last 30 days. Press n then p to open it from the keyboard. (#372)

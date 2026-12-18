@@ -4840,6 +4840,7 @@
 "link_panels.found_your_own_ix_cost_mo":"Fonder ton propre IX <small>{cost} + {mo}/mois</small>",
 "link_panels.free_spectrum_x_of_y_ghz":"Spectre libre : {x} GHz sur {y}",
 "link_panels.full_links_during_the_test":"Liens saturés pendant le test",
+"link_panels.full_with_circuits_route_has_room":"Plein de circuits, et c’est voulu : chaque circuit passe par une seule onde. La route a encore de la place, rien n’est perdu.",
 "link_panels.g_ghz_sold_as_alien_waves":"{g} GHz vendus en alien waves",
 "link_panels.g_to_km_km":"{g} jusqu’à {km} km",
 "link_panels.giving_it_up_now_returns_price":"Y renoncer maintenant te rembourse {price}.",

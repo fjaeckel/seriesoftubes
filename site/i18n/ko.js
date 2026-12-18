@@ -4842,6 +4842,7 @@
 "link_panels.found_your_own_ix_cost_mo":"직접 IX 설립 <small>{cost} + {mo}/월</small>",
 "link_panels.free_spectrum_x_of_y_ghz":"남은 스펙트럼: {y} GHz 중 {x} GHz",
 "link_panels.full_links_during_the_test":"테스트 중 가득 찬 링크",
+"link_panels.full_with_circuits_route_has_room":"회선으로 가득 찼지만 의도된 거예요. 각 회선은 파장 하나로만 지나가요. 경로 전체에는 아직 여유가 있어서 손실은 없어요.",
 "link_panels.g_ghz_sold_as_alien_waves":"{g} GHz 에일리언 웨이브로 판매",
 "link_panels.g_to_km_km":"{g}, {km} km까지",
 "link_panels.giving_it_up_now_returns_price":"지금 포기하면 {price}을(를) 돌려받아요.",

@@ -4841,6 +4841,7 @@
 "link_panels.found_your_own_ix_cost_mo":"Found your own IX <small>{cost} + {mo}/mo</small>",
 "link_panels.free_spectrum_x_of_y_ghz":"Free spectrum: {x} of {y} GHz",
 "link_panels.full_links_during_the_test":"Full links during the test",
+"link_panels.full_with_circuits_route_has_room":"Full of circuits, by design: each circuit rides one wave of its own. The route still has room, so nothing is lost.",
 "link_panels.g_ghz_sold_as_alien_waves":"{g} GHz sold as alien waves",
 "link_panels.g_to_km_km":"{g} to {km} km",
 "link_panels.giving_it_up_now_returns_price":"Giving it up now returns {price}.",
