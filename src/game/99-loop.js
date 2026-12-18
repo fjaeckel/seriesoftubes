@@ -31,6 +31,8 @@ function runClock(dt){acc+=dt*UI.speed;let n=0;
   // The clock waits for the day, never the other way round: a machine that cannot keep up plays slower, it does not
   // freeze to catch up. (Diagnostic info shows how fast days really come: 15-day-pace.js.)
   if(RW.job){acc=Math.min(acc,DAY_MS);return;}
+  // Scrub Shift: while a fight is open the day clock holds and the War Room's clock runs instead.
+  if(wrHold()){wrClock(dt);return;}
   if(rwOn()){if(!RW.w)rwStart();if(acc>=DAY_MS){acc=Math.min(acc-DAY_MS,DAY_MS);paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}}}
   else{while(acc>=DAY_MS&&n<4&&UI.speed){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
   if(n){UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;}}}

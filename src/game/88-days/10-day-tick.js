@@ -24,6 +24,7 @@ function dayTick(){dayGo(dayRun());}
 function dayPre(){const g=dayPreRun();for(;;){const s=g.next();if(s.done)return s.value;}}
 function* dayPreRun(){
   if(!S||S.lost||!rule('clock'))return false; // no clock (puzzles): no days, no bills, nothing fires
+  wrHandAll(); // a day forced past an open War Room: the night shift takes over first
   S.day++;
   const d=S.day;
   // Each part of the day says what its notices are about (NCAT, 30-settings.js): the settings decide what pops up.

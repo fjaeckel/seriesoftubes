@@ -147,3 +147,38 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
 - Tests: `tests/scrub-shift-1.test.js` (seeded): matching fractions; a rule at the wrong POP saves nothing; a
   full port is not saved by an edge ACL but is by Flowspec; a sloppy rule causes collateral; the attacker mutates
   when beaten; fight resolves and feeds `ddosLoad`; save/load mid-fight; old saves unchanged.
+
+## As built: the engine (decisions and numbers)
+
+- **When attacks come.** The presets keep their meaning: Best Effort and Change Freeze have no DDoS, in this mode too.
+  With the mod on, attacks may start after day 20 (40 in the classic game) at the classic rate. The first attack of a
+  game is the lesson: NTP reflection, three times what the target uses, no carpet, no mutations, 90 s.
+- **Sizes.** An attack is sized to hurt its target, not by the classic heavy tail: 3–6× the target's own bandwidth
+  (SYN 1.2–2.5×, HTTP 0.4–0.8×: they go for the server, not the pipe), capped at 30–90% of all your ports to the world,
+  so sometimes the ports hold and sometimes the fight starts upstream.
+- **The day.** An attack in this mode lasts one day longer: on the day it starts it does nothing to routing while its
+  fight is open (the clock holds), and from then on it routes as the fight left it (`a.wrF`: per ingress city what
+  reaches the ports `u` and what leaves the edge `e`, and the target's availability `tf`). An attacker that gave up
+  ends the attack the next day. Auto-RTBH, auto-engaged scrubbing and automatic Flowspec never act in this mode.
+  A day forced past an open War Room (the agent's `advance`, tests) hands every fight to the night shift first.
+- **Fight length.** 120 s per planned day, 120–300 s (the lesson 90 s).
+- **The target.** Its port is 1.5× its bandwidth; real users send 0.8× of it. HTTP bots cost the application three
+  times what a visitor does; a SYN flood fills the connection table (5% of the bandwidth in SYNs) unless `syncookies`.
+  Water torture (broadband targets only, a late mutation) comes from your own subscribers and only `dnsonly` stops it.
+  `synauth` also drops spoofed ACKs (out-of-state), so ACK floods are a scrubber job.
+- **Score.** `100 × availability − 200 × collateral share` (collateral: everyone else's traffic lost at full ports, on a
+  full backbone and to your rules' false positives, against everything you served). After the attacker gives up, the
+  rest of the fight counts as served. S ≥ 95 with under 0.2% collateral and 95% availability, A ≥ 85, B ≥ 70,
+  C ≥ 52, F below. Bonus cash `4000 × era` for B, twice for A, four times for S; the target's mood +8/+8/+4/−5/−15;
+  more than 0.3% collateral pays service credits (half the share of a month's revenue).
+- **Rules after a fight** stay and keep their slots. A rule at a POP (or a transit's Flowspec there) that is not scoped
+  to the victim (`dst=ip`/`dst=pfx`) costs the city the share of its everyday traffic it matches, in `compute()`.
+- **Attacker.** Patience 1, −0.25 per check where it got less than 35% through (−0.17 at BGP at 3 a.m., which checks every
+  12–25 s instead of 20–40 s, has 1.5× the budget and sometimes mutates twice); it gives up at 0. Budget: 1.8–2.4× its
+  size for the whole fight (escalation ×1.5 burns it faster; out of budget it goes home too).
+- **Difficulty** (`node scripts/scrub-shift-difficulty.js 2`, 92 fights each, three POPs, game server, web host and
+  a city's subscribers, with and without a 100G scrubber): doing nothing F 92/92; `drop proto=udp` everywhere F 92/92;
+  a competent defender (precise rules scoped to the target at every ingress POP, upstream where a port is full, the
+  scrubber for what only it sees, answering each change of tactics in 10 s) S 4, A 35, B 22, C 19, F 12; the same in
+  2 s: S 21, A 31, B 20, C 10, F 10. Gaming floods without a scrubber, and floods that fill ports where no upstream
+  sells Flowspec, are meant to be lost.

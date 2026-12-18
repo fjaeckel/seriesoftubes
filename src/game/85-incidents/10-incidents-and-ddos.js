@@ -76,12 +76,12 @@ function ddosTick(){if(scnRule('ddos')){if(S.mode==='sandbox')return;let next=+S
     // Unless spicy, floods take turns: the next one waits until the last is over.
     if(!ddosSpicy()&&ddosAll().length)return;
     while(S.day>=next&&n++<2){ddosAttack(false);next+=floodGap();}S.scn.nextDdos=next<S.day?S.day+floodGap():next;return;}
-  if(ddosOff()||S.day<=40)return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate()&&hsDirAsk('ddos',0.5))ddosAttack(false);}
+  if(ddosOff()||S.day<=(wrOn()?20:40))return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate()&&hsDirAsk('ddos',0.5))ddosAttack(false);}
 // A new attack. With recompute, its outcome is worked out and announced now; otherwise after the day's routing.
 function ddosAttack(recompute=true){const fl=scnRule('ddos');ddosExpire();
   S.ddosStarts=(S.ddosStarts||[]).filter(d=>d>S.day-7&&d<=S.day);if(S.ddosStarts.length>=14||!Object.keys(S.pops).length)return null;S.ddosStarts.push(S.day);
   const [tgt,c]=ddosPickTgt(),vec=pick(ddosVectors(ddGame(tgt))),r=Math.random(),dur=r<0.7?1:r<0.95?2:3;
-  const a={id:uid(),city:c,tgt,vec,gbps:0,until:S.day+dur,bh:false,start:S.day,carpet:Math.random()<0.2,fresh:1};a.gbps=ddosSize(a);
+  const a={id:uid(),city:c,tgt,vec,gbps:0,until:S.day+dur,bh:false,start:S.day,carpet:Math.random()<0.2,fresh:1};a.gbps=ddosSize(a);if(wrOn())wrNewAttack(a);
   if(fl)a.who=pick(FLOOD_WHO);
   if(!S.ev.ddos)S.ev.ddos=a;else(S.ev.ddosMore||(S.ev.ddosMore=[])).push(a);
   addInc({type:'ddos',ref:c,atk:a.id,until:a.until,msg:tr('ddos.started',{g:fmtG(a.gbps),vec:DDOS_VEC[vec].n,who:ddosWho(a)}),cost:0});
@@ -95,7 +95,7 @@ function ddosSay(pop,html,kind,open){if(pop)toast(html,kind,[{l:tr('ddos.btn_das
    teach each lesson once. */
 function ddosNews(){runNow(ddosNewsRun());}
 // The same as a step of the day: its yield is the routing after Auto-RTBH pulled a plug.
-function* ddosNewsRun(){let again=false;const auto=S.ddosAuto&&S.ddosAuto.rtbh;
+function* ddosNewsRun(){if(wrOn()){wrNews();return;}let again=false;const auto=S.ddosAuto&&S.ddosAuto.rtbh;
   for(const a of ddosAll()){const m=ddosReport(a);if(!m)continue;
     if(auto&&!a.bh&&m.full>0&&ddosCol(a)>=0.01){a.bh=true;a.sac=1;a.au=1;S.stats.rtbh=(S.stats.rtbh||0)+1;ddosRtbhMood(a);again=true;
       ddosSay(DDOS_POP.auto,tr('ddos.auto_rtbh',{who:esc(ddosWho(a))}),'bad',{a:'city',v:a.city});}}

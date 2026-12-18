@@ -1,0 +1,164 @@
+// Scrub Shift (docs/scrub-shift.md): the War Room's traffic model, the attacker and how a fight feeds the day.
+// One block per area, each in a function of its own so their names never clash.
+
+// ─── fights ────────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Frankfurt, Amsterdam and London in a ring, a transit in each (Amsterdam's sells Flowspec), subscribers everywhere, a game
+// server in Frankfurt; Paris is a POP of its own with no ports to the world. The first fight's lesson is skipped.
+const SETUP = `beginGame('Scrubbers','fra',{mode:'normal',preset:'oncall',rules:{mods:['scrubshift']}});if(UI.pendGame)ACT.pitchSkip();closeModal();
+  S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;S.stats.wrQ=1;
+  for(const c of ['ams','lon','par'])ACT.buildPop({city:c});for(const [a,b] of [['fra','ams'],['ams','lon'],['lon','fra'],['fra','par']]){UI.pending={a,b};ACT.buildLink({tier:1});}closeModal();
+  for(const c of ['fra','ams','lon'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'ams',net:'tng',tier:1});ACT.buyTransit({city:'lon',net:'tly',tier:1});
+  S.biz.push({id:'g',type:'game',name:'Lag Lords',city:'fra',bw:10,rate:100,mood:80,since:0,reqs:[]});S.day=60;compute();`;
+const attack = (ev, vec = 'ntp', o = '') => ev(`(()=>{const a={id:'x1',city:'fra',tgt:'g',vec:'${vec}',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);${o}S.ev.ddos=a;compute();runNow(ddosNewsRun());return a.gbps;})()`);
+const tf = ev => ev('wrEval(wrFight()).tf');
+function setup(vec, o) { const p = load(); p.ev(SETUP); attack(p.ev, vec, o); return p; }
+
+test('a condition matches a fraction of each component: ranges, distributions, the /24 and fragments', () => {
+  const { ev, errors } = load();
+  const m = (sig, conds) => ev(`wrMatch(${JSON.stringify(sig)},{c:wrConds(${JSON.stringify(conds)}).c})`);
+  assert.equal(m({ proto: 'udp', sport: 123 }, 'proto=udp sport=123'), 1);
+  assert.equal(m({ proto: 'udp', sport: 'rand' }, 'sport>1023'), 1, 'any high port');
+  assert.ok(Math.abs(m({ sport: 'rand' }, 'sport<32768') - 31744 / 64512) < 1e-9, 'half the high ports');
+  assert.ok(Math.abs(m({ len: { 1400: 0.7, 512: 0.3 } }, 'len>1000') - 0.7) < 1e-9, 'a share of a length mix');
+  assert.equal(m({ dst: 'ip' }, 'dst=pfx'), 1, 'the /24 covers the address');
+  assert.ok(Math.abs(m({ dst: { ip: 0.004, pfx: 0.996 } }, 'dst=ip') - 0.004) < 1e-9, 'a carpet barely touches the /32');
+  assert.equal(m({ sport: '-', frag: 'yes' }, 'sport=53'), 0, 'fragments carry no ports');
+  assert.equal(m({ sport: '-', frag: 'yes' }, 'sport!=53'), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('the flood is filtered only where a rule sits: the wrong POP saves nothing, the right ones do, and the clock holds', () => {
+  const { ev, errors } = setup('ntp');
+  assert.equal(ev('wrActive()'), true, 'the war room opened');
+  const day = ev('S.day');let t0 = tf(ev);
+  assert.ok(t0 < 0.6, `the flood hurts (${t0})`);
+  ev('S.wr.f[0].at.nx=1e9');// no tricks from the attacker in this one
+  // The day clock holds while the fight runs; the war-room clock moves instead.
+  ev('UI.speed=1;runClock(DAY_MS*3)');t0 = tf(ev);
+  assert.equal(ev('S.day'), day);
+  assert.ok(ev('wrFight().t') >= 1 && ev('wrFight().t') <= 8, 'at most eight war-room seconds a frame');
+  // Paris has no port to the world: the flood never enters there.
+  assert.equal(ev("ACT.wrCmd({line:'acl par drop proto=udp sport=123 dst=pfx'}).at(-1).k"), 'out');
+  ev('wrTick(5)');
+  assert.ok(Math.abs(tf(ev) - t0) < 1e-9, 'a rule at the wrong POP saves nothing');
+  for (const c of ['fra', 'ams', 'lon']) ev(`ACT.wrCmd({line:'acl ${c} drop proto=udp sport=123 dst=pfx'})`);
+  ev('wrTick(1)');
+  assert.ok(Math.abs(tf(ev) - t0) < 1e-9, 'not live yet');
+  ev('wrTick(3)');
+  assert.ok(tf(ev) > 0.9, `live at the POPs the flood enters at (${tf(ev)})`);
+  assert.equal(ev("wrRuleStats(wrFight()).find(r=>r.w==='edge:par').hit"), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a full port is lost before an edge ACL sees it; Flowspec at the transit saves it; a sloppy rule hurts everyone', () => {
+  const { ev, errors } = setup('ntp');
+  ev('for(const c of wrFight().cs)c.g*=12');
+  const ams = ev("wrFight().x.ex.find(e=>e.c==='ams').k");
+  const fac = () => ev(`wrEval(wrFight()).ex['${ams}'].fac`);
+  assert.ok(fac() < 0.9, 'Amsterdam\'s port is full');
+  ev("ACT.wrCmd({line:'acl ams drop proto=udp sport=123 dst=pfx'});wrTick(5)");
+  assert.ok(fac() < 0.9, 'the edge ACL comes after the port');
+  const nm = ev(`wrFight().x.ex.find(e=>e.k==='${ams}').nm`), cash = ev('S.cash');
+  assert.equal(ev(`ACT.wrCmd({line:'fs ${nm} drop proto=udp sport=123 dst=pfx'}).at(-1).k`), 'out');
+  assert.equal(ev('S.cash'), cash - ev('WR_FS_COST'), 'a Flowspec rule costs money');
+  ev('wrTick(9)');
+  assert.equal(fac(), 1, 'Flowspec drops it before the port');
+  // Not every transit sells Flowspec.
+  const fra = ev("wrFight().x.ex.find(e=>e.c==='fra').nm");
+  assert.equal(ev(`ACT.wrCmd({line:'fs ${fra} drop proto=udp'}).at(-1).k`), 'err');
+  // Dropping all UDP at a POP drops everyone's DNS, QUIC and games there.
+  const col = ev('wrEval(wrFight()).col');
+  ev("ACT.wrCmd({line:'acl lon drop proto=udp'});wrTick(4)");
+  assert.ok(ev('wrEval(wrFight()).col') > col + 1, 'collateral');
+  assert.ok(ev("wrRuleStats(wrFight()).find(r=>r.w==='edge:lon'&&r.c.length===1).fpo") > 1, 'and the rule says whose traffic it was');
+  assert.deepEqual(errors, []);
+});
+
+test('beaten, the attacker changes tactics, and with no patience left goes home', () => {
+  const { ev, errors } = setup('ntp');
+  for (const c of ['fra', 'ams', 'lon']) ev(`ACT.wrCmd({line:'acl ${c} drop proto=udp sport=123 dst=ip'})`);
+  const ids = ev("wrFight().cs.map(c=>c.id).join()");
+  ev('for(let i=0;i<60&&wrFight()&&!wrFight().at.mu.length;i++)wrTick(1)');
+  assert.ok(ev('wrFight().at.mu.length') >= 1, 'it mutated');
+  assert.notEqual(ev("wrFight().cs.map(c=>c.id).join()"), ids);
+  assert.ok(ev("wrFight().log.some(l=>l.k==='atk'&&l.l!==WR_SAY.hello)"), 'and said so');
+  // Keep beating it (the precise defender answers every change); it gives up before its time is out.
+  ev(`for(let i=0;i<400&&wrActive();i++){const f=wrFight();for(const c of f.cs)if(c.g>0&&!c.in&&!c.l7&&c.s.proto==='udp'&&typeof c.s.sport==='number')for(const x of ['fra','ams','lon'])if(!wrRules().some(r=>r.w==='edge:'+x&&r.c.some(q=>q.f==='sport'&&q.v===c.s.sport)))wrRuleAdd(f,{where:'edge:'+x,act:'drop',conds:'proto=udp sport='+c.s.sport+' dst=pfx'});
+    for(const c of f.cs)if(c.s.frag==='yes')for(const x of ['fra','ams','lon'])if(!wrRules().some(r=>r.w==='edge:'+x&&r.c.some(q=>q.f==='frag')))wrRuleAdd(f,{where:'edge:'+x,act:'drop',conds:'frag=yes dst=pfx'});
+    if(f.cs.some(c=>c.l7))wrRuleAdd(f,{where:'host',act:'drop',conds:'rate>20'});if(f.cs.some(c=>c.s.proto!=='udp'&&!c.l7))break;wrTick(1);}`);
+  if (!ev('wrActive()')) assert.ok(ev('UI.wrDone[0].f.at.gone>0||UI.wrDone[0].f.t>=UI.wrDone[0].f.T'));
+  assert.deepEqual(errors, []);
+});
+
+test('the outcome feeds the day: handed over, the attack routes as the fight left it, and pays or costs', () => {
+  const { ev, errors } = setup('ntp');
+  assert.equal(ev('ddosReport(S.ev.ddos).tf'), 1, 'while the fight is open the flood waits');
+  assert.equal(ev('ddosReport(S.ev.ddos).deliv'), 0);
+  ev('S.wr.f[0].at.nx=1e9');// an attacker with no new ideas
+  for (const c of ['fra', 'ams', 'lon']) ev(`ACT.wrCmd({line:'acl ${c} drop proto=udp sport=123 dst=pfx'})`);
+  ev('wrTick(4)');
+  const cash = ev('S.cash');
+  ev("ACT.wrClose({handover:true})");
+  assert.equal(ev('wrActive()'), false);
+  assert.equal(ev('S.wr'), null);
+  assert.ok(ev('S.ev.ddos.wrF&&S.ev.ddos.wrF.tf>0'), 'the outcome is on the attack');
+  assert.equal(ev('S.stats.wrN'), 1);
+  assert.ok(['S', 'A', 'B', 'C', 'F'].includes(ev('UI.wrDone[0].sc.grade')));
+  const tfDay = ev('ddosReport(S.ev.ddos).tf');
+  assert.ok(tfDay <= ev('S.ev.ddos.wrF.tf') + 1e-9, 'the day serves the target what the fight did');
+  if (ev("['S','A','B'].includes(UI.wrDone[0].sc.grade)")) assert.ok(ev('S.cash') > cash, 'a good grade pays');
+  assert.ok(ev('wrRules().every(r=>r.on===0)'), 'rules stay, live');
+  // The same flood with nothing done: it reaches the target through the day's routing.
+  const p2 = setup('ntp');
+  p2.ev("S.wr.f[0].at.nx=1e9;ACT.wrClose({handover:true})");
+  assert.ok(p2.ev('ddosReport(S.ev.ddos).deliv') > ev('ddosReport(S.ev.ddos).deliv'), 'unfiltered, more of it is delivered');
+  assert.equal(p2.ev('UI.wrDone[0].sc.grade'), 'F', 'doing nothing fails');
+  // A day forced past an open war room hands the fight over first.
+  const p3 = setup('dns');
+  p3.ev('dayTick()');
+  assert.equal(p3.ev('wrActive()'), false);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(p2.errors, []);
+  assert.deepEqual(p3.errors, []);
+});
+
+test('a save in the middle of a fight resumes it; a broken one repairs or starts the fight again', () => {
+  const { ev, errors } = setup('dns');
+  ev("ACT.wrCmd({line:'acl fra drop proto=udp sport=53 dst=pfx'});wrTick(7)");
+  const before = ev('JSON.stringify([wrFight().t,wrFight().cs,wrRules()])');
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.equal(ev('JSON.stringify([wrFight().t,wrFight().cs,wrRules()])'), before);
+  ev('wrTick(3)');
+  assert.equal(ev('wrFight().t'), 10);
+  // Garbage in the fight: it is dropped, and the attack fights again from the next routing.
+  ev("const s=JSON.parse(JSON.stringify(S));s.wr.f[0].x='nope';s.wr.f[0].cs=[{id:1,s:'x'}];s.wrRules.push({id:'a',w:'edge:mars',c:'?'});S=migrate(s);compute()");
+  assert.equal(ev('wrActive()'), false);
+  assert.equal(ev('S.ev.ddos.wrq'), 1);
+  assert.equal(ev('wrRules().length'), 1, 'the rule for a city that is not there is gone');
+  assert.equal(ev('wrHold()'), true, 'and the fight starts again');
+  assert.equal(ev('wrFight().t'), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('the classic game and old saves never see any of it', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Classic','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.nextFail=S.nextEvent=1e9;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});S.day=60;compute()");
+  ev("S.pops.fra.rgen=RG.findIndex(r=>r.fsN>=8);ddosAttack(false);Object.assign(S.ev.ddos,{vec:'dns',gbps:50});compute();runNow(ddosNewsRun())");
+  assert.equal(ev('wrActive()'), false);
+  assert.equal(ev('S.ev.ddos.wrq'), undefined);
+  assert.ok(ev('ddosReport(S.ev.ddos).fs') > 0, 'automatic Flowspec still works');
+  assert.equal(ev('wrHold()'), false);
+  // A save from before Scrub Shift loads as it was.
+  ev('const s=JSON.parse(JSON.stringify(S));delete s.wr;delete s.wrRules;S=migrate(s)');
+  assert.equal(ev('S.wr'), null);
+  assert.equal(ev('JSON.stringify(S.wrRules)'), '[]');
+  assert.equal(ev("GAME_MODS.includes('scrubshift')&&!!MODE_OPTIONS.scrubshift"), true, 'the mod is on the title screen');
+  assert.deepEqual(errors, []);
+});
+
+})();

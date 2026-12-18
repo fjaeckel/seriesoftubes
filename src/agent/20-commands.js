@@ -424,6 +424,18 @@ const API_CMD={
    doc:'Sandbox only: send yourself a test flood, to try the tools on.'},
  hackback:{args:[['id','entityId',false]],watch:['ev'],quote:a=>({setup:20000}),
    doc:'Fire the Hackback 3000(tm) at the botnet. 35% it ends the attack; otherwise a fine and a story.'},
+ /* ---------- Scrub Shift (the scrubshift mod): the War Room ---------- */
+ wrClose:{args:[['id','entityId',false],['handover','boolean',false]],watch:['wr','ev'],
+   doc:'Scrub Shift: with handover, hand a fight (or all) over to the night shift: the rest is simulated at once with the rules you left, then the day clock resumes. Without, only closes the War Room.'},
+ wrPause:{args:[],watch:['wr'],doc:'Scrub Shift: pause or resume the War Room clock.'},
+ wrSpeed:{args:[['v','integer']],watch:['wr'],doc:'Scrub Shift: War Room clock speed, 1, 2 or 4 war-room seconds per second.'},
+ wrAddRule:{args:[['where','string'],['act','string'],['conds','string',false],['val','integer',false],['id','entityId',false]],watch:['wrRules','cash'],
+   doc:'Scrub Shift: add a filter rule. where: edge:CITY (your POP router ACL, after the port), fs:EXIT (Flowspec at a transit that offers it, before the port, $500), tk:EXIT (a ticket to a Tier 1, live after 75 s), scrub (the scrubbing center, only what is diverted), host (the customer box). act drop or limit (val Mbps). conds like "proto=udp sport=53 len>1000 dst=ip" (fields proto sport dport len flags frag dst src geo fp path ua rate; ops = != > < ~), or "all". EXIT: a short name from wrPoints (fra-t1) or a transit id.'},
+ wrDelRule:{args:[['id','integer']],watch:['wrRules'],doc:'Scrub Shift: delete a rule by its number. Rules stay after a fight and keep matching real traffic until deleted.'},
+ wrRtbh:{args:[['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: blackhole the target upstream (live after 10 s). Kills the target, saves everyone else; a carpet flood over the /24 ignores it.'},
+ wrDivert:{args:[['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: divert the target prefix to your nearest scrubbing center (15 s for BGP to converge). It cleans only what scrub rules and knobs match, up to its tier.'},
+ wrKnob:{args:[['k','string'],['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: a knob: syncookies (the target answers SYN floods), synauth and challenge (scrubber: SYN authentication, HTTP challenge; need diversion), dnsonly (your resolvers refuse random names).'},
+ wrCmd:{args:[['line','string'],['id','entityId',false]],watch:['wr','wrRules','cash'],doc:'Scrub Shift: one War Room console line (help lists them): acl, fs, ticket, scrub, host, rtbh, divert, set, top, dump, rules, del, points, status.'},
  applyCn:{args:[],watch:['cnLic'],quote:a=>({setup:CN_LIC,days:45}),
   doc:'File for a mainland China licence through a local partner. Required before a POP in mainland China. 45 days.'},
  fixInc:{args:[['id','entityId']],watch:['inc'],
@@ -698,6 +710,7 @@ const API_CMD={
 };
 
 const API_VIEW={
+ wrOpen:{args:[['id','entityId',false]],doc:'Scrub Shift: open the War Room, on a fight if given.'},
  modeToggle:{args:[['id','string']],doc:'Toggle an additional Normal-game option on the title screen.'},
  lpPlan:{args:[['a','cityId']],doc:'Open the express-wave planner from a POP: pick the far end (lpTo) and the optic (lpOpt); it offers up to three paths, and a via POP tapped (lpAvoid) is routed around.'},
  selLp:{args:[['id','string']],doc:'Select an express wave (an id from lps) and open its panel: its path span by span, rate, load and latency.'},
