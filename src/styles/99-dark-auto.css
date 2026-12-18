@@ -233,6 +233,7 @@
 :where(:root.dark) .tile{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .tile .lbl{color:var(--ink2)}
 :where(:root.dark) .tile .sub{color:var(--ink2)}
+:where(:root.dark) .mrow small{color:var(--ink2)}
 :where(:root.dark) .legend{color:var(--ink2)}
 :where(:root.dark) .tbl th{color:var(--ink2)}
 :where(:root.dark) .mix{background:var(--paper);color:var(--ink)}
