@@ -1,5 +1,6 @@
 /* ---------- Scrub Shift: rules, the console and what the War Room reads (docs/scrub-shift.md) ----------
-   Command words, field names and values stay as typed (acl, drop, sport=53); only the replies are translated. */
+   Command words, field names and values stay as typed (acl, drop, sport=53); only the replies are translated. Replies
+   and errors are plain text (agents read them too): whoever draws them escapes them. */
 // A city by id or by the start of its name.
 function wrCityOf(s){s=String(s||'').toLowerCase();if(own(CITY,s))return s;if(!s)return null;const c=CITIES.find(c=>S.pops[c.id]&&c.name.toLowerCase().startsWith(s));return c?c.id:null;}
 // An exit of the fight by its short name (fra-t1), its key (t:id) or the transit's id.
@@ -9,7 +10,7 @@ const WR_CRE=/^([a-z0-9]+)(!=|>=|<=|=|>|<|~)(.+)$/;
 function wrConds(x){if(Array.isArray(x))return {c:x.map(wrCondOk).filter(Boolean),all:false,bad:x.filter(c=>!wrCondOk(c)).length?'?':null};
   const c=[];let all=false;for(const t of String(x||'').trim().split(/\s+/).filter(Boolean)){if(t.toLowerCase()==='all'){all=true;continue;}
     const m=WR_CRE.exec(t.toLowerCase());if(!m||!WR_FIELDS.includes(m[1]))return {c,bad:t};let [,fld,op,v]=m;
-    if(WR_NUM.has(fld)){if(!/^\d+$/.test(v))return {c,bad:t};let n=+v;if(op==='>='){op='>';n--;}else if(op==='<='){op='<';n++;}else if(op==='~')return {c,bad:t};c.push({f:fld,op,v:n});}
+    if(WR_NUM.has(fld)){if(!/^\d{1,9}$/.test(v)||+v>WR_MAX[fld])return {c,bad:t};let n=+v;if(op==='>='){op='>';n--;}else if(op==='<='){op='<';n++;}else if(op==='~')return {c,bad:t};c.push({f:fld,op,v:n});}
     else{if(op==='>='||op==='<=')return {c,bad:t};c.push({f:fld,op,v});}}
   return {c,all,bad:null};}
 const wrCondTxt=c=>c.f+c.op+c.v;
@@ -22,18 +23,18 @@ const wrRuleTxt=(r,f)=>`${wrWhereTxt(r.w,f)} ${r.a}${r.a==='limit'?' '+r.v:''} $
    'limit', val: Mbps for a limit, conds: text or [{f, op, v}]}. Returns {ok, id} or {err} (text for the player). */
 function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=String(o.where||''),k=wrKindOf(w),ref=w.slice(k.length+1);
   if(k==='ticket')k='tk';
-  if(k==='edge'){const c=wrCityOf(ref);if(!c||!S.pops[c])return {err:tr('wr.con_bad_where',{w:esc(ref)})};w='edge:'+c;}
-  else if(k==='fs'||k==='tk'){const e=wrExitOf(f,ref);if(!e)return {err:tr('wr.con_bad_where',{w:esc(ref)})};
-    if(k==='fs'&&!e.fs)return {err:tr('wr.con_no_fs',{w:esc(e.nm)})};if(k==='tk'&&!e.t1)return {err:tr('wr.con_no_ticket',{w:esc(e.nm)})};
-    if(!S.transit.some(t=>'t:'+t.id===e.k))return {err:tr('wr.con_bad_where',{w:esc(e.nm)})};w=k+':'+e.k;}
+  if(k==='edge'){const c=wrCityOf(ref);if(!c||!S.pops[c])return {err:tr('wr.con_bad_where',{w:ref})};w='edge:'+c;}
+  else if(k==='fs'||k==='tk'){const e=wrExitOf(f,ref);if(!e)return {err:tr('wr.con_bad_where',{w:ref})};
+    if(k==='fs'&&!e.fs)return {err:tr('wr.con_no_fs',{w:e.nm})};if(k==='tk'&&!e.t1)return {err:tr('wr.con_no_ticket',{w:e.nm})};
+    if(!S.transit.some(t=>'t:'+t.id===e.k))return {err:tr('wr.con_bad_where',{w:e.nm})};w=k+':'+e.k;}
   else if(k==='scrub'){if(!hasScrub())return {err:tr('wr.con_no_scrub')};w='scrub';}
   else if(k==='host')w='host:'+f.tgt;
-  else return {err:tr('wr.con_bad_where',{w:esc(w)})};
+  else return {err:tr('wr.con_bad_where',{w:w})};
   const a=o.act==='limit'?'limit':o.act==='drop'?'drop':null;if(!a)return {err:tr('wr.con_bad_act')};
-  const v=a==='limit'?Math.round(+o.val):0;if(a==='limit'&&!(v>0))return {err:tr('wr.con_bad_act')};
-  const P=wrConds(o.conds);if(P.bad)return {err:tr('wr.con_bad_cond',{c:esc(P.bad)})};if(!P.c.length&&!P.all&&!(Array.isArray(o.conds)&&o.all))return {err:tr('wr.con_need_match')};
-  const see=WR_SEE[k];for(const c of P.c)if(!see.includes(c.f))return {err:tr('wr.con_field_hidden',{f:c.f,w:esc(wrWhereTxt(w,f))})};
-  const used=wrUsed(w),cap=wrCapOf(w);if(used>=cap)return {err:tr('wr.con_full',{used,cap,w:esc(wrWhereTxt(w,f))})};
+  const v=a==='limit'?Math.round(+o.val):0;if(a==='limit'&&!(v>=1&&v<=WR_LIM_MAX))return {err:tr('wr.con_bad_act')};
+  const P=wrConds(o.conds);if(!P.bad&&P.c.length>WR_CONDS_MAX)P.bad=wrCondTxt(P.c[WR_CONDS_MAX]);if(P.bad)return {err:tr('wr.con_bad_cond',{c:P.bad})};if(!P.c.length&&!P.all&&!(Array.isArray(o.conds)&&o.all))return {err:tr('wr.con_need_match')};
+  const see=WR_SEE[k];for(const c of P.c)if(!see.includes(c.f))return {err:tr('wr.con_field_hidden',{f:c.f,w:wrWhereTxt(w,f)})};
+  const used=wrUsed(w),cap=wrCapOf(w);if(used>=cap)return {err:tr('wr.con_full',{used,cap,w:wrWhereTxt(w,f)})};
   if(wrRules().length>=WR_RULES_MAX)return {err:tr('wr.con_full',{used:WR_RULES_MAX,cap:WR_RULES_MAX,w:'*'})};
   const cost=k==='fs'?WR_FS_COST:0;if(cost){if(S.cash<cost)return {err:tr('wr.con_cash')};S.cash-=cost;f.sc.sp+=cost;}
   const id=wrRules().reduce((n,r)=>Math.max(n,r.id),0)+1;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
@@ -73,7 +74,7 @@ function wrDump(f,n=8){const r=wrEval(f,'net'),L=(r.pts||[]).filter(o=>o.x>0);le
     o.push({...p,src,dst,line,atk:wrAtk(q.c)});}
   return o;}
 // Every rule with what it did in the last second: hit (attack dropped, Gbps), fp (the target's users), fpo (everyone else).
-function wrRuleStats(f){const r=f?wrLastOf(f).rules:{},clk=S.wr?S.wr.clk:0;
+function wrRuleStats(f){const r=f?wrLastOf(f).rules:{},clk=wrNow(f);
   return wrRules().map(x=>{const s=r[x.id]||{hit:0,fp:0,fpo:0,seen:0};return {id:x.id,w:x.w,k:wrKindOf(x.w),a:x.a,v:x.v,c:x.c,txt:wrRuleTxt(x,f),live:x.on<=clk,in:Math.max(0,x.on-clk),hit:s.hit,fp:s.fp,fpo:s.fpo,seen:s.seen};});}
 // Rule slots in use at every place the fight can use.
 function wrBudgets(f){const o={edge:{},fs:{},tk:{},scrub:{used:wrUsed('scrub'),cap:hasScrub()?wrScrubCap():0},host:{used:f?wrUsed('host:'+f.tgt):0,cap:WR_HOST_N}};
@@ -102,11 +103,11 @@ function wrCmd(f,line){const out=[{k:'in',t:String(line||'').slice(0,200)}],say=
   else if(cmd==='set'){const k=(T[1]||'').toLowerCase(),v=onOff((T[2]||'').toLowerCase());if(need()){if(v===null||!WR_KNOBS.includes(k))say(tr('wr.con_unknown'),'err');else if(!wrSet(f,k,v))say(tr('wr.con_knob_no',{k}),'err');else say(`${k} ${v?'on':'off'}`);}}
   else if(cmd==='top'){if(need()){const fld=(T[1]||'sport').toLowerCase(),i=T.findIndex(x=>x.toLowerCase()==='at'),pt0=i>0?T[i+1]||'target':'target',unit=T.some(x=>x.toLowerCase()==='pps')?'pps':'bps';
     const pt=['net','scrub','target'].includes(pt0.toLowerCase())?pt0.toLowerCase():(wrExitOf(f,pt0)||{}).k||wrCityOf(pt0);
-    if(!WR_FIELDS.includes(fld)||!pt)say(tr('wr.con_bad_where',{w:esc(!WR_FIELDS.includes(fld)?fld:pt0)}),'err');
+    if(!WR_FIELDS.includes(fld)||!pt)say(tr('wr.con_bad_where',{w:!WR_FIELDS.includes(fld)?fld:pt0}),'err');
     else{const rows=wrTop(f,fld,pt,unit);if(!rows.length)say(tr('wr.con_nothing'));for(const x of rows)say(`${String(x.v).padEnd(16)} ${(x.share*100).toFixed(1).padStart(5)}%  ${unit==='pps'?(x.amount/1e6).toFixed(2)+' Mpps':fmtG(x.amount)}`);}}}
   else if(cmd==='dump'){if(need())for(const p of wrDump(f,clamp(Math.round(+T[1]||8),1,30)))say(p.line);}
   else if(cmd==='rules'){const L=wrRuleStats(f);if(!L.length)say(tr('wr.con_no_rules'));for(const x of L)say(`#${x.id} ${x.txt} · ${x.live?fmtG(x.hit)+(x.fp+x.fpo>1e-6?' / '+fmtG(x.fp+x.fpo)+' ⚠':''):tr('wr.con_live_in',{s:x.in})}`);}
-  else if(cmd==='del'){const id=+String(T[1]||'').replace('#','');if(wrRuleDel(id))say(tr('wr.con_deleted',{id}));else say(tr('wr.con_no_rule',{id:esc(T[1]||'')}),'err');}
+  else if(cmd==='del'){const id=+String(T[1]||'').replace('#','');if(wrRuleDel(id))say(tr('wr.con_deleted',{id}));else say(tr('wr.con_no_rule',{id:T[1]||''}),'err');}
   else if(cmd==='points'||cmd==='where'){if(need())for(const p of wrPoints(f))if(p.k==='exit')say(`${p.nm.padEnd(10)} ${p.x==='t'?(NET[p.n]||{}).name||p.n:p.x} ${fmtG(p.g)} / ${fmtG(p.cap)}${p.fs?' · fs':''}${p.t1?' · ticket':''}`);}
   else if(cmd==='status'){if(need()){const s=wrStatus(f);say(tr('wr.con_status',{p:pct(s.tf),c:pct(s.col),g:fmtG(s.g),s:s.left}));}}
   else say(tr('wr.con_unknown'),'err');

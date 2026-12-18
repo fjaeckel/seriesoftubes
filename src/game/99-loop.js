@@ -26,15 +26,19 @@ function frame(now){
 }
 // dt of real time at UI.speed: the days it adds up to. The frame calls it; so may a clock that also runs where frames
 // do not (src/agent/, a hidden tab), under the frame's own conditions otherwise.
-function runClock(dt){acc+=dt*UI.speed;let n=0;
+function runClock(dt){let n=0;
   // One day in flight at a time (its routing in the worker, or resting between steps): time does not pile up behind it.
   // The clock waits for the day, never the other way round: a machine that cannot keep up plays slower, it does not
   // freeze to catch up. (Diagnostic info shows how fast days really come: 15-day-pace.js.)
-  if(RW.job){acc=Math.min(acc,DAY_MS);return;}
-  // Scrub Shift: while a fight is open the day clock holds and the War Room's clock runs instead.
-  if(wrHold()){wrClock(dt);return;}
+  if(RW.job){acc=Math.min(acc+dt*UI.speed,DAY_MS);return;}
+  // Scrub Shift: while a fight is open the day clock holds and the War Room's clock runs instead. The held time is not
+  // owed: afterwards the days come at their pace, not in a burst that would hand the next fight over unseen.
+  if(wrHold()){acc=0;wrClock(dt);return;}
+  acc+=dt*UI.speed;
   if(rwOn()){if(!RW.w)rwStart();if(acc>=DAY_MS){acc=Math.min(acc-DAY_MS,DAY_MS);paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}}}
-  else{while(acc>=DAY_MS&&n<4&&UI.speed){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
+  // A day that opens a fight is the last of the frame: the next one's morning (dayPreRun's wrHandAll) is only for days
+  // forced past the War Room (the agent's advance, tests), never for the clock.
+  else{while(acc>=DAY_MS&&n<4&&UI.speed&&!wrActive()){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
   if(n){UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;}}}
 /* On a phone the NOC dashboard (or the bank), scrolled past its top edge, covers the whole map. Drawing the map
    under it is work nobody sees, so it waits until the map shows again (and no payday money piles up meanwhile). */

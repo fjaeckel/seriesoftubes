@@ -47,7 +47,14 @@ clock: war-room seconds, one per real second at ×1, pausable, ×2/×4 available
 seconds by size and the attack's planned days (1 day ≈ 120 s). Closing the War Room ("hand over to the night
 shift") is allowed: the rest of the fight is simulated at once with the rules you left and the attacker still
 adapting, so leaving early with no rules is a loss. The outcome sets what the attack does to that day's routing,
-then the day clock resumes. Rules stay after the fight (they keep using TCAM and keep hitting real traffic that
+then the day clock resumes, at its pace: the time it held is not owed (no burst of days after a long fight), and a day
+that opens a fight is the last the clock runs until it is over, so no fight is handed over before anyone saw it. Only a
+day forced past the War Room (an agent's `advance`, `dayTick()` in tests) hands open fights over. All fights share one
+war-room clock (`S.wr.clk`, real time: a rule goes live at the same moment for every fight); the night shift playing out
+one fight moves only that fight's view of it (`f.ho`, `wrNow(f)`), so it never makes another fight's pending rules or
+switches live early. On a clock an agent keeps (agent mode in the player's tab, the MCP server's running clock) the
+War Room has no pause: it runs in real time and the days wait for it.
+Rules stay after the fight (they keep using TCAM and keep hitting real traffic that
 matches until you delete them: rule hygiene matters). Several attacks at once share one War Room, one tab each.
 
 Saves: a fight in progress is saved (`S.wr`), small and JSON-only, and resumes on load; anything
@@ -115,6 +122,10 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
 | `host` | always | 32 | 2 s | the customer's own box: saves nothing upstream |
 | `rtbh` | transit/IX (existing semantics) | – | 10 s | kills the target, saves the rest; carpet defeats it |
 | knobs | `syncookies`, `synauth` (scrubber), `challenge` (scrubber), `dnsonly` (broadband resolvers refuse random names) | – | – | |
+
+Values in rules are checked where they are typed: ports and lengths 0–65535, `rate` up to 1,000,000, a limit 1 to
+10,000,000 Mbps, at most 8 matches. A saved rule with anything unreadable is dropped by `sanitize()`, never read as
+another rule.
 
 ## UI
 

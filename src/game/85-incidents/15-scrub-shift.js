@@ -15,6 +15,9 @@ const wrOn=()=>modeOn('scrubshift');
 // Port ranges: 'rand' any high port, 'eph' a client's ephemeral port, or 'lo-hi'.
 const WR_RNG={rand:[1024,65535],eph:[32768,60999]};
 const WR_NUM=new Set(['sport','dport','len','rate']);
+// What a number may be: ports and lengths fit 16 bits, a rate is requests a second; a limit is Mbps (10 Tbps at most),
+// and a rule has a few matches. Anything else is refused when typed and dropped from a save, never read as another value.
+const WR_MAX={sport:65535,dport:65535,len:65535,rate:1e6},WR_LIM_MAX=1e7,WR_CONDS_MAX=8;
 const WR_FIELDS=['proto','sport','dport','len','flags','frag','dst','src','geo','fp','path','ua','rate'];
 const WR_OPS=['=','!=','>','<','~'];
 // What each place can read: routers and upstreams see headers; the scrubber also knows sources and payload patterns;
@@ -110,8 +113,12 @@ const wrKindOf=w=>String(w).split(':')[0];
 function wrCapOf(w){const k=wrKindOf(w);return k==='edge'?wrEdgeCap(w.slice(5)):k==='fs'?WR_FS_N:k==='tk'?WR_TK_N:k==='scrub'?wrScrubCap():k==='host'?WR_HOST_N:0;}
 const wrFight=id=>S&&S.wr&&S.wr.f?S.wr.f.find(f=>id===undefined||f.id===id)||null:null;
 const wrActive=()=>!!(S&&S.wr&&S.wr.f&&S.wr.f.length);
-const wrLive=t=>t>=0&&S.wr&&S.wr.clk>=t;
-function wrRulesBy(){const by={},clk=S.wr?S.wr.clk:Infinity;for(const r of wrRules()){if(r.on>clk)continue;(by[r.w]||(by[r.w]=[])).push(r);}return by;}
+/* The war-room clock as one fight sees it. All fights share S.wr.clk (real time: a rule or a switch goes live at the same
+   moment for every fight); the night shift playing out one fight's rest moves only that fight's view of it (f.ho, never
+   saved: the fight ends right after), so a hand-over never makes another fight's pending changes live early. */
+const wrNow=f=>S.wr?S.wr.clk+(f&&f.ho||0):0;
+const wrLive=(f,t)=>t>=0&&!!S.wr&&wrNow(f)>=t;
+function wrRulesBy(f){const by={},clk=S.wr?wrNow(f):Infinity;for(const r of wrRules()){if(r.on>clk)continue;(by[r.w]||(by[r.w]=[])).push(r);}return by;}
 /* ---------- one war-room second of traffic, start to finish ----------
    L is a list of {c, x}: a component and how much of it is here. Rules apply in order; a limit lets through its Mbps of
    what it matches. st[rule id]: what it dropped of the attack (hit), of the target's real users (fp) and of everyone
@@ -129,8 +136,8 @@ function wrGw(c,B,sh){const g=c.s.geo;if(!g||typeof g!=='object')return null;con
   for(const r of WR_GEO){if(!(B[r]>0))continue;const v=(g[r]||0)*(sh?0.2:1)+(sh===r?0.8:0);o[r]=v;d+=v;}
   if(d<=0)return null;for(const r in o)o[r]=o[r]/d/B[r];return o;}
 // pt: a point to record what is there (net, an exit key, a city, scrub, target): the traffic breakdown reads it.
-function wrEval(f,pt){const x=f.x,by=wrRulesBy(),st={},clk=S.wr?S.wr.clk:0,tb=x.tb,L=wrLegit(f),B=wrGeoW(f);
-  const pul=f.at.pu?(Math.floor(f.t/10)%2?0:2):1,d=x.sc&&wrLive(f.dv)?wrCl((clk-f.dv)/WR_DIV_S):0,rtOn=f.rt>=0&&clk-f.rt>=WR_RTBH_S,kn=k=>wrLive(f.kn[k]);
+function wrEval(f,pt){const x=f.x,by=wrRulesBy(f),st={},clk=wrNow(f),tb=x.tb,L=wrLegit(f),B=wrGeoW(f);
+  const pul=f.at.pu?(Math.floor(f.t/10)%2?0:2):1,d=x.sc&&wrLive(f,f.dv)?wrCl((clk-f.dv)/WR_DIV_S):0,rtOn=f.rt>=0&&clk-f.rt>=WR_RTBH_S,kn=k=>wrLive(f,f.kn[k]);
   const A=f.cs.filter(c=>c.g>0&&!c.in),T=L.t,AG=A.map(c=>wrGw(c,B,f.at.sh)),TG=T.map(c=>wrGw(c,B,null)),rec=pt?[]:null,put=(L2)=>{for(const o of L2)rec.push({c:o.c,x:o.x});};
   const res={tf:1,col:0,colS:0,atkO:0,atkD:0,lgO:0,ex:{},city:{},sc:null,tg:null,rules:st,d,rt:rtOn,pts:rec};
   let col=0;const cityB={},netL=pt==='net'?[]:null;

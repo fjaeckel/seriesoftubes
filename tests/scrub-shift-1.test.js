@@ -87,11 +87,78 @@ test('beaten, the attacker changes tactics, and with no patience left goes home'
   assert.ok(ev('wrFight().at.mu.length') >= 1, 'it mutated');
   assert.notEqual(ev("wrFight().cs.map(c=>c.id).join()"), ids);
   assert.ok(ev("wrFight().log.some(l=>l.k==='atk'&&l.l!==WR_SAY.hello)"), 'and said so');
-  // Keep beating it (the precise defender answers every change); it gives up before its time is out.
-  ev(`for(let i=0;i<400&&wrActive();i++){const f=wrFight();for(const c of f.cs)if(c.g>0&&!c.in&&!c.l7&&c.s.proto==='udp'&&typeof c.s.sport==='number')for(const x of ['fra','ams','lon'])if(!wrRules().some(r=>r.w==='edge:'+x&&r.c.some(q=>q.f==='sport'&&q.v===c.s.sport)))wrRuleAdd(f,{where:'edge:'+x,act:'drop',conds:'proto=udp sport='+c.s.sport+' dst=pfx'});
-    for(const c of f.cs)if(c.s.frag==='yes')for(const x of ['fra','ams','lon'])if(!wrRules().some(r=>r.w==='edge:'+x&&r.c.some(q=>q.f==='frag')))wrRuleAdd(f,{where:'edge:'+x,act:'drop',conds:'frag=yes dst=pfx'});
-    if(f.cs.some(c=>c.l7))wrRuleAdd(f,{where:'host',act:'drop',conds:'rate>20'});if(f.cs.some(c=>c.s.proto!=='udp'&&!c.l7))break;wrTick(1);}`);
-  if (!ev('wrActive()')) assert.ok(ev('UI.wrDone[0].f.at.gone>0||UI.wrDone[0].f.t>=UI.wrDone[0].f.T'));
+  // A fresh flood held down from the start by an attacker on its last nerve: at its next look it goes home early.
+  const p = setup('ntp');
+  for (const c of ['fra', 'ams', 'lon']) p.ev(`ACT.wrCmd({line:'acl ${c} drop proto=udp sport=123 dst=pfx'})`);
+  p.ev('S.wr.f[0].at.nx=1e9;wrTick(4)');
+  assert.ok(p.ev('wrEval(wrFight()).tf') > 0.9, 'held down');
+  p.ev('const f=wrFight();f.ck={tf:0,n:0};f.at.p=0.2;f.at.nx=f.t+3');
+  p.ev('wrTick(5)');
+  assert.equal(p.ev('wrActive()'), false, 'the fight is over');
+  assert.equal(p.ev('UI.wrDone[0].f.at.gone'), 1, 'because the attacker gave up');
+  assert.ok(p.ev('UI.wrDone[0].f.t<UI.wrDone[0].f.T'), 'before its time was out');
+  assert.ok(p.ev('UI.wrDone[0].sc.avail') > 0.9, 'and the rest of the fight counts as served');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(p.errors, []);
+});
+
+test('no days pile up behind a fight, and a fight that opens is never handed over before anyone sees it', () => {
+  const { ev, errors } = setup('ntp');
+  ev('S.wr.f[0].at.nx=1e9;S.wr.spd=4;UI.speed=1');
+  const day = ev('S.day');
+  ev('for(let i=0;i<4000&&wrActive();i++)runClock(250)');
+  assert.equal(ev('wrActive()'), false);
+  ev('runClock(250)');
+  assert.equal(ev('S.day'), day, 'the fight saved up no days');
+  // An attack that opens on the first of several days owed holds the rest of them.
+  const n = ev('S.stats.wrN');
+  ev("(()=>{const a={id:'x3',city:'lon',tgt:'bb:lon',vec:'dns',gbps:1,start:S.day,until:S.day+3,bh:false,carpet:false};wrNewAttack(a);(S.ev.ddosMore||(S.ev.ddosMore=[])).push(a);acc=4*DAY_MS;runClock(1);})()");
+  assert.equal(ev('S.day'), day + 1);
+  assert.equal(ev("wrActive()&&wrFight('x3').t"), 0, 'the fight is open, untouched');
+  assert.equal(ev('S.stats.wrN'), n, 'and nothing was handed over unseen');
+  assert.deepEqual(errors, []);
+});
+
+test('rule values are checked: out of range is refused, and a save never turns a bad rule into another', () => {
+  const { ev, errors } = setup('ntp');
+  const k = (line) => ev(`ACT.wrCmd({line:${JSON.stringify(line)}}).at(-1).k`);
+  for (const bad of ['acl fra limit 1e999 proto=udp', 'acl fra limit 99999999 proto=udp', 'acl fra limit 0 proto=udp', `acl fra drop proto=udp sport=${'9'.repeat(400)}`,
+    'acl fra drop proto=udp dport=65536', 'acl fra drop len>70000'])
+    assert.equal(k(bad), 'err', bad);
+  assert.equal(ev('wrRules().length'), 0);
+  assert.equal(k('acl fra limit 500 proto=udp sport<=65535'), 'out');
+  assert.equal(ev("ACT.wrCmd({line:'acl fra drop len>abc'}).at(-1).t"), "Can't read the match len>abc.", 'plain text: the War Room escapes it where it draws it');
+  // A save with a damaged value: the rule goes, it is never read as another.
+  ev("const s=JSON.parse(JSON.stringify(S));s.wrRules.push({id:7,w:'edge:fra',a:'limit',v:null,c:[{f:'proto',op:'=',v:'udp'}],on:0},{id:8,w:'edge:fra',a:'drop',v:0,c:[{f:'proto',op:'=',v:'udp'},{f:'sport',op:'=',v:null}],on:0});S=migrate(s);compute()");
+  assert.equal(ev('JSON.stringify(wrRules().map(r=>r.id))'), '[1]');
+  assert.deepEqual(errors, []);
+});
+
+test('each fight keeps its own time: handing one to the night shift moves no other, and actions name their fight', () => {
+  const { ev, errors } = setup('ntp');
+  ev("(()=>{const a={id:'x2',city:'lon',tgt:'bb:lon',vec:'dns',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);(S.ev.ddosMore||(S.ev.ddosMore=[])).push(a);compute();runNow(ddosNewsRun());})()");
+  assert.equal(ev('S.wr.f.length'), 2);
+  ev("UI.wrTab='x2';ACT.wrCmd({id:'x1',line:'rtbh on'});ACT.wrCmd({id:'x1',line:'acl fra drop proto=udp sport=123 dst=pfx'})");
+  assert.ok(ev("wrFight('x1').rt>=0&&wrFight('x2').rt===-1"), 'the console line ran on the fight it named');
+  ev("ACT.wrKnob({id:'x1',k:'syncookies',on:true});ACT.wrRtbh({id:'nope',on:true})");
+  assert.ok(ev("wrFight('x1').kn.syncookies>=0&&wrFight('x2').rt===-1"), 'so do the switches, and an unknown fight is no fight');
+  ev("ACT.wrClose({id:'x2',handover:true})");
+  assert.equal(ev('wrActive()&&wrFight().id'), 'x1');
+  assert.equal(ev('wrEval(wrFight()).rt'), false, 'the blackhole is still 10 s away');
+  assert.equal(ev('wrRuleStats(wrFight())[0].live'), false, 'and so is the rule');
+  ev('wrTick(10)');
+  assert.equal(ev('wrEval(wrFight()).rt'), true);
+  assert.deepEqual(errors, []);
+});
+
+test('a clock an agent keeps cannot be stopped from the War Room', () => {
+  const { ev, errors } = setup('ntp');
+  ev('UI.clockLocked=true;ACT.wrPause();ACT.wrSpeed({v:4})');
+  assert.equal(ev('S.wr.pz||S.wr.spd'), 1, 'refused');
+  ev('S.wr.pz=true;UI.speed=1;runClock(3000)');
+  assert.ok(ev('wrFight().t') >= 1, 'a pause left in a save does not hold it either');
+  ev('UI.clockLocked=false;ACT.wrPause()');
+  assert.equal(ev('S.wr.pz'), false, 'the player\'s own clock pauses as before');
   assert.deepEqual(errors, []);
 });
 
@@ -107,12 +174,15 @@ test('an agent fights through the tools: reads the flood, adds rules, runs the W
   assert.equal(top.match, 'sport=123', 'the reflector\'s port is the biggest at the target');
   for (const p of room.fight.points.filter((x) => x.k === 'edge'))
     assert.equal(T('act', { action: 'wrAddRule', args: { where: 'edge:' + p.c, act: 'drop', conds: `proto=udp ${top.match} dst=pfx` } }).outcome, 'applied');
+  for (const bad of [0, -5, 'abc']) assert.throws(() => T('war_room_run', { seconds: bad }), /seconds/, String(bad));
+  assert.throws(() => T('act', { action: 'wrPause' }), /not available|clock/, 'the War Room clock is the tools\' to keep');
   const before = T('war_room_run', { seconds: 5 });
   assert.equal(before.secondsRun, 5);
   assert.ok(before.fight.served > 0.9, `the rules work (${before.fight.served})`);
   assert.ok(before.rules.every((r) => r.live), 'and are live');
   let r = before;
-  for (let i = 0; i < 5 && !r.fight.over; i++) r = T('war_room_run', { seconds: 120 });
+  for (let i = 0; i < 5 && !r.fight.over; i++) r = T('war_room_run', { seconds: 500 });
+  assert.ok(r.secondsRun <= 120);
   assert.equal(r.fight.over, true, 'the fight ended');
   assert.match(r.fight.grade, /^[SABCF]$/);
   assert.equal(ev('wrActive()'), false);
@@ -168,6 +238,9 @@ test('a save in the middle of a fight resumes it; a broken one repairs or starts
   assert.equal(ev('JSON.stringify([wrFight().t,wrFight().cs,wrRules()])'), before);
   ev('wrTick(3)');
   assert.equal(ev('wrFight().t'), 10);
+  // A save that lost its component counter: new components never take an old one's id.
+  ev('const s0=JSON.parse(JSON.stringify(S));s0.wr.f[0].q=1;S=migrate(s0);compute()');
+  assert.ok(ev("wrFight().q>Math.max(...wrFight().cs.map(c=>+c.id.slice(1)))"));
   // Garbage in the fight: it is dropped, and the attack fights again from the next routing.
   ev("const s=JSON.parse(JSON.stringify(S));s.wr.f[0].x='nope';s.wr.f[0].cs=[{id:1,s:'x'}];s.wrRules.push({id:'a',w:'edge:mars',c:'?'});S=migrate(s);compute()");
   assert.equal(ev('wrActive()'), false);

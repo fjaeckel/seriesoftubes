@@ -61,8 +61,9 @@ function wrTick(dt=1){if(!wrActive())return 0;let n=0;
   for(let s=0;s<Math.max(1,Math.round(dt));s++){if(!wrActive())break;S.wr.clk++;
     for(const f of S.wr.f.slice()){const a=ddosAll().find(x=>x.id===f.id);if(!a){f.at.gone=f.at.gone||1;wrResolve(f,false);n++;continue;}if(wrTick1(f)){wrResolve(f,false);n++;}}}
   return n;}
-// The War Room's own clock, from the frame (runClock): pausable, ×1/×2/×4, and the day clock holds meanwhile.
-function wrClock(ms){const W=S.wr;if(!W||W.pz){UI.wrAcc=0;return;}UI.wrAcc=(UI.wrAcc||0)+ms*(W.spd||1)/1000;let n=0,done=0;
+// The War Room's own clock, from the frame (runClock): pausable, ×1/×2/×4, and the day clock holds meanwhile. A clock
+// an agent keeps (UI.clockLocked) has no pause: a pause there (one left in a save) would hold the days for good.
+function wrClock(ms){const W=S.wr;if(!W||W.pz&&!UI.clockLocked){UI.wrAcc=0;return;}UI.wrAcc=(UI.wrAcc||0)+ms*(W.spd||1)/1000;let n=0,done=0;
   while(UI.wrAcc>=1&&n<8&&wrActive()){UI.wrAcc-=1;done+=wrTick(1);n++;}if(UI.wrAcc>8)UI.wrAcc=0;
   if(done)after();else if(n)UI.panelsDue=true;}
 // Holds the day clock while a fight is open. A save loaded with an attack whose fight never started gets it now.
@@ -117,7 +118,7 @@ function wrScore(f){const rest=f.at.gone?Math.max(0,f.T-f.t):0,n=Math.max(1,f.sc
   const grade=pts>=95&&col<0.002&&avail>=0.95?'S':pts>=85?'A':pts>=70?'B':pts>=52?'C':'F';return {avail,col,pts,grade};}
 // Ends a fight (ff: the night shift plays out the rest with the rules you left). What it left sets what the attack does
 // to the routing for the rest of its days (a.wrF, read by ddosLoad()). The caller recomputes (after()).
-function wrResolve(f,ff){if(ff&&!f.at.gone)while(f.t<f.T&&!f.at.gone){S.wr.clk++;if(wrTick1(f))break;}
+function wrResolve(f,ff){if(ff&&!f.at.gone)while(f.t<f.T&&!f.at.gone){f.ho=(f.ho||0)+1;if(wrTick1(f))break;}
   const r=wrEval(f),sc=wrScore(f),a=ddosAll(S,false).find(x=>x.id===f.id);
   if(a){delete a.wrq;delete a.wrT;
     if(f.at.gone){a.wrF={gone:1,tf:1,u:{},e:{}};a.until=Math.min(a.until,S.day+1);}
@@ -155,14 +156,18 @@ function wrSigOk(s){if(!s||typeof s!=='object'||Array.isArray(s))return null;con
     else if(v&&typeof v==='object'&&!Array.isArray(v)){const d={};let n=0;for(const j of Object.keys(v).slice(0,40)){const x=+v[j];if(Number.isFinite(x)&&x>=0){d[String(j).slice(0,40)]=x;n++;}}if(n)o[k]=d;}}
   return o;}
 function wrCondOk(c){if(!c||typeof c!=='object'||!WR_FIELDS.includes(c.f)||!WR_OPS.includes(c.op))return null;const v=c.v;
-  if(WR_NUM.has(c.f)){const n=+v;return Number.isFinite(n)?{f:c.f,op:c.op,v:Math.round(n)}:null;}return typeof v==='string'||typeof v==='number'?{f:c.f,op:c.op,v:String(v).slice(0,40).toLowerCase()}:null;}
+  // A number may sit one past its range: the console writes len>=0 as len>-1 and sport<=65535 as sport<65536.
+  if(WR_NUM.has(c.f)){const n=typeof v==='number'||typeof v==='string'&&/^-?\d{1,9}$/.test(v)?Math.round(+v):NaN;return Number.isFinite(n)&&n>=-1&&n<=WR_MAX[c.f]+1?{f:c.f,op:c.op,v:n}:null;}return typeof v==='string'||typeof v==='number'?{f:c.f,op:c.op,v:String(v).slice(0,40).toLowerCase()}:null;}
 function wrWhereOk(w,s){if(typeof w!=='string')return false;const k=wrKindOf(w),rest=w.slice(k.length+1);
   if(k==='edge')return !!s.pops[rest];if(k==='fs'||k==='tk')return rest.startsWith('t:')&&s.transit.some(t=>t&&t.id===rest.slice(2));if(k==='scrub')return w==='scrub';if(k==='host')return rest.length>0&&rest.length<=60;return false;}
 function wrSanitize(s){const on=s.mode==='normal'&&s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.includes('scrubshift');
   const atks=[s.ev.ddos,...(s.ev.ddosMore||[])].filter(Boolean);
   if(!on){s.wr=null;s.wrRules=[];for(const a of atks){delete a.wrq;delete a.wrF;delete a.wrT;}return;}
-  const ids=new Set();s.wrRules=(Array.isArray(s.wrRules)?s.wrRules:[]).filter(r=>r&&typeof r==='object'&&wrWhereOk(r.w,s)).map(r=>{const id=int(r.id,1,1e9,1);
-    const c=(Array.isArray(r.c)?r.c:[]).slice(0,8).map(wrCondOk).filter(Boolean);const o={id,w:r.w,a:r.a==='limit'?'limit':'drop',v:r.a==='limit'?clamp(num(r.v,0),0,1e9):0,c,on:Math.max(0,num(r.on,0))};if(typeof r.t==='string'&&r.t&&r.t.length<=60&&wrScoped(o))o.t=r.t;return o;})
+  // A rule with anything it cannot read (a match, its action, a limit out of range) goes: read as another rule, it would
+  // filter something the player never asked for (an unreadable limit as 0 Mbps drops everything it matches).
+  const ids=new Set(),limOk=v=>typeof v==='number'&&Number.isFinite(v)&&v>=1&&v<=WR_LIM_MAX;
+  s.wrRules=(Array.isArray(s.wrRules)?s.wrRules:[]).filter(r=>r&&typeof r==='object'&&wrWhereOk(r.w,s)&&(r.a==='drop'||r.a==='limit'&&limOk(r.v))&&Array.isArray(r.c)&&r.c.length<=WR_CONDS_MAX&&r.c.every(wrCondOk)).map(r=>{const id=int(r.id,1,1e9,1);
+    const o={id,w:r.w,a:r.a,v:r.a==='limit'?Math.round(r.v):0,c:r.c.map(wrCondOk),on:Math.max(0,num(r.on,0))};if(typeof r.t==='string'&&r.t&&r.t.length<=60&&wrScoped(o))o.t=r.t;return o;})
     .filter(r=>!ids.has(r.id)&&ids.add(r.id)).slice(0,WR_RULES_MAX);
   for(const a of atks){if(a.wrF!==undefined){const F=a.wrF&&typeof a.wrF==='object'?a.wrF:{},o={tf:clamp(num(F.tf,1),0,1),u:{},e:{}};if(F.gone)o.gone=1;if(WR_GRADES.includes(F.g))o.g=F.g;
       for(const k of ['u','e'])if(F[k]&&typeof F[k]==='object')for(const c of Object.keys(F[k]))if(isCity(c))o[k][c]=clamp(num(F[k][c],1),0,5);a.wrF=o;}
@@ -184,8 +189,10 @@ function wrSanitize(s){const on=s.mode==='normal'&&s.rules&&Array.isArray(s.rule
       ck:{tf:Math.max(0,num(f.ck&&f.ck.tf,0)),n:Math.max(0,num(f.ck&&f.ck.n,0))},
       h:g(f.h).filter(p=>Array.isArray(p)&&p.length===4).slice(-WR_HIST).map(p=>p.map(v=>num(v,0))),
       log:g(f.log).filter(l=>l&&Object.values(WR_SAY).includes(l.l)).slice(-WR_LOG).map(l=>{const o={t:num(l.t,0),k:['atk','boss','sales','intern'].includes(l.k)?l.k:'atk',l:l.l};return o;})});}
-  // Ids of components are unique within a fight: a hand-edited duplicate gets a fresh one.
-  for(const f of fights){const seen=new Set();for(const c of f.cs){if(seen.has(c.id))c.id='a'+(f.q++);seen.add(c.id);}}
+  // Ids of components are unique within a fight: the counter starts past every id there, and a hand-edited duplicate
+  // gets a fresh one.
+  for(const f of fights){for(const c of f.cs){const m=/^a(\d{1,7})$/.exec(c.id);if(m&&+m[1]>=f.q)f.q=+m[1]+1;}
+    const seen=new Set();for(const c of f.cs){if(seen.has(c.id))c.id='a'+(f.q++);seen.add(c.id);}}
   // An attack whose fight was lost in the file fights again from the next routing.
   for(const a of atks)if(a.wrF===undefined&&!a.wrq&&!fights.some(f=>f.id===a.id))a.wrq=1;
   s.wr=fights.length?{f:fights,spd:[1,2,4].includes(W.spd)?W.spd:1,pz:!!W.pz,clk:Math.max(0,num(W.clk,0))}:null;
