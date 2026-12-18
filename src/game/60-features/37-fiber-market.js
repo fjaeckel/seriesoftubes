@@ -70,14 +70,22 @@ const cmGrowth=d=>Math.min(8,Math.pow(1.15,Math.max(0,d)/365));
 const CM_ADOPT={w400:1.5,w800:5,w1600:9};
 const cmA=(p,d)=>1/(1+Math.exp(-(Math.max(0,d)/365+0.15*lvl()-CM_ADOPT[p])/1.3));
 function cmShare(p,d){const a4=cmA('w400',d),a8=cmA('w800',d),a16=cmA('w1600',d);return p==='w100'?1-a4:p==='w400'?a4-a8:p==='w800'?a8-a16:a16;}
+/* On a route you hold fiber on, buyers ask only for waves some optic in the game can carry there (#584): the biggest size
+   the fastest carrier over one of its fibers holds (optTop(): with regens on land, the subsea upgrades on your own
+   cable) takes what bigger sizes would have, as many bits; spectrum only where some optic reaches (wwLo()). Worked out
+   once per route object (cmRoutes() makes them afresh). */
+const cmTopW=r=>r.tw!==undefined?r.tw:(r.tw=(g=>CM_W.filter(p=>CM_G[p]<=g).at(-1)||'')(Math.max(0,...r.ls.map(optTop)))),
+  cmLitR=r=>r.wl!==undefined?r.wl:(r.wl=r.ls.some(l=>wwLo(l)<Infinity));
 /* What a route wants of a product, in units: spectrum slots, waves of that size, dark pairs. The size comes from the
    eyeballs at both ends (brMarket(), as before) and growth; managed waves split by the sizes buyers want now, fast
    waves from latency, the big ones and dark pairs from data centers at either end; dark pairs are mostly bought for
    shorter hauls. */
-function cmDem(r,p,d,fc){const M=brMarket(r.a,r.b),H=cmHeat(r,p,d,fc),g=cmGrowth(d);
+function cmDem(r,p,d,fc){const ls=r.ls&&r.ls.length,t=ls&&p!=='iru'&&(p==='spec'?!cmLitR(r):cmTopW(r));
+  if(t===true||t===''||t&&CM_G[p]>CM_G[t])return 0;
+  const M=brMarket(r.a,r.b),H=cmHeat(r,p,d,fc),g=cmGrowth(d);
   if(p==='spec')return M*0.5*Math.pow(g,0.7)*H;
   if(p==='iru')return Math.min(2,M/12*(r.dc?2:1)*clamp(900/r.km,0.35,1.5))*Math.sqrt(g)*H;
-  const dc=r.dc&&p!=='w100'?(p==='w400'?1.3:1.6):1;return M*160*Math.sqrt(r.lp)*g*cmShare(p,d)*dc*H/CM_G[p];}
+  const dc=r.dc&&p!=='w100'?(p==='w400'?1.3:1.6):1;return M*160*Math.sqrt(r.lp)*g*(p===t?(p==='w100'?1:cmA(p,d)):cmShare(p,d))*dc*H/CM_G[p];}
 // What carriers already rent on a route, by product, in the same units.
 const cmWP=g=>CM_W.find(p=>CM_G[p]===g)||'w100';
 function cmSold(rs){const m=new Map(),ids=new Map();for(const r of rs.values()){m.set(r.k,Object.fromEntries(CM_P.map(p=>[p,0])));for(const l of r.ls)ids.set(l.id,r.k);}
@@ -178,7 +186,7 @@ const cmFc=(r,p,t)=>cmDem(r,p,S.day+t,true);
    now and then to move all its waves up one size. With room on the fiber (after what you keep back) it moves at once
    and pays more (a bigger wave, at a lower price per bit); without, it tells you, at most twice a year. */
 function cmGrow(d){for(const b of S.biz){if(b.type!=='mwave')continue;const i=CM_W.indexOf(cmWP(b.g)),q=CM_W[i+1];if(!q||cmShare(q,d)<0.15||Math.random()>=1/300)continue;
-    const l=S.links.find(x=>x.id===b.link);if(!l||!fiberOk(b))continue;const g1=CM_G[q],extra=(g1-b.g)*(b.slots||1),sub=l.sub?1:0,arg={name:esc(b.name),n:b.slots||1,g0:fmtCap(b.g),g1:fmtCap(g1),a:CITY[l.a].name,b:CITY[l.b].name};
+    const l=S.links.find(x=>x.id===b.link);if(!l||!fiberOk(b)||optTop(l)<CM_G[q])continue;const g1=CM_G[q],extra=(g1-b.g)*(b.slots||1),sub=l.sub?1:0,arg={name:esc(b.name),n:b.slots||1,g0:fmtCap(b.g),g1:fmtCap(g1),a:CITY[l.a].name,b:CITY[l.b].name};
     if(cmOptG(l)>=g1&&cmFreeG(l)>=extra){const p0=cmWP(b.g);b.rate=Math.round(b.rate*CM_X[q][sub]/CM_X[p0][sub]*0.85);b.g=g1;b.what=cmWhat(l,q,b.slots||1);CM_V++;
       toast(tr('market.upgraded',{...arg,price:fmt$(b.rate)}),'good');}
     else if(!(b.gw>d-180)){b.gw=d;toast(tr('market.wants_more',arg),'warn',[{l:tr('lease_swaps.open_your_fiber'),act:'dashLink',args:{id:l.id}}]);}}}
@@ -190,7 +198,7 @@ function cmPress(l,rs,sold,waves){const C=S.cm,r=C&&rs.get(edgeKey(l)),d=S.day;i
   for(const p of CM_P){if(p==='iru'||waves&&p==='spec'||!cmOn(r.k,p))continue;const D=cmDem(r,p,d);
     if(D<C.p[p].min||Math.round(D-s[p])<1||cmIdx(r,p,s[p],0,d)*100<cmFloor(r.k,p)||r.ls.some(x=>cmCan(x,p)>0&&cmSpare(x,p)>0))continue;return true;}
   return S.biz.some(b=>{if(b.type!=='mwave'||b.link!==l.id||!(b.gw>d-180))return false;const q=CM_W[CM_W.indexOf(cmWP(b.g))+1];
-    return !!q&&(cmOptG(l)<CM_G[q]||cmFreeG(l)<(CM_G[q]-b.g)*(b.slots||1));});}
+    return !!q&&optTop(l)>=CM_G[q]&&(cmOptG(l)<CM_G[q]||cmFreeG(l)<(CM_G[q]-b.g)*(b.slots||1));});}
 // How many more spectrum slots a fiber's route wants today (the fiber panel's market line).
 function cmRoomSpec(l){const rs=cmRoutes(),r=rs.get(edgeKey(l));if(!r)return 0;return Math.max(0,Math.round(cmDem(r,'spec',S.day)-cmSold(rs).get(r.k).spec));}
 /* What a route you have not built yet would sell a month: every product buyers want, but managed waves only up to gMax,

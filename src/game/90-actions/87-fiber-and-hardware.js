@@ -57,6 +57,7 @@ Object.assign(ACT,{
    const own=UI.dfSrc==='build'&&!sc,sys=DF_SYS[UI.dfSys]&&techOk('sys',UI.dfSys,DF_SYS[UI.dfSys].lvl)?UI.dfSys:tplSys();if(glassLvl()<2)return;
    const st=own&&!!UI.dfStr&&optRw(),hc=own&&!!UI.dfHc&&hcOk(km);
    if(!sysSpanOk(sys,km)){toast(tr('line_systems.spans_km_at_most',{sys:DF_SYS[sys].n,max:DF_SYS[sys].maxSpan,km:km.toLocaleString()}),'bad');sfx('err');return;}
+   {const why=glassNoWhy(km,!!sc,own);if(why){toast(esc(why),'bad');sfx('err');return;}}
    const up=(own?Math.round(digCost(km)*dfDigX(st,hc)):0)+sysCost(sys)+ampCount(km)*ampUp(own)*sysHx(sys)+(S.pops[b]||osOn(b)?0:popCost(b));if(!spend(up))return;
    if(!S.pops[b]&&!osOn(b)){S.pops[b]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(b);}
    const sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),id=uid();

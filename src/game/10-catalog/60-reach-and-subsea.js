@@ -92,6 +92,17 @@ const OPTG={},SYS_I=Object.fromEntries(Object.keys(DF_SYS).map((k,i)=>[k,i]));co
 // already in; otherwise k also counts when it only helps together with the other one.
 const subOther=k=>k==='terminal'?'engineering':'terminal',subHelps=(km,k,has)=>{const j=subOther(k),c=(on,o)=>({kind:'df',own:true,sub:true,km,['sub'+k]:on?0:undefined,['sub'+j]:o?0:undefined});
   return (has?[1]:[0,1]).some(o=>Object.keys(OPT).some(x=>optG(x,c(1,o))!==optG(x,c(0,o))));};
+/* Can anything ever light l (#535, #584, #585)? Every optic in the game, whatever its level, at its slowest mode, on l at
+   its best: a fiber on land with all the regen sites it takes, your own cable under the sea with both upgrades in (a
+   consortium seat: terminals only). Rented spectrum takes no regens. w: the widest channel allowed (a host's limit, the
+   blocks rented). optLv: the lowest customer level with an optic that lights it, 0 if none; optTop: the fastest
+   carrier any optic runs over it. Both go through optG(), cached per span. */
+const optBest=l=>{const up=l.kind==='df'&&l.own&&l.sub;return {kind:l.kind,own:l.own,sub:l.sub,seat:l.seat,km:l.km,sys:l.sys,id:l.id,day:l.day,
+  regen:l.kind==='df'&&!l.sub?REGEN_MAX:l.regen|0,subterminal:up?0:l.subterminal,subengineering:up&&!l.seat?0:l.subengineering};};
+const optLv=(l,w=Infinity)=>{const b=optBest(l);let v=0;for(const o in OPT)if(optOk(o)&&optGhz(o,b)<=w&&optG(o,b)>0&&!(v&&v<=OPT[o].lvl))v=OPT[o].lvl;return v;},
+  optTop=l=>{const b=optBest(l);let g=0;for(const o in OPT)if(optOk(o))g=Math.max(g,optG(o,b));return g;};
+// The order screens for land fiber and pairs on a cable (#535): '' or why nothing could ever light this much glass.
+const glassNoWhy=(km,sub,own)=>optLv({kind:'df',own,sub,km})?'':tr('fiber_modals.no_optic_ever_reaches',{km:Math.round(km).toLocaleString()});
 const regenNeed=(o,l,y)=>Math.max(0,Math.ceil(l.km/optModes(o,l,y)[0][1])-1);
 // The map asks for every fiber's capacity several times per frame (width, colour, label, up or down), each time over
 // all its channels. Nothing changes while a frame is drawn, so draw() keeps the answers in DFC for that frame.
