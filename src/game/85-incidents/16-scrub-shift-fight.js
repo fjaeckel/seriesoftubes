@@ -30,7 +30,8 @@ function wrNews(){for(const a of ddosAll()){if(!a.wrq||wrFight(a.id))continue;de
   toast(tr('wr.pager',{g:fmtG(a.gbps),vec:esc(DDOS_VEC[a.vec].n),who:esc(ddosWho(a))}),'bad',[{l:tr('wr.btn_open'),act:'wrOpen',args:{id:a.id}}],{a:'city',v:a.city});sfx('alert');}}
 // Everything your network takes from the world: transit, private peering and exchange ports.
 function wrPorts(){let g=0;for(const t of S.transit)g+=PORT[t.tier].g*(t.n||1);for(const p of S.pni)g+=pniG(p)*(p.n||1);for(const x in S.ixp)g+=ixCap(x);return Math.max(10,g);}
-function wrStart(a){const m=ddosReport(a),sn=m&&m.wsnap;delete a.wrq;
+// No report yet (the route worker has not answered the day's routing): wait for it rather than drop the fight.
+function wrStart(a){const m=ddosReport(a),sn=m&&m.wsnap;if(!m||m.offline===undefined&&!sn)return null;delete a.wrq;
   if(!sn||!sn.ex.length||!popUp(a.city)){a.wrF={gone:1,tf:1,u:{},e:{}};return null;}
   const tk=wrKind(a),sv=tk==='game'?WR_GAME_PORTS[wrHash(a.tgt)%WR_GAME_PORTS.length]:tk==='web'?443:0,cnt={};
   const ex=sn.ex.filter(e=>e.w>0).map(e=>{const fs=e.x==='t'&&wrFsNet(e.n)?1:0,ck=e.c+'-'+e.x;cnt[ck]=(cnt[ck]||0)+1;
