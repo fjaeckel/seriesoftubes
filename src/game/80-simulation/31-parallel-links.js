@@ -26,4 +26,9 @@ function l2Place(C,R2){const LK=new Map(),ord=C.slice().sort((x,y)=>{const p=l2B
 // room they left, active links first, as compute() spreads it.
 function l2Loads(e,P,R2){const ld=e.ld||0;let pc=0,ar=0,sr=0;for(const x of P){pc+=x.put;if(x.l.standby)sr+=x.c-x.put;else ar+=x.c-x.put;}
   const rest=Math.max(0,ld-pc),a=Math.min(rest,ar),sp=rest-a;
-  for(const x of P){const r=x.c-x.put;R2.load[x.l.id]=x.put+(x.l.standby?(sr>0?sp*r/sr:0):(ar>0?a*r/ar:0));}}
+  for(const x of P){const r=x.c-x.put;R2.load[x.l.id]=x.put+(x.l.standby?(sr>0?sp*r/sr:0):(ar>0?a*r/ar:0));if(x.put>1e-9)R2.l2put[x.l.id]=x.put;}}
+// A wave the circuits l2Place() put on fill while its route still has room: a whole circuit rides one wave (#539), so it is
+// full by design, and nothing is lost. Not congested: neither an upgrade nor another parallel link would change it.
+function cktFull(l,at=0.9){const c=capOf(l),p=(R.l2put&&R.l2put[l.id])||0;if(!(c>0)||p<c*at-1e-6)return false;
+  let ld=0,cp=0;for(const x of pairLinks(l.a,l.b)){if(x.kind==='vxc'||linkDown(x))continue;ld+=(R.load&&R.load[x.id])||0;cp+=capOf(x);}
+  return cp>0&&ld<cp*at;}

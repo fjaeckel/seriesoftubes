@@ -59,7 +59,7 @@ function* dayPreRun(){
   if(optRw())lpPrune();
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
-  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1),P=eyeP(c);
+  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1)*rvBbSf(c),P=eyeP(c)*rvBbCap(c);// Rival ISPs share the city (38-rival-isps.js)
     if(sf>=0.9){const g=(CITY[c].be&&!(p.boost>d)?0.35:1)*0.025*(scnRule('boom')?1.5:1)*(p.boost>d?2:1)*sf*(0.7+0.6*(R.peerShare||0))*(CITY[c].reg==='AS'&&!CITY[c].cn?1.6:1);p.bb.d+=g*p.bb.d*(1-p.bb.d/P);}
     else p.bb.d=Math.max(Math.min(3,P),p.bb.d*(1-(0.9-sf)*0.04));}
   return d;}
@@ -87,7 +87,7 @@ function* dayPost(d){
     else{const dm=frr*(Math.max(0,0.95-sf)*45+(!reachOk?3:0)+(!scrubOk?4:0)+(!divOk?3:0)+lcX);b.mood-=BIZ_T[b.type].orbit?Math.min(dm,PIE_PATIENCE):dm;
       // An orbit customer served in full but promised more (the shark's full sky) grumbles, and never cancels over it.
       if(BIZ_T[b.type].orbit&&sf>=0.95&&reachOk)b.mood=Math.max(b.mood,Math.min(b.pm,PIE_GRUMBLE));
-      if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name}),'bad');sfx('err');}
+      if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);rvLeave(b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
         toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(b.name),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
       // A Hyperscaler's tenants say so in the NOC log first; the toast waits until they are furious (38-hyper-director.js).
@@ -114,6 +114,8 @@ function* dayPost(d){
   catDo('deals',()=>cmDay(d));
   catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
+  // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
+  catDo('deals',()=>rvDay(d));
   yield DAY_REST;
   // failures & events
   // Chaos (the rules) scales how often: calm waits about three times as long, spicy comes almost twice as often, none never.

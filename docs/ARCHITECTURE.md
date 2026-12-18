@@ -183,7 +183,9 @@ The day:
    An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass
    has decided how much each circuit carries, `l2Place()` (`31-parallel-links.js`) puts it on
    the edge's links fastest first, latency contracts first and the tightest budget first, and
-   `R.l2lat` is the slowest link each one needed. The circuits stay on those links in `R.load`.
+   `R.l2lat` is the slowest link each one needed. The circuits stay on those links in `R.load`,
+   and `R.l2put` keeps what they hold on each, so a wave they fill while the route has room is
+   not reported as congested (`cktFull()`).
 2. Builds the exit list `E`: embedded caches (rank 0), PNIs and IX ports (2, both peering),
    transit (3). Each exit has a capacity, the networks it can reach (`ok(net)`) and an
    egress preference (`high`, `normal`, `low` = backup only). A transit port can also be set to
