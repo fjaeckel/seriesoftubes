@@ -449,3 +449,29 @@ test('a Hyperscaler game keeps no rivals; the late game: a merger and an offer f
   assert.ok(g.ev('S.cash') > c0 && g.ev("S.biz.filter(b=>/^s\\d/.test(b.id)).length") < 3);
   assert.deepEqual([errors, g.errors], [[], []]);
 });
+
+test('the agent reads rivals worked out: shares, bids with who fits, cuts on your routes; city() lists them', (t) => {
+  const h = load({ agent: true });
+  t.after(() => h.dom.window.close());
+  const { ev, errors } = h;
+  ev("beginGame('Rivalry','fra',{mode:'normal',preset:'oncall',rules:{mods:['rivals']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
+    "S.cash=1e9;S.nextFail=S.nextEvent=1e9;S.offers=[];ACT.buildPop({city:'ams'});compute()");
+  ev(offer('o1') + ";S.rv.of.o1={w:0,bid:450,d:S.day+5}");
+  const r = J(ev, "API_CATALOG_TABLE('rivals')");
+  assert.equal(r.rivals.length, 3);
+  assert.ok(Math.abs(r.you.sharePct + r.rivals.reduce((a, x) => a + x.sharePct, 0) - 100) < 1, 'shares add up');
+  assert.equal(r.bids.length, 1);
+  assert.equal(r.bids[0].offer, 'o1');
+  assert.equal(typeof r.bids[0].youFitBetter, 'boolean');
+  const c = S0 => J(ev, `apiCity('${S0}')`).rivals;
+  assert.ok(Array.isArray(c(J(ev, 'S.rv.r[0].cities[0]'))) && c(J(ev, 'S.rv.r[0].cities[0]')).length >= 1);
+  assert.deepEqual(errors, []);
+});
+
+test('no rival read without the modifier', (t) => {
+  const h = load({ agent: true });
+  t.after(() => h.dom.window.close());
+  h.ev("beginGame('Calm','fra',{mode:'normal',preset:'oncall',rules:{mods:[]}});if(UI.pendGame)ACT.pitchSkip();closeModal()");
+  assert.equal(h.ev("API_CATALOG_TABLE('rivals')"), null);
+  assert.equal(h.ev("apiCity('fra').rivals"), undefined);
+});
