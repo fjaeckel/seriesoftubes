@@ -29,8 +29,9 @@ const LAND_CORR={
   centralasia:'AF CN IR KG KZ RU TJ TM TR UZ', // Kazakh and Russian transit to China; Trans-Asia-Europe runs Turkmenistan–Iran–Turkey
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'EU BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
-  gulf:'AE BH IQ JO KW OM QA SA', // the Gulf states' own crossings
+  gulf:'AE BH IQ JO KW OM QA SA YE', // the Gulf states' own crossings, and Yemen's to Saudi Arabia and Oman
   hispaniola:'DO HT', // one island, one border
+  horn:'DJ ER ET SD SO', // the Horn of Africa: Eritrea to Sudan and Ethiopia, Djibouti and Somaliland to Ethiopia
   indochina:'CN HK KH LA MM MO MY SG TH VN', // mainland Southeast Asia and south China
   khyber:'AF PK', // through the Khyber Pass and Chaman
   levant:'IL IQ JO LB SY', // the Levant's crossings (Israel's closed borders stay closed in Geopolitics games: GEO_IL_NO, GEO_FROZEN)
@@ -39,6 +40,8 @@ const LAND_CORR={
   redca:'BZ CR GT HN MX NI PA SV', // Central America's backbone, along the power lines from Mexico to Panama
   silkroad:'CN PK', // over the Khunjerab pass
   southasia:'BD BT IN MM NP', // India's links to its neighbours, Myanmar included
+  taftan:'IR PK', // Pakistan's fiber to Iran over the border at Taftan
+  tumen:'KP RU', // the Russian line over the Friendship Bridge, North Korea's other way out
 };
 const LANDC={};for(const k in LAND_CORR)for(const c of LAND_CORR[k].split(' '))(LANDC[c]=LANDC[c]||[]).push(k);
 // Two cities of two countries share a corridor ('EU' meets every country of the Europe region).

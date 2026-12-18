@@ -278,6 +278,11 @@ test('W10: a land route follows the land: never shorter than the straight line, 
   assert.ok(J("stitched('mos','pek')&&stitched('hkg','sin')&&!stitched('fra','mad')&&!stitched('nyc','mex')&&!stitched('per','syd')"), 'W10: stitched across borders outside Europe and North America, and between continents');
 });
 
+test('W11: no city is cut off: every city reaches another over land, or has a cable or a beach to land one (#602)', () => {
+  const bad = J(`CITIES.filter(c=>!c.off&&!landing(c.id)&&!CITIES.some(o=>o!==c&&!o.off&&overland(c,o))).map(c=>c.id)`);
+  fail('W11', bad, 'put its country on a real corridor (LAND_CORR in 12-land-routes.js, then node scripts/land-routes.js), or land a cable there');
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {

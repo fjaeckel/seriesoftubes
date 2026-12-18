@@ -617,6 +617,19 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
   assert.deepEqual(errors, []);
 });
 
+// Asmara has no cable landing, so before the Horn of Africa had a corridor it reached nothing at all (#602).
+test('Asmara links over land to its neighbours, and a dark fiber or a wave to Djibouti can be ordered (#602)', () => {
+  const { ev, errors } = load();
+  ev(start + ['asm', 'jib', 'krt', 'add'].map(pop).join('') + 'compute()');
+  for (const b of ['jib', 'krt', 'add']) assert.equal(ev(`isSub('asm','${b}')`), false, `asm–${b} is overland`);
+  ev("UI.via='';UI.lmode='df';UI.dfSrc='build';openLinkModal('asm','jib')");
+  assert.ok(!card(ev).includes(ev("tr('land_routes.no_land_route_no_carrier_hop')")), 'no "No land route"');
+  const n = ev('S.links.length');
+  ev("closeModal();UI.lmode='wave';openLinkModal('asm','jib');ACT.buildLink({tier:0});closeModal()");
+  assert.equal(ev('S.links.length'), n + 1, 'the wave is built');
+  assert.deepEqual(errors, []);
+});
+
 test('a route to an inland city that no carrier sells is not called subsea, nor sent by sea (#600)', () => {
   const { ev, errors } = load();
   ev(start + ['cas', 'bko', 'alg', 'nim'].map(pop).join('') + 'compute()');
