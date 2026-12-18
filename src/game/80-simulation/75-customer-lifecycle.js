@@ -76,7 +76,8 @@ function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clW
 /* A day of contracts, after the moods. 30 days before a term ends a customer with competitors around may ask for a
    discount (at most three open at a time); at the end, the rest renew, grow or leave. An unanswered haggle renews at
    the asked price. */
-function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};const out={ren:0,grew:0,ok:[],lost:[],hag:[]};let open=S.biz.reduce((a,b)=>a+(b.hag?1:0),0);
+function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};rvRenew(d);// Rival ISPs court and poach at renewal first (38-rival-isps.js)
+  const out={ren:0,grew:0,ok:[],lost:[],hag:[]};let open=S.biz.reduce((a,b)=>a+(b.hag?1:0),0);
   const pat=rule('moods')==='patient'?0.5:1;
   for(const b of S.biz.slice()){if(!b.te||!clOn(b))continue;
     if(b.hag){if(d>=b.hag.until){clRenew(b,b.hag.rate);clNote('ren');out.ren++;}continue;}

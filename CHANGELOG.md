@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The project follows
 - Lambda Bazaar buyers no longer ask for waves bigger than any optic can carry on the route. On a long subsea route where 1.2T is the fastest anything gets across, they buy 800G waves instead of waiting for a 1.6T optic you could never light there. (#584)
 - In classic games too, carriers buy alien waves only on fiber that some optic in the game could carry, at its slowest setting and with the best submarine terminals and optical engineering. Waves already sold on such a fiber keep running, and the dark fiber order screen refuses glass nothing could ever light. (#535)
 - Asmara can be linked over land again, to Djibouti, Addis Ababa and Khartoum: it has no cable landing, so before it could not be linked to anything. Mogadishu, Sanaa and Pyongyang also get their real land routes to their neighbours, and Pakistan to Iran over the border at Taftan. (#602)
+- New challenge option, Rival ISPs: three rival ISPs, picked for each network from a roster of eight, compete with you on the same map. They bid on your offers (sign at your price if you fit better, match theirs, or lose the deal if you wait), court and poach unhappy customers at renewal, and now and then start a price war, threaten to depeer you or go down and send their customers your way. Some of them burn through their money, and when one goes bust you can buy its customers.
 
 ## [5.14.0] — 2026-12-17
 

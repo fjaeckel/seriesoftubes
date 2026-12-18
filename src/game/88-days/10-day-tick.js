@@ -114,6 +114,8 @@ function* dayPost(d){
   catDo('deals',()=>cmDay(d));
   catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
+  // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
+  catDo('deals',()=>rvDay(d));
   yield DAY_REST;
   // failures & events
   // Chaos (the rules) scales how often: calm waits about three times as long, spicy comes almost twice as often, none never.

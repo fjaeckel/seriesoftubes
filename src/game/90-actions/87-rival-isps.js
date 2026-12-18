@@ -1,0 +1,27 @@
+/* ---------- Rival ISPs: actions (60-features/38-rival-isps.js) ----------
+   Matching a bid, answering a price war or a depeering threat, buying a bust rival's customers. */
+Object.assign(ACT,{
+ // Sign an offer a rival bid on: at your price when you fit better, at the rival's otherwise (the accept below does it).
+ rvMatch:({id}={})=>{if(!rvOn()||!S.offers.some(o=>o.id===id))return;ACT.accept({id});},
+ // A price war: match it (on 1, its cut off what your customers there pay until it ends) or stop matching (on 0).
+ rvWar:({on}={})=>{const P=rvOn()&&rvStunt();if(!P||P.k!=='war'||P.until<=S.day)return;P.m=on?1:0;const v={rival:esc(rvName(P.w)),reg:REG[P.reg],p:pct(P.f),date:dateStr(P.until)};
+   toast(P.m?tr('rivals.matched_war',v):tr('rivals.ignored_war',v),P.m?'good':'');after();},
+ // A depeering threat: pay its fee, reroute through transit (cheaper, and your customers there notice), or call its bluff.
+ rvDepeer:({a}={})=>{const P=rvOn()&&rvStunt();if(!P||P.k!=='dp'||P.ph!=='ask')return;const C=rvDpCost(),v={rival:esc(rvName(P.w)),fee:fmt$(C.fee),cost:fmt$(C.route)};
+   if(a==='pay'||a==='route'){const c=a==='pay'?C.fee:C.route;if(S.cash<c){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}S.cash-=c;
+     if(a==='route'){for(const b of rvNear(P.w))if(b.mood!==undefined)b.mood=Math.max(1,b.mood-6);}else S.rv.r[P.w].mood=Math.min(100,S.rv.r[P.w].mood+5);
+     toast(`🔌 ${a==='pay'?tr('rivals.dp_paid',v):tr('rivals.dp_routed',v)}`,a==='pay'?'':'good');rvStuntEnd(S.day);}
+   else if(a==='bluff')rvCall(S.day);else return;after();},
+ // Buy a bust rival's customers, or let the others have them.
+ rvBuy:()=>{const B=rvOn()&&rvBust();if(!B)return;if(S.cash<B.price){toast(tr('rivals.takeover_no_cash',{price:fmt$(B.price),rival:esc(rvName(B.w))}),'bad');sfx('err');return;}
+   const L=rvBustList(B,B.n);S.cash-=B.price;for(const b of L){useName(b.name);S.biz.push(clSign(b));}S.rv.r.forEach((x,w)=>{if(w!==B.w&&!x.out)x.mood=Math.max(0,x.mood-10);});
+   toast(trn('rivals.takeover_done',L.length,{rival:esc(rvName(B.w))}),'goal');sfx('coin');rvBustEnd(true);after();},
+ rvPass:()=>{if(!(rvOn()&&rvBust()))return;rvBustEnd(false);after();},
+});
+// An offer a rival bid on: you sign at your price when you fit better, otherwise at the rival's. Offers a rival sent
+// your way (fed up with it, its outage) count as won against it.
+{const f=ACT.accept;ACT.accept=a=>{const o=rvOn()&&a&&S.offers.find(x=>x.id===a.id),x=o?rvOf(o):null,from=o&&o.rvW!==undefined&&S.rv.r[o.rvW]?o.rvW:-1;if(!x&&from<0)return f(a);
+  const n=S.biz.length,r0=o.rate,F=x?rvFit(o,x):null;if(F&&!F.win)o.rate=Math.min(o.rate,x.bid);f(a);
+  if(S.biz.length<=n){o.rate=r0;return;}const w=x?x.w:from,R1=S.rv.r[w],v={rival:esc(rvName(w)),name:esc(o.name)};R1.bt++;R1.mood=Math.max(0,R1.mood-5);
+  if(x)delete S.rv.of[o.id];if(from>=0)R1.n=Math.max(0,R1.n-1);
+  toast(from>=0?tr('rivals.won_back',v):F.win?rvHead(RV_BEAT,'beat|'+rvQ(o),v):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}
