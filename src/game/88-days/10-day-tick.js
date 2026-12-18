@@ -102,9 +102,10 @@ function* dayPost(d){
   // own IX members join
   for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
     const cands=myIxCands(c);
-    if(cands.length){cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share);const n=Math.random()<.6?cands[0]:pick(cands);m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
+    if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
     // Players with a port on it draw networks in sooner (89-fedplay-ix.js).
-    m.next=d+fedIxNext(c,8+Math.floor(Math.random()*10));}}
+    // A rival exchange draws them in more slowly (22-rival-ix.js).
+    m.next=d+fedIxNext(c,Math.round((8+Math.floor(Math.random()*10))*(ixRiv(c)?rivIxSlow(c):1)));}}
   catDo('money',()=>loanTick(d));
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;
   // offers

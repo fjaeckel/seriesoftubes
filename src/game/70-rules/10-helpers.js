@@ -41,7 +41,8 @@ const isSub=(a,b)=>!overland(CITY[a],CITY[b]);
 const popUp=c=>S.pops[c]&&!(S.pops[c].down>S.day);
 const regionsCount=()=>new Set(Object.keys(S.pops).map(c=>CITY[c].reg)).size;
 const ixCity=x=>String(x).split('~')[0];
-function ixIdsIn(c){const o=ixStatic(c);if(S&&S.myIx&&S.myIx[c]&&!o.includes(c))o.unshift(c);return o;}
+// The incumbent first, challengers after it, and your own rival (22-rival-ix.js) last.
+function ixIdsIn(c){const o=ixStatic(c);if(S&&S.myIx){if(S.myIx[c]&&!o.includes(c))o.unshift(c);if(S.myIx[c+RIVIX])o.push(c+RIVIX);}return o;}
 const hasIxAt=c=>ixIdsIn(c).some(x=>S.ixp[x]!==undefined);
 function ixName(c){if(XIXM[c])return XIXM[c].name;return S.myIx[c]?S.myIx[c].name:CITY[c].ix;}
 // IX.brrr Campinas already says where it is, so messages skip "in Campinas" (#134)
