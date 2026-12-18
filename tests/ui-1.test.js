@@ -624,8 +624,9 @@ test('the same toast again is not read out again, and Z undoes a removal from th
   assert.equal(ev("document.querySelector('#toasts .toast').getAttribute('aria-live')"), null);
   ev("toastShow('Same thing','')");
   assert.equal(ev("document.querySelector('#toasts .toast').getAttribute('aria-live')"), 'off');
-  // A transit port cancelled by mistake comes back with Z, while its Undo toast shows.
+  // A transit port (past its term: no fee, #561) cancelled by mistake comes back with Z, while its Undo toast shows.
   const id = ev('S.transit[0].id');
+  ev('delete S.transit[0].tEnd');
   ev(`ACT.cancelTransit({id:'${id}'})`);
   assert.equal(ev('S.transit.length'), 1);
   assert.ok(ev('!!UI.undo'), 'an Undo is on offer');
