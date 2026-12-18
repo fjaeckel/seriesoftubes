@@ -7402,6 +7402,8 @@
 "settings.diag_for_bug_reports":"For bug reports: your screen's size, how the map is drawn and how fast, in a corner.",
 "settings.diagnostic_info":"Diagnostic info",
 "settings.display_and_sound":"Display and sound",
+"settings.kb_note":"Which keys move the map: W A S D, or Z Q S D on AZERTY (then W undoes instead of Z). The arrow keys always work.",
+"settings.keyboard_layout":"Keyboard layout",
 "settings.let_an_ai_agent_drive_this_game":"Let an AI agent drive this game",
 "settings.map_auto_uses_gpu":"Auto uses your graphics card: smoother on big networks. Always 2D works everywhere.",
 "settings.map_drawing":"Map drawing",
