@@ -6,10 +6,10 @@ const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
 
 const J = (ev, c) => JSON.parse(ev(`JSON.stringify(${c})`));
-function game(t, mods = ['rivals']) {
+function game(t, mods = ['rivals'], preset = 'oncall') {
   const h = load();
   t.after(() => h.dom.window.close());
-  h.ev(`beginGame('Rivalry','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
+  h.ev(`beginGame('Rivalry','fra',{mode:'normal',preset:'${preset}',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();` +
     "S.cash=1e9;S.nextFail=S.nextEvent=1e9;S.offers=[];ACT.buildPop({city:'ams'});compute()");
   return h;
 }
@@ -55,17 +55,19 @@ test('a bid: you fit better and sign at your price, or match theirs; wait too lo
   const { ev, errors } = game(t);
   ev("S.rv.r[0].cities.push('fra','ams','nyc')");
   ev(offer('o1') + ";S.rv.of.o1={w:0,bid:500,d:S.day+5}");
+  // Its fit counts its own POP and glass in the city and how much cheaper it is; yours a POP, your glass, happy customers.
+  ev("rvFit=(o,x)=>({you:1,them:0,win:true,miss:[]})");
   assert.equal(ev("rvFit(S.offers[0],S.rv.of.o1).win"), true);
-  assert.match(ev('bRisk(S.offers[0])'), /bid \$2\.5k\/mo/);
+  assert.ok(ev('bRisk(S.offers[0])').includes(ev('fmt$(2500)')), 'the bid on the card');
   ev("ACT.accept({id:'o1'})");
   assert.equal(ev("S.biz.find(b=>b.id==='o1').rate"), 600, 'your own price');
   assert.equal(ev('S.rv.r[0].bt'), 1);
   // New York: no POP there. The rival fits better; Match signs at its price (once you have a POP).
   ev(offer('o2', 'nyc') + ";S.rv.of.o2={w:0,bid:450,d:S.day+5}");
-  assert.equal(ev("rvFit(S.offers.find(o=>o.id==='o2'),S.rv.of.o2).win"), false);
-  assert.match(ev("bRisk(S.offers.find(o=>o.id==='o2'))"), /you lack a POP there/);
-  ev("ACT.buildPop({city:'nyc'});S.rv.of.o2.d=S.day+5;Object.assign(S.rv.of.o2,{w:0});rvFit=(o,x)=>({you:0,them:1,win:false,miss:[]})");
-  assert.match(ev("bRisk(S.offers.find(o=>o.id==='o2'))"), /Match \$2\.3k/);
+  ev("rvFit=(o,x)=>({you:0,them:1,win:false,miss:[]})");
+  assert.ok(!ev("bRisk(S.offers.find(o=>o.id==='o2'))").includes('data-act=\"rvMatch\"'), 'no POP: nothing to match with');
+  ev("ACT.buildPop({city:'nyc'});S.rv.of.o2.d=S.day+5");
+  assert.ok(ev("bRisk(S.offers.find(o=>o.id==='o2'))").includes('data-act=\"rvMatch\"'), 'a POP: Match');
   ev("ACT.rvMatch({id:'o2'})");
   assert.equal(ev("S.biz.find(b=>b.id==='o2').rate"), 450, 'matched');
   // Let one wait past the rival's day: it is gone, with a headline.
@@ -76,14 +78,18 @@ test('a bid: you fit better and sign at your price, or match theirs; wait too lo
   assert.deepEqual(errors, []);
 });
 
-test('renewal: an unhappy customer in a rival city is warned about, then poached', (t) => {
+test('renewal: courted by price gap and rival strength, warned first, then poached; counted once', (t) => {
   const { ev, errors } = game(t);
   ev("S.rv.r.forEach((x,i)=>{x.cities=i===1?['fra']:x.cities.filter(c=>c!=='fra');})");
-  ev(offer('c1') + ";S.rv.of.c1={w:-1};ACT.accept({id:'c1'});const b=S.biz.find(x=>x.id==='c1');b.te=S.day+20;b.mood=30;S.log=[];rvRenew(S.day)");
-  assert.match(ev('JSON.stringify(S.log)'), /is courting Offer c1/);
-  ev("S.day=S.biz.find(x=>x.id==='c1').te-2;rvRenew(S.day)");
-  assert.equal(ev("S.biz.some(x=>x.id==='c1')"), false);
-  assert.equal(ev('S.rv.r[1].lt'), 1);
+  // A dozen unhappy customers and a dozen delighted ones renewing in Frankfurt, where rival 1 is.
+  ev("for(let i=0;i<24;i++){S.offers.push({id:'c'+i,city:'fra',city2:null,name:'Offer c'+i,type:'dia',bw:5,rate:600,reqs:[],exp:S.day+40});S.rv.of['c'+i]={w:-1};ACT.accept({id:'c'+i});const b=S.biz.find(x=>x.id==='c'+i);b.te=S.day+20;b.mood=i<12?10:100;}rvRenew(S.day)");
+  const warned = J(ev, 'Object.keys(S.rv.wn)');
+  assert.ok(warned.length >= 1, 'some are courted');
+  assert.ok(warned.filter((id) => +id.slice(1) >= 12).length < warned.filter((id) => +id.slice(1) < 12).length, 'unhappy ones far more often');
+  ev("S.day=S.day+18;rvRenew(S.day)");
+  const left = J(ev, "Array.from({length:24},(_,i)=>'c'+i).filter(id=>!S.biz.some(b=>b.id===id))");
+  assert.ok(left.length >= 1 && left.every((id) => warned.includes(id)), 'poached only after a warning');
+  assert.equal(ev('S.rv.r[1].lt'), left.length, 'each counted once');
   assert.deepEqual(errors, []);
 });
 
@@ -97,12 +103,16 @@ test('bust: a rival out of cash offers its customers, and buying them signs them
   // Not all the smallest everyday deal: its own mix of kinds and sizes.
   assert.ok(new Set(J(ev, 'rvBustList(S.rv.bust,S.rv.bust.n).map(b=>b.type+b.bw)')).size > 1);
   assert.equal(ev(`S.rv.r[${w}].out`), 1);
-  // Two years of the bills it buys.
+  // Nine months of the bills it buys, and the same customers on the day it is offered and the day it is bought.
   const mo = ev('rvBustList(S.rv.bust,S.rv.bust.n).reduce((a,b)=>a+bizMo(b),0)');
-  assert.equal(B.price, Math.round(24 * mo / 1000) * 1000);
+  assert.equal(B.price, Math.round(9 * mo / 1000) * 1000);
+  assert.deepEqual(J(ev, 'rvBustList(S.rv.bust).map(b=>b.name)'), B.L.map((y) => y.name));
+  ev('S.usedNames.push("Something new")');
+  assert.deepEqual(J(ev, 'rvBustList(S.rv.bust).map(b=>b.id)'), B.L.map((y) => y.id));
   const n0 = ev('S.biz.length');
   ev('ACT.rvBuy()');
   assert.equal(ev('S.biz.length'), n0 + B.n);
+  assert.ok(J(ev, `S.biz.slice(-${B.n}).map(b=>b.te-S.day)`).every((d) => d > 300), 'on a fresh term');
   assert.equal(ev('S.rv.bust'), null);
   assert.equal(ev(`S.rv.r[${w}].cities.length`), 0);
   // A bust rival never bids again.
@@ -228,11 +238,14 @@ test('copying your profitable route lowers what it sells for, and the carrier on
   const w = ev(LAYER);
   const before = J(ev, "[fiberOffer('dfpair',S.links.find(l=>l.id==='df1'),()=>'X').rate,cmList(cmRoute('ams','fra',[S.links.find(l=>l.id==='df1')]),'spec')]");
   assert.equal(ev("rvRtF('fra','ams')"), 1);
-  // It copies when it builds next (the roll made certain), announces it, and lights it when built.
-  ev(`RV_NET[S.rv.r[${w}].k].cp=1;S.rv.r[${w}].lk=S.day+1;S.rv.cx=1e9;dayTick()`);
+  // Only proven income: not while the carrier is new.
+  ev(`RV_NET[S.rv.r[${w}].k].cp=1;S.biz.find(b=>b.id==='w1').since=S.day-30;S.rv.r[${w}].lk=S.day+1;S.rv.cx=1e9;dayTick()`);
+  assert.equal(J(ev, `S.rv.r[${w}].l.filter(L=>L.c).length`), 0, 'not yet proven');
+  // It copies when it builds next (the roll made certain), announces it, and lights it when built, after the honeymoon.
+  ev(`S.biz.find(b=>b.id==='w1').since=S.day-200;S.rv.r[${w}].lk=S.day+1;dayTick()`);
   const L = J(ev, `S.rv.r[${w}].l.find(L=>L.c)`);
   assert.deepEqual([L.a, L.b], ['ams', 'fra']);
-  assert.ok(L.d > ev('S.day'), 'being built');
+  assert.ok(L.d >= 180, 'lit no sooner than six months after yours');
   assert.equal(ev("rvRtF('fra','ams')"), 1, 'nothing changes until it is lit');
   ev(`S.rv.r[${w}].l.find(L=>L.c).d=S.day;RVE.S=null`);
   assert.ok(ev("rvRtF('fra','ams','spec')") < 1 && ev("rvDemF('fra','ams')") < 1);
@@ -240,12 +253,20 @@ test('copying your profitable route lowers what it sells for, and the carrier on
   const after = J(ev, "[fiberOffer('dfpair',S.links.find(l=>l.id==='df1'),()=>'X').rate,cmList(cmRoute('ams','fra',[S.links.find(l=>l.id==='df1')]),'spec')]");
   assert.ok(after[0] < before[0] && after[1] < before[1]);
   // The carrier on the route is courted: match the price, and it stays at less.
-  ev('S.rv.cx=0;dayTick()');
+  ev("S.rv.cx=0;S.biz.find(b=>b.id==='w1').mood=80;dayTick()");
   assert.equal(ev('S.rv.cf&&S.rv.cf.id'), 'w1');
   const r0 = ev("S.biz.find(b=>b.id==='w1').rate");
   ev("ACT.rvCf({a:'match'})");
-  assert.ok(ev("S.biz.find(b=>b.id==='w1').rate") < r0);
+  const r1 = ev("S.biz.find(b=>b.id==='w1').rate");
+  assert.ok(r1 < r0);
   assert.equal(ev('S.rv.cf'), null);
+  // Renewal after renewal it pays the route's price, once, never compounded; once the rival's glass is gone it recovers.
+  const ren = () => ev("{const b=S.biz.find(b=>b.id==='w1');b.mood=100;b.te=S.day+2;delete S.rv.pc[b.id];delete S.rv.wn[b.id];rvRenew(S.day);b.rate}");
+  const f = ev("rvRtF('fra','ams','w400')");
+  const rs = [ren(), ren(), ren(), ren()];
+  assert.ok(rs.every((r) => r === Math.round(r0 * f)), JSON.stringify([r0, f, rs]));
+  ev(`S.rv.r.forEach(x=>{x.l=x.l.filter(L=>!(L.a==='ams'&&L.b==='fra'))});RVE.S=null`);
+  assert.equal(ren(), r0, 'back to its own price');
   assert.deepEqual(errors, []);
 });
 
@@ -320,4 +341,19 @@ test('the map draws the rivals\' networks from rvNet(): lines, a pulse when one 
   off.ev('draw(1000)');
   assert.deepEqual(J(off.ev, 'rvMapLines()'), []);
   assert.deepEqual(off.errors, []);
+});
+
+test('the tallies: a courted customer let go and a carrier poached at renewal count once each', (t) => {
+  const { ev, errors } = game(t);
+  ev("S.rv.r.forEach(x=>{x.cities=x.cities.filter(c=>c!=='fra')});S.rv.r[0].cities.push('fra')");
+  ev(offer('c1') + ";S.offers[0].bw=50;S.rv.of.c1={w:-1};ACT.accept({id:'c1'})");
+  const n0 = ev('S.rv.r[0].n');
+  ev("rvCourt(S.day,0,S.biz.find(b=>b.id==='c1'),0.85,RV_COURT);ACT.rvCf({a:'go'})");
+  assert.deepEqual(J(ev, '[S.rv.r[0].lt,S.rv.r[0].n]'), [1, n0 + 1]);
+  // A carrier on a route the rival has lit, poached at renewal.
+  ev(`${DF};${WAVE};S.biz.find(b=>b.id==='w1').mood=1;S.biz.find(b=>b.id==='w1').te=S.day+20;S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:0,c:1});RVE.S=null;rvKeep=()=>100`);
+  ev('rvRenew(S.day);S.day+=18;rvRenew(S.day)');
+  assert.equal(ev("S.biz.some(b=>b.id==='w1')"), false);
+  assert.equal(ev('S.rv.r[0].lt'), 2);
+  assert.deepEqual(errors, []);
 });

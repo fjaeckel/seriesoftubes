@@ -12,7 +12,7 @@ const RV_BOX={br:N_('rivals_ui.to_box_br'),bs:N_('rivals_ui.to_box_bs'),hb:N_('r
 const rvMood=m=>m<30?'😰':m<50?'😬':m<75?'😏':'😎';
 const rvHd=(eye,title)=>`<div class="mhead rv-hd"><div class="grow"><div class="eyebrow">${eye}</div><h2>${title}</h2></div><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>`;
 // What needs an answer: a depeering threat, a takeover offer (the Deals tab's count).
-const rvNeeds=()=>{if(!rvOn())return 0;const P=rvStunt();return (P&&P.k==='dp'&&P.ph==='ask'?1:0)+(rvBust()?1:0)+(rvCf()?1:0)+(rvFs()?1:0);};
+const rvNeeds=()=>{if(!rvOn())return 0;const P=rvStunt();return (P&&P.k==='dp'&&P.ph==='ask'?1:0)+(rvBust()?1:0)+(rvCf()?1:0)+(rvFs()?1:0)+(rvOb()?1:0);};
 // The stunt on, or a takeover offer, as cards with their buttons (the scoreboard and the top of the Deals tab).
 function rvAlerts(){if(!rvOn())return '';const P=rvStunt(),B=rvBust();let h='';
   if(P&&P.until>S.day){const v={rival:esc(rvName(P.w)),reg:REG[P.reg]||'',date:dateStr(P.until)};
@@ -24,19 +24,20 @@ function rvAlerts(){if(!rvOn())return '';const P=rvStunt(),B=rvBust();let h='';
   // Round two (38-rival-moves.js): a carrier courted mid-term, a fire sale, the supply squeeze, a booked cable ship.
   const C=rvCf(),F=rvFs(),H=rvHw(),Sh=S.rv.sh&&S.rv.sh.until>S.day?S.rv.sh:null;
   if(C){const now=bizMo(C.b),v={rival:esc(rvName(C.w)),name:esc(C.b.name),price:fmt$(now*C.f),fee:fmt$(now*2),date:dateStr(C.until)};
-    h+=`<div class="inc rv-al"><div class="nm">${rvIcon(C.w)} ${tr('rivals_ui.st_cf',v)}</div><div class="meta">${tr('rivals.cf_choice',v)}</div><div class="btns">${btn(tr('rivals.cf_match',v),'rvCf',{a:'match'},'pink sm')}${btn(tr('rivals.cf_go',v),'rvCf',{a:'go'},'ghost sm')}</div></div>`;}
+    h+=`<div class="inc rv-al"><div class="nm">${rvIcon(C.w)} ${tr('rivals_ui.st_cf',v)}</div><div class="meta">${tr('rivals.cf_choice',v)}</div><div class="btns">${btn(tr('rivals.cf_match',v),'rvCf',{a:'match'},'pink sm')}${rvCfUp(C)}${btn(tr('rivals.cf_go',v),'rvCf',{a:'go'},'ghost sm')}</div></div>`;}
   if(F){const v={rival:esc(rvName(F.w)),a:CITY[F.a].name,b:CITY[F.b].name,price:fmt$(F.price),date:dateStr(F.until)};
     h+=`<div class="inc rv-al good"><div class="nm">🏷️ ${tr('rivals.fs_line',v)}</div><div class="meta">${tr('rivals_ui.fs_what',{km:F.km.toLocaleString(),cost:fmt$(dfBuildCost(F.km))})}</div><div class="btns">${btn(tr('rivals.fs_buy',v),'rvFsBuy',{},'green sm',S.cash<F.price)}</div></div>`;}
   if(H){const v={rival:esc(rvName(H.w)),what:tr(RV_WHAT[H.k]),p:pct(H.mul-1),date:dateStr(H.until)};
     h+=H.ph==='s'?`<div class="inc rv-al good"><div class="nm">📦 ${tr('rivals_ui.st_surplus',v)}</div></div>`
       :`<div class="inc rv-al"><div class="nm">📦 ${tr('rivals_ui.st_hw',v)}</div><div class="meta">${hwLock()?tr('supply_chain.your_price_lock_covers_you_until',{date:dateStr(hwLock().until)}):H.res?tr('rivals_ui.hw_covered'):tr('rivals_ui.hw_what')}</div>${hwLock()||H.res?'':`<div class="btns">${btn(tr('rivals.hw_reserve',{cost:fmt$(rvHwCost())}),'rvHwRes',{},'sm',S.cash<rvHwCost())}</div>`}</div>`;}
   if(Sh&&SHIP[Sh.id])h+=`<div class="inc rv-al"><div class="nm">🚢 ${tr('rivals_ui.st_ship',{rival:esc(rvName(Sh.w)),ship:SHIP[Sh.id].n,date:dateStr(Sh.until)})}</div></div>`;
+  h+=rvSellCard();
   if(B)h+=`<div class="inc rv-al good"><div class="nm">💸 ${trn('rivals_ui.st_bust',B.n,{rival:esc(rvName(B.w)),price:fmt$(B.price),date:dateStr(B.until)})}</div><div class="btns">${btn(tr('rivals_ui.see_deal'),'rvAskOpen',{k:'bust'},'pink sm')}</div></div>`;
   return h;}
 // The tug of war: one bar split between you and the rivals still in business.
 function rvStack(L){return `<div class="rv-stack" aria-hidden="true">${L.map(x=>`<i style="flex:${Math.max(0.01,x.p).toFixed(3)};background:${x.w<0?'var(--me)':RV_COL[S.rv.r[x.w].k]}"></i>`).join('')}</div>`;}
 // A rival's money: its cash and how long it lasts at today's burn (only those that can go bust).
-function rvRunway(w){const x=S.rv.r[w],D=rvD(w);if(!D.bust||x.out)return '';const burn=D.base+D.city*x.cities.length+rvLinkMo(x)-x.n*D.arpu;
+function rvRunway(w){const x=S.rv.r[w],D=rvD(w);if(!D.bust||x.out)return '';const burn=rvBurnMo(w);
   if(burn<=0)return tr('rivals_ui.cash_ok',{cash:fmt$(x.cash)});const m=Math.floor(x.cash/burn);
   return m<1?tr('rivals_ui.cash_gone',{cash:fmt$(x.cash)}):trn('rivals_ui.cash_runway',m,{cash:fmt$(x.cash)});}
 // Its glass (links lit and being built, how many copy your routes) and its form: cocky or desperate.
@@ -44,7 +45,7 @@ const RV_FORM={1:N_('rivals_ui.form_cocky'),'-1':N_('rivals_ui.form_desperate')}
 function rvNetLine(w){const x=S.rv.r[w],live=x.l.filter(L=>L.d<=S.day).length,bld=x.l.length-live,cp=x.l.filter(L=>L.c).length,f=rvForm(x);
   return `🔗 ${trn('rivals_ui.n_links',live)}${bld?' · '+trn('rivals_ui.n_building',bld):''}${cp?' · '+trn('rivals_ui.n_copies',cp):''}${f?` · <b>${tr(RV_FORM[f])}</b>`:''}`;}
 function rvCard(w,sh){const x=S.rv.r[w],D=rvD(w),mine=rvMine(w).length;
-  if(x.out)return `<div class="row rv-r out"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="meta">💀</span></div><div class="meta">${tr('rivals_ui.bust_gone')}</div>${x.lt||x.bt?`<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>`:''}</div></div>`;
+  if(x.out)return `<div class="row rv-r out"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="meta">💀</span></div><div class="meta">${x.mg?tr('rivals.merged_gone'):tr('rivals_ui.bust_gone')}</div>${x.lt||x.bt?`<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>`:''}</div></div>`;
   const p=sh?sh.p:0,rw=rvRunway(w);
   return `<div class="row rv-r${UI.rvFocus===w?' rv-focus':''}"><div class="grow"><div class="nm"><i class="rv-sw" style="background:${RV_COL[x.k]}" aria-hidden="true"></i>${D.i} ${esc(D.n)} <span class="rv-mood" title="${x.mood|0}">${rvMood(x.mood)}</span> <span class="meta">${pct(p)}</span></div>
     <div class="meta rv-blurb">${tr(RV_BLURB[x.k])}</div>
