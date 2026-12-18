@@ -2,7 +2,6 @@
 // Inlined into the page at build. One entry per line, sorted by label; plurals are {"one":…,"other":…}.
 // Add or change text with scripts/i18n-add.js, check with npm run i18n:check.
 (window.I18N=window.I18N||{}).en={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city} already has an exchange, {ix}.</b><br>Take a port on it instead of founding your own.",
 "action_helpers.city_is_off_the_map_small":"<b>{city} is off the map.</b><br>Small cities this close to a bigger one are retired from new games. Build in {near} instead.",
 "action_helpers.city_s_data_center_parks_are":"<b>{city}’s data center parks are built for the clouds’ licensed partners.</b><br>A foreign carrier’s POPs in mainland China stand in Beijing and Shanghai.",
 "action_helpers.light_fiber_pair_n_price":"Light fiber pair {n} <small>{price}</small>",
@@ -5004,6 +5003,7 @@
 "links.too_many_circuits_for_a_smaller":"<b>Too many circuits</b> for a smaller port.",
 "links.wave_lit":"{wave} lit!",
 "links.you_founded_ix_networks_will_join":"<b>You founded {ix}!</b><br>Networks will join over time and pay you for ports. Open members peer with you for free.",
+"links.you_founded_rival_ix":"<b>You founded {ix}!</b><br>A rival to {inc}: its networks already peer there, so they will trickle in slowly, the small ones first. Open members peer with you for free.",
 "long_tail.a_fiber_co_op_for_one":"A fiber co-op for one valley. Every member owns a metre of cable.",
 "long_tail.a_rich_mix_of_everything_the":"A rich mix of everything the fishermen brought in.",
 "long_tail.a_thousand_tiny_social_networks_on":"A thousand tiny social networks on one rack.",
@@ -7034,6 +7034,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"Tokyo has more exchanges than anyone can name. This one was started by a broadband giant and comes neatly packed, every member in its own compartment.",
 "rival_exchanges.warsaw_has_more_exchanges_than":"Warsaw has more exchanges than anyone can count. This is the second biggest, this week.",
 "rival_exchanges.you_can_t_see_the_fabric":"You can’t see the fabric, but it is definitely there.",
+"rival_ix.found_a_rival":"Found a rival exchange",
+"rival_ix.found_btn":"Found a rival IX <small>{cost} + {mo}/mo</small>",
+"rival_ix.growth_note":"A rival exchange: networks join it more slowly than one in a city without an exchange, and the big content networks wait until {n} others have joined. Members keep their ports at {ix} too.",
+"rival_ix.offer_lead":"Anyone with the money can start an exchange. Networks here already peer at {ix}, so a rival fills up slowly: at most {max} members on its first fabric, and the big ones join last. Members keep their ports at {ix} too.",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>Auto-TE is live.</b><br>The controller now pushes overflow onto alternate paths whenever the shortest one is full.",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>Auto-TE unlocks at customer level 3.</b>",
 "route_script_and_tools.blackholed_g":"blackholed {g}",

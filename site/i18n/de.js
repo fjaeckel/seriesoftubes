@@ -3,7 +3,6 @@
 // Style: informal "du"; networking terms stay English (Peering, Transit, Dark Fiber, Wave, Port, POP, IX…), but
 // plain "fiber" is "Glasfaser" and "fiber pair" is "Faserpaar". The add-strings skill has the full style notes.
 (window.I18N=window.I18N||{}).de={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city} hat schon einen Exchange, {ix}.</b><br>Nimm dort einen Port, statt einen eigenen zu gründen.",
 "action_helpers.city_is_off_the_map_small":"<b>{city} ist nicht mehr auf der Karte.</b><br>Kleine Städte so nah an einer größeren gibt es in neuen Spielen nicht mehr. Bau stattdessen in {near}.",
 "action_helpers.city_s_data_center_parks_are":"<b>Die Rechenzentrumsparks in {city} sind für die lizenzierten Partner der Clouds gebaut.</b><br>Die POPs ausländischer Carrier in Festlandchina stehen in Peking und Shanghai.",
 "action_helpers.light_fiber_pair_n_price":"Faserpaar {n} beleuchten <small>{price}</small>",
@@ -5005,6 +5004,7 @@
 "links.too_many_circuits_for_a_smaller":"<b>Zu viele Verbindungen</b> für einen kleineren Port.",
 "links.wave_lit":"{wave} beleuchtet!",
 "links.you_founded_ix_networks_will_join":"<b>Du hast {ix} gegründet!</b><br>Netze treten mit der Zeit bei und zahlen dir Gebühren für ihre Ports. Offene Mitglieder peeren kostenlos mit dir.",
+"links.you_founded_rival_ix":"<b>Du hast {ix} gegründet!</b><br>Ein Rivale von {inc}: Die Netze peeren schon dort, also tröpfeln sie langsam herein, die kleinen zuerst. Offene Mitglieder peeren kostenlos mit dir.",
 "long_tail.a_fiber_co_op_for_one":"Eine Glasfaser-Genossenschaft für ein einziges Tal. Jedem Mitglied gehört ein Meter Kabel.",
 "long_tail.a_rich_mix_of_everything_the":"Eine reichhaltige Mischung aus allem, was die Fischer mitgebracht haben.",
 "long_tail.a_thousand_tiny_social_networks_on":"Tausend winzige soziale Netzwerke in einem Rack.",
@@ -7035,6 +7035,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"Tokio hat mehr Exchanges, als irgendwer aufzählen kann. Diesen hier hat ein Breitbandriese gegründet, und er kommt ordentlich verpackt, jedes Mitglied in seinem eigenen Fach.",
 "rival_exchanges.warsaw_has_more_exchanges_than":"Warschau hat mehr Exchanges, als irgendwer zählen kann. Das hier ist der zweitgrößte, diese Woche.",
 "rival_exchanges.you_can_t_see_the_fabric":"Man sieht die Fabric nicht, aber sie ist definitiv da.",
+"rival_ix.found_a_rival":"Einen rivalisierenden Exchange gründen",
+"rival_ix.found_btn":"Rivalisierenden IX gründen <small>{cost} + {mo}/Monat</small>",
+"rival_ix.growth_note":"Ein rivalisierender Exchange: Netze treten langsamer bei als in einer Stadt ohne Exchange, und die großen Content-Netze warten, bis {n} andere beigetreten sind. Die Mitglieder behalten auch ihre Ports bei {ix}.",
+"rival_ix.offer_lead":"Jeder mit genug Geld kann einen Exchange gründen. Die Netze hier peeren schon bei {ix}, also füllt sich ein Rivale langsam: höchstens {max} Mitglieder auf der ersten Fabric, und die großen kommen zuletzt. Die Mitglieder behalten auch ihre Ports bei {ix}.",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>Auto-TE ist live.</b><br>Der Controller schiebt Überlauf jetzt auf Ausweichpfade, sobald der kürzeste voll ist.",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>Auto-TE wird ab Kundenlevel 3 freigeschaltet.</b>",
 "route_script_and_tools.blackholed_g":"verworfen  {g}",

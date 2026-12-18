@@ -19,7 +19,7 @@ const cityTop=(id,p)=>p?24:SKY_H[cTier(id)]*CSC[cTier(id)]+6;
 // Phones show cities a little smaller: the screen is narrow and every city would touch the next (taps stay as big).
 const cityScale=sc=>sc*(innerWidth<=760?0.82:1);
 // An exchange you have not joined is a quiet tag, and on outposts and towns only once you zoom in close.
-const ixQuiet=id=>!S.myIx[id]&&!hasIxAt(id),ixShown=(id,p)=>!!ixName(id)&&(p||!ixQuiet(id)||cTier(id)>=2||cam.z>=1.5);
+const ixQuiet=id=>!myIxAt(id)&&!hasIxAt(id),ixShown=(id,p)=>!!ixName(id)&&(p||!ixQuiet(id)||cTier(id)>=2||cam.z>=1.5);
 /* Room on the map (near view only). Cities claim space in order: the selected or hovered city, your POPs, cities with
    an offer, an outage or a part in the puzzle, then the biggest. A city whose skyline would sit on one already placed
    becomes a small dot (v.dem): still there and still tappable, just quiet. */

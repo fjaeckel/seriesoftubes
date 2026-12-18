@@ -28,7 +28,7 @@ const API_STATE_DOC={
  ixn:{type:'map',doc:'LAG members on IX ports by exchange city.'},
  ixSite:{type:'map',doc:'Which building each IX port sits in (a, b or ab).'},
  ixPref:{type:'map',doc:'Egress preference per IX port.'},
- myIx:{type:'map',doc:'Exchanges you founded: name, members, join schedule, fabric step.'},
+ myIx:{type:'map',doc:'Exchanges you founded, by exchange id (a city, or city~you for a rival to its exchange): name, members, join schedule, fabric step.'},
  peers:{type:'map',doc:'Peering sessions, keyed "net@ix".'},
  pairMet:{type:'map',doc:'Routing metric per city pair (prefer/avoid/backup/normal), keyed by pair.'},
  pni:{type:'array',doc:'Private interconnects: city, net, tier, ready day, augments (up), LAG, sacrificial flag.'},

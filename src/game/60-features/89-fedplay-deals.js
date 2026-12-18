@@ -80,7 +80,7 @@ function fedOffer(key,deal,o={}){const n=fedNetOf(key),a=FEDN.ann.get(key);if(!n
     if(!S.pops[rt.a]||!S.pops[rt.b])miss.push({l:'ends'});else if(tier<0||!waveOk(rt.a,rt.b,tier))miss.push({l:'gear',n:fmtCap(sz.gbps)});
     terms={a:rt.a,b:rt.b,gbps:sz.gbps,monthly:sz.monthly,term:term(r.term)};}
   else if(deal==='cofound'){// This network runs the exchange and offers a share of it (89-fedplay-ix.js): o.at, o.share, o.term.
-    const mine=Object.keys(S.myIx),fp=n.fpops||[],at=o.at&&S.myIx[o.at]?o.at:mine.find(c=>fp.includes(c))||mine[0],share=FEDX_SHARES.includes(+o.share)?+o.share:250;
+    const mine=Object.keys(S.myIx).filter(fedCityOk),fp=n.fpops||[],at=o.at&&S.myIx[o.at]&&fedCityOk(o.at)?o.at:mine.find(c=>fp.includes(c))||mine[0],share=FEDX_SHARES.includes(+o.share)?+o.share:250;
     if(!at)return {miss:[{l:'myix'}]};if(!fp.includes(at))miss.push({l:'cfpop',n:fpCity(at)});if(!fedP().rates.ix)miss.push({l:'ixsell'});
     if(!fedIx2())miss.push({l:'ix2'});if(fedCofounders(at).length>=FEDX_CO)miss.push({l:'cofull',n:FEDX_CO});
     terms={at,share,...fedCofoundPrice(at,share),term:FEDX_TERMS.includes(+o.term)?+o.term:180};}

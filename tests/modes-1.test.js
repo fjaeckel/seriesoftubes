@@ -866,7 +866,7 @@ function offers(mods) {
     foundInPublicCity: ev('!!S.myIx.fra'),
     circuit: ev("S.links.some(l=>l.kind==='vxc')"),
     tplShown: tpl.length > 0,
-    takeAPortHint: ev("foundIxWhy('fra')===tr('action_helpers.city_already_has_an_exchange_ix',{city:CITY.fra.name,ix:esc(CITY.fra.ix)})"),
+    rivalIx: ev("!!S.myIx['fra~you']"),
     lagTip: ev(`(R.useIx['${own}']=ixCap('${own}'),hotPorts().some(h=>h.k==='ix'&&h.tip===tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')))`),
     routeServerHint: ev(`offTransitHint('${net}','fra')===tr('link_panels.open_peer_join_the_route_server',{ix:ixName('fra')})`),
     publicIxCounted: ev("peerIx('fra').tot>0"),
@@ -881,11 +881,11 @@ function offers(mods) {
 }
 
 test('Outcast gives no advice about public IX ports, route servers or LAGs, and plain games are unchanged', () => {
-  const advice = ['takeAPortHint', 'lagTip', 'routeServerHint', 'publicIxCounted', 'joinAllRs', 'tplIx', 'remoteBlock', 'remoteIx', 'ixPortToast'];
+  const advice = ['rivalIx', 'lagTip', 'routeServerHint', 'publicIxCounted', 'joinAllRs', 'tplIx', 'remoteBlock', 'remoteIx', 'ixPortToast'];
   const plain = offers([]), out = offers(['outcast']);
   for (const k of advice) assert.equal(plain[k], true, `a plain game still offers ${k}`);
   for (const k of advice) assert.equal(out[k], false, `Outcast offers no ${k}`);
-  // The rules stay as they are: your own exchange and the circuit work, and Frankfurt's public IX still rules out one of your own there.
+  // The rules stay as they are: your own exchange and the circuit work, and Frankfurt's public IX keeps its city id (a rival is 'fra~you', #422).
   // An Outcast template saved with the IX port on (set above) still opens, with the other parts.
   for (const r of [plain, out]) assert.deepEqual([r.ownIx, r.foundInPublicCity, r.circuit, r.tplShown], [true, false, true, true]);
 });

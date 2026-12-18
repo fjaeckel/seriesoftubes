@@ -4,7 +4,6 @@
 // Japanese engineers say them (ピアリング, トランジット, ダークファイバー); acronyms and pun names stay Latin. The add-strings
 // skill has the full style notes.
 (window.I18N=window.I18N||{}).ja={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city}にはすでにIX「{ix}」があります。</b><br>自分で設立せず、そこのポートを取りましょう。",
 "action_helpers.city_is_off_the_map_small":"<b>{city}はマップから外れています。</b><br>大都市に近すぎる小さな都市は、新しいゲームでは使われなくなりました。代わりに{near}に建てましょう。",
 "action_helpers.city_s_data_center_parks_are":"<b>{city}のデータセンターパークは、クラウドのライセンスを持つパートナー向けに建てられています。</b><br>中国本土にある外国キャリアのPOPは北京と上海にあります。",
 "action_helpers.light_fiber_pair_n_price":"ファイバーペア{n}を点灯 <small>{price}</small>",
@@ -5006,6 +5005,7 @@
 "links.too_many_circuits_for_a_smaller":"小さいポートにするには<b>回線が多すぎます</b>。",
 "links.wave_lit":"{wave}が点灯！",
 "links.you_founded_ix_networks_will_join":"<b>{ix}を設立しました！</b><br>ネットワークが徐々に参加し、ポート代を払ってくれます。オープンなメンバーは無料でピアリングしてくれます。",
+"links.you_founded_rival_ix":"<b>{ix}を設立しました！</b><br>{inc}のライバルです。ネットワークはすでにそちらでピアリングしているので、小さなところから少しずつ参加します。オープンなメンバーとは無料でピアリングできます。",
 "long_tail.a_fiber_co_op_for_one":"ひとつの谷のための光ファイバー協同組合。組合員はみんなケーブルを1メートルずつ所有しています。",
 "long_tail.a_rich_mix_of_everything_the":"漁師たちが水揚げしたものを全部まぜた、具だくさんのごった煮。",
 "long_tail.a_thousand_tiny_social_networks_on":"1台のラックに、千もの小さなSNS。",
@@ -7036,6 +7036,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"東京には誰も名前を挙げきれないほどIXがあります。これはブロードバンド大手が始めたもので、きっちり詰められ、メンバーはそれぞれ自分の区画に収まっています。",
 "rival_exchanges.warsaw_has_more_exchanges_than":"ワルシャワには数えきれないほどIXがあります。これは2番目に大きいもの、今週のところは。",
 "rival_exchanges.you_can_t_see_the_fabric":"ファブリックは見えませんが、確かにそこにあります。",
+"rival_ix.found_a_rival":"ライバルIXを設立",
+"rival_ix.found_btn":"ライバルIXを設立 <small>{cost} + {mo}/月</small>",
+"rival_ix.growth_note":"ライバルIXです。IXのない都市よりネットワークの参加はゆっくりで、大手コンテンツネットワークはほかに{n}社が参加するまで待ちます。メンバーは{ix}のポートもそのまま使います。",
+"rival_ix.offer_lead":"お金があれば誰でもIXを始められます。ここのネットワークはすでに{ix}でピアリングしているので、ライバルはゆっくりとしか埋まりません。最初のファブリックではメンバーは最大{max}社で、大手は最後に参加します。メンバーは{ix}のポートもそのまま使います。",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>Auto-TEが稼働しました。</b><br>最短経路がいっぱいになると、コントローラーがあふれた分を代替経路に流します。",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>Auto-TEは顧客レベル3で解放されます。</b>",
 "route_script_and_tools.blackholed_g":"{g}をブラックホール化",
