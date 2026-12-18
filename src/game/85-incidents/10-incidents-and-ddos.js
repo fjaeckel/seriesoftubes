@@ -138,6 +138,7 @@ const ddCities=l=>{const u=[...new Set(l)];return u.slice(0,3).map(c=>CITY[c].na
 function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosReport(a),row=(ok,t)=>`<div class="meta">${ok===true?'✓':ok===false?'~':'—'} ${t}</div>`;
   let h=`<div class="inc ddos" style="background:#FFE2E6;border:1px solid #FF8A9A"><div class="nm">🚨 ${tr('ddos.card_title',{g:fmtG(a.gbps),vec:esc(V.n)})}</div>
     <div class="meta"><b>${esc(ddosWho(a))}</b> · ${tr('ui.n_d_left',{n:Math.max(1,a.until-S.day)})}${a.carpet?' · '+tr('ddos.carpet'):''}</div>`;
+  if(wrOn()&&wrFight(a.id))h+=`<div class="btns">${btn('🚨 '+tr('wr.btn_open'),'wrOpen',{id:a.id},'pink sm')}</div>`;
   if(!m)return h+'</div>';
   const engIdle=hasScrub()&&!a.bh&&m.eng<1&&S.scrubMode==='ondemand'&&S.ddosAuto&&S.ddosAuto.scrub===false&&a.eng===undefined;
   // 1. Upstream and the ports.

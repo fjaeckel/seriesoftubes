@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- New game option Scrub Shift: when a DDoS hits, you fight it yourself in the War Room. Read what arrives on which ports, write filters at the right places in your network, keep real users out of the line of fire and keep up while the attacker changes tactics; a postmortem grades every fight.
 - Spectrum that no optic in the game could ever light can no longer be rented. On long land routes whose host takes nothing wider than 150 GHz, the ZR+ pluggables do not reach and the transponders are too wide, so the rent window now says so and the Rent button stays off; where only a later level's optic fits, it says from which level. A lease like that signed before keeps loading and can now be handed back for free, and the "too far" message on rented spectrum no longer suggests a regen site, which rented spectrum cannot take. (#585)
 - Lambda Bazaar buyers no longer ask for waves bigger than any optic can carry on the route. On a long subsea route where 1.2T is the fastest anything gets across, they buy 800G waves instead of waiting for a 1.6T optic you could never light there. (#584)
 - In classic games too, carriers buy alien waves only on fiber that some optic in the game could carry, at its slowest setting and with the best submarine terminals and optical engineering. Waves already sold on such a fiber keep running, and the dark fiber order screen refuses glass nothing could ever light. (#535)

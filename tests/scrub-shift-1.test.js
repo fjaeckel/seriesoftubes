@@ -162,3 +162,49 @@ test('the classic game and old saves never see any of it', () => {
 });
 
 })();
+
+// ─── the War Room ──────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const SETUP = `beginGame('Scrubbers','fra',{mode:'normal',preset:'oncall',rules:{mods:['scrubshift']}});if(UI.pendGame)ACT.pitchSkip();closeModal();
+  S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;
+  for(const c of ['ams','lon'])ACT.buildPop({city:c});for(const [a,b] of [['fra','ams'],['ams','lon'],['lon','fra']]){UI.pending={a,b};ACT.buildLink({tier:1});}closeModal();
+  for(const c of ['fra','ams','lon'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'ams',net:'tng',tier:1});ACT.buyTransit({city:'lon',net:'tly',tier:1});
+  S.biz.push({id:'g',type:'game',name:'Lag Lords',city:'fra',bw:10,rate:100,mood:80,since:0,reqs:[]});S.day=60;compute();
+  const a={id:'x1',city:'fra',tgt:'g',vec:'ntp',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;compute();runNow(ddosNewsRun());`;
+const click = (ev, sel) => ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)});if(!b)return false;b.click();return true;})()`);
+
+test('the war room: tap a value into a rule, deploy it where the flood enters, and read the postmortem', () => {
+  const { ev, errors } = load();
+  ev(SETUP);
+  ev('ACT.wrOpen({})');
+  assert.equal(ev("$('wrBox').hidden"), false, 'the war room is on screen');
+  assert.equal(ev('!!S.wr.f[0].tut&&!!document.querySelector(".wrtut")'), true, 'the first fight comes with its lesson');
+  // The biggest source port at the target is the reflector's; tapping it makes it a match.
+  const ins = ev("JSON.parse(document.querySelector('#wrBox .wrrow').dataset.args).ins");
+  assert.equal(ins, 'sport=123');
+  assert.ok(click(ev, '#wrBox .wrrow'));
+  assert.equal(ev('UI.wrB.m.join(" ")'), 'sport=123');
+  // Rules: every POP the flood enters at, one deploy.
+  ev("ACT.wrPane({p:'rules'})");
+  for (const c of ['fra', 'ams', 'lon']) assert.ok(click(ev, `#wrBox [data-act="wrPlace"][data-args*="edge:${c}"]`), c);
+  assert.ok(click(ev, '#wrBox [data-act="wrDeploy"]'));
+  assert.equal(ev('wrRules().length'), 3);
+  ev('wrTick(5);renderAll()');
+  assert.ok(ev('wrStatus(wrFight()).tf') > 0.9, 'the flood is filtered');
+  // A rule without dst hits everyone else's NTP: the rule says so, in red.
+  assert.ok(ev("document.querySelectorAll('#wrBox .wrrule.fp').length") > 0, 'false positives show');
+  // The console and the chat render.
+  ev("ACT.wrPane({p:'con'});ACT.wrCmd({line:'top sport at net'});ACT.wrPane({p:'chat'})");
+  assert.ok(ev("document.querySelectorAll('#wrBox .wrmsgb').length") > 0);
+  // The night shift finishes the fight; the postmortem opens with its grade.
+  ev('ACT.wrClose({handover:true})');
+  assert.equal(ev("$('modal').className"), 'wrpm');
+  assert.match(ev("document.querySelector('#modalCard .wrstamp').textContent"), /[SABCF]$/);
+  assert.equal(ev("$('wrBox').hidden"), true);
+  assert.deepEqual(errors, []);
+});
+})();

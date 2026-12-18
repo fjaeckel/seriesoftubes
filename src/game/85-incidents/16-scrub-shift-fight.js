@@ -2,13 +2,20 @@
 // What the attacker and your colleagues say, by situation (labels kept in the fight's log).
 const WR_SAY={hello:N_('wr.taunt_hello'),tut:N_('wr.taunt_tutorial'),vector:N_('wr.taunt_vector'),lenr:N_('wr.taunt_lenr'),carpet:N_('wr.taunt_carpet'),blend:N_('wr.taunt_blend'),
   proto:N_('wr.taunt_proto'),frag:N_('wr.taunt_frag'),geo:N_('wr.taunt_geo'),pulse:N_('wr.taunt_pulse'),http:N_('wr.taunt_http'),inside:N_('wr.taunt_inside'),esc:N_('wr.taunt_esc'),
-  giveup:N_('wr.taunt_giveup'),broke:N_('wr.taunt_broke'),boss:N_('wr.boss_dns'),sales:N_('wr.sales_eta'),intern:N_('wr.intern_drop_all')};
+  giveup:N_('wr.taunt_giveup'),broke:N_('wr.taunt_broke'),boss:N_('wr.boss_dns'),sales:N_('wr.sales_eta'),intern:N_('wr.intern_drop_all'),
+  smug:N_('wr.taunt_smug'),smug2:N_('wr.taunt_smug2'),boss2:N_('wr.boss_slides'),sales2:N_('wr.sales_upsell'),sales3:N_('wr.sales_sla'),intern2:N_('wr.intern_unplug')};
+const WR_STAFF=new Set(['boss','boss2','sales','sales2','sales3','intern','intern2']);
 const WR_MUTS=['vector','lenr','carpet','blend','proto','frag','geo','pulse','http','inside','esc'];
 const WR_GRADES=['F','C','B','A','S'];
 // Last evaluation of each fight, for the War Room's numbers (never saved).
 const WR_LAST=new WeakMap();
+// What each rule did and what got through where, summed over a fight, for its postmortem (never saved).
+const WR_ACC=new WeakMap();
+function wrAcc(f,r){let A=WR_ACC.get(f);if(!A)WR_ACC.set(f,A={n:0,r:{},c:{}});A.n++;
+  for(const id in r.rules){const s=r.rules[id];if(!(s.hit>0||s.fp>0||s.fpo>0))continue;let o=A.r[id];if(!o){const x=wrRules().find(q=>String(q.id)===id);A.r[id]=o={hit:0,fp:0,fpo:0,txt:x?wrRuleTxt(x,f):''};}o.hit+=s.hit;o.fp+=s.fp;o.fpo+=s.fpo;}
+  for(const c in r.city){const q=r.city[c],o=A.c[c]||(A.c[c]={up:0,out:0});o.up+=q.up;o.out+=q.out;}}
 const wrR=(v,d=3)=>+(+v).toFixed(d);
-function wrSay(f,k,v){const l=WR_SAY[k];if(!l)return;f.log.push({t:f.t,k:k==='boss'||k==='sales'||k==='intern'?k:'atk',l,...(v?{v}:{})});if(f.log.length>WR_LOG)f.log.splice(0,f.log.length-WR_LOG);}
+function wrSay(f,k,v){const l=WR_SAY[k];if(!l)return;f.log.push({t:f.t,k:WR_STAFF.has(k)?k.replace(/\d$/,''):'atk',l,...(v?{v}:{})});if(f.log.length>WR_LOG)f.log.splice(0,f.log.length-WR_LOG);}
 /* A new attack in this mode (ddosAttack()): it hurts the day after its fight, so it is one day longer, and it is sized to
    hurt its target. The first of a game is a gentle lesson: one reflector, no tricks. */
 function wrNewAttack(a){const tut=!(S.stats.wrQ>0);S.stats.wrQ=(S.stats.wrQ||0)+1;
@@ -40,9 +47,11 @@ function wrStart(a){const m=ddosReport(a),sn=m&&m.wsnap;delete a.wrq;
   wrSay(f,f.tut?'tut':'hello');return f;}
 // One war-room second of one fight. True when it is over.
 function wrTick1(f){f.t++;const A=f.at;let g=0;for(const c of f.cs)g+=c.g;A.b-=g;
-  const r=wrEval(f);WR_LAST.set(f,r);f.sc.tf+=r.tf;f.sc.col+=r.colS;f.sc.n++;f.ck.tf+=r.tf;f.ck.n++;
+  const r=wrEval(f);WR_LAST.set(f,r);wrAcc(f,r);f.sc.tf+=r.tf;f.sc.col+=r.colS;f.sc.n++;f.ck.tf+=r.tf;f.ck.n++;
   const hs=Math.max(1,Math.ceil(f.T/WR_HIST));if(f.t%hs===0){f.h.push([f.t,wrR(r.tf),wrR(r.colS,4),wrR(r.atkO,1)]);if(f.h.length>WR_HIST)f.h.shift();}
-  if(!f.tut){if(f.t===15)wrSay(f,'boss');else if(f.t===45&&r.tf<0.9)wrSay(f,'sales');else if(f.t===25&&r.tf<0.5)wrSay(f,'intern');}
+  // Your colleagues help in their own ways: the boss wants a cause and a deck, sales an ETA every minute, the intern ideas.
+  if(!f.tut){if(f.t===15)wrSay(f,'boss');else if(f.t===75)wrSay(f,'boss2');else if(f.t===25&&r.tf<0.5)wrSay(f,'intern');else if(f.t===55&&r.colS>0.004)wrSay(f,'intern2');
+    else if(f.t%60===45&&r.tf<0.9)wrSay(f,f.t===45?'sales':f.t%120===45?'sales3':'sales2');}
   if(A.b<=0&&!A.gone)wrGiveUp(f,'broke');else if(f.t>=A.nx&&!A.gone)wrAI(f,r);
   return f.t>=f.T||!!A.gone;}
 /* Advance every open fight by dt war-room seconds; fights that end are resolved. Returns how many ended. Fights whose
@@ -65,7 +74,7 @@ function wrHandAll(){if(!wrActive())return;for(const f of S.wr.f.slice())wrResol
 function wrAI(f,r){const A=f.at,sp=ddosSpicy(),eff=1-f.ck.tf/Math.max(1,f.ck.n);f.ck={tf:0,n:0};A.e=wrR(eff);
   A.nx=f.t+Math.round(sp?12+Math.random()*13:20+Math.random()*20);if(f.tut)return;
   if(eff<0.35){A.p=wrR(A.p-(sp?0.17:0.25));if(A.p<=0.001){wrGiveUp(f,'giveup');return;}wrMutate(f,r);if(sp&&Math.random()<0.35)wrMutate(f,r);}
-  else if(eff>0.75&&A.es<(sp?2:1)&&Math.random()<0.3)wrMut(f,'esc');}
+  else if(eff>0.75){if(A.es<(sp?2:1)&&Math.random()<0.3)wrMut(f,'esc');else wrSay(f,f.t%2?'smug':'smug2');}}
 // What hurts the attacker most decides what it changes: a rule on source ports invites another reflector, on lengths
 // random lengths, on the target's address a carpet over its /24, rules in one region a botnet somewhere else.
 function wrMutate(f,r){const A=f.at,R2=wrRules(),hit=Object.entries(r.rules).filter(([,s])=>s.hit>0).sort((a,b)=>b[1].hit-a[1].hit).map(([id,s])=>[R2.find(x=>String(x.id)===id),s]).filter(x=>x[0]);
