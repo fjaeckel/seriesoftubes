@@ -3,7 +3,6 @@
 // Style: friendly polite 해요체; short buttons as nouns (닫기, 취소). Networking terms as Korean engineers say them
 // (피어링, 트랜짓, 다크 파이버); acronyms and pun names stay Latin. The add-strings skill has the full style notes.
 (window.I18N=window.I18N||{}).ko={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city}에는 이미 IX {ix}이(가) 있어요.</b><br>직접 세우지 말고 그 IX에 포트를 마련하세요.",
 "action_helpers.city_is_off_the_map_small":"<b>{city}은(는) 지도에서 빠졌어요.</b><br>큰 도시에 이렇게 가까운 작은 도시는 새 게임에서 제외돼요. 대신 {near}에 지으세요.",
 "action_helpers.city_s_data_center_parks_are":"<b>{city}의 데이터센터 단지는 클라우드의 라이선스 파트너를 위해 지어졌어요.</b><br>중국 본토에 있는 외국 통신사의 POP는 베이징과 상하이에 있어요.",
 "action_helpers.light_fiber_pair_n_price":"광섬유 페어 {n} 점등 <small>{price}</small>",
@@ -5005,6 +5004,7 @@
 "links.too_many_circuits_for_a_smaller":"더 작은 포트에 담기엔 <b>회선이 너무 많아요</b>.",
 "links.wave_lit":"{wave} 점등!",
 "links.you_founded_ix_networks_will_join":"<b>{ix}을(를) 설립했어요!</b><br>네트워크들이 차차 참여해서 포트 요금을 낼 거예요. 오픈 회원은 무료로 피어링해 줘요.",
+"links.you_founded_rival_ix":"<b>{ix}을(를) 설립했어요!</b><br>{inc}의 라이벌이에요. 네트워크들은 이미 그곳에서 피어링하고 있어서 작은 곳부터 천천히 들어올 거예요. 개방형 멤버는 무료로 피어링해요.",
 "long_tail.a_fiber_co_op_for_one":"한 골짜기를 위한 광섬유 협동조합. 조합원마다 케이블 1미터씩을 소유해요.",
 "long_tail.a_rich_mix_of_everything_the":"어부들이 건져 온 온갖 것이 듬뿍 섞여 있어요.",
 "long_tail.a_thousand_tiny_social_networks_on":"랙 하나에 올라간 천 개의 작은 소셜 네트워크.",
@@ -7042,6 +7042,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"도쿄엔 이름을 다 댈 수 없을 만큼 익스체인지가 많아요. 이곳은 브로드밴드 대기업이 세웠고, 도시락처럼 깔끔하게 포장되어 회원마다 자기 칸이 있어요.",
 "rival_exchanges.warsaw_has_more_exchanges_than":"바르샤바엔 셀 수 없을 만큼 익스체인지가 많아요. 여긴 두 번째로 커요. 이번 주에는요.",
 "rival_exchanges.you_can_t_see_the_fabric":"패브릭은 보이지 않지만, 분명히 거기 있어요.",
+"rival_ix.found_a_rival":"라이벌 IX 설립",
+"rival_ix.found_btn":"라이벌 IX 설립 <small>{cost} + {mo}/월</small>",
+"rival_ix.growth_note":"라이벌 IX예요. IX가 없는 도시보다 네트워크가 천천히 들어오고, 큰 콘텐츠 네트워크는 다른 {n}곳이 들어올 때까지 기다려요. 멤버들은 {ix}의 포트도 그대로 유지해요.",
+"rival_ix.offer_lead":"돈만 있으면 누구나 IX를 시작할 수 있어요. 이곳 네트워크들은 이미 {ix}에서 피어링하고 있어서 라이벌은 천천히 채워져요. 첫 패브릭에서는 멤버가 최대 {max}곳이고, 큰 곳은 마지막에 들어와요. 멤버들은 {ix}의 포트도 그대로 유지해요.",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>Auto-TE 가동.</b><br>이제 최단 경로가 꽉 차면 컨트롤러가 넘치는 트래픽을 대체 경로로 보내요.",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>Auto-TE는 고객 레벨 3에서 해금돼요.</b>",
 "route_script_and_tools.blackholed_g":"블랙홀     {g}",

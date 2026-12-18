@@ -111,7 +111,7 @@ function fedNetModal(key){const n=fedNetOf(key);if(!n){closeModal();return;}UI.f
   {const prs=fedSwapPairs(n),o={at:sel['swap.at']||prs[0],mbps:+sel['swap.mbps']||10000};
     h+=ask('swap',o,(prs.length?fpSel(tr('fedplay.route'),'swap.at',prs.map(k=>[k,k.split('|').map(fpCity).join('–')]),o.at):'')+fpSel(tr('fedplay.capacity'),'swap.mbps',[[10000,'10G'],[100000,'100G'],[400000,'400G']],o.mbps),`<p class="meta">${tr('fedplay.swap_note')}</p>`);}
   // Co-founding one of your exchanges (89-fedplay-ix.js): you invite them; they pay a share and earn a share.
-  {const mine=Object.keys(S.myIx);if(mine.length){const o={at:sel['cofound.at']||mine.find(c=>n.fpops.includes(c))||mine[0],share:+sel['cofound.share']||250,term:+sel['cofound.term']||180};
+  {const mine=Object.keys(S.myIx).filter(fedCityOk);if(mine.length){const o={at:sel['cofound.at']||mine.find(c=>n.fpops.includes(c))||mine[0],share:+sel['cofound.share']||250,term:+sel['cofound.term']||180};
     h+=ask('cofound',o,fpSel(tr('fedplay.where'),'cofound.at',mine.map(c=>[c,fpCity(c)]),o.at)+fpSel(tr('fedplay.cofound_share'),'cofound.share',FEDX_SHARES.map(v=>[v,Math.round(v/10)+'%']),o.share)+fpSel(tr('fedplay.term'),'cofound.term',FEDX_TERMS.map(t=>[t,trn('fedplay.n_days',t)]),o.term),
       `<p class="meta">${tr('fedplay.cofound_ask_note',{fee:fmt$(MYIX_FEE)})}</p>`,tr('fedplay.cofound_invite'));}}
   h+=asks.filter(x=>x.deal===UI.fpFocus).concat(asks.filter(x=>x.deal!==UI.fpFocus)).map(x=>x.h).join('');
@@ -245,7 +245,7 @@ function fpWaiting(){const rq=S.fedp?S.fedp.rq:[],out=S.fed.deals.filter(d=>d.st
    button. Peering with a player is a request (fedRequest): it runs once they accept, at once when their policy says
    so. Nothing for a save that never joined (no player networks in NETS). Challengers share the city's list, so only
    the incumbent's block (or the only one) shows it. */
-function fedIxPlayers(c,city){if(XIXM[c]||!S.fed||!S.fed.on||!FEDN.ids.length)return '';
+function fedIxPlayers(c,city){if(XIXM[c]||ixRiv(c)||!S.fed||!S.fed.on||!FEDN.ids.length)return '';
   const ns=FEDN.ids.map(id=>NET[id]).filter(n=>n&&n.fst!=='dark'&&(n.fix||[]).includes(city));if(!ns.length)return '';
   const on=fedMyIx().includes(city),deals=S.fed.deals,rq=S.fedp?S.fedp.rq:[];
   let h=`<h3 class="sub4">${tr('fedplay.ix_players')}</h3><p class="note">${on?tr('fedplay.ix_players_note'):tr('fedplay.ix_join_first')}</p>`;

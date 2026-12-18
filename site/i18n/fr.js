@@ -1,7 +1,6 @@
 // French: the translation of every label in src/i18n/en.js. One entry per line, sorted by label; plurals are
 // {"one":…,"other":…}. Add or change entries with scripts/i18n-add.js, check with npm run i18n:check.
 (window.I18N=window.I18N||{}).fr={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city} a déjà un IX, {ix}.</b><br>Prends-y un port au lieu de fonder le tien.",
 "action_helpers.city_is_off_the_map_small":"<b>{city} n’est plus sur la carte.</b><br>Les petites villes aussi proches d’une plus grande ne figurent plus dans les nouvelles parties. Construis plutôt à {near}.",
 "action_helpers.city_s_data_center_parks_are":"<b>Les parcs de data centers de {city} sont construits pour les partenaires agréés des clouds.</b><br>Les POP d’un opérateur étranger en Chine continentale sont à Pékin et Shanghai.",
 "action_helpers.light_fiber_pair_n_price":"Allumer la paire {n} <small>{price}</small>",
@@ -5003,6 +5002,7 @@
 "links.too_many_circuits_for_a_smaller":"<b>Trop de circuits</b> pour un port plus petit.",
 "links.wave_lit":"{wave} allumée !",
 "links.you_founded_ix_networks_will_join":"<b>Tu as fondé {ix} !</b><br>Des réseaux vont le rejoindre peu à peu et te payer leurs ports. Les membres open font du peering avec toi gratuitement.",
+"links.you_founded_rival_ix":"<b>Tu as fondé {ix} !</b><br>Un rival de {inc} : ses réseaux y font déjà du peering, ils arriveront donc au compte-gouttes, les petits d'abord. Les membres open font du peering avec toi gratuitement.",
 "long_tail.a_fiber_co_op_for_one":"Une coopérative fibre pour une seule vallée. Chaque membre possède un mètre de câble.",
 "long_tail.a_rich_mix_of_everything_the":"Un riche mélange de tout ce que les pêcheurs ont ramené.",
 "long_tail.a_thousand_tiny_social_networks_on":"Mille minuscules réseaux sociaux sur un seul rack.",
@@ -7040,6 +7040,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"Tokyo compte plus d’IX qu’on ne peut en nommer. Celui-ci a été fondé par un géant du haut débit et arrive soigneusement emballé, chaque membre dans son compartiment.",
 "rival_exchanges.warsaw_has_more_exchanges_than":"Warsaw compte plus d’IX qu’on ne peut en compter. Celui-ci est le deuxième plus grand, cette semaine.",
 "rival_exchanges.you_can_t_see_the_fabric":"Tu ne vois pas le fabric, mais il est bien là.",
+"rival_ix.found_a_rival":"Fonder un exchange rival",
+"rival_ix.found_btn":"Fonder un IX rival <small>{cost} + {mo}/mois</small>",
+"rival_ix.growth_note":"Un exchange rival : les réseaux le rejoignent plus lentement que dans une ville sans exchange, et les gros réseaux de contenu attendent que {n} autres l'aient rejoint. Les membres gardent aussi leurs ports à {ix}.",
+"rival_ix.offer_lead":"N'importe qui avec de l'argent peut lancer un exchange. Les réseaux d'ici font déjà du peering à {ix}, donc un rival se remplit lentement : au plus {max} membres sur sa première fabric, et les gros arrivent en dernier. Les membres gardent aussi leurs ports à {ix}.",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>L’Auto-TE est actif.</b><br>Le contrôleur pousse désormais le surplus sur des chemins alternatifs dès que le plus court est plein.",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>L’Auto-TE se débloque au niveau client 3.</b>",
 "route_script_and_tools.blackholed_g":"blackholé  {g}",

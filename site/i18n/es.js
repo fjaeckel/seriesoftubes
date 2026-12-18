@@ -1,7 +1,6 @@
 // Spanish: the translation of every label in src/i18n/en.js. One entry per line, sorted by label; plurals are
 // {"one":…,"other":…}. Add or change entries with scripts/i18n-add.js, check with npm run i18n:check.
 (window.I18N=window.I18N||{}).es={
-"action_helpers.city_already_has_an_exchange_ix":"<b>{city} ya tiene un intercambio, {ix}.</b><br>Contrata un puerto en él en lugar de fundar el tuyo.",
 "action_helpers.city_is_off_the_map_small":"<b>{city} ya no está en el mapa.</b><br>Las ciudades pequeñas tan cerca de una más grande ya no aparecen en partidas nuevas. Construye en {near}.",
 "action_helpers.city_s_data_center_parks_are":"<b>Los parques de centros de datos de {city} están hechos para los socios con licencia de las nubes.</b><br>Los POP de un operador extranjero en China continental están en Pekín y Shanghái.",
 "action_helpers.light_fiber_pair_n_price":"Iluminar el par de fibra {n} <small>{price}</small>",
@@ -5003,6 +5002,7 @@
 "links.too_many_circuits_for_a_smaller":"<b>Demasiados circuitos</b> para un puerto menor.",
 "links.wave_lit":"¡{wave} iluminada!",
 "links.you_founded_ix_networks_will_join":"<b>¡Fundaste {ix}!</b><br>Las redes se unirán con el tiempo y te pagarán por los puertos. Los miembros open hacen peering contigo gratis.",
+"links.you_founded_rival_ix":"<b>¡Has fundado {ix}!</b><br>Un rival de {inc}: sus redes ya hacen peering allí, así que llegarán poco a poco, primero las pequeñas. Los miembros open hacen peering contigo gratis.",
 "long_tail.a_fiber_co_op_for_one":"Una cooperativa de fibra para un solo valle. Cada socio es dueño de un metro de cable.",
 "long_tail.a_rich_mix_of_everything_the":"Una rica mezcla de todo lo que trajeron los pescadores.",
 "long_tail.a_thousand_tiny_social_networks_on":"Mil redes sociales diminutas en un solo rack.",
@@ -7040,6 +7040,10 @@
 "rival_exchanges.tokyo_has_more_exchanges_than_anyone":"Tokio tiene más intercambios de los que nadie sabría nombrar. Este lo empezó un gigante de la banda ancha y viene muy bien empaquetado, cada miembro en su compartimento.",
 "rival_exchanges.warsaw_has_more_exchanges_than":"Varsovia tiene más intercambios de los que nadie puede contar. Este es el segundo mayor, esta semana.",
 "rival_exchanges.you_can_t_see_the_fabric":"No se ve la fabric, pero desde luego está ahí.",
+"rival_ix.found_a_rival":"Fundar un exchange rival",
+"rival_ix.found_btn":"Fundar un IX rival <small>{cost} + {mo}/mes</small>",
+"rival_ix.growth_note":"Un exchange rival: las redes entran más despacio que en una ciudad sin exchange, y las grandes redes de contenido esperan a que hayan entrado otras {n}. Los miembros mantienen también sus puertos en {ix}.",
+"rival_ix.offer_lead":"Cualquiera con dinero puede montar un exchange. Las redes de aquí ya hacen peering en {ix}, así que un rival se llena despacio: como mucho {max} miembros en su primera fabric, y las grandes llegan las últimas. Los miembros mantienen también sus puertos en {ix}.",
 "route_script_and_tools.auto_te_is_live_the_controller":"<b>Auto-TE está activo.</b><br>El controlador ahora desvía el exceso a rutas alternativas cuando la más corta está llena.",
 "route_script_and_tools.auto_te_unlocks_at_customer_level":"<b>Auto-TE se desbloquea en el nivel de cliente 3.</b>",
 "route_script_and_tools.blackholed_g":"blackhole de {g}",
