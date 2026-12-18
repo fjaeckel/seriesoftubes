@@ -29,9 +29,7 @@ try {
     throw err;
   }
 }
-
 execFileSync(process.execPath, [path.join(__dirname, 'land-routes.js')], { encoding: 'utf8' });
-
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
