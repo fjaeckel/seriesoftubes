@@ -427,8 +427,6 @@ const API_CMD={
  /* ---------- Scrub Shift (the scrubshift mod): the War Room ---------- */
  wrClose:{args:[['id','entityId',false],['handover','boolean',false]],watch:['wr','ev'],
    doc:'Scrub Shift: with handover, hand a fight (or all) over to the night shift: the rest is simulated at once with the rules you left, then the day clock resumes. Without, only closes the War Room.'},
- wrPause:{args:[],watch:['wr'],doc:'Scrub Shift: pause or resume the War Room clock.'},
- wrSpeed:{args:[['v','integer']],watch:['wr'],doc:'Scrub Shift: War Room clock speed, 1, 2 or 4 war-room seconds per second.'},
  wrAddRule:{args:[['where','string'],['act','string'],['conds','string',false],['val','integer',false],['id','entityId',false]],watch:['wrRules','cash'],
    doc:'Scrub Shift: add a filter rule. where: edge:CITY (your POP router ACL, after the port), fs:EXIT (Flowspec at a transit that offers it, before the port, $500), tk:EXIT (a ticket to a Tier 1, live after 75 s), scrub (the scrubbing center, only what is diverted), host (the customer box). act drop or limit (val Mbps). conds like "proto=udp sport=53 len>1000 dst=ip" (fields proto sport dport len flags frag dst src geo fp path ua rate; ops = != > < ~), or "all". EXIT: a short name from wrPoints (fra-t1) or a transit id.'},
  wrDelRule:{args:[['id','integer']],watch:['wrRules'],doc:'Scrub Shift: delete a rule by its number. Rules stay after a fight and keep matching real traffic until deleted.'},
@@ -991,13 +989,13 @@ const API_PLAYER_OWNS={apiFedJoin:1,startScn:1,startWeekly:1,pzStart:1,pzWeekly:
 /* Actions no tool runs, by reason: files, storage slots, settings and the title screen are not the game's, and time
    moves only through advance (or the page's own clock). */
 const API_WHY={
-  time:'use advance to move time, or wait when the clock runs on its own',start:'use new_game',files:'use load_save or export_save',
+  time:'use advance to move time, or wait when the clock runs on its own',wrclock:'the War Room clock moves with war_room_run on the agent\'s clock; a running clock runs it at one war-room second per second, and no one pauses it',start:'use new_game',files:'use load_save or export_save',
   slots:'saved networks in browser storage are not part of this game',prefs:'device and player settings are not part of the game',
   browser:'it needs the browser itself (a share sheet, the clipboard, an install prompt or a reload)',
   fed:'joining relay servers and Multimode settings are the player\'s choice (an agent only declares itself, with apiFedDeclare)',
 };
 const API_DENY={
-  speed:'time',phonePlay:'time',phoneSpeed:'time',
+  speed:'time',phonePlay:'time',phoneSpeed:'time',wrPause:'wrclock',wrSpeed:'wrclock',
   start:'start',newgame:'start',cont:'start',toTitle:'start',resetAsk:'start',
   exportSave:'files',importGo:'files',importPick:'files',slotExport:'files',xfer:'files',xferFile:'files',xferPaste:'files',xferRecv:'files',
   slotBack:'slots',slotDel:'slots',slotDelGo:'slots',slotMenu:'slots',slotRetry:'slots',slotSpace:'slots',slotSwitch:'slots',slotTake:'slots',

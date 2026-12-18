@@ -693,6 +693,46 @@ test('a running clock: days pass on their own, advance is refused and wait reads
   await assert.rejects(T2('wait', { days: 1 }), /use advance/);
 });
 
+
+// Scrub Shift through the MCP tools: a fight stops advance and wait, advance past one hands it over with a grade, and on a
+// running clock the War Room runs in real time, never a pace's worth of seconds a tick.
+const SCRUB = `beginGame('Scrubbers','fra',{mode:'normal',preset:'oncall',rules:{mods:['scrubshift']}});if(UI.pendGame)ACT.pitchSkip();closeModal();UI.speed=0;
+  S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;S.stats.wrQ=1;
+  for(const c of ['ams','lon'])ACT.buildPop({city:c});for(const [a,b] of [['fra','ams'],['ams','lon'],['lon','fra']]){UI.pending={a,b};ACT.buildLink({tier:1});}closeModal();
+  for(const c of ['fra','ams','lon'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'ams',net:'tng',tier:1});ACT.buyTransit({city:'lon',net:'tly',tier:1});
+  S.day=60;compute();`;
+// An attack the next day's routing opens a fight for.
+const QUEUE = "(()=>{const a={id:'x1',city:'lon',tgt:'bb:lon',vec:'ntp',gbps:1,start:S.day,until:S.day+3,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;})()";
+
+test('Scrub Shift: advance stops when a fight opens, and advance past it hands it to the night shift with a grade', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  ev(SCRUB); ev(QUEUE);
+  const a = T('advance', { days: 10 });
+  assert.equal(a.daysRun, 1);
+  assert.match(a.stoppedBecause, /fight opened/);
+  assert.equal(a.warRoom.open.fights[0].id, 'x1');
+  const b = T('advance', { days: 1 });
+  assert.equal(b.warRoom.handedOver[0].id, 'x1');
+  assert.match(b.warRoom.handedOver[0].grade, /^[SABCF]$/);
+  assert.deepEqual(s.errors(), []);
+});
+
+test('Scrub Shift on a running clock: the War Room runs in real time, unpaused, and wait stops when a fight opens', async () => {
+  const s = createSession({ clock: 'realtime', paceMs: 10 }), T = tools(s), ev = (x) => s.game.ev(x);
+  try {
+    ev(SCRUB); ev(QUEUE);
+    const w = await T('wait', { days: 30, maxSeconds: 20 });
+    assert.match(String(w.stoppedBecause), /fight opened/);
+    ev('S.wr.pz=true;S.wr.f[0].at.nx=1e9');
+    const t0 = ev('wrFight().t'), d0 = ev('S.day');
+    await new Promise((r) => setTimeout(r, 1600));
+    const t1 = ev('wrFight().t');
+    assert.ok(t1 - t0 >= 1 && t1 - t0 <= 3, `about a war-room second per second (${t1 - t0} in 1.6 s)`);
+    assert.equal(ev('S.day'), d0, 'the days hold');
+    assert.throws(() => T('act', { action: 'wrSpeed', args: { v: 4 } }), /not available|War Room clock/);
+    assert.deepEqual(s.errors(), []);
+  } finally { s.close(); }
+});
 })();
 
 // ─── mcp-commands ──────────────────────────────────────────────────────────────────────────────────────────────────

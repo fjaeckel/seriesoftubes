@@ -163,10 +163,13 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 
 **The War Room** (Scrub Shift games, [scrub-shift.md](scrub-shift.md)) has a clock of its own: while a DDoS fight is
 open the day clock holds and the fight runs in war-room seconds. `status`, `clock` and `screen` say when one is open,
-and `advance` stops when one opens. With the agent's clock the fight moves only with `war_room_run {seconds}` (1 to
-120, seeded like the rest); with a running clock it runs on its own, a war-room second per second (headless: each tick of
-the pace runs that many seconds), and `war_room_run` is an error. `advance` past an open fight hands it to the night
-shift: the rest is played out at once with the rules left, and `warRoom.handedOver` gives the grade.
+and `advance` stops when one opens. With the agent's clock the fight moves only with `war_room_run {seconds}` (a whole
+number from 1; at most 120 a call, more is cut to 120 and the answer says so in `capped`; seeded like the rest). With a
+running clock it runs on its own in real time, a war-room second per second times the War Room's speed, whatever the
+pace of the days (headless, the server runs it on a timer of its own), nobody can pause it (`wrPause` and `wrSpeed` are
+denied to tools), `war_room_run` is an error, and `wait` returns early with `stoppedBecause` when a fight opens.
+`advance` past an open fight hands it to the night shift: the rest is played out at once with the rules left, and
+`warRoom.handedOver` gives the grade.
 
 ## Tools
 

@@ -1,6 +1,7 @@
 /* ================= AGENT API: the War Room (Scrub Shift, docs/scrub-shift.md) =================
-   A fight runs on war-room seconds while the day clock holds. In the player's tab with a running clock the frame runs
-   them (wrClock); with the agent's clock, headless or in the tab, nothing moves until war_room_run asks for seconds,
+   A fight runs on war-room seconds while the day clock holds. With a running clock they pass in real time, one a second
+   at the War Room's speed (the frame's wrClock in the player's tab, apiWrClock in the MCP server's page), and no tool
+   pauses them; with the agent's clock, headless or in the tab, nothing moves until war_room_run asks for seconds,
    as advance asks for days. Reads go through the War Room's own pure helpers (wrStatus, wrTop, wrDump, wrPoints,
    wrBudgets, wrRuleStats): looking never changes the game. */
 const API_WR_MAX_S=120;
@@ -39,7 +40,7 @@ function apiWarRoom({fight,at,field,unit,dump}={}){
   for(const x of fl)if(!WR_FIELDS.includes(x))apiFail(`field: "${x}" is not one of ${WR_FIELDS.join(', ')}.`);
   const n=dump===undefined||dump===null?8:Math.max(0,Math.min(30,Math.floor(+dump)||0));
   return {open:true,
-    clock:{warRoomSeconds:S.wr.clk,...(clk.mode==='agent'?{note:'The War Room clock moves only with war_room_run.'}:{note:'The War Room clock runs on its own here, one war-room second per second at speed ×1 (act wrSpeed, wrPause).',speed:S.wr.spd,paused:!!S.wr.pz})},
+    clock:{warRoomSeconds:S.wr.clk,...(clk.mode==='agent'?{note:'The War Room clock moves only with war_room_run.'}:{note:'The War Room clock runs on its own here, one war-room second per second of real time (times its speed), and cannot be paused.',speed:S.wr.spd})},
     fights:S.wr.f.map(x=>({id:x.id,target:wrTgtNm(x.tgt),vector:x.vec,secondsLeft:Math.max(0,x.T-x.t),shown:x===f})),
     fight:{id:f.id,...apiWrStatus(f),
       top:{at:pt,unit:u,fields:Object.fromEntries(fl.map(x=>[x,wrTop(f,x,pt,u).map(r=>apiWrNum({value:r.v,share:r.share,amount:r.amount,match:r.insert||undefined}))]))},
@@ -58,14 +59,16 @@ function apiWarRoomRun({seconds,fight}={}){
   if(c.mode!=='agent')apiFail('The War Room clock runs on its own here, like the day clock: read it with war_room and act while it runs.');
   if(!wrActive())apiFail('No fight is open in the War Room. advance runs days; a fight opens when an attack starts.');
   if(apiDecision())apiFail('A window is waiting for an answer: answer it first (screen, click, or act closeModal).');
-  const f0=apiWrFight(fight),id=f0.id,s=Math.max(1,Math.min(API_WR_MAX_S,Math.floor(+seconds)||1)),ids=S.wr.f.map(f=>f.id),done0=UI.wrDone&&UI.wrDone[0];
+  const n=seconds===undefined||seconds===null?1:typeof seconds==='number'||typeof seconds==='string'&&seconds.trim()!==''?Math.floor(+seconds):NaN;
+  if(!(n>=1))apiFail(`seconds: give a whole number of war-room seconds, 1 to ${API_WR_MAX_S}.`);
+  const f0=apiWrFight(fight),id=f0.id,s=Math.min(API_WR_MAX_S,n),ids=S.wr.f.map(f=>f.id),done0=UI.wrDone&&UI.wrDone[0];
   apiTake();const cash=S.cash;let ran=0,ended=0;
   while(ran<s&&wrActive()){ended+=wrTick(1);ran++;if(ended)break;}
   if(ended)after();else renderAll();
   // A postmortem the game opened over the map is read, and closed so days can run.
   const pm=apiWrPmClose();
   const D=UI.wrDone||[],k=done0?D.indexOf(done0):D.length,fin=D.slice(0,k<0?D.length:k).filter(d=>ids.includes(d.f.id));
-  const f=wrActive()?wrFight(id):null,out={secondsRun:ran,warRoomSeconds:S.wr?S.wr.clk:null};
+  const f=wrActive()?wrFight(id):null,out={secondsRun:ran,...(n>API_WR_MAX_S?{capped:`At most ${API_WR_MAX_S} war-room seconds a call: ran ${API_WR_MAX_S} of the ${n} asked.`}:{}),warRoomSeconds:S.wr?S.wr.clk:null};
   if(f)Object.assign(out,{fight:{id:f.id,...apiWrStatus(f)},newLog:apiWrLog(f,false),rules:apiWrRules(f)});
   else{const d=fin.find(x=>x.f.id===id);out.fight=d?apiWrNum({id,over:true,grade:d.sc.grade,availability:d.sc.avail,collateral:d.sc.col,bonus:d.bonus,credits:d.cred,attackerGaveUp:!!d.f.at.gone}):{id,over:true};
     if(d)out.newLog=apiWrLog(d.f,false);}

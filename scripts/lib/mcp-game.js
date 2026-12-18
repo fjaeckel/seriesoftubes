@@ -57,7 +57,7 @@ function savePath(s, p, write) {
 function createSession(opts = {}) {
   const clock = CLOCKS.includes(opts.clock) ? opts.clock : 'agent';
   const paceMs = Math.max(10, Math.floor(+opts.paceMs) || DEFAULT_PACE_MS);
-  let game = null, timer = null;
+  let game = null, timer = null, wrTimer = null;
   const boot = () => {
     const g = load({ seed: opts.seed || 12345, file: opts.file, agent: true });
     g.ev(HEADLESS_JS);
@@ -68,6 +68,9 @@ function createSession(opts = {}) {
     if (clock === 'realtime') {
       timer = setInterval(() => { try { g.ev('apiTick()'); } catch (e) { g.errors.push(String(e && e.message || e)); } }, paceMs);
       if (timer.unref) timer.unref();
+      // Scrub Shift: while a fight holds the days, the War Room runs in real time, whatever the pace of the days.
+      wrTimer = setInterval(() => { try { g.ev('apiWrClock()'); } catch (e) { g.errors.push(String(e && e.message || e)); } }, 250);
+      if (wrTimer.unref) wrTimer.unref();
     }
     return g;
   };
@@ -82,7 +85,7 @@ function createSession(opts = {}) {
     loadSave(txt) { session.game.dom.window.__mcpSave = txt; return JSON.parse(session.game.ev('JSON.stringify(__mcpHeadless.loadSave(window.__mcpSave))')); },
     info() { return { transport: 'jsdom', clock, ...(clock === 'realtime' ? { paceMs } : {}) }; },
     errors() { return game ? game.errors.slice() : []; },
-    close() { if (timer) clearInterval(timer); timer = null; },
+    close() { if (timer) clearInterval(timer); if (wrTimer) clearInterval(wrTimer); timer = wrTimer = null; },
   };
   return session;
 }
@@ -108,6 +111,7 @@ async function waitDays(s, a) {
   if (c0.mode !== 'realtime') throw new Error('The clock here is yours and stands still between calls: use advance to move it.');
   const t0 = Date.now(), poll = Math.max(10, Math.min(250, (c0.paceMs || 1000) / 4));
   let c = c0, stop = null;
+  const fights = (x) => (x.warRoom ? x.warRoom.fights.map((f) => f.id) : []), f0 = fights(c0);
   if (!c0.running) stop = 'the clock is not running (no game, a puzzle, or the network is bankrupt)';
   while (!stop) {
     await sleep(poll);
@@ -115,6 +119,7 @@ async function waitDays(s, a) {
     if (c.day >= c0.day + days) break;
     if (c.lost) stop = 'bankrupt';
     else if (c.question && !c0.question) stop = 'a window opened';
+    else if (fights(c).some((id) => !f0.includes(id))) stop = 'a DDoS fight opened in the War Room';
     else if (Date.now() - t0 >= maxMs) stop = 'maxSeconds passed';
   }
   const since = await s.tool('since', { day: c0.day, cash: c0.cash, inc: c0.incidents });
@@ -165,7 +170,7 @@ const TOOLS = [
   },
   {
     name: 'wait', modes: BOTH,
-    description: 'With a running clock (schema mode.clock "realtime"): days pass on their own at a fixed pace and nobody can stop them. wait returns once that many have passed, or earlier when a window asks a question, the network goes bankrupt or maxSeconds of real time are up. Returns what happened meanwhile: log, new incidents, cash. With the agent\'s clock it is an error: use advance.',
+    description: 'With a running clock (schema mode.clock "realtime"): days pass on their own at a fixed pace and nobody can stop them. wait returns once that many have passed, or earlier when a window asks a question, a DDoS fight opens in the War Room (Scrub Shift: the days hold while it runs, a war-room second per second of real time), the network goes bankrupt or maxSeconds of real time are up. Returns what happened meanwhile: log, new incidents, cash. With the agent\'s clock it is an error: use advance.',
     inputSchema: obj({ days: num('Days to wait for, 1 to 365. Default 1.'), maxSeconds: num('Give up after this much real time, 1 to 600. Default 120.') }),
     run: (s, a) => waitDays(s, a),
   },
@@ -180,7 +185,7 @@ const TOOLS = [
   {
     name: 'war_room_run', modes: BOTH,
     description: 'Scrub Shift games, with the agent\'s clock: run the War Room clock by some war-room seconds (the attacker checks every 20 to 40 s and changes tactics; rules go live after their delay). Stops early when a fight ends. Returns the fight after: share served, collateral, flood size, seconds left, grade so far, the attacker\'s mood, chat lines new since the last read, and every rule\'s hits and false positives; for a fight that ended, its grade (and the postmortem\'s text). Deterministic with the game\'s seed. advance, in days, would hand every open fight to the night shift instead.',
-    inputSchema: obj({ seconds: num('War-room seconds to run, 1 to 120. Default 1.'), fight: str('Which fight to report on; default the one shown. Every open fight runs.') }),
+    inputSchema: obj({ seconds: num('War-room seconds to run, a whole number from 1; at most 120 a call (more is cut to 120, and the answer says so). Default 1.'), fight: str('Which fight to report on; default the one shown. Every open fight runs.') }),
     run: page('war_room_run'),
   },
   {

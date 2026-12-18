@@ -10,7 +10,7 @@ function apiMode(){const c=apiClockNow();
     ...(API_CTX.relay?{withheld:API_WITHHELD,playerOwns:Object.keys(API_PLAYER_OWNS)}:{})};}
 function apiClockDoc(){const c=apiClockNow();
   return c.mode==='agent'?'Time moves only with advance: one dayTick() per simulated day, as the game loop runs it. Nothing runs between calls. Scrub Shift: an open DDoS fight holds the days and runs in war-room seconds, only with war_room_run; advance stops when one opens and hands open ones to the night shift.'
-    :`The clock runs on its own: one simulated day every ${apiR1(c.paceMs/1000)} s of real time, behind open windows too, and no tool can stop it${API_CTX.relay?' (it holds while no tool is connected)':''}. advance is not available; wait returns once days have passed.`;}
+    :`The clock runs on its own: one simulated day every ${apiR1(c.paceMs/1000)} s of real time, behind open windows too, and no tool can stop it${API_CTX.relay?' (it holds while no tool is connected)':''}. advance is not available; wait returns once days have passed.${wrOn()?' Scrub Shift: an open DDoS fight holds the days and runs in real time, a war-room second per second, unpausable; wait returns when one opens.':''}`;}
 function apiClock(){const c=apiClockNow();
   return {mode:c.mode,paceMs:c.paceMs||undefined,running:c.mode==='realtime'?!!c.running:false,
     day:S?S.day:null,date:S?dateStr(S.day):null,cash:S?S.cash:null,lost:!!(S&&S.lost),incidents:S?S.inc.map(i=>i.id):[],question:!!apiDecision(),...(S&&apiWrOpen()?{warRoom:apiWrOpen()}:{})};}
@@ -71,7 +71,17 @@ async function apiAdvanceLive(days){
   return apiAdvanceEnd(a);}
 
 // One day of a running clock in the MCP server's own page (the server keeps the time); the player's tab runs its own loop.
-// While a fight is open the day holds and the War Room runs instead, one war-room second per second of the pace at its speed.
+// While a fight is open the day holds: apiWrClock runs the War Room meanwhile.
 function apiTick(){if(!S||S.lost||pzOn()||!rule('clock'))return false;
-  if(wrHold()){if(!S.wr.pz&&wrTick(Math.max(1,Math.round(API_CLK.paceMs/1000*(S.wr.spd||1)))))after();else renderAll();return true;}
+  if(wrHold())return true;
   dayTick();renderAll();return true;}
+/* The War Room on the MCP server's running clock, called a few times a second by the server: war-room seconds in real
+   time (times the War Room's speed), as the player's tab runs them, never a pace's worth at once. Nobody pauses it (a
+   pause left in a save included): the days wait for it. */
+let API_WR_T=0;
+function apiWrClock(now=performance.now()){
+  if(!S||S.lost||pzOn()||!rule('clock')||API_CLK.mode!=='realtime'||!wrHold()){API_WR_T=0;return false;}
+  const dt=API_WR_T?Math.max(0,Math.min(1000,now-API_WR_T)):0;API_WR_T=now;
+  const W=S.wr;UI.wrAcc=(UI.wrAcc||0)+dt*(W.spd||1)/1000;let done=0,n=0;
+  while(UI.wrAcc>=1&&n<8&&wrActive()){UI.wrAcc-=1;done+=wrTick(1);n++;}
+  if(done)after();else if(n)renderAll();return true;}
