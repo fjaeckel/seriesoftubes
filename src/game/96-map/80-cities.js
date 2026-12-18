@@ -39,6 +39,7 @@ function drawCityFar(C,sx,sy,sc,now,lyOverride){
   let m=FKEY.get(C.id);if(!m||m.f!==f||m.t!==t||m.ph!==ph)FKEY.set(C.id,m={f,t,ph,k:'far|'+t+'|'+f+'|'+ph});
   stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph));
   if(CM.dish&&CM.dish.has(C.id))dishBadge(sx+(p?10:6),sy+(p?6:5),CM.dish.get(C.id),CM.dl&&CM.dl[C.id]);
+  if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-(p?10:6),sy+(p?7:5),rk,0.8);} // the rivals in this city (Rival ISPs)
   if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?12:11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?1:0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+12);const ly=lyOverride==null?sy+15:lyOverride;
     pill(t,ctx.font,tw,16,8,p?'#FF4F9A':'#FFFFFF',p?'#FFFFFF':'#1E2640','#1E2640',1.6,sx,ly,1);}
 }
@@ -151,7 +152,7 @@ function drawCity(C,sx,sy,sc,now,lyOverride,dem){
   blit(spr,sx-spr.ax*r,sy-spr.ay*r,spr.w*r,spr.h*r);
   cityMoving(C,p,t,cs,k,sx,sy,now,p?18:SKY_H[t],st,hot);
   if(CM.dish&&p&&CM.dish.has(C.id))dishBadge(sx,sy-13*k,CM.dish.get(C.id),CM.dl&&CM.dl[C.id],k); // between the antennas: the corners are taken
-  if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-13*k,sy+3*k,rk,k);} // a rival's city (Rival ISPs)
+  if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-13*k,sy+3*k,rk,k);} // the rivals in this city (Rival ISPs)
   // label
   if((cam.z>=0.62||p||sel||hov)&&(lyOverride!==null||hov)){
     ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const t=C.name,tw=LBLW[C.id+(p?1:0)]||(LBLW[C.id+(p?1:0)]=ctx.measureText(t).width+14),ly=lyOverride==null?sy+16*sc+8:lyOverride;

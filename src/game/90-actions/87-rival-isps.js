@@ -25,7 +25,7 @@ Object.assign(ACT,{
  rvHwRes:()=>{const H=rvOn()&&rvHw();if(!H||H.ph!=='c'||H.res)return;const c=rvHwCost();if(!spend(c))return;H.res=1;toast(tr('rivals.hw_reserved',{cost:fmt$(c),what:tr(RV_WHAT[H.k]),date:dateStr(H.until)}),'good');after();},
  rvPass:()=>{if(!(rvOn()&&rvBust()))return;rvBustEnd(false);after();},
  // The scoreboard (93-ui/57-rival-isps.js), a depeering threat's or a takeover's window again, the offers a rival bid on.
- rvOpen:()=>rvOpenBoard(),
+ rvOpen:({w}={})=>rvOpenBoard(w),
  rvAskOpen:({k}={})=>{if(rvOn()&&['dp','bust'].includes(k))rvOpenAsk(k);},
  rvDeals:()=>{if(!rvOn())return;closeModal();ACT.leftTab({t:'deals'});},
 });

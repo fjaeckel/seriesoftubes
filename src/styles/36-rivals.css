@@ -23,3 +23,6 @@
 .rv-who>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rv-who>b{white-space:nowrap}
 @media (max-width:760px){.rv-hd h2{font-size:20px}.rv-opt{flex-wrap:wrap}.rv-opt .b{margin-left:auto}.rv-big{font-size:15.5px}}
+.rv-sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--edge);margin-right:5px;vertical-align:-1px}
+.rv-r.rv-focus{box-shadow:0 0 0 3px var(--pink,#FF4F9A);border-radius:12px}
+.rv-legend{margin:-2px 0 8px}

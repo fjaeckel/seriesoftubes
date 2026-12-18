@@ -46,14 +46,14 @@ function rvNetLine(w){const x=S.rv.r[w],live=x.l.filter(L=>L.d<=S.day).length,bl
 function rvCard(w,sh){const x=S.rv.r[w],D=rvD(w),mine=rvMine(w).length;
   if(x.out)return `<div class="row rv-r out"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="meta">💀</span></div><div class="meta">${tr('rivals_ui.bust_gone')}</div>${x.lt||x.bt?`<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>`:''}</div></div>`;
   const p=sh?sh.p:0,rw=rvRunway(w);
-  return `<div class="row rv-r"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="rv-mood" title="${x.mood|0}">${rvMood(x.mood)}</span> <span class="meta">${pct(p)}</span></div>
+  return `<div class="row rv-r${UI.rvFocus===w?' rv-focus':''}"><div class="grow"><div class="nm"><i class="rv-sw" style="background:${RV_COL[x.k]}" aria-hidden="true"></i>${D.i} ${esc(D.n)} <span class="rv-mood" title="${x.mood|0}">${rvMood(x.mood)}</span> <span class="meta">${pct(p)}</span></div>
     <div class="meta rv-blurb">${tr(RV_BLURB[x.k])}</div>
     <div class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${RV_COL[x.k]}"></i></div>
     <div class="meta">${trn('rivals_ui.n_customers',x.n)} · ${trn('rivals_ui.n_cities',x.cities.length)} · ${mine?trn('rivals_ui.overlap',mine):tr('rivals_ui.no_overlap')}</div>
     <div class="meta">${rvNetLine(w)}</div>${rw?`<div class="meta">${rw}</div>`:''}<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>
     <div class="rv-taunt">${rvTaunt(w)}</div></div></div>`;}
 function rvBoardHtml(){const L=rvShare(),me=L.find(x=>x.w<0),cont=S.offers.filter(o=>rvOf(o)).length,al=rvAlerts();
-  return rvHd(tr('title.rivals_mode'),`⚔️ ${tr('rivals_ui.board')}`)+`<p class="lead">${tr('rivals_ui.lead')}</p>${rvStack(L)}
+  return rvHd(tr('title.rivals_mode'),`⚔️ ${tr('rivals_ui.board')}`)+`<p class="lead">${tr('rivals_ui.lead')}</p>${rvStack(L)}${pref('rvNet')?`<p class="meta rv-legend">🗺️ ${tr('rivals_ui.map_legend')}</p>`:''}
     <div class="row rv-r me"><div class="grow"><div class="nm">🏠 ${esc(S.name)} <span class="meta">${tr('rivals_ui.you')} · ${pct(me.p)}</span></div><div class="bar me"><i style="width:${(me.p*100).toFixed(1)}%"></i></div>
     <div class="meta">${trn('rivals_ui.n_customers',me.n)} · ${trn('rivals_ui.n_cities',Object.keys(S.pops).length)}${cont?' · '+trn('rivals_ui.contested',cont):''}</div></div>${cont?btn(tr('common.deals'),'rvDeals',{},'ghost sm'):''}</div>
     ${al||`<p class="meta rv-calm">${tr('rivals_ui.calm')}</p>`}${[0,1,2].map(w=>rvCard(w,L.find(x=>x.w===w))).join('')}`;}
@@ -78,7 +78,8 @@ function rvBustHtml(){const B=rvBust();if(!B)return '';const x=S.rv.r[B.w],D=RV_
     <p class="note">${tr('rivals_ui.to_note',{rival:esc(D.n)})} ${tr('rivals_ui.to_until',{date:dateStr(B.until)})}</p>
     ${short?`<p class="why">${tr('rivals.takeover_no_cash',{price:fmt$(B.price),rival:esc(D.n)})}</p>`:''}
     <div class="btns cta">${btn(tr('rivals.buy',{price:fmt$(B.price)}),'rvBuy',{},'green big',short)}${btn(tr('rivals.pass'),'rvPass',{},'ghost')}${btn(tr('rivals_ui.later'),'closeModal',{},'ghost')}</div>`;}
-function rvOpenBoard(){if(!rvOn())return;openModal(rvBoardHtml(),'rivals');}
+function rvOpenBoard(w){if(!rvOn())return;UI.rvFocus=Number.isInteger(w)&&S.rv.r[w]?w:null;openModal(rvBoardHtml(),'rivals');
+  const f=UI.rvFocus!=null&&$('modalCard').querySelector('.rv-focus');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});}
 function rvOpenAsk(k){const h=k==='dp'?rvDpHtml():k==='bust'?rvBustHtml():'';if(!h)return false;UI.rvSeen=UI.rvSeen||{};UI.rvSeen[rvAskKey(k)]=1;openModal(h,k==='dp'?'rvdp':'rvbust');return true;}
 const rvAskKey=k=>{if(k==='dp'){const P=rvStunt();return 'dp|'+(P?P.from:'');}const B=rvBust();return 'b|'+(B?B.w+'|'+B.d:'');};
 /* Called with every full render and the frame after a day: a window answered (or overtaken) closes, the scoreboard
@@ -93,11 +94,14 @@ function rvAsk(){if(!S||!S.rv)return;const M=$('modal'),c=M.className,open=!M.hi
 const rvDealsTop=()=>rvOn()?rvAlerts():'';
 function rvDealsLine(){if(!rvOn())return '';const L=rvShare(),me=L.find(x=>x.w<0),lead=L.slice().sort((a,b)=>b.p-a.p)[0];
   return dlLine(`⚔️ ${tr('title.rivals_mode')}`,`${tr('rivals_ui.your_share',{p:pct(me.p)})}${lead.w>=0?' · '+tr('rivals_ui.leader',{rival:esc(rvName(lead.w))}):' 🏆'}`,btn(tr('rivals_ui.board'),'rvOpen',{},'ghost sm'));}
-/* On the map: a rival's icon on a city of its footprint (the first rival there, by index), drawn small beside the city.
-   Worked out once a day and per footprint (RVMAP), so a frame pays one lookup per city drawn up close. */
+/* On the map: a dot in each rival's colour beside a city of their footprints (up to three in one small pill, in the
+   rivals' order), the lines of their networks in 96-map/86-rival-layer.js. Worked out once a day and per footprint
+   (RVMAP), so a frame pays one lookup per city drawn. Settings › Show rival networks hides them. */
 const RVMAP={S:null,day:-1,n:-1,m:null};
-function rvMapGet(){if(!S||!S.rv||!rvOn())return null;const n=S.rv.r.reduce((a,x)=>a+x.cities.length*4+(x.out?1:0),0);
-  if(RVMAP.S===S&&RVMAP.day===S.day&&RVMAP.n===n)return RVMAP.m;const m=new Map();S.rv.r.forEach((x,w)=>{if(!x.out)for(const c of x.cities)if(!m.has(c))m.set(c,x.k);});
+function rvMapGet(){if(!S||!S.rv||!rvOn()||pzOn()||!pref('rvNet'))return null;const n=S.rv.r.reduce((a,x)=>a*7+x.cities.length*4+(x.out?1:0),0);
+  if(RVMAP.S===S&&RVMAP.day===S.day&&RVMAP.n===n)return RVMAP.m;const m=new Map();S.rv.r.forEach((x,w)=>{if(!x.out)for(const c of x.cities){const a=m.get(c);if(!a)m.set(c,[x.k]);else if(!a.includes(x.k))a.push(x.k);}});
   Object.assign(RVMAP,{S,day:S.day,n,m});return m;}
-function rvBadge(x,y,k,sc){stamp('rvb|'+k,18,18,9,9,sc,x,y,g=>{g.fillStyle='rgba(255,255,255,.92)';g.strokeStyle='#1E2640';g.lineWidth=1.4;g.beginPath();g.arc(0,0,7.5,0,7);g.fill();g.stroke();
-  g.font='10px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(RV_ROSTER[k].i,0,0.5);});}
+// ks: the rivals' roster keys; the pill grows to the left, so it stays clear of the city's own picture.
+function rvBadge(x,y,ks,sc){const n=ks.length,w=4+n*7.5;stamp('rvb|'+ks.join(','),w+4,14,w-3,7,sc,x,y,g=>{g.translate(-(w-5),0);g.fillStyle='rgba(255,255,255,.92)';g.strokeStyle='#1E2640';g.lineWidth=1.3;
+  g.beginPath();if(g.roundRect)g.roundRect(0,-5.5,w,11,5.5);else g.rect(0,-5.5,w,11);g.fill();g.stroke();
+  ks.forEach((k,i)=>{g.fillStyle=RV_COL[k]||'#8A91A8';g.beginPath();g.arc(5.75+i*7.5,0,3.2,0,7);g.fill();g.lineWidth=0.9;g.stroke();});});}

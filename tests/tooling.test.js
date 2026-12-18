@@ -136,7 +136,7 @@ test('the clock buttons set the pace, or give the clock to the agent, and are re
 
 test('the game\'s preferences stay exactly as they are', () => {
   const a = agent();
-  assert.deepEqual(Object.keys(a.ev('PREF_DEF')).sort(), ['warnUnhappy']);
+  assert.deepEqual(Object.keys(a.ev('PREF_DEF')).sort(), ['rvNet', 'warnUnhappy']);
   a.ev("ACT.prefSet({v:'warnUnhappy:0'})");
   assert.equal(a.ev('PREFS.warnUnhappy'), false);
   a.ev("ACT.prefSet({v:'agent:1'})");

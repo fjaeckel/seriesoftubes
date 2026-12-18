@@ -46,6 +46,8 @@ function drawFrame(now){
   if(G)try{glFrame(ML,lk,far,busy,now,sc);}catch(e){throw glErr(e);}
   // a Hyperscaler's traffic between regions, a glow under the tubes (87-hyper-layer.js)
   if(S.hs)hsMapGlow(ML,wideKs(),G,sc,far);
+  // the rivals' networks, thin lines in their colours under your tubes (86-rival-layer.js)
+  if(S.rv)rvlDraw(G,sc,far,now);
   const selId=UI.sel&&UI.sel.type==='link'?UI.sel.id:'';if(!G&&(ML.sys.length||ML.sys.t.length))sysDraw(ML.sys,lk,sc,far,busy,selId,sysSel());
   for(let gi=0;gi<LG.length;gi++){const grp=LG[gi],{l,many,up,cap,load,df,bld,cut,dark,vx,w0,col,dash,pk,sl}=ML.looks[gi],gm=GM[gi];
     const pz=pzOn(),arPz=pz&&!!S.ar,sel=(UI.sel&&UI.sel.type==='link'&&grp.some(x=>x.id===UI.sel.id))||(pz&&pzLinkHot(grp));let lab=null;

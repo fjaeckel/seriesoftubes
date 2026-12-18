@@ -160,7 +160,7 @@ test('the scoreboard: you and three rivals on a phone, the price war with its bu
   ev("closeModal();ACT.leftTab({t:'deals'})");
   assert.ok(doc.querySelector('#leftBody [data-act="rvOpen"]') && doc.querySelector('#leftBody [data-act="rvWar"]'));
   ev("const h=CITY[S.home];cam.x=h.x;cam.y=h.y;cam.z=1.4;draw(1000)");
-  assert.equal(ev("CM.rv.get('fra')"), ev('S.rv.r.find(x=>x.cities.includes(\'fra\')).k'));
+  assert.ok(J(ev, "CM.rv.get('fra')").includes(ev('S.rv.r.find(x=>x.cities.includes(\'fra\')).k')));
   assert.deepEqual(errors, []);
 });
 
@@ -300,4 +300,24 @@ test('an older rival save loads: links seeded from the footprint, the rest defau
   assert.deepEqual(m2.r[0].l, []);
   assert.deepEqual([m2.fs, m2.q], [null, []]);
   assert.deepEqual(errors, []);
+});
+
+test('the map draws the rivals\' networks from rvNet(): lines, a pulse when one lights, nothing when off', (t) => {
+  const { ev, errors } = game(t);
+  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1},{a:'fra',b:'par',k:'lit',d:S.day+1});const h=CITY.fra;cam.x=h.x;cam.y=h.y;cam.z=1.4;draw(1000)");
+  const ids = (c) => J(ev, `${c}.map(o=>o.w+'|'+o.a+'|'+o.b)`).sort();
+  assert.deepEqual(ids('rvMapLines()'), ids('rvNet()'));
+  assert.ok(ids('rvMapLines()').includes('0|ams|fra'));
+  // The link being built lights up the next day: it pulses once.
+  ev('dayTick();draw(2000)');
+  assert.ok(J(ev, "RVL.pulse.map(p=>p.o.id)").includes('0|fra|par'));
+  ev("setPref('rvNet',false);draw(3000)");
+  assert.deepEqual(J(ev, 'rvMapLines()'), []);
+  assert.equal(ev('CM.rv'), null);
+  ev("setPref('rvNet',true)");
+  assert.deepEqual(errors, []);
+  const off = game(t, []);
+  off.ev('draw(1000)');
+  assert.deepEqual(J(off.ev, 'rvMapLines()'), []);
+  assert.deepEqual(off.errors, []);
 });
