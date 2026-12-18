@@ -52,7 +52,8 @@ test('three rivals from the roster, seeded on the network and kept by saves; jun
 });
 
 test('a bid: you fit better and sign at your price, or match theirs; wait too long and the rival signs them', (t) => {
-  const { ev, errors } = game(t);
+  const h = game(t);
+  const { ev, errors } = h;
   ev("S.rv.r[0].cities.push('fra','ams','nyc')");
   ev(offer('o1') + ";S.rv.of.o1={w:0,bid:500,d:S.day+5}");
   // Its fit counts its own POP and glass in the city and how much cheaper it is; yours a POP, your glass, happy customers.
@@ -68,6 +69,11 @@ test('a bid: you fit better and sign at your price, or match theirs; wait too lo
   assert.ok(!ev("bRisk(S.offers.find(o=>o.id==='o2'))").includes('data-act=\"rvMatch\"'), 'no POP: nothing to match with');
   ev("ACT.buildPop({city:'nyc'});S.rv.of.o2.d=S.day+5");
   assert.ok(ev("bRisk(S.offers.find(o=>o.id==='o2'))").includes('data-act=\"rvMatch\"'), 'a POP: Match');
+  // On the offer card: only Match (Accept would sign at the rival's price too), and the countdown is to the rival's day.
+  ev("ACT.leftTab({t:'deals'});UI.leftOpen=true;renderAll()");
+  const card = [...h.dom.window.document.querySelectorAll('#leftBody .dl-o')].find((e) => e.textContent.includes('Offer o2'));
+  assert.ok(card.querySelector('[data-act="rvMatch"]') && !card.querySelector('[data-act="accept"]'), 'Match, no Accept');
+  assert.match(card.querySelector('.dl-d').textContent, /^5\D.*⚔️/);
   ev("ACT.rvMatch({id:'o2'})");
   assert.equal(ev("S.biz.find(b=>b.id==='o2').rate"), 450, 'matched');
   // Let one wait past the rival's day: it is gone, with a headline.
@@ -166,9 +172,12 @@ test('the scoreboard: you and three rivals on a phone, the price war with its bu
   card.querySelector('[data-act="rvWar"]').click();
   assert.equal(ev('S.rv.st.m'), 1);
   assert.ok(doc.getElementById('modalCard').querySelector('[data-act="rvWar"][data-args*="0"]'), 'the window follows: stop matching');
-  // The Deals tab carries the war and opens the scoreboard; the map draws the rivals' cities.
-  ev("closeModal();ACT.leftTab({t:'deals'})");
+  // The Deals tab carries the war while it needs an answer; matched, it folds into the rivals line (a count) that opens
+  // the scoreboard. The map draws the rivals' cities.
+  ev("closeModal();S.rv.st.m=0;ACT.leftTab({t:'deals'})");
   assert.ok(doc.querySelector('#leftBody [data-act="rvOpen"]') && doc.querySelector('#leftBody [data-act="rvWar"]'));
+  ev("S.rv.st.m=1;renderAll()");
+  assert.ok(doc.querySelector('#leftBody [data-act="rvOpen"]') && !doc.querySelector('#leftBody [data-act="rvWar"]'));
   ev("const h=CITY[S.home];cam.x=h.x;cam.y=h.y;cam.z=1.4;draw(1000)");
   assert.ok(J(ev, "CM.rv.get('fra')").includes(ev('S.rv.r.find(x=>x.cities.includes(\'fra\')).k')));
   assert.deepEqual(errors, []);

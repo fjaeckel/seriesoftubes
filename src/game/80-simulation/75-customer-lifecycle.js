@@ -55,7 +55,7 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 // A new customer: its first term and the market it signed in.
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 function clRenew(b,rate){b.rate=Math.max(0,Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
-function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeft(b);}
+function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeave(b);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.
@@ -63,15 +63,15 @@ const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
-  if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v));return;}
-  const C=S.cl;if(d-C.odd>=CL_ODD_GAP&&clR(b,'odd')<0.25){C.odd=d;clGone(b,'odd');out.lost.push(tr('lifecycle.left_odd',{...v,why:tr(clPick(CL_ODD,b,'oddline'))}));return;}
+  if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v)+rvGot(b));return;}
+  const C=S.cl;if(d-C.odd>=CL_ODD_GAP&&clR(b,'odd')<0.25){C.odd=d;clGone(b,'odd');out.lost.push(tr('lifecycle.left_odd',{...v,why:tr(clPick(CL_ODD,b,'oddline'))})+rvGot(b));return;}
   const ks=Object.keys(CL_WHY).filter(k=>CL_WHY[k].ok(b.type)),k=clPick(ks,b,'why');
   if(k==='acq'&&clR(b,'acqbig')<0.3&&clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.ok.push(tr('lifecycle.acquired_stays_bigger',{...v,bw:fmtG(b.bw)}));return;}
   if(k==='moved'){const reg=CITY[b.city].reg,to=Object.keys(S.pops).filter(c=>c!==b.city&&CITY[c].reg===reg&&bizCity(c)).sort();
     const c2=to.length&&clR(b,'stay')<0.5?clPick(to,b,'to'):null;
     if(c2){const from=CITY[b.city].name;b.city=c2;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.moved_stays',{name:v.name,from:esc(from),to:esc(CITY[c2].name)}));return;}}
   if(k==='multi'&&b.bw>=2){const keep=(T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2;b.bw=keep;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
-  clGone(b,k);out.lost.push(tr(CL_WHY[k].left,v));}
+  clGone(b,k);out.lost.push(tr(CL_WHY[k].left,v)+rvGot(b));}
 
 /* A day of contracts, after the moods. 30 days before a term ends a customer with competitors around may ask for a
    discount (at most three open at a time); at the end, the rest renew, grow or leave. An unanswered haggle renews at

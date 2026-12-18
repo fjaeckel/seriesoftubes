@@ -83,7 +83,7 @@ const rvKind=t=>!!clKind(t)&&!BIZ_T[t].fiber&&t!=='wwave';
 const RV_DP=[N_('rivals.dp_cat_videos'),N_('rivals.dp_ratio'),N_('rivals.dp_letter'),N_('rivals.dp_tier')];
 const RV_DP_BLINK=[N_('rivals.dp_blink_intern'),N_('rivals.dp_blink_typo')];
 const RV_DP_BACK=[N_('rivals.dp_back_hashtag'),N_('rivals.dp_back_golf'),N_('rivals.dp_back_forum')];
-const RV_BEAT=[N_('rivals.beat_parking'),N_('rivals.beat_recount'),N_('rivals.beat_coffee'),N_('rivals.beat_reference')],RV_BEAT_NOPOP=N_('rivals.beat_brochure');
+const RV_BEAT=[N_('rivals.beat_parking'),N_('rivals.beat_recount'),N_('rivals.beat_coffee'),N_('rivals.beat_reference'),N_('rivals.beat_references')],RV_BEAT_NOPOP=N_('rivals.beat_brochure');
 const RV_PIVOT=[N_('rivals.pivot_ai'),N_('rivals.pivot_quantum'),N_('rivals.pivot_web3'),N_('rivals.pivot_metaverse'),N_('rivals.pivot_drones'),N_('rivals.pivot_fintech')];
 // A new rival moves in; an orphan of a bust one calls.
 const RV_ENTER=[N_('rivals.enter_challenger'),N_('rivals.enter_cage'),N_('rivals.enter_launch'),N_('rivals.enter_nicer')];
@@ -180,7 +180,7 @@ function rvNote(o){if(!rvOn()||!S.offers.includes(o))return '';
   if(o.rvW!==undefined&&rvD(o.rvW)){const v={rival:esc(rvName(o.rvW))};return `<div class="meta">${rvIcon(o.rvW)} ${o.rvK==='dn'?tr('rivals.from_outage',v):o.rvK==='ex'?tr('rivals.from_bust',v):tr('rivals.from_fedup',v)}</div>`;}
   const x=rvOf(o);if(!x)return '';const F=rvFit(o,x),v={rival:esc(rvName(x.w)),price:fmt$(rvBill(o,x.bid)),date:dateStr(x.d)};
   let h=`<div class="meta">⚔️ ${tr('rivals.bid_line',v)}</div>`;
-  if(F.win)return h+`<div class="meta">✅ ${tr('rivals.you_fit')}</div>`;
+  if(F.win)return h+`<div class="meta">✅ ${tr('rivals.you_fit_by',v)}</div>`;
   if(x.bid>=o.rate)return h+`<div class="meta">🤷 ${tr('rivals.pricier',v)}</div>`;
   return h+`<div class="why">${tr('rivals.they_fit',{...v,list:esc(F.miss.join(', ')||tr('rivals.miss_trust'))})}</div>`+(bHas(o)?`<div class="btns">${btn(tr('rivals.match',v),'rvMatch',{id:o.id},'sm')}</div>`:'');}
 const rvBill=(o,rate)=>BIZ_T[o.type].fiber?rate:o.bw*rate;
@@ -359,7 +359,7 @@ function rvWarStart(d,w){const V=S.rv,regs=w<0||!rvDo(w,'war')?[]:[...new Set(S.
   const reg=regs[Math.floor(rvU('sr|'+d)*regs.length)],f=Math.round((0.15+0.1*rvU('sf|'+d))*100)/100,until=d+40+Math.floor(rvU('su|'+d)*30);V.st={k:'war',w,reg,from:d,until,f,m:0};rvBbDirty();
   toast(`📉 ${rvHead(rvD(w).war,'wh|'+d,{reg:REG[reg],p:pct(f)})}<br>${tr('rivals.war_choice',{reg:REG[reg],p:pct(f),date:dateStr(until)})}`,'warn',[{l:tr('rivals.match_war'),act:'rvWar',args:{on:1}}]);return true;}
 function rvStuntEnd(d){const V=S.rv,P=V.st;V.st=null;rvBbDirty();V.nx=d+70+Math.floor(rvU('nx|'+d)*70);if(!P)return;const v={rival:esc(rvName(P.w)),reg:REG[P.reg]||''};
-  if(P.k==='war')toast(tr('rivals.war_over',v),'good');
+  if(P.k==='war')toast(rvHead(RV_WAR_OVER,'wo|'+P.from,v),'good');
   else if(P.k==='dp'&&P.ph==='off'){V.r[P.w].mood=Math.max(0,V.r[P.w].mood-10);toast(`🔌 ${rvHead(RV_DP_BACK,'db|'+d,v)}`,'good');}}
 // Its bluff called (or the deadline passed unanswered): it blinks, or it really depeers for a while.
 function rvCall(d){const P=S.rv.st,v={rival:esc(rvName(P.w))};rvBbDirty();

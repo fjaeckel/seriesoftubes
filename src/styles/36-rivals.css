@@ -1,5 +1,7 @@
 /* Rival ISPs (93-ui/57-rival-isps.js): the scoreboard, the depeering and takeover windows. */
-.rv-hd h2{font-size:24px}
+.rv-hd{display:flex;align-items:center;gap:10px}
+.rv-hd .grow{flex:1;min-width:0}
+.rv-hd h2{font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 .rv-stack{display:flex;height:14px;border:2px solid var(--edge);border-radius:8px;overflow:hidden;margin:2px 0 8px}
 .rv-stack>i{display:block;min-width:2px}
 .rv-stack>i+i{border-left:2px solid var(--edge)}
@@ -21,8 +23,13 @@
 .rv-deal .bad{color:var(--bad)}
 .rv-who{font-size:12.5px;margin:2px 0}
 .rv-who>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rv-who>span>.meta{display:block;font-size:11.5px}
+.rv-more{font-size:12.5px;margin:4px 0 0}
 .rv-who>b{white-space:nowrap}
-@media (max-width:760px){.rv-hd h2{font-size:20px}.rv-opt{flex-wrap:wrap}.rv-opt .b{margin-left:auto}.rv-big{font-size:15.5px}}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){.rv-hd h2{font-size:20px}.rv-opt{flex-wrap:wrap}.rv-opt .b{margin-left:auto}.rv-big{font-size:15.5px}}
 .rv-sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--edge);margin-right:5px;vertical-align:-1px}
 .rv-r.rv-focus{box-shadow:0 0 0 3px var(--pink,#FF4F9A);border-radius:12px}
 .rv-legend{margin:-2px 0 8px}
+.rv-tl summary{cursor:pointer}
+.rv-tl{margin-top:1px}
+.rv-here{margin:0 0 8px;line-height:1.45}

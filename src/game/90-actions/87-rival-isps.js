@@ -17,7 +17,7 @@ Object.assign(ACT,{
  rvBuy:()=>{const B=rvOn()&&rvBust();if(!B)return;
    const {L,price}=rvBustNow(B);if(!L.length){rvBustEnd(false);after();return;}if(S.cash<price){toast(tr('rivals.takeover_no_cash',{price:fmt$(price),rival:esc(rvName(B.w))}),'bad');sfx('err');return;}
    S.cash-=price;for(const b of L){useName(b.name);S.biz.push(clSign(b));}S.rv.r.forEach((x,w)=>{if(w!==B.w&&!x.out)x.mood=Math.max(0,x.mood-10);});
-   toast(trn('rivals.takeover_done',L.length,{rival:esc(rvName(B.w))}),'goal');sfx('coin');rvBustEnd(true);after();},
+   toast(rvDoneTxt(B.w,L.length),'goal');sfx('coin');rvBustEnd(true);after();},
  // A carrier courted mid-term: match the rival's price, offer an upgrade (a month's bill; it may stay), or let it go (it pays two months to leave).
  rvCf:({a}={})=>{const C=rvOn()&&rvCf();if(!C||!['match','go','up'].includes(a))return;if(a==='up'&&S.cash<bizMo(C.b)){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}rvCfEnd(a);after();},
  // A rival's fire sale: its fiber becomes yours.
@@ -41,4 +41,4 @@ Object.assign(ACT,{
   if(x)delete S.rv.of[o.id];if(from>=0)R1.n=Math.max(0,R1.n-1);
   // A deal won at your own price gets a line now and then (the brochure one only where the rival has no POP), not every time.
   if(F&&F.win&&rvU('bq|'+rvQ(o))>=0.35)return;
-  toast(from>=0?o.rvK==='ex'?tr('rivals.won_orphan',v):tr('rivals.won_back',v):F.win?(!rvAt(o.city).includes(w)&&rvU('bb|'+rvQ(o))<0.3?tr(RV_BEAT_NOPOP,v):rvHead(RV_BEAT,'beat|'+rvQ(o),v)):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}
+  toast(from>=0?o.rvK==='ex'?tr('rivals.won_orphan',v):rvHead(RV_WON_BACK,'wb|'+rvQ(o),v):F.win?(!rvAt(o.city).includes(w)&&rvU('bb|'+rvQ(o))<0.3?tr(RV_BEAT_NOPOP,v):rvHead(RV_BEAT,'beat|'+rvQ(o),v)):tr('rivals.matched',{...v,price:fmt$(rvBill(o,o.rate))}),'good');};}
