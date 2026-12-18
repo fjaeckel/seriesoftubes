@@ -160,6 +160,7 @@ function sanitize(s){
   // The template for new fibers (#383): a line system and optic of this game, or none.
   {const t=s.fibTpl;s.fibTpl=t&&typeof t==='object'&&own(DF_SYS,t.sys)&&(!DF_SYS[t.sys].rw||rw0)?{sys:t.sys,o:own(OPT,t.o)?t.o:'',n:own(OPT,t.o)?int(t.n,0,TPL_MAX,0):0,spares:t.spares===true}:null;}
   specSanitize(s);lcSanitize(s);
+  termSanitize(s);// supplier terms (#561): an old save's services are past their term
   cmFix(s);
   optxFix(s);
   caiFix1(s);

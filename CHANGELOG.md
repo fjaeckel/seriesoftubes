@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Supplier contracts now have terms, and leaving one early costs an early termination fee. Transit is signed for 12, 24 or 36 months (10% or 20% cheaper a month for the longer terms) and owes 60% of its committed bill for the months left; a leased wave runs a year and a dark fiber lease five years, both owing the full rest of the term; PNIs, fabric ports and virtual circuits have a one-month minimum, and IX ports stay month to month. The cancel button says what you would owe and when the term ends before you confirm, a smaller port or one LAG member less mid-term owes the difference, decommissioning a POP adds the suppliers' fees to the bill, and after its term a service runs month to month for free. Everything signed before this update is already past its term, and Best Effort games sign no terms at all. (#561)
+
 ## [5.15.0] — 2026-12-18
 
 - New challenge option, Rival ISPs: three rival networks compete with you on the same map. They are picked for each game from a roster of eight, each with its own personality. They bid on your offers, poach unhappy customers at renewal, take home broadband subscribers in cities where they have POPs, and now and then start a price war, threaten to depeer you, or go down and send their customers your way. A scoreboard in the Deals tab shows your market share (by revenue) against theirs, with their cash and taunts.
