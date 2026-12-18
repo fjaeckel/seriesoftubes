@@ -17,13 +17,13 @@ function wrRulesPane(f){const B=wrB(),P=wrPlaces(f),clk=S.wr.clk;
     +`<div class="wrlbl">${tr('wr.matches')}</div><div class="wrchips mono">${B.m.length?B.m.map(m=>`<button class="wrchip wrm on" data-act="wrMatchDel" data-args="${esc(JSON.stringify({m}))}" aria-label="${esc(tr('wr.remove_x',{x:m}))}">${esc(m)} <span aria-hidden="true">×</span></button>`).join(''):`<span class="wrnote">${tr('wr.no_matches')}</span>`}</div>`
     +`<div class="wrtype"><input id="wrMatchIn" class="t mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sport=53 len&gt;1000" aria-label="${esc(tr('wr.type_match'))}">${btn('+','wrMatchAdd',{},'ghost sm',false,tr('wr.type_match'),` aria-label="${esc(tr('wr.type_match'))}"`)}</div>`
     +`<div class="btns">${btn('🚀 '+(B.w.length>1?tr('wr.deploy_n',{n:B.w.length}):tr('wr.deploy')),'wrDeploy',{},'pink',!B.w.length||!B.m.length)}${B.m.length||B.w.length?btn(tr('wr.clear'),'wrClear',{},'ghost sm'):''}</div>`
-    +(UI.wrMsg?`<p class="wrmsg ${UI.wrMsg.k}">${UI.wrMsg.t}</p>`:'')+`</div>`;
+    +(UI.wrMsg?`<p class="wrmsg ${UI.wrMsg.k==='ok'?'ok':'err'}">${esc(UI.wrMsg.t)}</p>`:'')+`</div>`;
   // The big switches: a blackhole, the scrubber, the knobs.
   const st=t=>t<0?'off':clk>=t?'on':'arm',sw=(k,l,state,act,args,dis,why)=>`<div class="wrsw ${state}"><div class="grow"><b>${l}</b><small>${why}</small></div>${dis?`<span class="wrno">${esc(dis)}</span>`:btn(state==='off'?tr('wr.turn_on'):tr('wr.turn_off'),act,args,state==='off'?'sm':'ghost sm')}</div>`;
-  const kn=k=>f.kn[k]>=0?st(f.kn[k]):'off',knb=k=>({k,on:kn(k)==='off'}),stTxt=s=>s==='arm'?' · '+tr('wr.arming'):'';
+  const kn=k=>f.kn[k]>=0?st(f.kn[k]):'off',knb=k=>({id:f.id,k,on:kn(k)==='off'}),stTxt=s=>s==='arm'?' · '+tr('wr.arming'):'';
   h+=`<div class="wrsec"><h4>🎚️ ${tr('wr.switches')}</h4>`
-    +sw('rtbh','RTBH'+stTxt(st(f.rt>=0?f.rt+WR_RTBH_S:-1)),st(f.rt>=0?f.rt+WR_RTBH_S:-1),'wrRtbh',{on:f.rt<0},'',tr('wr.sw_rtbh'))
-    +sw('divert',tr('wr.sw_divert_n')+stTxt(st(f.dv>=0?f.dv+WR_DIV_S:-1)),st(f.dv>=0?f.dv+WR_DIV_S:-1),'wrDivert',{on:f.dv<0},f.x.sc?'':tr('wr.why_no_scrub'),f.x.sc?tr('wr.sw_divert',{city:esc(wrCityNm(f.x.sc.c))}):'')
+    +sw('rtbh','RTBH'+stTxt(st(f.rt>=0?f.rt+WR_RTBH_S:-1)),st(f.rt>=0?f.rt+WR_RTBH_S:-1),'wrRtbh',{id:f.id,on:f.rt<0},'',tr('wr.sw_rtbh'))
+    +sw('divert',tr('wr.sw_divert_n')+stTxt(st(f.dv>=0?f.dv+WR_DIV_S:-1)),st(f.dv>=0?f.dv+WR_DIV_S:-1),'wrDivert',{id:f.id,on:f.dv<0},f.x.sc?'':tr('wr.why_no_scrub'),f.x.sc?tr('wr.sw_divert',{city:esc(wrCityNm(f.x.sc.c))}):'')
     +sw('syncookies','syncookies'+stTxt(kn('syncookies')),kn('syncookies'),'wrKnob',knb('syncookies'),'',tr('wr.sw_syncookies'))
     +sw('synauth','synauth'+stTxt(kn('synauth')),kn('synauth'),'wrKnob',knb('synauth'),f.x.sc?'':tr('wr.why_no_scrub'),tr('wr.sw_synauth'))
     +sw('challenge','challenge'+stTxt(kn('challenge')),kn('challenge'),'wrKnob',knb('challenge'),f.x.sc?'':tr('wr.why_no_scrub'),tr('wr.sw_challenge'))
@@ -38,11 +38,13 @@ function wrRulesPane(f){const B=wrB(),P=wrPlaces(f),clk=S.wr.clk;
       +(fp?`<div class="wrr3">⚠️ ${tr('wr.fp_line',{t:wrG(r.fp),o:wrG(r.fpo)})}</div>`:'')+`</div>`;}
   return h+`</div>`;}
 // The console: the same commands as text, for people who like typing; chips for thumbs.
+// A console line's kind is its class: only these three (the NOC window's copy is not trusted).
+const WR_CON_K=['in','out','err'];
 const WR_QUICK=['status','top sport','top dport at net','top len','dump 6','rules','points','help'];
 function wrConPane(f){const L=UI.wrCon||[];
-  let h=`<div class="wrcon mono" role="log" aria-live="polite">${L.length?L.map(l=>`<div class="${l.k}">${l.k==='in'?'<span aria-hidden="true">noc&gt; </span>':''}${esc(l.t)}</div>`).join(''):`<div class="out">${tr('wr.con_hello')}</div>`}</div>`;
+  let h=`<div class="wrcon mono" role="log" aria-live="polite">${L.length?L.map(l=>`<div class="${WR_CON_K.includes(l.k)?l.k:'out'}">${l.k==='in'?'<span aria-hidden="true">noc&gt; </span>':''}${esc(l.t)}</div>`).join(''):`<div class="out">${tr('wr.con_hello')}</div>`}</div>`;
   h+=`<div class="wrtype wrcin"><span class="mono" aria-hidden="true">&gt;</span><input id="wrIn" class="t mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="top sport at net" aria-label="${esc(tr('wr.console_in'))}">${btn(tr('wr.send'),'wrSend',{},'pink sm')}</div>`;
-  h+=`<div class="wrchips mono wrquick">${WR_QUICK.map(q=>btn(esc(q),'wrCmd',{line:q},'ghost sm')).join('')}</div>`;
+  h+=`<div class="wrchips mono wrquick">${WR_QUICK.map(q=>btn(esc(q),'wrCmd',{id:f.id,line:q},'ghost sm')).join('')}</div>`;
   return h;}
 // The chat: the ransom note, then the attacker, your boss, sales and the intern; a packet sample under it.
 function wrChatPane(f){(UI.wrLogSeen||(UI.wrLogSeen={}))[f.id]=f.log.length;const hd=wrHandle(f);

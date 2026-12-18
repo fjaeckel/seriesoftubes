@@ -9,7 +9,7 @@ const nocWr=()=>{if(!wrOn())return null;const D=(UI.wrDone||[]).map(d=>({f:{id:d
   return wrActive()?{con:UI.wrCon||[],done:D}:D.length?{done:D}:null;};
 // What came in is only drawn, escaped, and its postmortem buttons go back to the game by index.
 function nocWrState(w){const ok=a=>Array.isArray(a)?a.slice(0,80):[];
-  UI.wrCon=ok(w&&w.con).filter(l=>l&&typeof l.t==='string'&&typeof l.k==='string');
+  UI.wrCon=ok(w&&w.con).filter(l=>l&&typeof l.t==='string'&&WR_CON_K.includes(l.k));
   UI.wrDone=ok(w&&w.done).filter(d=>d&&d.f&&d.sc&&WR_GRADES.includes(d.sc.grade)).slice(0,5);}
 function nwWarHtml(){
   if(!wrActive())return `<div class="nw-h"><h3>🧽 ${esc(tr('title.scrubshift_mode'))}</h3></div><div class="nw-wr nw-calm">${wrDashHtml(true)}</div>`;
@@ -27,4 +27,6 @@ function nocWrActs(){Object.assign(ACT,{
   // The rule built here, sent whole: the game has a builder of its own.
   wrDeploy:()=>{const f=wrCur(),B=wrB();if(!f||!B.w.length||!B.m.length)return;
     nocFwd('wrDeploy',{id:f.id,where:B.w.join(','),act:B.a,val:B.v,conds:B.m.join(' ')});B.w=[];UI.wrMsg=null;nwWarDraw();},
+  // The console line goes to the fight on show here, not to the one the game tab shows.
+  wrSend:()=>{const el=$('wrIn'),v=el?el.value.trim():'',f=wrCur();if(!v||!f)return;el.value='';UI.wrHi=-1;nocFwd('wrCmd',{id:f.id,line:v});},
 });}
