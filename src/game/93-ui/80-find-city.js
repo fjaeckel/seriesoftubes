@@ -27,6 +27,7 @@ const FIND_CAP=4,FIND_ALL=30,FIND_G=['city','net','cust','link','go'];
 // closes the box first. act: an action that opens its own window, pressed directly. pz: also there in a puzzle.
 const FIND_GO=[
  {id:'dash',i:'📊',l:()=>tr('common.noc_dashboard'),dt:'overview'},
+ {id:'d-money',i:'📊',l:()=>tr('money.tab'),dt:'money'},
  {id:'d-cust',i:'📊',l:()=>tr('common.customers'),dt:'cust'},
  {id:'d-conn',i:'📊',l:()=>tr('common.connections'),dt:'conn'},
  {id:'d-traffic',i:'📊',l:()=>tr('common.traffic'),dt:'traffic'},

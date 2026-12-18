@@ -281,6 +281,8 @@ function compute(){RW.gen++;fedNetsSync();
   flDefine(R2,{NF,FREM,FCI,FNJ,FCA,FBZ,FGT,FGI,FGP,FGH,FTI,FII,E,CNB,NCN});
   R=R2;UI.hotMap=hotByCity();
 }
+// The kinds of revenue R.rev can hold, in the order they are added up.
+const REV_KEYS=['eyeballs','business','ix','grant','gov','orbit','fed'];
 // What the network costs and earns per month, from what compute() routed.
 function computeMoney(R2,PX=null){
   const C=R2.cost,V=R2.rev,pm=S.priceMul;
@@ -311,5 +313,6 @@ function computeMoney(R2,PX=null){
   C.revshare=(S.loans||[]).reduce((a,l)=>a+(BANKS[l.bank].equity||l.bal>0?l.share||0:0),0)*(V.eyeballs+V.business+V.ix+(V.orbit||0));
   if(S.fed||S.fedp)fedMoney(C,V,R2);
   R2.costMo=Object.values(C).reduce((a,b)=>a+b,0);
-  R2.revMo=V.eyeballs+V.business+V.ix+V.grant+(V.gov||0)+(V.orbit||0)+(V.fed||0);
+  // Only these kinds count as revenue (the Money tab lists the same ones, 57-money.js); every cost counts.
+  R2.revMo=0;for(const k of REV_KEYS)R2.revMo+=V[k]||0;
 }
