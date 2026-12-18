@@ -43,19 +43,21 @@ const VECS = ['dns', 'ntp', 'memcached', 'cldap', 'syn', 'ack', 'http', 'racknet
 const TGTS = [['g', 'fra'], ['h', 'ams'], ['bb:lon', 'lon']];
 const runs = +process.argv[2] || 1;
 const tally = {};
+// One page for every fight: a new game in it each time, the dice reseeded first. A page per fight kept about 13 MB each
+// after its window closed (jsdom), so a few hundred fights ran out of memory.
+const { ev } = load();
+ev(DRIVER);
 for (const [strat, react] of STRATS) tally[strat] = { S: 0, A: 0, B: 0, C: 0, F: 0, n: 0, avail: 0, col: 0 };
 for (const scrub of [false, true]) for (const [tgt, city] of TGTS) for (const vec of VECS) {
   if ((vec === 'racknet' || vec === 'teamspooked') && tgt !== 'g') continue;
   for (let run = 0; run < runs; run++) for (const [strat, react] of STRATS) {
-    const { ev, dom } = load({ seed: 1000 + run * 7919 + VECS.indexOf(vec) * 31 });
+    ev(`__reseed(${1000 + run * 7919 + VECS.indexOf(vec) * 31});UI.wrDone=[];UI.wrCon=[];UI.wrTab=null;`);
     ev(SETUP);
     if (scrub) ev("S.scrubs=[{city:'fra',tier:0}];S.scrubMode='ondemand';compute()");
-    ev(DRIVER);
     ev(`(()=>{const a={id:'x1',city:'${city}',tgt:'${tgt}',vec:'${vec}',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;compute();runNow(ddosNewsRun());})()`);
     const o = ev(`__drive('${strat}',${react})`);
     const t = tally[strat]; t[o.g]++; t.n++; t.avail += o.a; t.col += o.c;
     if (process.env.V) console.log(scrub ? 'scrub' : '     ', tgt.padEnd(7), vec.padEnd(12), strat.padEnd(10), o.g, o.a, o.c, o.mu, o.gone ? 'gave up' : '');
-    dom.window.close();
   }
 }
 for (const [s, t] of Object.entries(tally)) console.log(s.padEnd(10), `S ${t.S}  A ${t.A}  B ${t.B}  C ${t.C}  F ${t.F}   avail ${(t.avail / t.n).toFixed(3)}  collateral ${(t.col / t.n).toFixed(4)}  (${t.n} fights)`);

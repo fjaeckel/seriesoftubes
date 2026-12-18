@@ -116,7 +116,7 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
 | Place | Needs | Budget | Live after | Notes |
 | --- | --- | --- | --- | --- |
 | `edge CITY` | a POP | `RG[gen].fsN` TCAM entries, minimum 8 for gens without Flowspec (plain ACLs) | 3 s | after the port |
-| `fs EXIT` | a transit exit whose network offers Flowspec (deterministic by network id hash, about a third; content/IX/PNI never) | 16 per session, €500 a rule (in-game money scale) | 8 s | before the port |
+| `fs EXIT` | a transit exit whose network offers Flowspec (deterministic by network id hash, about a third; content/IX/PNI never) | 16 per session, $500 a rule (in-game money) | 8 s | before the port |
 | ticket at a Tier 1 | transit without Flowspec | 2 per session | 75 s | "their NOC applies it by hand" |
 | `scrub` | a scrubbing center (existing `S.scrubs`) | 64 rules per center tier step | 2 s, divert 15 s | cleans up to tier capacity; over it drops blindly |
 | `host` | always | 32 | 2 s | the customer's own box: saves nothing upstream |
@@ -196,6 +196,7 @@ another rule.
 - **Difficulty** (`node scripts/scrub-shift-difficulty.js 2`, 92 fights each, three POPs, game server, web host and
   a city's subscribers, with and without a 100G scrubber): doing nothing F 92/92; `drop proto=udp` everywhere F 92/92;
   a competent defender (precise rules scoped to the target at every ingress POP, upstream where a port is full, the
-  scrubber for what only it sees, answering each change of tactics in 10 s) S 4, A 35, B 22, C 19, F 12; the same in
-  2 s: S 21, A 31, B 20, C 10, F 10. Gaming floods without a scrubber, and floods that fill ports where no upstream
+  scrubber for what only it sees, answering each change of tactics in 10 s) S 5, A 57, B 17, C 7, F 6; the same in
+  2 s: S 38, A 41, B 3, C 3, F 7. (One page plays every fight, the dice reseeded for each: about 0.5 GB and two
+  minutes.) Gaming floods without a scrubber, and floods that fill ports where no upstream
   sells Flowspec, are meant to be lost.
