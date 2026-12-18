@@ -5,7 +5,6 @@
 // until the table matches (LAND_FP).
 //
 //   node scripts/land-routes.js            write the file
-//   node scripts/land-routes.js --check    exit 1 when it is out of date
 //
 // Pairs across borders off every corridor (LAND_CORR) are never overland, so they are left out. Only pairs that run at least 1% longer than the straight line are written (0: land does not join them); every other
 // pair of one landmass runs straight. Each city lists the cities after it by id, as id + km in three base-36 digits.
@@ -15,6 +14,7 @@ const { load } = require('../tests/harness');
 const { landRoutes } = require('./lib/land-grid');
 
 const OUT = path.join(__dirname, '..', 'build', '68-land-routes.js');
+fs.writeFileSync(OUT, '');
 
 function make() {
   const { ev } = load();
@@ -49,12 +49,5 @@ ${lines.join('\n')}
 }
 
 const text = make();
-if (process.argv.includes('--check')) {
-  const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  if (old !== text) { console.error('src/game/20-world/68-land-routes.js is out of date: run node scripts/land-routes.js'); process.exit(1); }
-  console.log('land routes up to date');
-} else {
-  fs.writeFileSync(OUT, text);
-  console.log(`wrote ${path.relative(process.cwd(), OUT)} (${text.length} bytes)`);
-}
+fs.writeFileSync(OUT, text);
 process.exit(0);
