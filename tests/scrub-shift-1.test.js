@@ -95,6 +95,34 @@ test('beaten, the attacker changes tactics, and with no patience left goes home'
   assert.deepEqual(errors, []);
 });
 
+test('an agent fights through the tools: reads the flood, adds rules, runs the War Room clock to a grade', () => {
+  const { ev, errors } = load({ agent: true });
+  ev(SETUP);attack(ev, 'ntp');
+  const T = (tool, args = {}) => ev(`TUBES.call(${JSON.stringify(tool)},${JSON.stringify(args)})`);
+  assert.match(T('status').warRoom.note, /day clock holds/, 'reads say a fight is open');
+  assert.ok(T('clock').warRoom);
+  const day = ev('S.day'), room = T('war_room', { field: 'sport', at: 'target' });
+  assert.equal(room.open, true);
+  const top = room.fight.top.fields.sport[0];
+  assert.equal(top.match, 'sport=123', 'the reflector\'s port is the biggest at the target');
+  for (const p of room.fight.points.filter((x) => x.k === 'edge'))
+    assert.equal(T('act', { action: 'wrAddRule', args: { where: 'edge:' + p.c, act: 'drop', conds: `proto=udp ${top.match} dst=pfx` } }).outcome, 'applied');
+  const before = T('war_room_run', { seconds: 5 });
+  assert.equal(before.secondsRun, 5);
+  assert.ok(before.fight.served > 0.9, `the rules work (${before.fight.served})`);
+  assert.ok(before.rules.every((r) => r.live), 'and are live');
+  let r = before;
+  for (let i = 0; i < 5 && !r.fight.over; i++) r = T('war_room_run', { seconds: 120 });
+  assert.equal(r.fight.over, true, 'the fight ended');
+  assert.match(r.fight.grade, /^[SABCF]$/);
+  assert.equal(ev('wrActive()'), false);
+  assert.equal(ev('S.day'), day, 'the day clock held all along');
+  assert.equal(T('status').warRoom, undefined);
+  assert.throws(() => T('war_room_run', { seconds: 1 }), /No fight is open/);
+  assert.equal(T('war_room').recent[0].grade, r.fight.grade);
+  assert.deepEqual(errors, []);
+});
+
 test('the outcome feeds the day: handed over, the attack routes as the fight left it, and pays or costs', () => {
   const { ev, errors } = setup('ntp');
   assert.equal(ev('ddosReport(S.ev.ddos).tf'), 1, 'while the fight is open the flood waits');
@@ -223,6 +251,24 @@ test('the war room: tap a value into a rule, deploy it where the flood enters, a
   assert.ok(click(ev, '#dash [data-act="wrDelAll"]'));
   assert.equal(ev('wrRules().length'), 0);
   assert.equal(ev('R.wrLoss'), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test('on a phone the war room keeps its height for the tab: one speed button, the hand-over in the header, the lesson in the tab', () => {
+  const { ev, errors } = load();
+  ev("innerWidth=360;innerHeight=740");
+  ev(SETUP);
+  ev('ACT.wrOpen({})');
+  assert.equal(ev("document.querySelectorAll('#wrBox [data-act=\"wrSpeed\"],#wrBox [data-act=\"wrPause\"]').length"), 0);
+  // The one speed button walks 1×, 2×, 4×, paused and back to 1×.
+  const seen = [];
+  for (let i = 0; i < 4; i++) { assert.ok(click(ev, '#wrBox .wrspd')); seen.push(ev("S.wr.pz?'pz':S.wr.spd")); }
+  assert.deepEqual(seen, [2, 4, 'pz', 1]);
+  // The lesson is the first line of the tab's content; the footer shows only to confirm a hand-over.
+  assert.equal(ev("!!document.querySelector('#wrBox .wrbody>.wrtut.ph')"), true);
+  assert.equal(ev("!!document.querySelector('#wrBox .wrfoot')"), false);
+  assert.ok(click(ev, '#wrBox .wrctl [data-act="wrArm"]'));
+  assert.equal(ev("!!document.querySelector('#wrBox .wrfoot .wrarm')"), true);
   assert.deepEqual(errors, []);
 });
 })();

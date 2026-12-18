@@ -22,7 +22,8 @@ test('the facade is inert until called, and listens to the game only during a ca
   assert.equal(a.ev('spend.name'), 'spend', 'and spend()');
   assert.equal(a.ev('API_TOASTS.depth'), 0);
   assert.deepEqual(JSON.parse(a.ev('JSON.stringify(TUBES.tools)')).sort(), ['act', 'actions', 'advance', 'catalog', 'city', 'classes', 'click', 'clock', 'find',
-    'hot_spots', 'network', 'open_link', 'panel', 'peering_check', 'results', 'schema', 'screen', 'since', 'state', 'status', 'traceroute', 'ui'].sort());
+    'hot_spots', 'network', 'open_link', 'panel', 'peering_check', 'results', 'schema', 'screen', 'since', 'state', 'status', 'traceroute', 'ui',
+    'war_room', 'war_room_run'].sort());
   // Before a game there is a contract to read, and nothing else.
   assert.ok(a.ev("TUBES.call('schema',{section:'commands'}).buildPop"));
   assert.throws(() => a.ev("TUBES.call('status',{})"), /No game is running/);

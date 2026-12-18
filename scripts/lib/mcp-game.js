@@ -170,6 +170,20 @@ const TOOLS = [
     run: (s, a) => waitDays(s, a),
   },
   {
+    name: 'war_room', modes: BOTH,
+    description: 'Scrub Shift games only: the War Room, where a DDoS is fought by hand while the day clock holds. Without a fight open: your standing filter rules and recent grades. With one: the fight (target, vector, seconds left, what share of the target\'s users are served now, collateral, grade so far, the attacker\'s mood), the top values of traffic fields at a point (net, an exit like fra-t1, a city\'s edge, scrub or target) with the match each value makes, a tcpdump-like packet sample, the points with their ports and Flowspec/ticket options, rule budgets, every rule with what it drops of the attack and of real users (falsePositives lists the ones hurting real users), and the chat log. Fight with act wrAddRule, wrCmd, wrRtbh, wrDivert, wrKnob; run the clock with war_room_run.',
+    inputSchema: obj({ fight: str('An open fight\'s id; default the one shown.'), at: str('Where to break traffic down: net, scrub, target (default), an exit name or a city.'),
+      field: str('Fields to break down, comma-separated (proto, sport, dport, len, flags, frag, dst, src, geo, fp, path, ua, rate). Default proto,sport,len.'),
+      unit: str('bps (default) or pps', { enum: ['bps', 'pps'] }), dump: num('Packets to sample, 0 to 30. Default 8.') }),
+    run: page('war_room'),
+  },
+  {
+    name: 'war_room_run', modes: BOTH,
+    description: 'Scrub Shift games, with the agent\'s clock: run the War Room clock by some war-room seconds (the attacker checks every 20 to 40 s and changes tactics; rules go live after their delay). Stops early when a fight ends. Returns the fight after: share served, collateral, flood size, seconds left, grade so far, the attacker\'s mood, chat lines new since the last read, and every rule\'s hits and false positives; for a fight that ended, its grade (and the postmortem\'s text). Deterministic with the game\'s seed. advance, in days, would hand every open fight to the night shift instead.',
+    inputSchema: obj({ seconds: num('War-room seconds to run, 1 to 120. Default 1.'), fight: str('Which fight to report on; default the one shown. Every open fight runs.') }),
+    run: page('war_room_run'),
+  },
+  {
     name: 'network', modes: BOTH,
     description: 'Everything about one network (a carrier, eyeball network, CDN…): type, peering policy and what it asks for, traffic share, transit price, PoPs, exchanges, upstreams and customer cone, whether Tier 1 needs it, and for you: demand, how its traffic leaves you (egress by kind), your PNIs and sessions with it, and how to move it to peering.',
     inputSchema: obj({ network: str('Id (dtk), name (Doitsche Telekomm) or ASN.') }, ['network']),

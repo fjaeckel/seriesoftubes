@@ -36,6 +36,8 @@ const API_TOOLS={
   click:a=>apiClick(a.button,a.value),
   open_link:a=>apiOpenLink(a.from,a.to),
   advance:a=>API_CTX.relay?apiAdvanceLive(a.days):apiAdvance(a.days),
+  war_room:a=>apiWarRoom(a),
+  war_room_run:a=>apiWarRoomRun(a),
   clock:()=>apiClock(),
   since:a=>apiSince(a),
 };

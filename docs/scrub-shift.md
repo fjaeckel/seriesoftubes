@@ -160,7 +160,9 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
   fight is open (the clock holds), and from then on it routes as the fight left it (`a.wrF`: per ingress city what
   reaches the ports `u` and what leaves the edge `e`, and the target's availability `tf`). An attacker that gave up
   ends the attack the next day. Auto-RTBH, auto-engaged scrubbing and automatic Flowspec never act in this mode.
-  A day forced past an open War Room (the agent's `advance`, tests) hands every fight to the night shift first.
+  A day forced past an open War Room (the agent's `advance`, tests) hands every fight to the night shift first. Agents
+  fight with the `war_room` read, `act wrAddRule`/`wrCmd`, and `war_room_run`, which runs the War Room clock with the
+  agent's clock ([MCP.md](MCP.md#the-clock)); `advance` stops when a fight opens.
 - **Fight length.** 120 s per planned day, 120–300 s (the lesson 90 s).
 - **The target.** Its port is 1.5× its bandwidth; real users send 0.8× of it. HTTP bots cost the application three
   times what a visitor does; a SYN flood fills the connection table (5% of the bandwidth in SYNs) unless `syncookies`.
