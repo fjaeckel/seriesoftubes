@@ -345,3 +345,31 @@ test('a Chinese city says it needs a license until you have one', (t) => {
   assert.deepEqual(errors, []);
 });
 })();
+// ─── money-tab ─────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// The Money tab (#372): the month's P&L by line, adding up to the totals the HUD and the bank show.
+test('the Money tab lists revenue and costs by line, and they add up to the monthly totals', (t) => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  ev("ACT.start({});closeModal();UI.speed=0;S.nextFail=S.nextEvent=1e9;S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute();for(let i=0;i<3;i++)dayTick();compute()");
+  const L = JSON.parse(ev('JSON.stringify(moneyLines())')), tot = JSON.parse(ev('JSON.stringify([R.revMo,R.costMo])'));
+  const sum = (a) => a.reduce((s, [, v]) => s + v, 0);
+  assert.ok(tot[0] > 0 && tot[1] > 0);
+  assert.ok(Math.abs(sum(L.rev) - tot[0]) < 0.05, `revenue ${sum(L.rev)} vs ${tot[0]}`);
+  assert.ok(Math.abs(sum(L.cost) - tot[1]) < 0.05, `costs ${sum(L.cost)} vs ${tot[1]}`);
+  const keys = L.cost.map(([k]) => k);
+  assert.ok(keys.includes('pops') && keys.includes('transit'), keys.join());
+  assert.ok(!keys.includes('pie') && !keys.includes('levy'), 'a line this game never uses is left out');
+  assert.deepEqual(L.cost.map(([, v]) => v), L.cost.map(([, v]) => v).sort((a, b) => b - a), 'largest first');
+  for (const w of [1280, 360]) {
+    ev(`window.innerWidth=${w};ACT.dash();ACT.dashTab({k:'money'});UI._dh=null;renderDash()`);
+    const P = ev("JSON.stringify([...document.querySelectorAll('#dashCard .mcols .panel2')].map(p=>[...p.querySelectorAll('.mrow .mn')].map(e=>e.textContent)))");
+    assert.deepEqual(JSON.parse(P), [L.rev.map(([k]) => ev(`moneyRevName('${k}')`)), L.cost.map(([k]) => ev(`moneyCostName('${k}')`))], `${w}px`);
+  }
+  assert.deepEqual(errors, []);
+});
+})();

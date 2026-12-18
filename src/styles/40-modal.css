@@ -97,9 +97,14 @@ label.f+select.pick{width:100%}
 .tile .val{font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
 .tile .sub{font-size:11.5px;color:var(--ink2);font-weight:700}
 .dcols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
-@media (max-width:760px){.dcols{grid-template-columns:minmax(0,1fr)}}
+.dcols.mcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:760px){.dcols,.dcols.mcols{grid-template-columns:minmax(0,1fr)}}
 .panel2{border:2.5px solid var(--edge);border-radius:14px;padding:10px 12px;min-width:0}
 .panel2 h3{font-size:17px;margin-bottom:4px}
+/* The Money tab (#372): name, $/mo and share on one line, the share as a bar under it. */
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto 3.2em;align-items:baseline;column-gap:8px;font-size:13px;margin:5px 0 0}
+.mrow .mn{min-width:0;overflow-wrap:anywhere}.mrow b,.mrow small{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.mrow small{color:var(--ink2);font-weight:800}
+.mrow .bar{grid-column:1/-1;height:8px;margin:2px 0 0}
 .chart{width:100%;height:auto;display:block}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-weight:800;color:var(--ink2);margin-top:4px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid var(--edge);margin-right:5px;vertical-align:-1px}
