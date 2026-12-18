@@ -7401,6 +7401,8 @@
 "settings.diag_for_bug_reports":"Para informar de fallos: el tamaño de tu pantalla, cómo se dibuja el mapa y a qué velocidad, en una esquina.",
 "settings.diagnostic_info":"Información de diagnóstico",
 "settings.display_and_sound":"Pantalla y sonido",
+"settings.kb_note":"Qué teclas mueven el mapa: W A S D, o Z Q S D en AZERTY (entonces W deshace en lugar de Z). Las flechas funcionan siempre.",
+"settings.keyboard_layout":"Distribución del teclado",
 "settings.let_an_ai_agent_drive_this_game":"Deja que un agente de IA juegue",
 "settings.map_auto_uses_gpu":"Auto usa tu tarjeta gráfica: más fluido en redes grandes. Siempre 2D funciona en todas partes.",
 "settings.map_drawing":"Dibujo del mapa",

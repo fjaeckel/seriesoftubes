@@ -7404,6 +7404,8 @@
 "settings.diag_for_bug_reports":"バグ報告用：画面サイズ、マップの描画方法と速度を隅に表示します。",
 "settings.diagnostic_info":"診断情報",
 "settings.display_and_sound":"表示とサウンド",
+"settings.kb_note":"マップを動かすキー：W A S D、AZERTY なら Z Q S D（そのときは Z の代わりに W で元に戻す）。矢印キーはいつでも使えます。",
+"settings.keyboard_layout":"キーボード配列",
 "settings.let_an_ai_agent_drive_this_game":"AIエージェントにこのゲームを操作させる",
 "settings.map_auto_uses_gpu":"自動にするとグラフィックカードを使います：大きなネットワークでも滑らか。常に2Dならどこでも動きます。",
 "settings.map_drawing":"マップの描画",
