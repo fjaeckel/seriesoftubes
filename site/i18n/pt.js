@@ -7921,6 +7921,8 @@
 "wr.field_scrub_only":"Roteadores não filtram por {f}: só o centro de scrubbing e a máquina do cliente enxergam isso.",
 "wr.fp_line":"Atinge usuários reais: {t} do seu cliente, {o} de todo o resto.",
 "wr.full":"cheio",
+"wr.game_paused":"Jogo em pausa",
+"wr.game_paused_tap":"O jogo está em pausa, e o combate também: toque para continuar",
 "wr.geo_am":"as Américas",
 "wr.geo_ap":"Ásia-Pacífico",
 "wr.geo_eu":"Europa e África",

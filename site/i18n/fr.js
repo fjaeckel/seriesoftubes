@@ -7921,6 +7921,8 @@
 "wr.field_scrub_only":"Les routeurs ne peuvent pas filtrer sur {f} : seuls le centre de scrubbing et la machine du client le voient.",
 "wr.fp_line":"Touche de vrais utilisateurs : {t} de ton client, {o} de tous les autres.",
 "wr.full":"plein",
+"wr.game_paused":"Jeu en pause",
+"wr.game_paused_tap":"Le jeu est en pause, et le combat aussi : touchez pour reprendre",
 "wr.geo_am":"les Amériques",
 "wr.geo_ap":"Asie-Pacifique",
 "wr.geo_eu":"Europe et Afrique",

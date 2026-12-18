@@ -7923,6 +7923,8 @@
 "wr.field_scrub_only":"Router können nicht nach {f} filtern: Das sehen nur das Scrubbing Center und die Box des Kunden.",
 "wr.fp_line":"Trifft echte Nutzer: {t} deines Kunden, {o} von allen anderen.",
 "wr.full":"voll",
+"wr.game_paused":"Spiel pausiert",
+"wr.game_paused_tap":"Das Spiel ist pausiert und der Kampf mit ihm: tippen zum Weiterspielen",
 "wr.geo_am":"Amerika",
 "wr.geo_ap":"Asien-Pazifik",
 "wr.geo_eu":"Europa und Afrika",

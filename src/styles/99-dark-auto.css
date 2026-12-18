@@ -464,7 +464,9 @@
 :where(:root.dark) .fnm-ix{background:var(--on);color:var(--paper)}
 :where(:root.dark) .wrfight{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .wrfight.on{background:var(--sun);color:var(--on)}
+:where(:root.dark) .wrgpe{color:var(--bad)}
 :where(:root.dark) .wrhead{background:#371D21;color:var(--ink)}
+:where(:root.dark) .wrctl span.wrgp{background:var(--sun);color:var(--on)}
 :where(:root.dark) .wrst{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .wrst .lbl{color:var(--ink2)}
 :where(:root.dark) .wrst small{color:var(--ink2)}

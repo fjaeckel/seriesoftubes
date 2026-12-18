@@ -395,6 +395,7 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .wrtitle h3{font-size:15px;line-height:1.25}
   .wrctl .b.sm{min-width:40px;min-height:40px;padding:2px 6px}
   .wrctl .wrspd{min-width:46px;font-variant-numeric:tabular-nums}
+  .wrctl span.wrgp{min-height:36px;padding:0 8px;box-sizing:border-box}.wrctl span.wrgp .wrgpl{display:none}
   .wrstats{grid-template-columns:1.3fr .9fr 1.15fr .8fr 40px;gap:4px;margin-top:4px}
   .wrst{padding:1px 5px 2px;border-radius:8px}.wrst b{font-size:14px}.wrst .lbl{font-size:8.5px;letter-spacing:.04em}.wrst small,.wrmt{display:none}
   .wratk .lbl{display:none}.wratk{justify-content:center;align-items:center;padding:0}.wratk b{font-size:19px;line-height:1}

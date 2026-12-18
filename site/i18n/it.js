@@ -7921,6 +7921,8 @@
 "wr.field_scrub_only":"I router non possono filtrare su {f}: lo vedono solo il centro di scrubbing e la macchina del cliente.",
 "wr.fp_line":"Colpisce utenti veri: {t} del tuo cliente, {o} di tutti gli altri.",
 "wr.full":"pieno",
+"wr.game_paused":"Gioco in pausa",
+"wr.game_paused_tap":"Il gioco è in pausa, e lo scontro con lui: tocca per riprendere",
 "wr.geo_am":"le Americhe",
 "wr.geo_ap":"Asia-Pacifico",
 "wr.geo_eu":"Europa e Africa",

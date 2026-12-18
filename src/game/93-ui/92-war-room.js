@@ -21,6 +21,10 @@ const wrG=g=>!(g>1e-6)?'0':g>0&&g<0.995?(g*1000>=9.95?Math.round(g*1000):(g*1000
 const wrMS=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const wrB=()=>UI.wrB||(UI.wrB={w:[],a:'drop',v:100,m:[]});
 const wrCityNm=c=>CITY[c]?CITY[c].name:c;
+// Whether the game's clock stands, and with it the fight: 'go' when a tap on play would start it again (the game is
+// paused), true when something else holds it (a window open, the NOC window's game paused or gone), else false.
+// noc: drawn in the NOC window, which knows only what the game sends (NOC.speed).
+const wrFrozen=noc=>noc?(!NOC.speed||NOC.gone?true:false):S&&S.lost?true:!UI.speed?'go':modalStops()?true:false;
 // The fight on show.
 const wrShown=()=>wrActive()?(wrFight(UI.wrTab)||S.wr.f[0]):null;
 function wrRender(){if(NOC.win){nwWarDraw();return;}const el=$('wrBox'),pl=$('wrPill');if(!el||!pl)return;
@@ -50,14 +54,23 @@ function wrPan(f,el){const cs=[...new Set(f.x.ex.map(e=>e.c).concat([f.tc]))].fi
 function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.wrPane:'traffic',W=S.wr,vec=DDOS_VEC[f.vec]?DDOS_VEC[f.vec].n:f.vec,mood=WR_MOOD[f.at.e===0&&!f.at.gone&&f.t<f.at.nx?'busy':s.mood]||WR_MOOD.busy;
   const a=ddosAll().find(x=>x.id===f.id),who=a?ddosWho(a):f.tgt,bad=v=>v<0.6?'bad':v<0.9?'warn':'ok';
   let h=ph?`<button class="wrgrab" data-act="wrSheet" data-args="{}" aria-label="${esc(UI.wrPeek?tr('wr.sheet_up'):tr('wr.sheet_down'))}"><i aria-hidden="true"></i></button>`:'';
-  // Several fights at once: one tab each.
-  if(W.f.length>1)h+=`<div class="wrfights">${W.f.map(g=>{const t=wrStatus(g);return `<button class="wrfight${g===f?' on':''}" data-act="wrFocus" data-args="${esc(JSON.stringify({id:g.id}))}" aria-pressed="${g===f}"><b>${esc(DDOS_VEC[g.vec]?DDOS_VEC[g.vec].n:g.vec)}</b> <span class="${bad(t.tf)}">${pct(t.tf)}</span></button>`;}).join('')}</div>`;
+  // Several fights at once: one tab each. The strip is always there (empty with one fight), so a second fight starting or
+  // ending does not shift what follows it and morph() keeps the console's input, its text and its focus.
+  h+=`<div class="wrfights"${W.f.length>1?'':' hidden'}>${W.f.length<2?'':W.f.map(g=>{const t=wrStatus(g);const ag=ddosAll().find(x=>x.id===g.id),nm=ag?ddosWho(ag):g.tgt,vn=DDOS_VEC[g.vec]?DDOS_VEC[g.vec].n:g.vec;
+    // Named by whom it hits: two fights of one vector read the same by vector.
+    return `<button class="wrfight${g===f?' on':''}" data-act="wrFocus" data-args="${esc(JSON.stringify({id:g.id}))}" aria-pressed="${g===f}" title="${esc(nm+' · '+vn)}"><b>${esc(nm)}</b> <span class="${bad(t.tf)}">${pct(t.tf)}</span></button>`;}).join('')}</div>`;
   // A phone gets one dense header: the speed is one button that cycles (paused, 1×, 2×, 4×), the hand-over a moon beside it.
-  const sl=W.pz?tr('wr.speed_paused'):tr('wr.speed_tap',{s:W.spd+'×'});
-  h+=`<div class="wrhead"><div class="wrtitle"><div class="grow"><div class="eyebrow">🧽 ${ph?'':tr('wr.war_room')+' · '}${esc(vec)}${f.cp?' · '+tr('ddos.carpet'):''}</div><h3>${esc(who)}</h3></div>`
-    +`<div class="wrctl">${ph?btn(W.pz?'❚❚':W.spd+'×',W.pz||W.spd<4?'wrSpeed':'wrPause',W.pz?{v:1}:W.spd<4?{v:W.spd*2}:{},(W.pz?'ghost':'pink')+' sm wrspd',false,sl,` aria-label="${esc(sl)}"`)
-      +btn('🌙','wrArm',{on:!UI.wrArm},'ghost sm',false,tr('wr.handover'),` aria-label="${esc(tr('wr.handover'))}" aria-pressed="${!!UI.wrArm}"`)
-      :btn(W.pz?'▶':'❚❚','wrPause',{},'ghost sm wrpz',false,W.pz?tr('common.play'):tr('common.pause'),` aria-label="${esc(W.pz?tr('common.play'):tr('common.pause'))}"`)+[1,2,4].map(v=>segB(v+'×','wrSpeed',{v},W.spd===v)).join('')}`
+  // When the game's own clock stands (paused, a window open, the NOC window's game paused) the fight stands too, and says
+  // so instead of showing a clock that runs (a wide screen keeps the War Room's own clock beside it, dimmed, to set for
+  // later; a phone has room for one); an agent's clock (UI.clockLocked) is not the player's to pause.
+  const sl=W.pz?tr('wr.speed_paused'):tr('wr.speed_tap',{s:W.spd+'×'}),fz=wrFrozen(noc),gp=tr('wr.game_paused'),
+    gpH=!fz?'':fz==='go'&&!UI.clockLocked?btn('▶ '+(ph?'':gp),'speed',{v:UI.lastSpeed||1},'pink sm wrgp',false,tr('wr.game_paused_tap'),` aria-label="${esc(tr('wr.game_paused_tap'))}"`)
+      :`<span class="wrgp" title="${esc(gp)}" role="status"><span aria-hidden="true">❚❚</span> <span class="wrgpl">${gp}</span></span>`,
+    clk=gpH+(fz&&ph?'':UI.clockLocked?''
+    :ph?btn(W.pz?'❚❚':W.spd+'×',W.pz||W.spd<4?'wrSpeed':'wrPause',W.pz?{v:1}:W.spd<4?{v:W.spd*2}:{},(W.pz?'ghost':'pink')+' sm wrspd',false,sl,` aria-label="${esc(sl)}"`)
+    :`<span class="wrclk${fz?' fz':''}">`+btn(W.pz?'▶':'❚❚','wrPause',{},'ghost sm wrpz',false,W.pz?tr('common.play'):tr('common.pause'),` aria-label="${esc(W.pz?tr('common.play'):tr('common.pause'))}"`)+[1,2,4].map(v=>segB(v+'×','wrSpeed',{v},W.spd===v)).join('')+'</span>');
+  h+=`<div class="wrhead"><div class="wrtitle"><div class="grow"><div class="eyebrow">🧽 ${fz&&ph?`<span class="wrgpe">${gp}</span> · `:''}${ph?'':tr('wr.war_room')+' · '}${esc(vec)}${f.cp?' · '+tr('ddos.carpet'):''}</div><h3>${esc(who)}</h3></div>`
+    +`<div class="wrctl">${clk}${ph?btn('🌙','wrArm',{on:!UI.wrArm},'ghost sm',false,tr('wr.handover'),` aria-label="${esc(tr('wr.handover'))}" aria-pressed="${!!UI.wrArm}"`):''}`
     +`${noc?'':btn('🙈','wrClose',{},'ghost sm',false,tr('wr.hide'),` aria-label="${esc(tr('wr.hide'))}"`)}</div></div>`;
   h+=`<div class="wrstats">`
     +`<div class="wrst"><span class="lbl">${tr('wr.st_flood')}</span><b class="num">${wrG(s.g)}</b></div>`
@@ -75,7 +88,7 @@ function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?
   h+=`<div class="tabs wrtabs" role="tablist">${WR_PANES.map(p=>`<button class="${p===pane?'on':''}" data-act="wrPane" data-args='${JSON.stringify({p})}' role="tab" aria-selected="${p===pane}"><span aria-hidden="true">${WR_PANE_I[p]}</span>&nbsp;<span class="tl">${tr(WR_PANE_L[p])}</span>${p==='rules'&&wrRules().length?`<span class="cnt">${wrRules().length}</span>`:''}${p==='chat'&&unread&&pane!=='chat'?`<span class="cnt red">${unread}</span>`:''}</button>`).join('')}</div>`;
   h+=`<div class="wrbody scroll">${tut&&ph?wrTutStrip(f,true):''}${pane==='rules'?wrRulesPane(f):pane==='con'?wrConPane(f):pane==='chat'?wrChatPane(f):wrTrafficPane(f)}</div>`;
   // On a phone the hand-over is the moon in the header: the footer shows only to confirm it.
-  if(!ph||UI.wrArm)h+=`<div class="wrfoot">${UI.wrArm?`<div class="wrarm"><p>${tr('wr.handover_warn')}</p><div class="btns">${btn(tr('wr.handover_go'),'wrClose',{handover:true},'pink sm')}${btn(tr('wr.keep_fighting'),'wrArm',{on:false},'ghost sm')}</div></div>`
+  if(!ph||UI.wrArm)h+=`<div class="wrfoot">${UI.wrArm?`<div class="wrarm"><p>${tr('wr.handover_warn')}</p><div class="btns">${btn(tr('wr.handover_go'),'wrClose',{id:f.id,handover:true},'pink sm')}${btn(tr('wr.keep_fighting'),'wrArm',{on:false},'ghost sm')}</div></div>`
     :btn('🌙 '+tr('wr.handover'),'wrArm',{on:true},'ghost sm')}</div>`;
   return h;}
 /* ---------- the first fight's lesson: a strip of steps that follow what you do ---------- */

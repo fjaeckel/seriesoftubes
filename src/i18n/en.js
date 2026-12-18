@@ -7922,6 +7922,8 @@
 "wr.field_scrub_only":"Routers can't filter on {f}: only the scrubbing center and the customer's own box see it.",
 "wr.fp_line":"Hits real users: {t} of your customer's, {o} of everyone else's.",
 "wr.full":"full",
+"wr.game_paused":"Game paused",
+"wr.game_paused_tap":"The game is paused, and the fight with it: tap to play on",
 "wr.geo_am":"the Americas",
 "wr.geo_ap":"Asia-Pacific",
 "wr.geo_eu":"Europe and Africa",

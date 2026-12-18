@@ -3,13 +3,19 @@
 #wrBox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 76px);right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(560px,46vw);display:flex;flex-direction:column;z-index:6;overflow:hidden;box-sizing:border-box}
 #wrBox .mono,#wrBox code,.wrpm .mono{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}
 .wrgrab{display:none}
-.wrfights{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}
+.wrfights{display:flex;flex:none;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}
 .wrfight{border:2px solid var(--edge);border-radius:10px;background:var(--soft);padding:2px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
 .wrfight.on{background:var(--sun)}
+.wrfight b{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.wrgpe{color:var(--bad)}
+.wrfights[hidden]{display:none}
 .wrhead{padding:10px 14px 6px;background:#FFF1F3;border-bottom:2.5px solid var(--edge)}
 .wrtitle{display:flex;align-items:flex-start;gap:8px}.wrtitle .grow{flex:1 1 auto;min-width:0}
 .wrtitle h3{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wrctl{display:flex;gap:4px;flex:none;align-items:center}.wrctl .b.sm{min-width:30px;min-height:28px}
+/* the game's clock stands, so the fight does: said where the War Room's own clock would be */
+.wrclk{display:flex;gap:4px;align-items:center}.wrclk.fz{opacity:.45}
+.wrctl span.wrgp{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:2px solid var(--edge);border-radius:10px;background:var(--sun);font-size:12px;font-weight:900;white-space:nowrap}
 .wrstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
 .wrst{background:var(--paper);border:2px solid var(--edge);border-radius:10px;padding:2px 7px 3px;min-width:0;display:flex;flex-direction:column}
 .wrst .lbl{font-size:9.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

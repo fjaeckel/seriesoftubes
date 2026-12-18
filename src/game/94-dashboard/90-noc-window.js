@@ -38,8 +38,8 @@ function nocRun(m,now){const ts=[],t=toast;
   NOC.dirty=true;nocSend(now);nocPost({t:'res',id:m.id,ts});}
 // ---------- in the NOC window ----------
 function nocWinMsg(m){if(m.id!==NOC.id)return;
-  if(m.t==='yo'){NOC.yoAt=performance.now();NOC.gone=false;NOC.speed=m.speed;NOC.hid=!!m.hid;nocBar();}
-  else if(m.t==='bye'){NOC.gone=true;nocBar();}
+  if(m.t==='yo'){const sp=NOC.speed,gone=NOC.gone;NOC.yoAt=performance.now();NOC.gone=false;NOC.speed=m.speed;NOC.hid=!!m.hid;nocBar();if(sp!==NOC.speed||gone)nwWarDraw();}
+  else if(m.t==='bye'){NOC.gone=true;nocBar();nwWarDraw();}
   else if(m.t==='focus'){try{window.focus();}catch(e){}}
   else if(m.t==='res')for(const [h,k] of m.ts||[])toast(h,k);}
 function nocWinState(d){if(!d||!d.S||!d.R)return;S=d.S;R=Object.assign(emptyR(),d.R);const as=ddosAll(S,false);for(const m of R.ddos||[]){m.attack=as.find(a=>a.id===m.attack)||null;m.ports=new Map();}nocWrState(d.wr);
