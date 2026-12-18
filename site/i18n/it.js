@@ -7405,6 +7405,8 @@
 "settings.diag_for_bug_reports":"Per segnalare bug: dimensioni dello schermo, come viene disegnata la mappa e a che velocità, in un angolo.",
 "settings.diagnostic_info":"Info di diagnostica",
 "settings.display_and_sound":"Schermo e audio",
+"settings.kb_note":"Quali tasti spostano la mappa: W A S D, oppure Z Q S D su AZERTY (allora W annulla al posto di Z). Le frecce funzionano sempre.",
+"settings.keyboard_layout":"Layout della tastiera",
 "settings.let_an_ai_agent_drive_this_game":"Lascia giocare un agente IA",
 "settings.map_auto_uses_gpu":"Auto usa la tua scheda grafica: più fluido sulle reti grandi. Sempre 2D funziona ovunque.",
 "settings.map_drawing":"Disegno della mappa",

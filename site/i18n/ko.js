@@ -7407,6 +7407,8 @@
 "settings.diag_for_bug_reports":"버그 신고용: 화면 크기, 지도를 그리는 방식과 속도를 구석에 표시해요.",
 "settings.diagnostic_info":"진단 정보",
 "settings.display_and_sound":"화면과 소리",
+"settings.kb_note":"지도를 움직이는 키: W A S D, AZERTY에서는 Z Q S D (이때는 Z 대신 W로 되돌립니다). 화살표 키는 항상 됩니다.",
+"settings.keyboard_layout":"키보드 배열",
 "settings.let_an_ai_agent_drive_this_game":"AI 에이전트가 이 게임을 조작하게 하기",
 "settings.map_auto_uses_gpu":"자동은 그래픽 카드를 사용해요: 큰 네트워크에서 더 부드러워요. 항상 2D는 어디서나 작동해요.",
 "settings.map_drawing":"지도 그리기",
