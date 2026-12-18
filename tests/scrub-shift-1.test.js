@@ -178,6 +178,34 @@ test('a save in the middle of a fight resumes it; a broken one repairs or starts
   assert.deepEqual(errors, []);
 });
 
+test('a fight waits for the route worker: an attack with no report yet stays queued, and opens after the routing', () => {
+  const { ev, errors } = load(); ev(SETUP);
+  // The attack is queued, but R is still the routing from before it: no report for it in R.ddos.
+  ev("window.__a={id:'x1',city:'fra',tgt:'g',vec:'ntp',gbps:1,start:S.day,until:S.day+2,bh:false,carpet:false};wrNewAttack(__a);S.ev.ddos=__a");
+  assert.equal(ev('ddosReport(__a)'), null);
+  assert.equal(ev('wrHold()'), false);
+  assert.equal(ev('wrStart(__a)'), null);
+  assert.equal(ev('__a.wrF'), undefined, 'not marked gone');
+  assert.equal(ev('__a.wrq'), 1, 'still queued');
+  ev('compute()');
+  assert.equal(ev('wrHold()'), true, 'the fight opens once the routing has a report');
+  assert.equal(ev('wrFight().id'), 'x1');
+  assert.deepEqual(errors, []);
+});
+
+test('in Scrub Shift the customers floods love call clearly more often than in the classic game', () => {
+  const count = (mods) => {
+    const { ev, errors } = load();
+    ev(SETUP.replace("rules:{mods:['scrubshift']}", `rules:{mods:${JSON.stringify(mods)}}`));
+    const n = ev("(()=>{S.day=90;__reseed(777);S.offers=[];let n=0;for(let i=0;i<400;i++)spawnOffer();for(const o of S.offers)if(['game','host','scrub'].includes(o.type))n++;return n;})()");
+    assert.deepEqual(errors, []);
+    return n;
+  };
+  const classic = count([]), scrub = count(['scrubshift']);
+  assert.ok(classic > 10, `the classic game sees some (${classic})`);
+  assert.ok(scrub > 1.4 * classic, `${scrub} vs ${classic}`);
+});
+
 test('the classic game and old saves never see any of it', () => {
   const { ev, errors } = load();
   ev("beginGame('Classic','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.nextFail=S.nextEvent=1e9;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});S.day=60;compute()");
