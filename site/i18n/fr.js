@@ -7394,6 +7394,8 @@
 "settings.diag_for_bug_reports":"Pour signaler un bug : la taille de ton écran, comment la carte est dessinée et à quelle vitesse, dans un coin.",
 "settings.diagnostic_info":"Infos de diagnostic",
 "settings.display_and_sound":"Affichage et son",
+"settings.kb_note":"Les touches qui déplacent la carte : W A S D, ou Z Q S D en AZERTY (W annule alors à la place de Z). Les flèches marchent toujours.",
+"settings.keyboard_layout":"Disposition du clavier",
 "settings.let_an_ai_agent_drive_this_game":"Laisser un agent IA jouer",
 "settings.map_auto_uses_gpu":"Auto utilise ta carte graphique : plus fluide sur les grands réseaux. Toujours en 2D marche partout.",
 "settings.map_drawing":"Dessin de la carte",

@@ -7396,6 +7396,8 @@
 "settings.diag_for_bug_reports":"Für Fehlerberichte: Größe deines Bildschirms, wie die Karte gezeichnet wird und wie schnell, in einer Ecke.",
 "settings.diagnostic_info":"Diagnoseinfos",
 "settings.display_and_sound":"Anzeige und Ton",
+"settings.kb_note":"Welche Tasten die Karte bewegen: W A S D, oder Z Q S D bei AZERTY (dann macht W statt Z rückgängig). Die Pfeiltasten gehen immer.",
+"settings.keyboard_layout":"Tastaturlayout",
 "settings.let_an_ai_agent_drive_this_game":"Eine KI soll dieses Spiel spielen",
 "settings.map_auto_uses_gpu":"Auto nutzt deine Grafikkarte: flüssiger bei großen Netzen. Immer 2D läuft überall.",
 "settings.map_drawing":"Kartendarstellung",

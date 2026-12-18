@@ -7394,6 +7394,8 @@
 "settings.diag_for_bug_reports":"Para reportar bugs: o tamanho da sua tela, como o mapa é desenhado e a que velocidade, em um canto.",
 "settings.diagnostic_info":"Informações de diagnóstico",
 "settings.display_and_sound":"Tela e som",
+"settings.kb_note":"Que teclas movem o mapa: W A S D, ou Z Q S D em AZERTY (aí W desfaz em vez de Z). As setas funcionam sempre.",
+"settings.keyboard_layout":"Layout do teclado",
 "settings.let_an_ai_agent_drive_this_game":"Deixa um agente de IA jogar",
 "settings.map_auto_uses_gpu":"Auto usa sua placa de vídeo: mais fluido em redes grandes. Sempre 2D funciona em qualquer lugar.",
 "settings.map_drawing":"Desenho do mapa",
