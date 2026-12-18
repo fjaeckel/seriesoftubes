@@ -14,6 +14,7 @@ Object.assign(ACT,{
  wrAddRule:({id,where,act,val,conds}={})=>{const f=wrCur(id),r=wrRuleAdd(f,{where,act,val,conds});
    if(r.err){wrConPush([{k:'err',t:r.err}]);sfx('err');}else{wrConPush([{k:'out',t:tr('wr.con_added',{id:r.id,s:r.s})}]);sfx('click');}after();return r;},
  wrDelRule:({id}={})=>{if(!wrRuleDel(id))return;sfx('click');after();},
+ wrDelAll:()=>{if(!S||!wrRules().length)return;S.wrRules=[];sfx('click');after();},
  wrRtbh:({id,on}={})=>{const f=wrCur(id);if(!f||!wrSet(f,'rtbh',wrBool(on)))return;sfx(wrBool(on)?'alert':'click');after();},
  wrDivert:({id,on}={})=>{const f=wrCur(id);if(!f||!wrSet(f,'divert',wrBool(on))){if(f)wrConPush([{k:'err',t:tr('wr.con_no_scrub')}]);renderAll();return;}sfx('click');after();},
  wrKnob:({id,k,on}={})=>{const f=wrCur(id);if(!f||!wrSet(f,k,wrBool(on))){if(f)wrConPush([{k:'err',t:tr('wr.con_knob_no',{k:esc(String(k||''))})}]);renderAll();return;}sfx('click');after();},

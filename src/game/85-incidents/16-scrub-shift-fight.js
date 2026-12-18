@@ -139,9 +139,12 @@ function wrResolve(f,ff){if(ff&&!f.at.gone)while(f.t<f.T&&!f.at.gone){S.wr.clk++
    drops what the city's users receive costs that share of the city's traffic in compute(). A rule scoped to the victim's
    addresses (dst=ip or dst=pfx) never touches anyone else. Cached by the rules themselves. */
 let WR_DL={k:null,v:null};
-function wrDayLoss(){const rs=S.wrRules,k=JSON.stringify(rs);if(WR_DL.k===k)return WR_DL.v;const v={},mix=WR_LEG.bb.map(([sh,s])=>[sh,wrSig(s,'other')]);
-  for(const r of rs){const kd=wrKindOf(r.w);let c=null,wt=1;if(kd==='edge')c=r.w.slice(5);else if(kd==='fs'||kd==='tk'){const t=S.transit.find(x=>'t:'+x.id===r.w.slice(3));if(t){c=t.city;wt=0.5;}}
-    if(!c||!S.pops[c])continue;let m=0;for(const [sh,s] of mix)m+=sh*wrMatch(s,r);if(m<=0)continue;v[c]=1-(1-(v[c]||0))*(1-Math.min(1,m*wt*(r.a==='limit'?0.8:1)));}
+const wrDayMix=()=>WR_LEG.bb.map(([sh,s])=>[sh,wrSig(s,'other')]);
+// What one standing rule does on an ordinary day: [city, share of its traffic it drops], or null.
+function wrRuleDay(r,mix){const kd=wrKindOf(r.w);let c=null,wt=1;if(kd==='edge')c=r.w.slice(5);else if(kd==='fs'||kd==='tk'){const t=S.transit.find(x=>'t:'+x.id===r.w.slice(3));if(t){c=t.city;wt=0.5;}}
+  if(!c||!S.pops[c])return null;let m=0;for(const [sh,s] of mix)m+=sh*wrMatch(s,r);return m>0?[c,Math.min(1,m*wt*(r.a==='limit'?0.8:1))]:null;}
+function wrDayLoss(){const rs=S.wrRules,k=JSON.stringify(rs);if(WR_DL.k===k)return WR_DL.v;const v={},mix=wrDayMix();
+  for(const r of rs){const d=wrRuleDay(r,mix);if(d)v[d[0]]=1-(1-(v[d[0]]||0))*(1-d[1]);}
   WR_DL={k,v:Object.keys(v).length?v:null};return WR_DL.v;}
 /* ---------- saves: S.wr and S.wrRules exist only in this mode; anything odd is repaired or the fight ends ---------- */
 const WR_SIG_K=new Set(WR_FIELDS),WR_TK=['web','game','bb','isp'];

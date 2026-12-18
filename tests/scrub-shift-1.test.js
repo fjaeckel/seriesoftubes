@@ -210,6 +210,14 @@ test('the war room: tap a value into a rule, deploy it where the flood enters, a
   assert.equal(ev("$('modal').className"), 'wrpm');
   assert.match(ev("document.querySelector('#modalCard .wrstamp').textContent"), /[SABCF]$/);
   assert.equal(ev("$('wrBox').hidden"), true);
+  // Between fights the rules stay: the DDoS tab lists them, with what the unscoped ones cost every day, and deletes them.
+  ev('closeModal();compute()');
+  assert.ok(ev('R.wrLoss&&R.wrLoss.fra>0'), 'an unscoped rule drops real traffic every day');
+  ev('ACT.ddosOpen({})');
+  assert.equal(ev("document.querySelectorAll('#dash .wrrule.fp').length"), 3);
+  assert.ok(click(ev, '#dash [data-act="wrDelAll"]'));
+  assert.equal(ev('wrRules().length'), 0);
+  assert.equal(ev('R.wrLoss'), undefined);
   assert.deepEqual(errors, []);
 });
 })();

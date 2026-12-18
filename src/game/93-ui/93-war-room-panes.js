@@ -77,4 +77,9 @@ function wrDashHtml(){if(!wrOn())return '';const st=S.stats,G=['S','A','B','C','
   if(wrActive())h+=`<div class="btns">${btn('🚨 '+tr('wr.btn_open'),'wrOpen',{},'pink sm')}</div>`;
   h+=`<div class="dgrid ddtiles">${tile(tr('wr.dash_fights'),st.wrN||0,G.map(g=>`${g} ${st['wr'+g]||0}`).join(' · '))}${tile(tr('wr.dash_best'),best,'')}${tile(tr('wr.dash_gaveup'),st.wrWon||0,'')}</div>`;
   const D=UI.wrDone||[];if(D.length)h+=`<div class="btns">${D.map((d,i)=>btn(`${d.sc.grade} · ${esc(DDOS_VEC[d.f.vec]?DDOS_VEC[d.f.vec].n:d.f.vec)}`,'wrPost',{i},'ghost sm')).join('')}</div>`;
+  // Standing rules, between fights too: the ones that drop real traffic every day first.
+  const L=wrRules();if(L.length){const mix=wrDayMix(),rs=L.map(r=>({r,d:wrRuleDay(r,mix)})).sort((a,b)=>(b.d?b.d[1]:0)-(a.d?a.d[1]:0)||b.r.id-a.r.id);
+    h+=`<h4>${tr('wr.dash_rules',{n:L.length})}</h4><p class="meta">${tr('wr.dash_rules_help')}</p>`;
+    for(const {r,d} of rs.slice(0,40))h+=`<div class="wrrule${d?' fp':''}"><div class="wrr1"><b>#${r.id}</b> <code>${esc(wrRuleTxt(r,null))}</code>${btn('🗑','wrDelRule',{id:r.id},'ghost sm wrdel',false,tr('wr.delete_rule'),` aria-label="${esc(tr('wr.delete_rule'))}"`)}</div>${d?`<div class="wrr3">⚠️ ${tr('wr.dash_rule_loss',{p:pct(d[1]),city:esc(wrCityNm(d[0]))})}</div>`:''}</div>`;
+    h+=`<div class="btns">${btn(tr('wr.dash_del_all'),'wrDelAll',{},'ghost sm')}</div>`;}
   return h+`</div>`;}
