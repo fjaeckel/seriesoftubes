@@ -174,7 +174,7 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 | `peering_check` | Would this network peer with you over a PNI or at an exchange, and the game's reason if not |
 | `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, and the biggest traffic still on transit with the way off it |
 | `schema` | The typed contract: the session (`mode`: headless or browser, the clock, what is held back), every action with its arguments, their domains and what it does; what is not available and why; a field-by-field reference of `state` and `results` |
-| `catalog` | The reference tables the arguments point at (cities, networks, ports, optics, interns…), plus the conference calendar with its keys, the RouteScript recipes with their scripts, and in Rival ISPs games the rivals worked out (shares, bids and who fits better, price cuts on your routes) |
+| `catalog` | The reference tables the arguments point at (cities, networks, ports, optics, interns…), plus the conference calendar with its keys, the RouteScript recipes with their scripts, and in Rival ISPs games the rivals worked out (shares, builds under way, who was first where, your broadband shares, bids and who fits better, price cuts on your routes) |
 | `state`, `results`, `ui` | The saved game itself (`S`), the last traffic computation (`R`) and the view state, as JSON, whole or by path (`pops.fra`, `loanOffers`, `links.<id>`) |
 | `actions`, `act` | Every action with its arguments, and running one |
 | `screen`, `panel`, `click`, `open_link` | The game's own windows, panels, left drawer, NOC dashboard, bank and puzzle box as text with numbered buttons; press one; open a link's build window |

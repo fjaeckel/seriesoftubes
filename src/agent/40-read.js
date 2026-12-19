@@ -45,11 +45,14 @@ function apiRivals(){const V=S.rv,sh=rvShare(),tot=sh.reduce((a,x)=>a+x.v,0)||1,
       return {w,key:x.k,name:D.n,out:!!x.out,merged:!!x.mg,home:D.home,customers:x.n,revenueMo:Math.round(v),sharePct:x.out?0:apiR1(v/tot*100),
         mood:Math.round(x.mood),form:['desperate','steady','cocky'][rvForm(x)+1],canGoBust:!!D.bust,cash:D.bust?Math.round(x.cash):null,
         runwayMonths:D.bust&&!x.out?apiR1(x.cash/Math.max(1,rvBurnMo(w))):null,pops:x.cities.slice(),
+        building:x.out?[]:x.bd.map(b=>({city:b.c,started:dateStr(b.s),opens:dateStr(b.d),youAreThere:!!S.pops[b.c]})),cityCap:x.out?0:Math.max(1,Math.floor(rvCeil(S.day)*rvExp(x).cf)),
+        firstInYourCities:x.out?[]:x.cities.filter(c=>S.pops[c]&&rvEdge(w,c)>0),
         linksLit:rvLive1(x),linksBuilding:x.l.length-rvLive1(x),copiesOfYourRoutes:x.l.filter(L=>L.c).map(L=>({a:L.a,b:L.b,lit:L.d<=S.day?true:dateStr(L.d)})),
         lostToIt:x.lt,wonAgainstIt:x.bt};}),
     bids:S.offers.filter(o=>rvOf(o)).map(o=>{const x=rvOf(o),F=rvFit(o,x);
       return {offer:o.id,name:o.name,city:o.city,rival:rvName(x.w),w:x.w,bidPerGbps:x.bid,yourPerGbps:o.rate,rivalSignsOn:dateStr(x.d),youFitBetter:F.win,youLack:F.miss};}),
     routes:S.links.filter(l=>rvRtF(l.a,l.b)<1).map(l=>({a:l.a,b:l.b,priceCutPct:cut(rvRtF(l.a,l.b)),rivals:rvRoute(l.a,l.b).map(rvName)})),
+    broadband:Object.keys(V.bs).sort().map(c=>{const i=rvInc(c);return {city:c,yourSharePct:apiR1(rvBbShare(c)*100),headingForPct:apiR1(rvBbAim(c)*100),firstHere:i===-1?'you':i===null?null:rvName(i)};}),
     stunt:V.st,takeover:V.bust?{rival:rvName(V.bust.w),customers:V.bust.n,price:V.bust.price,until:dateStr(V.bust.until)}:null,
   };}
 function API_CATALOG_TABLE(name){return name in API_MADE?API_MADE[name]():API_TABLES[name];}
@@ -145,6 +148,9 @@ function apiCity(q){
     you:P?{demandGbps:apiR1((R.cityDem||{})[c]||0),servedGbps:apiR1((R.citySrv||{})[c]||0),routers:P.routers,down:P.down>S.day?dateStr(P.down):false,
       broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length}:null,
     rivals:rvOn()?rvAt(c).map(rvName):undefined,
+    rivalsBuilding:rvOn()?rvBds(c).map(b=>({rival:rvName(b.w),opens:dateStr(b.d)})):undefined,
+    firstHere:rvOn()&&rvAt(c).length?(i=>i===-1?'you':i===null?null:rvName(i))(rvInc(c)):undefined,
+    broadbandSharePct:rvOn()&&S.rv.bs[c]!==undefined?apiR1(rvBbShare(c)*100):undefined,
   };}
 
 function apiFind(q,kind){

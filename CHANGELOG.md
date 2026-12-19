@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The project follows
 - Pin your favourite router models (#404). The model list shows only them (with "Show all" for the rest), the next-model upgrade and the NOC intern's model choice prefer them.
 
 - India and Pakistan can now be linked over land: waves and dark fiber cross the border at Wagah–Attari, so Delhi–Islamabad or Mumbai–Karachi no longer has to go by sea. In Geopolitics games the border stays closed.
+- Rival ISPs now race you for cities: whoever opens a POP in a city first keeps most of its home broadband and has the edge on business customers there. A rival announces where it is building and the day it opens, in a headline, the scoreboard and the city panel; get there first and it arrives second, or gives up. Arriving second yourself, you start with a small share of the city's broadband subscribers and win them over slowly with good service, while a rival arriving after you takes far less than before. Rivals also expand at a human pace now: they pay for each city, build only a few at a time, start with their home city and a couple of neighbours, and never hold more cities than a strong player could by then. Orbitrary still sells everywhere by satellite, but its ground stations follow the same pace.
 
 ## [5.15.0] — 2026-12-18
 
