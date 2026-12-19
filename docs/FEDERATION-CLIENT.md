@@ -361,9 +361,10 @@ names; buttons hide it on this server or vote to shun it with the most-given rea
 
 ### Starting in multiplayer (`95-modals/47-fed-start.js`, actions `90-actions/94-fed-start.js`)
 
-The title screen's Normal door has a "Play with others" switch (`#fsTog`, `ACT.fsSet({on})`), shown only where `fuCan()`
-holds (Ed25519, X25519 and AES-GCM); Sandbox hides it with the Normal door, and Puzzles and Scenarios open their own
-lists without it (`fedEligible` stays the rule at join time).
+The title's "How real?" step (Build a network, step 3) has a "Play with others" switch (`#fsTog`, `ACT.fsSet({on})`),
+shown only where `fuCan()` holds (Ed25519, X25519 and AES-GCM) and only while no challenge is on (a level with
+challenges shows why instead); Sandbox, Puzzles and Scenarios have no switch (`fedEligible` stays the rule at join time).
+The company is picked on the title and signed at start, so the game joins right after `beginGame` (`fuInviteGo`).
 
 - **Default:** off; on when an invite link is waiting, otherwise as this device left it when it last started a new
   game (localStorage `sot-fed-start`, `{on, url}`, read through try/catch and checked with `FdUrl`; a convenience,

@@ -1,13 +1,20 @@
 Object.assign(ACT,{
  randomName:()=>{const input=$('nmIn');if(input)input.value=UI.nm=randomNetworkName(input.value);},
- start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
+ start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');if(UI.tstep!=='home')showTitle();const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24),home=homeOk(UI.startCity)?UI.startCity:'fra';
    const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
-   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:{mods:UI.mods.slice()},fed});},
- // Title-screen doors and their options toggle in place, so the name being typed and the city stay as they are.
- modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;document.querySelectorAll('.door').forEach(b=>b.classList.toggle('on',b.dataset.door===m));const n=$('doorNormal'),x=$('doorSandbox');if(n)n.hidden=m!=='normal';if(x)x.hidden=m!=='sandbox';homeRefresh();},
+   if(UI.mode==='sandbox'){beginGame(nm,home,{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}});return;}
+   // Picked on the title (UI.tco): the company is signed at start and the level stored. Without it, the classic start.
+   const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',ch=own(CHARTERS,UI.tco)?UI.tco:undefined,mods=UI.mods.filter(m=>ch!=='hyper'||m!=='rivals'),level=ch?diffOf(pr,mods,ch):undefined;
+   if(ch)tMem({c:ch,l:level,h:home,p:pr,m:mods});
+   beginGame(nm,home,{mode:'normal',preset:pr,rules:{mods,level},charter:ch,fed});},
+ // The title's steps and their choices; choices toggle in place, so nothing typed or picked is lost.
+ titleStep:({s})=>{if(['home','co','lvl','sb'].includes(s))titleStep(s);},
+ titleCo:({k})=>{if(!own(CHARTERS,k))return;UI.tco=k;document.querySelectorAll('.tco').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});},
+ titleLv:({l})=>{if(!own(DIFF,l))return;tLvl(l);tPaint();},
+ modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;homeRefresh();},
  modeToggle:({id})=>{if(S)return;modeToggle(id);},
- presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;ACT.modeSet({m:'normal'});document.querySelectorAll('.preset').forEach(b=>{b.classList.toggle('on',b.dataset.preset===p);b.setAttribute('aria-pressed',b.dataset.preset===p);});const w=$('presetWhat');if(w)w.innerHTML=presetWhat(p);},
- chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;ACT.modeSet({m:'sandbox'});document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
+ presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;UI.mode='normal';tLvlSync();tPaint();},
+ chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;UI.mode='sandbox';document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
  // Puzzles live in their own module; until it ships, the door says so.
  puzzleDoor:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24);if(typeof ACT.puzzleMenu==='function')ACT.puzzleMenu();else toast(tr('title.puzzles_are_coming_soon'),'goal');},
  scenarios:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||(S&&S.name)||randomNetworkName()).slice(0,24);scenarioModal();},

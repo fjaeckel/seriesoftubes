@@ -228,6 +228,20 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .btns.tcta{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))}.btns.tcta .b.big{grid-column:auto;font-size:16px;padding:4px 8px 3px}
   .mhead .helph{font-size:17px;flex:0 1 auto;min-width:0}.mhead .helpq{order:1;flex:1 1 140px;width:auto;margin:0}.mhead .x{order:2;margin-left:0}
 }
+/* The title's steps on a phone: full-screen sheets, Start or Next pinned at the bottom. */
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #modal .card:has(>.tstep){height:calc(100% - env(safe-area-inset-top,0px) - 8px);display:flex;flex-direction:column}
+  .tstep{display:flex;flex-direction:column;flex:1 0 auto}#modal .tstep .btns.tgo{margin-top:auto !important}
+  .tstep h2{font-size:25px;margin:8px 0 6px}
+  .door.tbuild{padding:11px 13px 10px}.door.tbuild i{font-size:28px}.door.tbuild b{font-size:23px}.door.tbuild span{font-size:13px}
+  .tco .cht span{font-size:12.5px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .tcos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}.tcos .chopt{margin-top:6px}
+  .tlvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}.tlv{padding:8px 10px}.tlvh{flex-direction:column;gap:2px}
+  .thome{flex-direction:row}.thome .door.tbuild{flex:1 1 50%}.thome .doors{flex:1 1 50%;margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tstep h2{font-size:21px;margin:4px 0}
+}
 @media (max-width:380px){.title-art h1{font-size:28px}.title-art svg{width:40px;height:40px}.btns.tcta .b{font-size:11.5px}}
 /* The start screen's install pitch: a small × on the card, and the one line that replaces it after a few visits. */
 .icard:has(>.ix){position:relative;margin-top:12px}.icard .ix{position:absolute;top:-9px;right:-7px;width:26px;height:26px;min-width:0;padding:0;font-size:16px;line-height:1;margin:0}

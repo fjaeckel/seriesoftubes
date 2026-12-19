@@ -805,7 +805,7 @@ test('every kind of link has the one-line header class, and a fiber being built 
 
 // ─── onboarding-flow ───────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The first minutes of a new game: title → (phone) install pitch → charter → the six tutorial steps, played by
+// The first minutes of a new game: title steps → (phone) install pitch → the six tutorial steps, played by
 // clicking the buttons the coach points at, on a phone and on a desktop. Each step's pink glow must sit on a real,
 // rendered button that does the step, so the coach never points at something that is not there.
 const test = require('node:test');
@@ -838,15 +838,17 @@ for (const [view, width] of Object.entries(VIEWS)) {
     const { ev, errors } = begin(width);
     const phone = view === 'phone';
     assert.equal(ev('isPhone()'), phone);
-    assert.ok(click(ev, '[data-act="start"]'), 'Start building');
+    // Build a network, the company (Global backbone), the level, Start building.
+    assert.ok(click(ev, '#modal .tbuild'), 'Build a network');
+    assert.ok(click(ev, '#modal .tco[data-co="global"]'));
+    assert.ok(click(ev, '#modal .tgo [data-act="titleStep"]'), 'Next');
+    assert.ok(click(ev, '#modal [data-act="start"]'), 'Start building');
     if (phone) {
       assert.match(ev("$('modal').innerHTML"), /pitchSkip/, 'phones get the install pitch first');
       assert.ok(click(ev, '#modal [data-act="pitchSkip"]'));
     }
-    assert.equal(ev("$('modal').className"), 'charter', 'then the charter');
-    assert.equal(coach(ev), null, 'no coach over the charter');
-    assert.ok(click(ev, '#modal [data-act="charter"][data-args*="global"]'));
-    assert.equal(ev("$('modal').hidden"), true);
+    assert.equal(ev("$('modal').hidden"), true, 'no charter picker: the company was picked on the title');
+    assert.equal(ev('S.charter'), 'global');
 
     // 1: Launch broadband, in the open home city.
     assert.equal(step(ev), 0);

@@ -101,6 +101,8 @@ const charterDesc=C=>tr(C.d,{p:Math.round((LAT_PAY-1)*100),r:SOL_ROUTES,c:SOL_CU
 const charterDue=()=>!!(S&&UI.started&&!S.lost&&!S.scn&&S.mode==='normal'&&!S.chartSet&&!pzOn());
 function charterPickHtml(){return `<div class="chpick"><div class="eyebrow">${esc(S.name)} · AS${S.asn}</div><h2 style="font-size:26px">${tr('specialist.what_are_you_building')}</h2><p class="tagline">${tr('specialist.your_charter_sets_your_goals')}</p><div class="chopts">`
   +CHARTER_ORDER.map(k=>[k,CHARTERS[k]]).map(([k,C])=>`<button class="chopt" data-act="charter" data-args='${JSON.stringify({k})}'><span class="chi" aria-hidden="true">${C.i}</span><span class="cht"><b>${tr(C.n)}</b><span>${charterDesc(C)}</span></span></button>`).join('')+`</div></div>`;}
+// Signs the charter: at the start, picked on the title (beginGame o.charter), or in the picker an older save still owes.
+function charterSign(k){S.charter=k;S.chartSet=true;startCharter(k);if(k==='hyper'){S.hs=hsNew();S.rv=null;}}
 function charterAsk(){if(!charterDue()||!$('modal').hidden||window.__TUBES_TEST__&&!window.__TUBES_CHARTER__)return;openModal(charterPickHtml(),'charter');}
 function charterCard(){if(S.scn||S.mode!=='normal')return '';
   if(broker())return baronCard();

@@ -15,7 +15,8 @@ function startStats(){
   if(S.mode==='sandbox'){track('start_sandbox');track('combo_sandbox.'+(own(CHAOS,rule('chaos'))?rule('chaos'):'none'));return;}
   if(S.scn){if(S.scn.key)track('start_weekly_scenario');else{track('start_scenario');if(SCN.some(x=>x.id===S.scn.id))track('scn_'+S.scn.id);}return;}
   if(S.mode!=='normal')return;
-  UI.startMp=!!UI.fedGo;track('start_classic');track('preset_'+rulePreset());for(const x of GAME_MODS)if(modeOn(x))track('mod_'+x);}
+  UI.startMp=!!UI.fedGo;track('start_classic');track('preset_'+rulePreset());for(const x of GAME_MODS)if(modeOn(x))track('mod_'+x);
+  if(S.rules&&(S.rules.level==='custom'||own(DIFF,S.rules.level)))track('level_'+S.rules.level);}
 // When a classic game's charter is signed: the full combination.
 function startCharter(k){track('start_'+k);track('combo_'+startCombo(k));UI.startMp=false;}
 // Puzzles, the weekly puzzle and the architect runs (which are puzzles underneath).
