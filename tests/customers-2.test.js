@@ -771,7 +771,8 @@ const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
 
 const BIG = fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8');
-// Before: each question filtered the links again and built both searches' graphs from lists.
+// Before: each question filtered the links again and built both searches' graphs from lists. It took the shortest
+// path and then looked for a second one, so it can miss a pair the flow search finds (#588), never the other way round.
 const OLD = `window.oldDiv=(a,b)=>{const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),live=S.links.filter(l=>!linkDown(l)&&ok(l.a)&&ok(l.b));
   const srlg=l=>l.kind==='vxc'?'fab:'+l.prov:(l.trench||l.id);
   const bfs=ls=>{const adj={};for(const l of ls){(adj[l.a]=adj[l.a]||[]).push([l.b,l]);(adj[l.b]=adj[l.b]||[]).push([l.a,l]);}
@@ -799,15 +800,30 @@ test('diverse paths: one graph for every pair answers like a search per pair, an
   for (let v = 0; v < 6; v++) {
     ev(`S=migrate(JSON.parse(${lit(BIG)}));${v ? MESS(v) : ''}`);
     const r = JSON.parse(ev(`(()=>{const C=Object.keys(S.pops).filter((c,i)=>i%3===0).concat(S.links.filter(l=>l.kind==='vxc').map(l=>l.b),['nowhere']),g=divGraph(),bad=[];let y=0,n=0;
-      for(const a of C)for(const b of C){const w=oldDiv(a,b);if(diversePaths(a,b)!==w||divOn(g,a,b)!==w)bad.push(a+'-'+b);w?y++:n++;}
+      for(const a of C)for(const b of C){const w=oldDiv(a,b),d=diversePaths(a,b);if(d!==divOn(g,a,b)||(w&&!d))bad.push(a+'-'+b);d?y++:n++;}
       const by={};for(const c of Object.keys(S.pops).filter(bizCity))(by[CITY[c].cc]=by[CITY[c].cc]||[]).push(c);const sov=[];
-      for(const cs of Object.values(by))for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)if(oldDiv(cs[i],cs[j]))sov.push(cs[i]+'-'+cs[j]);
+      for(const cs of Object.values(by))for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)if(diversePaths(cs[i],cs[j]))sov.push(cs[i]+'-'+cs[j]);
       const got=spots0(0).filter(s=>s.t==='sov').map(s=>s.a+'-'+s.b);return JSON.stringify({y,n,bad:bad.slice(0,5),sov,got});})()`));
     assert.deepEqual(r.bad, [], `state ${v}`);
     assert.deepEqual(r.got, r.sov, `sovereign clouds, state ${v}`);
     yes += r.y; no += r.n;
   }
   assert.ok(yes > 300 && no > 1000, `diverse ${yes}, not ${no}`);
+  assert.deepEqual(errors, []);
+});
+
+test('diverse paths: a shortest path that borrows a hop from each of two routes does not hide them (#588)', () => {
+  const { ev, errors } = load();
+  // New York to Querétaro, built as in the report: the shortest path runs Dallas – Phoenix, one hop from each of the
+  // two independent routes, so no second path avoids it, yet the two routes share nothing.
+  const L = (id, a, b, trench) => ({ id, a, b, kind: 'wave', cable: null, trench: trench || 't:' + id });
+  const hops = [['nyc', 'ash'], ['ash', 'atl'], ['atl', 'dal'], ['dal', 'phx'], ['phx', 'gdl'], ['gdl', 'qro'],
+    ['nyc', 'chi'], ['chi', 'den'], ['den', 'lax'], ['lax', 'phx'], ['dal', 'aus'], ['aus', 'mty'], ['mty', 'qro']];
+  const ls = hops.map(([a, b], i) => L('l' + i, a, b));
+  const div = (x) => ev(`disjointRoutes('nyc','qro',${JSON.stringify(x)})`);
+  assert.equal(div(ls), true, 'two independent routes, whatever order they were built in');
+  // The same two routes through one shared trench are one risk again.
+  assert.equal(div(ls.map((l) => l.id === 'l9' || l.id === 'l12' ? L(l.id, l.a, l.b, 'shared') : l)), false);
   assert.deepEqual(errors, []);
 });
 })();
