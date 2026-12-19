@@ -196,9 +196,11 @@ test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in 
   const { ev, errors } = load();
   start(ev, []);
   assert.equal(ev("noTalk('del','isb')"), '', 'a normal game sells India–Pakistan circuits');
+  assert.ok(ev("dfAllowed('del','isb')&&dfAllowed('bom','khi')"), 'dark fiber too, over the border at Wagah');
   const plain = ev("waveRoute('sgn','pnh',1,false).wm"), plainDf = ev("dfAllowed('sgn','pnh')");
   start(ev, ['geopolitics']);
   assert.equal(ev("tr(noTalk('del','isb'))"), ev("tr('geopolitics.frozen_in_pk')"), 'India–Pakistan is frozen, with its reason');
+  assert.ok(ev("!dfAllowed('del','isb')&&!dfAllowed('bom','khi')"), 'and sells no dark fiber over it');
   assert.ok(ev("['hav|mia','hkg|lax','fnj|tok','dac|del','bkk|pnh','kbl|isb'].every(p=>!!noTalk(...p.split('|')))"), 'Cuba–US, Hong Kong–US, North Korea, India–Bangladesh, Thailand–Cambodia and Afghanistan–Pakistan are frozen too');
   assert.equal(ev("noTalk('del','bom')"), '', 'a country still talks to itself');
   const why = (a, b) => ev(`noTalk('${a}','${b}')`);

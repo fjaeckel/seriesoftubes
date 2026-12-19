@@ -248,8 +248,8 @@ test('W10: a land route follows the land: never shorter than the straight line, 
   fail('W10', J(`[['bom','sin'],['jed','sin'],['cpt','dkr'],['sjo','yyt'],['pkc','vvo'],['sto','hel'],['rom','tia']].filter(([a,b])=>!isSub(a,b)&&landKm(a,b)<kmBetween(a,b)*1.1).map(p=>p.join('-'))`), `a land route crosses open sea; ${fix}`);
   fail('W10', J(`[['sjo','yyt'],['sto','hel'],['sto','waw']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no overland option where land does not really join two cities');
   // Across borders, land routes follow the corridors carriers really sell (LAND_CORR); elsewhere it is by sea or hop by hop.
-  fail('W10', J(`[['del','bkk'],['del','khi'],['bom','sin'],['jed','sin'],['cpt','dkr']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no corridor, no cross-border overland link');
-  fail('W10', J(`[['mos','pek'],['cai','jnb'],['mia','mex'],['ist','thr'],['fra','hkg'],['fih','bzv'],['asb','thr']].filter(([a,b])=>isSub(a,b)).map(p=>p.join('-'))`), 'a real terrestrial corridor is overland');
+  fail('W10', J(`[['del','bkk'],['del','thr'],['bom','sin'],['jed','sin'],['cpt','dkr']].filter(([a,b])=>!isSub(a,b)).map(p=>p.join('-'))`), 'no corridor, no cross-border overland link');
+  fail('W10', J(`[['mos','pek'],['cai','jnb'],['mia','mex'],['ist','thr'],['fra','hkg'],['fih','bzv'],['asb','thr'],['del','khi']].filter(([a,b])=>isSub(a,b)).map(p=>p.join('-'))`), 'a real terrestrial corridor is overland');
   // Straits set by hand (LG_JOIN, LG_CUT in scripts/lib/land-grid.js): Sicily's land reaches Rome round by Messina, and
   // no land route crosses Hormuz.
   assert.ok(J("landRaw(CIDX.pmo,CIDX.rom)>0&&landKm('pmo','rom')<2*kmBetween('pmo','rom')"), 'W10: Sicily is joined to Calabria across the Strait of Messina');

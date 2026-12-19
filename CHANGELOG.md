@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- India and Pakistan can now be linked over land: waves and dark fiber cross the border at Wagah–Attari, so Delhi–Islamabad or Mumbai–Karachi no longer has to go by sea. In Geopolitics games the border stays closed.
+
 ## [5.15.0] — 2026-12-18
 
 - New challenge option, Rival ISPs: three rival networks compete with you on the same map. They are picked for each game from a roster of eight, each with its own personality. They bid on your offers, poach unhappy customers at renewal, take home broadband subscribers in cities where they have POPs, and now and then start a price war, threaten to depeer you, or go down and send their customers your way. A scoreboard in the Deals tab shows your market share (by revenue) against theirs, with their cash and taunts.
