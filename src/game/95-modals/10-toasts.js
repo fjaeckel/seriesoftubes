@@ -34,7 +34,8 @@ function toastShow(html,kind='',actions=[],e=null,ms=0,cat=null,now=false){
   let el=[...box.querySelectorAll('.toast')].find(t=>t.dataset.key===key);const old=!!el,n=old?(+el.dataset.n||1)+1:1;
   if(!el){el=document.createElement('div');el.dataset.key=key;}
   const keep=['tq','undo','btoast'].filter(k=>el.classList.contains(k));
-  el.className='toast '+kind+(imp?' imp':'');for(const k of keep)el.classList.add(k);el.dataset.n=n;el.dataset.ms=ms||'';el.dataset.cat=cat||'';
+  // tmany: more than one answer, so the answers go under the text instead of squeezing it to a column.
+  el.className='toast '+kind+(imp?' imp':'')+(actions.length>1?' tmany':'');for(const k of keep)el.classList.add(k);el.dataset.n=n;el.dataset.ms=ms||'';el.dataset.cat=cat||'';
   // #toasts reads new toasts aloud (aria-live): the same notice again only bumps its ×N, silently.
   if(n>1)el.setAttribute('aria-live','off');else el.removeAttribute('aria-live');el.dataset.lid=e&&e.id?e.id:'';el.style.opacity='';el.style.transition='';
   const mute=cat?`<button class="b sm ghost tmute" data-act="ncSet" data-args='${JSON.stringify({v:'m:'+cat})}' title="${tr('toasts.nc_mute')}" aria-label="${esc(tr('toasts.nc_mute_topic',{topic:ncName(cat)}))}">🔕</button>`:'';

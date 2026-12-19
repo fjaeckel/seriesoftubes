@@ -30,11 +30,11 @@ function endPtr(e){
   ptrs.delete(e.pointerId);const d=UI.drag;if(!d)return;
   if(d.mode==='pinch'){if(ptrs.size===0){UI.drag=null;UI.snap=null;cv.classList.remove('linking');}return;}
   if(d.mode==='link'){if(UI.snap&&UI.snap.id!==d.from){if(pzOn())pzLinkModal(d.from,UI.snap.id);else openLinkModal(d.from,UI.snap.id);sfx('click');}}
-  else if(!d.moved&&S&&shipHit(e.clientX,e.clientY)&&!cityCore(e.clientX,e.clientY))shipTap(shipHit(e.clientX,e.clientY));
-  else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){sfx('click');toast(modeOn('perseverance')?tr('chaos_monkey.tap_no_banana'):tr('chaos_monkey.tap'),'',mkBananaActs());}
+  else if(!d.moved&&S&&shipHit(e.clientX,e.clientY)&&!cityCore(e.clientX,e.clientY))tapRun(()=>shipTap(shipHit(e.clientX,e.clientY)));
+  else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){sfx('click');tapRun(()=>toast(modeOn('perseverance')?tr('chaos_monkey.tap_no_banana'):tr('chaos_monkey.tap'),'',mkBananaActs()));}
   else if(!d.moved&&S){const h=pickCity(e.clientX,e.clientY);
     if(h){selectCity(h.id);renderLeft();sfx('click');}
-    else{const h=hitLinkAt(e.clientX,e.clientY),l=h?h.id:null,st=sysTap(e.clientX,e.clientY,l,h?h.d:-1);if(st&&st.link){selectLink(st.link);sfx('click');}else if(st){ACT.sysOpen({id:st.sys});sfx('click');}else if(l){selectLink(l);sfx('click');}else{const rv=S.rv&&rvlHit(e.clientX,e.clientY,e.pointerType==='mouse'?8:16);if(rv)rvlTap(rv);else{UI.sel=null;renderPanel();renderLeft();}}}}
+    else{const h=hitLinkAt(e.clientX,e.clientY),l=h?h.id:null,st=sysTap(e.clientX,e.clientY,l,h?h.d:-1);if(st&&st.link){selectLink(st.link);sfx('click');}else if(st){ACT.sysOpen({id:st.sys});sfx('click');}else if(l){selectLink(l);sfx('click');}else{const rv=S.rv&&rvlHit(e.clientX,e.clientY,e.pointerType==='mouse'?8:16);if(rv)tapRun(()=>rvlTap(rv));else{UI.sel=null;renderPanel();renderLeft();}}}}
   UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';renderHint();
 }
 // A cancelled pointer (scroll takeover, palm rejection, system gesture) is not a tap or a drop.

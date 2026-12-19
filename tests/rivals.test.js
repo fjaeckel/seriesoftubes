@@ -358,6 +358,24 @@ test('the map draws the rivals\' networks from rvNet(): lines, a pulse when one 
   assert.deepEqual(off.errors, []);
 });
 
+test('a tap on a rival\'s line is answered at once, ahead of the notices that wait; several answers go under the message', (t) => {
+  const { ev, errors } = game(t);
+  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1});const a=CITY.ams,b=CITY.fra;cam.x=(a.x+b.x)/2;cam.y=(a.y+b.y)/2;cam.z=3;draw(1000)");
+  // A point on the line that is no city and no link of yours, tapped as the map's own handler sees a tap.
+  const p = J(ev, "(()=>{const o=RVL.L.find(o=>o.w===0&&o.a==='ams'&&o.b==='fra');if(!o||!rvlProj(o.g,0))return null;" +
+    "for(let i=1;i<o.g.pts.length-1;i++){const x=RX[i],y=RY[i];if(!pickCity(x,y)&&!hitLinkAt(x,y)&&rvlHit(x,y))return [x,y];}return null;})()");
+  assert.ok(p, 'a point on the rival\'s line');
+  ev("toast('Router trouble in Frankfurt','bad');toast('More trouble in Amsterdam','bad')");
+  ev(`UI.drag={mode:'pan',sx:${p[0]},sy:${p[1]},camx:cam.x,camy:cam.y,moved:false};endPtr({pointerId:1,pointerType:'mouse',clientX:${p[0]},clientY:${p[1]}})`);
+  assert.ok(ev('toastCur().textContent.includes(rvName(0))'), 'whose line it is shows now');
+  assert.equal(ev('toastWaiting().length'), 2, 'and the day\'s notices wait behind it');
+  assert.equal(ev("toastCur().classList.contains('tmany')"), false, 'one answer stays beside the message');
+  // A rival's threat has three answers.
+  const many = "toast('Pay up','',[{l:'Pay',act:'rvDepeer',args:{a:'pay'}},{l:'Reroute',act:'rvDepeer',args:{a:'route'}},{l:'Bluff',act:'rvDepeer',args:{a:'bluff'}}])";
+  assert.equal(ev(`${many}.classList.contains('tmany')`), true);
+  assert.deepEqual(errors, []);
+});
+
 test('the tallies: a courted customer let go and a carrier poached at renewal count once each', (t) => {
   const { ev, errors } = game(t);
   ev("S.rv.r.forEach(x=>{x.cities=x.cities.filter(c=>c!=='fra')});S.rv.r[0].cities.push('fra')");
