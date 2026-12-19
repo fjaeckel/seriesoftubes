@@ -271,6 +271,22 @@
 :where(:root.dark) .preset[data-preset=bgp].on::after{color:#FF6A2B}
 :where(:root.dark) .preset[data-preset=freeze].on{background:#20333C;color:var(--ink)}
 :where(:root.dark) .preset[data-preset=freeze].on::after{color:var(--sea2)}
+:where(:root.dark) .add-options>p.f{color:var(--ink2)}
+:where(:root.dark) .tm{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tm.on{background:var(--on);color:var(--paper)}
+:where(:root.dark) .co{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .co span{color:var(--ink2)}
+:where(:root.dark) .co.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .dial::before{background:var(--line)}
+:where(:root.dark) .dial::after{background:var(--me)}
+:where(:root.dark) .stop{color:var(--ink2)}
+:where(:root.dark) .stop .dot{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .stop.past .dot{background:var(--me)}
+:where(:root.dark) .stop.on b{color:var(--ink)}
+:where(:root.dark) .lvlbox{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .lchip{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .lnk.custl{color:var(--ink)}
+:where(:root.dark) .tlinks .lnk{color:var(--ink2)}
 :where(:root.dark) .tierbtn{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .tierbtn:hover{background:#433D24;color:var(--ink)}
 :where(:root.dark) .gt{background:var(--soft);color:var(--ink)}

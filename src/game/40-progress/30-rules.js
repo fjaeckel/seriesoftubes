@@ -24,6 +24,21 @@ const PRESETS={
  puzzle:{i:'🧩',n:tr('rules.puzzle'),d:tr('rules.one_small_network_one_tricky_goal'),x:tr('rules.no_clock_no_bills_nothing_breaks'),clock:false,chaos:'none',lead:'quick',market:false,money:'normal',gates:'open'},
 };
 const NORMAL_PRESETS=['soft','freeze','oncall','bgp'];
+/* Difficulty levels: named bundles of a preset and challenges, picked on the title screen. A game that is exactly one
+   keeps its id in S.rules.level ('custom' otherwise; older games have none). The Hyperscaler has no rivals, so a level
+   without 'rivals' still counts as that level. */
+const DIFFS={
+ relaxed:{i:'☕',n:tr('rules.level_relaxed'),d:tr('title.lvl_relaxed_d'),p:'soft',m:[]},
+ calm:{i:'🧊',n:tr('rules.level_calm'),d:tr('title.lvl_calm_d'),p:'freeze',m:[]},
+ realistic:{i:'📟',n:tr('rules.level_realistic'),d:tr('title.lvl_realistic_d'),p:'oncall',m:['optics','geopolitics','rivals']},
+ extreme:{i:'🔥',n:tr('rules.level_extreme'),d:tr('title.lvl_extreme_d'),p:'bgp',m:['optics','geopolitics','rivals','perseverance','lifeline','outcast']},
+};
+const DIFF_ORDER=['relaxed','calm','realistic','extreme'];
+const modSame=(a,b)=>a.length===b.length&&a.every(m=>b.includes(m));
+// hy: rivals left out on both sides (the Hyperscaler's games). Without it, a level minus rivals still fits (a Hyperscaler's save).
+function lvlOk(k,p,mods,hy){const D=DIFFS[k];if(!D||D.p!==p)return false;const nr=x=>x.filter(m=>m!=='rivals');
+  return hy?modSame(nr(D.m),nr(mods)):modSame(D.m,mods)||modSame(nr(D.m),mods);}
+const lvlFit=(p,mods,hy)=>DIFF_ORDER.find(k=>lvlOk(k,p,mods,hy))||null;
 // How often things break, against the classic game. Spicy outages also last half as long again.
 const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_breaks'),m:0},calm:{i:'🧊',n:tr('rules.chaos_calm'),d:tr('rules.a_cut_now_and_then'),m:0.35},normal:{i:'📟',n:tr('rules.chaos_normal'),d:tr('rules.like_the_real_game'),m:1},spicy:{i:'🔥',n:tr('rules.chaos_spicy'),d:tr('rules.your_pager_never_sleeps'),m:1.8}};
 const SPICY_LONG=1.5,LEAD_QUICK=10;
@@ -46,10 +61,12 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
   // The later rules are written only where they differ from the classic game, so older networks' rules stay as they were.
   for(const k of Object.keys(RULE_OK)){const d=P[k]!==undefined?P[k]:RULE_DEF[k],v=RULE_OK[k].includes(o[k])?o[k]:d;if(!RULE_LATE.includes(k)||v!==RULE_DEF[k])r[k]=v;}
   r.mods=Array.isArray(o.mods)?[...new Set(o.mods.filter(m=>GAME_MODS.includes(m)))]:[];
+  if(o.level!==undefined)r.level=own(DIFFS,o.level)&&lvlOk(o.level,p,r.mods)?o.level:'custom';
   return r;}
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
 // ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
 function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
+  const lv=S&&S.mode==='normal'&&S.rules&&own(DIFFS,S.rules.level)?DIFFS[S.rules.level]:null;if(lv)return [lv.i+' '+lv.n];
   const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
 const ruleTag=()=>ruleTags().join(' ');
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as

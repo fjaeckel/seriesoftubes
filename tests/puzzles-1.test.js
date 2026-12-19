@@ -404,8 +404,8 @@ test('the main save is byte-identical before and after playing and solving a puz
 
 test('leaving a puzzle with no game goes back to the title screen', () => {
   const { ev, errors } = load();
-  assert.ok(ev("!!document.querySelector('#modalCard .door[data-door=puzzle]')"), 'the title screen has a Puzzles door');
-  ev("document.querySelector('#modalCard .door[data-door=puzzle]').click()");
+  assert.ok(ev("!!document.querySelector('#modalCard .tm[data-tm=puzzle]')"), 'the title screen has a Puzzles tab');
+  ev("document.querySelector('#modalCard .tm[data-tm=puzzle]').click()");
   ev("document.querySelector('#modalCard [data-act=pzStart]').click()");
   assert.equal(ev('S.mode'), 'puzzle');
   ev('ACT.pzLeave({})');

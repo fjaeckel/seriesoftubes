@@ -185,6 +185,40 @@ input.t{width:100%;box-sizing:border-box;border:3px solid var(--edge);border-rad
 .chaos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .chs{padding:7px 8px 6px}.chs i{font-size:20px}.chs b{font-size:15px}.chs span{font-size:11px}
 .lockn{margin:8px 0 0}
+.add-options>p.f{margin:0 0 5px;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+/* The title screen: Build / Puzzles / Scenarios, the company tiles, the level dial (a radio group drawn as a slider). */
+.tmode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:3px solid var(--edge);border-radius:14px;margin:12px 0 2px}
+.tm{position:relative;min-height:44px;border:0;background:var(--paper);color:var(--ink);font:800 16px/1.1 var(--display);cursor:pointer;padding:4px 6px}
+.tm:first-child{border-radius:11px 0 0 11px}.tm:last-child{border-radius:0 11px 11px 0}.tm+.tm{border-left:3px solid var(--edge)}
+.tm.on{background:var(--ink);color:var(--paper);cursor:default}
+.tm .pznew{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:3px auto 0;font-size:9px;white-space:normal;line-height:1.1}
+.cos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.co{position:relative;border:3px solid var(--edge);border-radius:14px;background:var(--paper);box-shadow:0 3px 0 var(--edge);cursor:pointer;text-align:left;padding:8px 10px 7px;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:58px;color:var(--ink)}
+.co:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.co b{font:800 15.5px/1.15 var(--display)}.co b i{font-style:normal}.co span{font-size:12px;line-height:1.3;color:var(--ink2)}
+.co.on{background:#FFE3F0;border-color:var(--me);box-shadow:0 3px 0 var(--me)}
+.dial{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 0}
+.dial::before,.dial::after{content:"";position:absolute;left:12.5%;top:21px;height:4px;border-radius:2px;pointer-events:none}
+.dial::before{right:12.5%;background:var(--line)}
+.dial::after{width:calc(var(--at,0) * 25%);background:var(--me)}
+.stop{position:relative;z-index:1;border:0;background:none;padding:0 2px 4px;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink2);font:inherit}
+.stop .dot{display:block;box-sizing:border-box;width:18px;height:18px;margin-top:14px;border-radius:50%;border:3px solid var(--edge);background:var(--paper);transition:transform .1s ease}
+.stop.past .dot{background:var(--me)}
+.stop.on .dot{transform:scale(1.5)}
+.stop b{font:700 13px/1.1 var(--body);text-align:center;overflow-wrap:anywhere}
+.stop.on b{font-weight:900;color:var(--ink)}
+.stop:focus-visible{outline:none}.stop:focus-visible .dot{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--me)}
+.lvlbox{border:3px solid var(--edge);border-radius:14px;background:var(--soft);padding:9px 12px;margin-top:6px}
+.lvlbox p{margin:0;font-size:13px;line-height:1.35}
+.lvlbox .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.lchip{font:700 12px/1 var(--body);background:var(--paper);border:2px solid var(--edge);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.lnk.custl{background:none;border:0;padding:0;min-height:40px;font:800 14px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#lvlCust>label.f:first-child{margin-top:2px}
+.btns.tgo .b.big{width:100%;margin:0;font-size:20px}
+.tlinks{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px;margin:6px 0 0}
+.tlinks .lnk{background:none;border:0;padding:0 2px;min-height:40px;font:700 14px var(--body);color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tlinks .lnk[hidden]{display:none}
+.tlinks.sm{margin:0}.tlinks.sm .lnk{font-size:12.5px;min-height:34px}
 .starts.homes{display:flex;flex-direction:column;gap:6px}
 .homes .start{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:6px 12px;box-shadow:0 2px 0 var(--edge)}
 .homes .start.on{box-shadow:0 2px 0 var(--me)}

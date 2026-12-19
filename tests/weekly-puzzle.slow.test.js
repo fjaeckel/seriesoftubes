@@ -240,7 +240,7 @@ test('the published puzzle is played when it is good, the seeded one when it is 
   assert.equal(p.wk[key].st, 3);
   assert.equal(p.streak.last, key);
   ev('ACT.pzLeave({})');
-  assert.doesNotMatch(ev("document.querySelector('.door[data-door=puzzle]').textContent"), /New this Sunday/, 'played: no badge');
+  assert.doesNotMatch(ev("document.querySelector('.tm[data-tm=puzzle]').textContent"), /New this Sunday/, 'played: no badge');
   void dom;
   assert.deepEqual(errors, []);
 });

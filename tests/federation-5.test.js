@@ -864,14 +864,17 @@ test('the switch shows under the Normal door only, and only where the browser si
   const p = page();
   await run(p, 500);
   assert.equal(sw(p), 'false', 'off by default');
-  assert.ok(p.ev(`!!document.querySelector('#doorNormal #fsTog')`), 'inside the Normal door');
+  assert.ok(p.ev(`!!document.querySelector('#fsWrap #fsTog')`), 'in the Play with others box');
+  assert.equal(p.ev("$('fsWrap').hidden"), true, 'folded away under its link while off');
+  p.ev("document.getElementById('fsLnk').click()");
+  assert.equal(p.ev("$('fsWrap').hidden"), false);
   assert.equal(p.ev(`(()=>{const s=document.querySelector('#fsLbl svg.mm-ico');return !!s&&s.getAttribute('aria-hidden')==='true'})()`), true, 'the switch carries the Multimode tube icon, aria-hidden');
   assert.doesNotMatch(p.ev("$('fsLbl').textContent"), /🌐/);
   assert.match(p.ev("$('modalCard').textContent"), /Play with others/);
   // Sandbox hides it, and starting there carries no multiplayer choice.
-  p.ev("ACT.modeSet({m:'sandbox'})");
-  assert.equal(p.ev("$('doorNormal').hidden"), true);
-  click(p, '#doorNormal #fsTog');
+  click(p, '#fsTog');
+  p.ev("document.querySelector('[data-act=sbOpen]').click()");
+  assert.equal(sw(p), null, 'the sandbox sheet has no switch');
   p.ev('ACT.start({})');
   assert.equal(p.ev('S.mode'), 'sandbox');
   assert.equal(p.ev('UI.fedGo'), null);
@@ -950,6 +953,21 @@ test('starting with the switch on joins the pick once the charter is signed, wit
   assert.equal(p.ev("$('hFed').hidden"), false);
   assert.equal(p.ev("$('hFed').className"), 'fed-dot connected');
   assert.equal(p.ev('UI.fedInvite'), null, 'the invite is used up');
+  assert.deepEqual(p.errors, []);
+});
+
+test('an invite on the title picks a level without challenges, and a company picked there joins at the start', async () => {
+  const p = page({ url: 'https://tests.invalid/#join=' + encodeURIComponent(URL1) });
+  await run(p, 500);
+  p.ev("window.__TUBES_TITLE__=true;UI.lvl=undefined;UI.charter=undefined;showTitle();ACT.coSet({k:'boutique'})");
+  assert.equal(p.ev('UI.lvl'), 'calm', 'multiplayer needs a game without challenges');
+  assert.equal(p.ev("$('fsWrap').hidden"), false, 'the invite opens the Play with others box');
+  assert.equal(sw(p), 'true');
+  p.ev('ACT.start({})');
+  assert.equal(p.ev('S.charter'), 'boutique');
+  await run(p, 3000);
+  assert.equal(p.ev('S.fed.on'), true, 'joined without a charter pop-up');
+  assert.deepEqual(val(p, 'S.fed.servers'), [URL1]);
   assert.deepEqual(p.errors, []);
 });
 

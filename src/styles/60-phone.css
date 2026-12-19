@@ -380,3 +380,10 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   #dash>.card{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
   #left.full,#panel.full{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 }
+/* The title screen on a phone held sideways: the dials and the name side by side, a slimmer Start. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:600px){
+  .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+  .tcol>:first-child{margin-top:4px !important}
+  .title-art+.tagline{display:none}.title-art svg{width:40px;height:40px}.title-art h1{font-size:30px}.title-art h1 br{display:none}.tmode{margin-top:8px}.tm{min-height:40px;font-size:15px}
+  .btns.tgo .b.big{font-size:16px;padding:4px 8px 3px}
+}

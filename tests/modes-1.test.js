@@ -801,7 +801,6 @@ test('Outcast and Multimode cannot be selected or joined together', () => {
   ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle()");
   const doc=dom.window.document;
   assert.ok(doc.querySelector('#fsTog'), 'Multimode is available before a challenge option is selected');
-  doc.querySelector('.add-options summary').click();
   doc.querySelector('[data-mode-id=outcast]').click();
   assert.equal(doc.querySelector('#fsTog'), null, 'selecting Outcast hides the Multimode switch');
   ev("UI.fs.on=true;UI.fs.url='wss://s1.seriesoftub.es/fed'");

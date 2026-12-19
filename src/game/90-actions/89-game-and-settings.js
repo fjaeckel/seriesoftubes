@@ -1,13 +1,21 @@
 Object.assign(ACT,{
  randomName:()=>{const input=$('nmIn');if(input)input.value=UI.nm=randomNetworkName(input.value);},
- start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
-   const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
-   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:{mods:UI.mods.slice()},fed});},
- // Title-screen doors and their options toggle in place, so the name being typed and the city stay as they are.
- modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;document.querySelectorAll('.door').forEach(b=>b.classList.toggle('on',b.dataset.door===m));const n=$('doorNormal'),x=$('doorSandbox');if(n)n.hidden=m!=='normal';if(x)x.hidden=m!=='sandbox';homeRefresh();},
+ start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){if(UI.mode==='sandbox')showTitle();toast(tr('title.asn_not_usable'),'bad');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
+   // "Play with others": a node URL, false or undefined; it never stops the start
+   const fed=sb?undefined:fsChoice(),lv=UI.lvl!==undefined?{level:UI.lvl}:{};
+   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:{mods:UI.mods.slice(),...lv},fed,charter:own(CHARTERS,UI.charter)?UI.charter:undefined});},
+ // Title-screen picks change in place, so the name being typed and the city stay as they are.
+ modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;homeRefresh();},
  modeToggle:({id})=>{if(S)return;modeToggle(id);},
- presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;ACT.modeSet({m:'normal'});document.querySelectorAll('.preset').forEach(b=>{b.classList.toggle('on',b.dataset.preset===p);b.setAttribute('aria-pressed',b.dataset.preset===p);});const w=$('presetWhat');if(w)w.innerHTML=presetWhat(p);},
- chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;ACT.modeSet({m:'sandbox'});document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
+ presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;UI.mode='normal';lvlRefit();lvlPaint();},
+ lvlSet:({k})=>{if(S||!own(DIFFS,k))return;lvlApply(k);UI.mode='normal';lvlPaint();},
+ coSet:({k})=>{if(S||!own(CHARTERS,k))return;UI.charter=k;document.querySelectorAll('.co').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;});lvlRefit();lvlPaint();},
+ lvlCustOpen:()=>{UI.cust=!UI.cust;const c=$('lvlCust'),l=document.querySelector('.custl');if(c)c.hidden=!UI.cust;if(l)l.setAttribute('aria-expanded',UI.cust);},
+ // Folding the box away while its switch is on turns it off: a hidden switch never joins a server.
+ fsOpen:()=>{UI.fsOpen=!UI.fsOpen;fsWrapShow();if(!UI.fsOpen&&UI.fs&&UI.fs.on)ACT.fsSet({on:false});},
+ sbOpen:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24);UI.mode='sandbox';openModal(sbHtml());},
+ sbBack:()=>{UI.mode='normal';showTitle();},
+ chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;UI.mode='sandbox';document.querySelectorAll('.chs').forEach(b=>{b.classList.toggle('on',b.dataset.chaos===c);b.setAttribute('aria-pressed',b.dataset.chaos===c);});},
  // Puzzles live in their own module; until it ships, the door says so.
  puzzleDoor:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24);if(typeof ACT.puzzleMenu==='function')ACT.puzzleMenu();else toast(tr('title.puzzles_are_coming_soon'),'goal');},
  scenarios:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||(S&&S.name)||randomNetworkName()).slice(0,24);scenarioModal();},

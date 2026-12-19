@@ -428,52 +428,93 @@ test('rules survive save and load, and junk is repaired', () => {
   assert.deepEqual(errors, []);
 });
 
-test('the title screen: four doors, four Normal presets, a chaos picker for Sandbox, at 360 px', () => {
+test('the title screen: Build, Puzzles and Scenarios, a company, a level dial with Customise, and Sandbox as a link, at 360 px', () => {
   const { ev, dom, errors } = load();
   const doc = dom.window.document;
-  ev('window.innerWidth=360;showTitle()');
-  assert.equal(doc.querySelectorAll('#modal .door').length, 4);
-  assert.equal(doc.querySelectorAll('#modal .preset').length, 4);
-  const challengeOptions=doc.querySelector('#modal .add-options');
-  assert.equal(challengeOptions.open, false, 'challenge options start collapsed');
-  assert.match(challengeOptions.textContent, /Challenges \(not for your first game\)/);
-  assert.ok(challengeOptions.querySelector('summary.f'), 'the disclosure heading uses the title screen small-caps label style');
-  const challengeStyle=doc.defaultView.getComputedStyle(challengeOptions.querySelector('summary'));
-  assert.equal(challengeStyle.fontSize, '12px');
-  assert.equal(challengeStyle.fontWeight, '900');
-  assert.equal(challengeStyle.textTransform, 'uppercase');
-  assert.equal(challengeStyle.display, 'list-item', 'the native disclosure arrow remains visible');
-  assert.equal(doc.querySelectorAll('#modal .chs').length, 4);
-  assert.equal(doc.getElementById('doorSandbox').hidden, true);
-  assert.ok(doc.querySelector('.preset[data-preset=oncall].on'), 'On-call is the default');
-  doc.querySelector('.preset[data-preset=freeze]').click();
-  assert.ok(doc.querySelector('.preset[data-preset=freeze].on'));
-  challengeOptions.querySelector('summary').click();
-  assert.equal(challengeOptions.open, true);
-  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, ev('GAME_MODS.length'));
+  ev('window.__TUBES_TITLE__=true;UI.lvl=undefined;UI.charter=undefined;window.innerWidth=360;showTitle()');
+  assert.equal(doc.querySelectorAll('#modal .tm').length, 3);
+  assert.equal(doc.querySelectorAll('#modal .co[role=radio]').length, 4);
+  assert.equal(doc.querySelectorAll('#lvlDial [role=radio]').length, 4);
+  assert.equal(doc.querySelector('#lvlDial [aria-checked=true]').dataset.lvl, 'calm', 'a first game starts Calm');
+  assert.equal(doc.querySelector('.co[aria-checked=true]').dataset.co, 'global');
+  assert.equal(doc.getElementById('lvlCust').hidden, true, 'Customise starts folded');
+  assert.equal(doc.querySelectorAll('#modal .door').length, 0, 'no big doors any more');
+  // Arrow keys move along the dial, like any radio group.
+  doc.querySelector('#lvlDial [aria-checked=true]').focus();
+  doc.getElementById('lvlDial').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(ev('UI.lvl'), 'realistic');
+  assert.equal(doc.activeElement.dataset.lvl, 'realistic');
+  // Customise shows the stop's preset and challenges; a change makes the game custom.
+  doc.querySelector('[data-act=lvlCustOpen]').click();
+  assert.equal(doc.getElementById('lvlCust').hidden, false);
+  assert.ok(doc.querySelector('.preset[data-preset=oncall].on'));
+  assert.equal(doc.querySelector('[data-mode-id=rivals]').getAttribute('aria-checked'), 'true');
   doc.querySelector('[data-mode-id=autarky]').click();
-  assert.equal(doc.querySelector('[data-mode-id=autarky]').getAttribute('aria-checked'), 'true');
-  doc.querySelector('[data-mode-id=outcast]').click();
-  assert.equal(doc.querySelector('[data-mode-id=outcast]').getAttribute('aria-checked'), 'true');
-  doc.querySelector('.door[data-door=sandbox]').click();
-  assert.equal(doc.getElementById('doorSandbox').hidden, false);
-  assert.equal(doc.getElementById('doorNormal').hidden, true);
-  doc.querySelector('.chs[data-chaos=spicy]').click();
-  doc.querySelector('.door[data-door=normal]').click();
+  assert.equal(ev('UI.lvl'), 'custom');
+  assert.equal(doc.querySelectorAll('#lvlDial [aria-checked=true]').length, 0);
+  doc.querySelector('.preset[data-preset=freeze]').click();
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   assert.equal(ev('rulePreset()'), 'freeze');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), ['autarky','outcast']);
-  assert.match(ev("document.getElementById('hAsn').textContent"), /Change Freeze/);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), ['optics','geopolitics','rivals','autarky']);
+  assert.equal(ev('S.rules.level'), 'custom');
   assert.match(ev("document.getElementById('hAsn').title"), /locked/);
+  // Sandbox: a link under Start opens its sheet with the chaos dial.
   ev('showTitle()');
-  doc.querySelector('.door[data-door=sandbox]').click();
+  doc.querySelector('[data-act=sbOpen]').click();
+  assert.equal(doc.querySelectorAll('#modal .chs').length, 4);
+  doc.querySelector('.chs[data-chaos=spicy]').click();
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   assert.equal(ev('S.mode'), 'sandbox');
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
   assert.equal(ev("rule('chaos')"), 'spicy', 'the sandbox remembers the chaos it was given');
   ev('showTitle()');
-  doc.querySelector('.door[data-door=scn]').click();
+  assert.equal(ev('UI.mode'), 'normal', 'back on the title, Start builds a classic game again');
+  doc.querySelector('.tm[data-tm=scn]').click();
   assert.match(doc.getElementById('modalCard').textContent, /Weekly challenge/);
+  assert.deepEqual(errors, []);
+});
+
+test('a level starts the game with its preset and challenges, and the HUD names the level', () => {
+  for (const [k, p, mods] of [['relaxed', 'soft', []], ['calm', 'freeze', []], ['realistic', 'oncall', ['optics', 'geopolitics', 'rivals']], ['extreme', 'bgp', ['optics', 'geopolitics', 'rivals', 'perseverance', 'lifeline', 'outcast']]]) {
+    const { ev, errors } = load();
+    ev(`window.__TUBES_TITLE__=true;showTitle();ACT.lvlSet({k:'${k}'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()`);
+    assert.equal(ev('rulePreset()'), p, k);
+    assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')).sort(), mods.slice().sort(), k);
+    assert.equal(ev('S.rules.level'), k);
+    assert.deepEqual(JSON.parse(ev('JSON.stringify(ruleTags())')), [ev(`DIFFS.${k}.i+' '+DIFFS.${k}.n`)], 'one tag, the level');
+    // Saved and loaded, the level stays.
+    ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+    assert.equal(ev('S.rules.level'), k);
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('the company picked on the title is signed at the start: no charter pop-up, and a Hyperscaler has no rivals', () => {
+  const { ev, errors } = load();
+  ev("window.__TUBES_TITLE__=true;window.__TUBES_CHARTER__=true;showTitle();ACT.lvlSet({k:'realistic'});ACT.coSet({k:'hyper'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.equal(ev('S.charter'), 'hyper');
+  assert.equal(ev('S.chartSet'), true);
+  assert.notEqual(ev("$('modal').className"), 'charter', 'no charter pop-up');
+  assert.ok(ev('!!S.hs'));
+  assert.equal(ev("S.rules.mods.includes('rivals')"), false);
+  assert.equal(ev('S.rv'), null);
+  assert.equal(ev('S.rules.level'), 'realistic', 'still Realistic, without rivals');
+  ev("UI.charter='broker';showTitle();ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.equal(ev('charter()'), 'broker');
+  assert.equal(ev("S.rules.mods.includes('rivals')"), true);
+  assert.ok(ev('!!S.rv'), 'other companies race their rivals');
+  assert.deepEqual(errors, []);
+});
+
+test('a save from before levels loads with no level and its old tags', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Old','fra',{mode:'normal',preset:'bgp',rules:{mods:['optics']}});if(UI.pendGame)ACT.pitchSkip();delete S.rules.level");
+  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.equal(ev("S.rules.level===undefined"), true);
+  assert.equal(ev('ruleTags().length'), 2, 'preset and challenge, as before');
+  // A save claiming a level its rules do not match is custom.
+  ev("S.rules.level='calm';S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev('S.rules.level'), 'custom');
   assert.deepEqual(errors, []);
 });
 
@@ -892,6 +933,17 @@ test('a classic game sends its preset and modifiers at start and the combination
   s = sent(ev);
   assert.ok(s.includes('start_broker'));
   assert.ok(s.includes('combo_broker.bgp.or.mp.x'), s.join(' '));
+  assert.deepEqual(errors, []);
+});
+
+test('a game started from the title sends its level once and its combination at once, the company being picked', (t) => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.close());
+  arm(ev);
+  ev("window.__TUBES_TITLE__=true;showTitle();ACT.lvlSet({k:'extreme'});ACT.coSet({k:'global'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  const s = sent(ev);
+  assert.equal(s.filter(n => n === 'level_extreme').length, 1);
+  assert.ok(s.includes('combo_global.bgp.gloupr'), s.join(' '));
   assert.deepEqual(errors, []);
 });
 

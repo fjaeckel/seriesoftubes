@@ -1,5 +1,5 @@
 /* ================= MULTIPLAYER: starting a new game on a server =================
-   The title screen's "Play with others" switch, under the Normal door only (multiplayer is Normal only: fedEligible)
+   The title screen's "Play with others" switch, in the box under its link (multiplayer is Normal only: fedEligible)
    and only where the browser signs and seals (fuCan). Off by default; on when an invite link is waiting, or when this
    device started its last new game that way (remembered in localStorage, a convenience, never forced).
    Multiplayer is picked online only: offline the switch is shown off and disabled, and follows the online/offline
@@ -55,7 +55,7 @@ function fsHtml(){if(!fsCan()||GAME_MODS.some(id=>UI.mods.includes(id)))return '
   ${note?`<p class="meta fs-note" id="fsNote" role="status">${note}</p>`:''}${on?`<p class="meta">${tr('fedui.your_network_joins_once_its_charter')} ${tr('fedui.names_are_public')}</p><div id="fsList">${fsList()}</div>`:''}
   ${on||net&&f.note?`<label class="f" for="fsUrl">${tr('fedui.or_type_a_server_address')}</label><input class="t" id="fsUrl" type="url" inputmode="url" placeholder="wss://…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.typed)}">`:''}</div>`;}
 // Redraws the switch in place (the name being typed stays); only the list while the address field has focus.
-function fsPaint(){const b=$('fsBox');if(!b)return;const l=$('fsList'),t=$('fsTog'),typing=document.activeElement&&document.activeElement.id==='fsUrl';
+function fsPaint(){const b=$('fsBox');if(!b)return;fsWrapShow();const l=$('fsList'),t=$('fsTog'),typing=document.activeElement&&document.activeElement.id==='fsUrl';
   if(l&&typing&&t&&!GAME_MODS.some(id=>UI.mods.includes(id))&&t.getAttribute('aria-checked')===String(!!(UI.fs&&UI.fs.on&&fsOnline()))){l.innerHTML=fsList();return;}
   b.innerHTML=fsHtml();fsBind();const i=typing&&$('fsUrl');if(i)i.focus();}
 // The address field: typing deselects the rows; a valid address turns a fallen-back switch on, clearing it off again.
@@ -64,7 +64,7 @@ function fsBind(){const i=$('fsUrl');if(i)i.addEventListener('input',e=>{const f
     if(!was&&f.note||was&&!fsUsable()){fsCheck(true);if(f.on!==was){fsTog(f.on);const n=$('fsNote'),t=fsNote(f);if(n)n.textContent=t;else if(t)i.insertAdjacentHTML('beforebegin',`<p class="meta fs-note" id="fsNote" role="status">${t}</p>`);if(n&&!t)n.remove();}}});
   if(UI.fs&&UI.fs.on&&fsOnline()&&FS.srvs===null&&!FS.busy)fsLoad(false);}
 // Online and offline while the title is up: the switch follows (the remembered choice is never written by this).
-function fsNet(){const b=$('fsBox');if(!b||!UI.fs)return;b.innerHTML=fsHtml();fsBind();}
+function fsNet(){const b=$('fsBox');if(!b||!UI.fs)return;b.innerHTML=fsHtml();fsBind();fsWrapShow();}
 try{addEventListener('online',fsNet);addEventListener('offline',fsNet);}catch(e){}
 /* The cached catalog at once, then (when the player asked: net) the registry fetched afresh, once per page unless that
    failed. Asked for while a load runs, the fetch follows it. */
