@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Routers now get old: each model goes out of sale and then out of support some years after you get it, and old routers crash more often (#594). Nothing stops working on a date. Once a model is out of sale you can only get more of it second-hand or from your spares shelf. Once it is out of support, a hardware fault waits days for a used part from eBuy instead of the vendor's replacement. You get a warning six months before each step, and the Routers tab shows each model's age and status. Best Effort and Change Freeze have no end of sale or support, and in a save from before this update your routers count as new from the day you load it.
+- You can buy second-hand routers and keep spares on a shelf (#404, #339). Used routers cost less than half, but they come with no vendor support: they arrive four years old, crash more often, take days longer to come back and sell for next to nothing. They are only for POPs you already have. Spares go in first when you add or swap to their model, and fix a hardware fault in a day. A new setting keeps routers you remove or swap out as spares instead of selling them.
+- Pin your favourite router models (#404). The model list shows only them (with "Show all" for the rest), the next-model upgrade and the NOC intern's model choice prefer them.
+
 - India and Pakistan can now be linked over land: waves and dark fiber cross the border at Wagah–Attari, so Delhi–Islamabad or Mumbai–Karachi no longer has to go by sea. In Geopolitics games the border stays closed.
 
 ## [5.15.0] — 2026-12-18

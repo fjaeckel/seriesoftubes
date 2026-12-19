@@ -19,9 +19,13 @@ function ptSanitize(s){const o=s.popTiers&&typeof s.popTiers==='object'&&!Array.
 // the routers. null when the POP already meets it. why: what stops it today.
 function ptPlan(c,k){const p=S.pops[c],d=S.popTiers&&S.popTiers.def[k];if(!p||!d)return null;
   const g0=p.rgen||0,rt0=p.routers||1,up=d.g!==g0&&RG[d.g].cap>RG[g0].cap,steps=[];let rt=rt0,cost=0;
-  if(up&&rt===1&&d.rt>=2&&!popIdle(c)){cost+=routerCost(g0,1);steps.push('add');rt=2;}
-  if(up){cost+=Math.max(0,Math.round(RG[d.g].cost*rt*hwMul('rt')*techMul(RG[d.g].lvl))-tradeIn(g0,rt));steps.push('swap');}
-  const g=up?d.g:g0;while(rt<d.rt){cost+=routerCost(g,rt);steps.push('add');rt++;}
+  // Priced as addRouter and upRouter charge (96-router-life.js): spares from the shelf first, used once a model is no
+  // longer sold new, the old routers' resale unless they go on the shelf.
+  const sh={},shN=g=>sh[g]!==undefined?sh[g]:shelfN(g),add=g=>{const s=shN(g),src=s>0?'shelf':buyUsed(g,0);cost+=routerCost(g,rt,src);if(s>0)sh[g]=s-1;return src;};
+  let ru=Math.min(p.ru||0,rt);if(up&&rt===1&&d.rt>=2&&!popIdle(c)){if(add(g0)==='used')ru++;steps.push('add');rt=2;}
+  if(up){const n=rt-Math.min(shN(d.g),rt),back=S.rkeep?0:Math.round(RG[g0].cost*((rt-ru)*ROUTER_RESALE+ru*USED_RESALE));
+    cost+=Math.round(RG[d.g].cost*n*usedK(buyUsed(d.g,0))*hwMul('rt')*techMul(RG[d.g].lvl))-back;sh[d.g]=shN(d.g)-(rt-n);steps.push('swap');}
+  const g=up?d.g:g0;while(rt<d.rt){add(g);steps.push('add');rt++;}cost=Math.max(0,cost);
   if(!steps.length)return null;
   const mo=n=>(n-1)*ROUTER_MO+cageMo(n),why=up?(!techOk('rg',d.g,RG[d.g].lvl)?tr('pop_tiers.model_locked',{model:esc(RG[d.g].n),lv:RG[d.g].lvl}):modelFits(c,d.g)||(p.rupDay===S.day?tr('pop_tiers.swapped_today'):'')):'';
   return {steps,cost,g:d.g,mo:mo(rt)+rt*RG[g].mo-mo(rt0)-rt0*RG[g0].mo,why};}

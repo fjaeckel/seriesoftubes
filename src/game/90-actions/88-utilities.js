@@ -7,7 +7,7 @@ Object.assign(ACT,{
    // Prices can change while a modal is open. Refresh the quote before spending more.
    if(q.cost!==+cost){if(modal)utilitiesModal(city,tr('utilities.quote_changed'));else{renderPanel();toast(tr('utilities.quote_changed'));}return;}
    if(q.cost&&!spend(q.cost))return;const p=S.pops[city];
-   if(q.gen)p.gen=true;if(q.site){p.site2=true;p.site2Day=S.day;}if(q.router)p.routers=2;
+   if(q.gen)p.gen=true;if(q.site){p.site2=true;p.site2Day=S.day;}if(q.router){const g=p.rgen||0,src=addSrc(g);const t=src==='shelf'?shelfTake(g,1):null;rMix(p,1,1,t?t.d:src?S.day-USED_AGE:S.day);p.ru=(p.ru||0)+(t?t.u:src?1:0);p.routers=2;}
    const moves=new Map(q.moves.map(m=>[m.id,m.site]));for(const c of S.caches)if(moves.has(c.id))c.site=moves.get(c.id);
    after();const msg=tr('utilities.kit_applied',{city:CITY[city].name});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
  // Every POP's kit in one go (#317), all or nothing on the quoted price, one redraw at the end.
