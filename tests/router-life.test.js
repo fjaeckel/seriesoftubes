@@ -17,6 +17,8 @@ test('a model reaches end of sale, then end of support: used routers and spares 
   ev(`S.day=${eos};rlcDay(S.day)`);
   assert.equal(ev('rgNew(1)'), false, 'no longer sold new');
   assert.equal(ev('S.rlc.w[1]'), 2, 'the player was told');
+  assert.equal(ev("rRisk('fra')"), 1, 'five years old, but supported: fine to run');
+  assert.equal(ev("rHwFault('fra')"), null, 'and no hardware faults from age');
   ev('ACT.spareBuy({g:1})');
   assert.equal(ev('shelfN(1)'), 0, 'no new spares after end of sale');
   const cash = ev('S.cash');
