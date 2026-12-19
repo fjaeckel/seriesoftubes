@@ -96,10 +96,10 @@ function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules|
 // disjointRoutes() on such a graph: a shortest path by hops, then another one that shares none of its risks (mu: the
 // risks behind a number that stands for several, from riskIds()).
 function disjointOn(adj,a,b,mu){const N=adj.length,hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
-  bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
-    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
-    if(prev[b]<0)return null;const used=new Set();for(let v=b;v!==a;v=prev[v]){const r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);}return used;};
-  const p1=bfs(null);return !!p1&&!!bfs(p1);}
+  bfs=(skip,fwd,rev)=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
+    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k],r=L[k+1];if(prev[v]<0&&(!skip||(!fwd.has(u+'>'+v+':'+r)&&(rev.has(u+'>'+v+':'+r)||!hit(skip,r))))){prev[v]=u;pl[v]=r;q.push(v);}}}
+    if(prev[b]<0)return null;const used=new Set(),f=new Set(),rv=new Set();for(let v=b;v!==a;v=prev[v]){const u=prev[v],r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);f.add(u+'>'+v+':'+r);rv.add(v+'>'+u+':'+r);}return {used,f,rv};};
+  const p1=bfs(null,null,null);return !!p1&&!!bfs(p1.used,p1.f,p1.rv);}
 // Big networks have thousands of links and customers: callers that ask about all of them (compute(), the daily mood
 // check, new offers) look links up and add up what is sold in one pass (linkIds(), fiberUse()), not once per item.
 const linkIds=()=>{const m=new Map();for(const l of S.links)if(!m.has(l.id))m.set(l.id,l);return m;};

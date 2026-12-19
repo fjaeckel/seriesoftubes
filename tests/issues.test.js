@@ -410,3 +410,26 @@ test('#210 candidate exits on saturated shortest paths are skipped to avoid fall
   assert.equal(ev('JSON.stringify([R.served,R.citySrv,R.load])'), first);
   assert.deepEqual(errors, []);
 });
+
+test('#588 disjointRoutes finds two disjoint paths regardless of link order', () => {
+  const { ev, errors } = load();
+  base(ev);
+  ev(`(() => {
+    const cities = CITIES.slice(0, 12).map(c => c.id);
+    for (const c of cities) if (!S.pops[c]) ACT.buildPop({ city: c });
+    const [a,b,c,d,e,f,g,h,i,j,k,l] = cities;
+    const pairs = [
+      [a,b],[b,c],[c,d],[d,e],[e,f],[f,g],
+      [a,h],[h,i],[i,j],[j,e],
+      [d,k],[k,l],[l,g],
+    ];
+    for (const [idx, [u, v]] of pairs.entries()) {
+      S.links.push({ id: 't588-' + idx, a: u, b: v, kind: 'wave', tier: 0, km: 100, mult: 1, mo: 100, ready: 0, cut: 0 });
+    }
+    compute();
+    globalThis.__t588 = [a, g];
+  })()`);
+  assert.equal(ev("disjointRoutes(__t588[0], __t588[1], S.links.filter(l => l.id.startsWith('t588-')))"), true);
+  assert.equal(ev("diversePaths(__t588[0], __t588[1])"), true);
+  assert.deepEqual(errors, []);
+});
