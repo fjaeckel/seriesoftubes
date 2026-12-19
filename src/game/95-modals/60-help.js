@@ -53,6 +53,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.wave_markets'),au?AU(tr('help.autarky_wave_markets')):tr('help.what_a_wave_costs_depends_on')],
  [tr('common.regional_quirks'),tr('help.in_the_gulf_saudi_pops_need')],
  [tr('common.boot_times'),tr('help.some_routers_take_forever_to_boot')],
+ [tr('router_life.fleet'),tr('router_life.help_sup')],
  [tr('common.failures'),pv?tr('help.things_break_no_rushing')+' '+PV(tr('help.perseverance_failures')):tr('help.things_break_all_the_time_fiber')],
 ];};
 function showHelp(){

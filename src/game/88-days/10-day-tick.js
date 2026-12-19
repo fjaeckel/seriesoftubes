@@ -60,7 +60,7 @@ function* dayPreRun(){
   if(optRw())lpPrune();
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
-  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1),P=eyeP(c);
+  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1)*rvBbSf(c),P=eyeP(c)*rvBbCap(c);// Rival ISPs share the city (38-rival-isps.js)
     if(sf>=0.9){const g=(CITY[c].be&&!(p.boost>d)?0.35:1)*0.025*(scnRule('boom')?1.5:1)*(p.boost>d?2:1)*sf*(0.7+0.6*(R.peerShare||0))*(CITY[c].reg==='AS'&&!CITY[c].cn?1.6:1);p.bb.d+=g*p.bb.d*(1-p.bb.d/P);}
     else p.bb.d=Math.max(Math.min(3,P),p.bb.d*(1-(0.9-sf)*0.04));}
   return d;}
@@ -88,7 +88,7 @@ function* dayPost(d){
     else{const dm=frr*(Math.max(0,0.95-sf)*45+(!reachOk?3:0)+(!scrubOk?4:0)+(!divOk?3:0)+lcX);b.mood-=BIZ_T[b.type].orbit?Math.min(dm,PIE_PATIENCE):dm;
       // An orbit customer served in full but promised more (the shark's full sky) grumbles, and never cancels over it.
       if(BIZ_T[b.type].orbit&&sf>=0.95&&reachOk)b.mood=Math.max(b.mood,Math.min(b.pm,PIE_GRUMBLE));
-      if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name}),'bad');sfx('err');}
+      if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);rvLeave(b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
         toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(b.name),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
       // A Hyperscaler's tenants say so in the NOC log first; the toast waits until they are furious (38-hyper-director.js).
@@ -103,10 +103,12 @@ function* dayPost(d){
   // own IX members join
   for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
     const cands=myIxCands(c);
-    if(cands.length){cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share);const n=Math.random()<.6?cands[0]:pick(cands);m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
+    if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
     // Players with a port on it draw networks in sooner (89-fedplay-ix.js).
-    m.next=d+fedIxNext(c,8+Math.floor(Math.random()*10));}}
+    // A rival exchange draws them in more slowly (22-rival-ix.js).
+    m.next=d+fedIxNext(c,Math.round((8+Math.floor(Math.random()*10))*(ixRiv(c)?rivIxSlow(c):1)));}}
   catDo('money',()=>loanTick(d));
+  rlcDay(d);// routers reach their end of sale and support (96-router-life.js)
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;
   // offers
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
@@ -114,6 +116,8 @@ function* dayPost(d){
   catDo('deals',()=>cmDay(d));
   catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
+  // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
+  catDo('deals',()=>rvDay(d));
   yield DAY_REST;
   // failures & events
   // Chaos (the rules) scales how often: calm waits about three times as long, spicy comes almost twice as often, none never.

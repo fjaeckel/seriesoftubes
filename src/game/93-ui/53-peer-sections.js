@@ -14,15 +14,15 @@ function peerIx(c){const all=ixIdsIn(c),out=modeOn('outcast'),ids=out?all.filter
   if(J.some(i=>i.down))flags.push(['restrictive',tr('common.outage')]);
   if(hot)flags.push(['restrictive',tr('peer_sections.n_running_hot',{n:hot})]);
   if(ask)flags.push(['worth',trn('peer_sections.n_peer_to_ask',ask)]);
-  const tag=x=>multi?` <span class="tag st">${XIXM[x]?tr('common.challenger'):tr('common.incumbent')}</span>`:'';
+  const tag=x=>multi?` <span class="tag st">${ixRole(x)}</span>`:'';
   const row=i=>{const x=i.x,o=pnOpen('x:'+x)||(netFiltered()&&i.on),nm=`<div class="nm">${esc(ixName(x))}${tag(x)}`;
     if(!i.on)return `<div class="row crow"><div class="grow">${nm}</div><div class="meta">${trn('peer_sections.n_member',i.ms.length)}</div></div>${foldB(tr('fedplay.ix_get_port'),'panelFold',{k:'x:'+x},o,o?'ghost sm':'sm')}</div>${o?`<div class="xbody">${ixBare(ixBlock(x,true))}</div>`:''}`;
     const n=(S.ixn||{})[x]||1;
     return `<div class="row crow"><div class="grow">${nm} <small>${i.mine?esc(myFab(x).n):(n>1?n+'×':'')+PORT[S.ixp[x]].n}</small>${i.down?` <span class="tag restrictive">${tr('common.outage')}</span>`:''}</div>${o?'':pnUse(i.u,i.cap)+`<div class="meta">${trn('connections.n_peering_session',i.set.size)}</div>${i.ask?`<div class="btns">${btn(tr('link_panels.request_all_n_willing_peers',{n:i.ask}),'peerAll',{city:x},'pink sm')}</div>`:''}`}</div>${pnChg('x:'+x,o,ixName(x))}</div>${o?`<div class="xbody">${ixBare(ixBlock(x,true))}</div>`:''}`;};
   return {sum:tr('peer_sections.a_of_b_joined',{a:J.length,b:X.length})+(J.length?' · '+fmtG(J.reduce((a,i)=>a+i.u,0)):''),flags,tot:X.length,hit:X.filter(i=>i.match&&(!UI.netOnly||i.on)).length,
     lead:multi?`<p class="lead">${tr('link_panels.n_exchanges_compete_in_city_members',{n:ids.length,city:esc(CITY[c].name)})}</p>`:'',
-    body:m=>{if(!v)return multi?ids.map(x=>ixBlock(x,true)).join(''):ixBare(ixBlock(c,false));
-      const sh=X.filter(i=>i.match&&(m>1||i.flag)&&(!UI.netOnly||i.on));return sh.length?sh.map(row).join(''):netNone();}};}
+    body:m=>{const riv=netFiltered()?'':rivIxOffer(c);if(!v)return (multi?ids.map(x=>ixBlock(x,true)).join(''):ixBare(ixBlock(c,false)))+riv;
+      const sh=X.filter(i=>i.match&&(m>1||i.flag)&&(!UI.netOnly||i.on));return (sh.length?sh.map(row).join(''):netNone())+riv;}};}
 function peerPni(c){const rows=pniRows(c),own=rows.filter(r=>r.pn),hot=own.filter(r=>r.hot),ord=own.filter(r=>r.ord),w=rows.filter(r=>r.v&&r.v.worth),flags=[];
   if(hot.length)flags.push(['restrictive',tr('peer_sections.n_running_hot',{n:hot.length})]);
   if(ord.length)flags.push(['st',tr('peer_sections.n_on_order',{n:ord.length})]);

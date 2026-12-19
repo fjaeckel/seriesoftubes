@@ -13,7 +13,8 @@ function shipDij(src){const G=shipGraph(),dist=new Map(),prev=new Map(),h=[];for
   while(h.length){let b=0;for(let i=1;i<h.length;i++)if(h[i][0]<h[b][0])b=i;const [d,u]=h[b];h[b]=h[h.length-1];h.pop();if(d>dist.get(u))continue;
     for(const e of G.get(u)||[]){const nd=d+e.km;if(nd<(dist.get(e.to)??Infinity)){dist.set(e.to,nd);prev.set(e.to,{from:u,e});h.push([nd,e.to]);}}}
   return {dist,prev};}
-const shipFree=s=>{const f=S.fleet[s.id];return !f||S.day>=f.back;};
+// A ship a rival ISP has booked (rvShipHeld, 38-rival-moves.js) takes no other job until then.
+const shipFree=s=>{const f=S.fleet[s.id];return (!f||S.day>=f.back)&&!rvShipHeld(s.id);};
 const shipLink=i=>S.links.find(x=>x.id===i.sl)||S.links.find(x=>cutHits(x,i.ref));
 const shipSea=i=>(i.type==='cut'||i.type==='bufault')&&(i.ship!=null||!!i.seaq);
 // Where on the cable the fault is (share of the way from l.a): mostly in shallow water near a shore, where anchors and

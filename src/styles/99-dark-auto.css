@@ -127,6 +127,9 @@
 :where(:root.dark) .pie-feed summary{color:var(--ink2)}
 :where(:root.dark) .bank-gov>.meta{color:var(--ink2)}
 :where(:root.dark) .bank-gov .ops-o .meta{color:var(--ink2)}
+:where(:root.dark) .rv-al{background:#3D3521;color:var(--ink)}
+:where(:root.dark) .rv-al.good{background:#28342C;color:var(--ink)}
+:where(:root.dark) .rv-deal .bad{color:var(--bad)}
 :where(:root.dark) .rgpic{border:2px solid #1E2640;background:radial-gradient(circle at 50% 125%,#94D168 0 55%,#A8DE7C 56%);color:var(--on)}
 :where(:root.dark) .pft-row{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .pft-m small,:where(:root.dark) .pft-n small{color:var(--ink2)}
@@ -233,6 +236,7 @@
 :where(:root.dark) .tile{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .tile .lbl{color:var(--ink2)}
 :where(:root.dark) .tile .sub{color:var(--ink2)}
+:where(:root.dark) .mrow small{color:var(--ink2)}
 :where(:root.dark) .legend{color:var(--ink2)}
 :where(:root.dark) .tbl th{color:var(--ink2)}
 :where(:root.dark) .mix{background:var(--paper);color:var(--ink)}

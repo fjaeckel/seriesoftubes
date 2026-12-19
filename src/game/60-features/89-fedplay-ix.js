@@ -70,7 +70,7 @@ function fedIxListHtml(nets,max=FEDX_LIST){const l=fedIxList(nets);if(!l.length)
 function fedFoundHints(){if(!S||!S.fed||!S.fedn)return [];if(FEDXF&&FEDXF.s===S&&FEDXF.h===S.fedn.h&&FEDXF.a===FEDN.ann&&FEDXF.p===Object.keys(S.pops).length&&FEDXF.m===Object.keys(S.myIx).length)return FEDXF.l;
   const run=new Set();for(const o of FEDN.ann.values()){const r=o&&o.rec&&o.rec.body.rates&&o.rec.body.rates.ix;if(r)for(const c of r.at)run.add(c);}
   const out=[];
-  for(const c of Object.keys(S.pops)){if(S.myIx[c]||run.has(c)||foundIxWhy(c))continue;
+  for(const c of Object.keys(S.pops)){if(S.myIx[c]||run.has(c)||ixStatic(c).length||foundIxWhy(c))continue;
     const n=S.fedn.nets.filter(x=>x.st!=='dark'&&x.pops.includes(c)).length;if(n>=2)out.push({c,n});}
   out.sort((a,b)=>b.n-a.n||(a.c<b.c?-1:1));
   const l=out.slice(0,3);FEDXF={s:S,h:S.fedn.h,a:FEDN.ann,p:Object.keys(S.pops).length,m:Object.keys(S.myIx).length,l};return l;}
@@ -78,7 +78,8 @@ function fedFoundHtml(){const l=fedFoundHints();if(!l.length)return '';
   return `<div class="fp-found">${l.map(x=>`<div class="row"><div class="grow"><div class="nm">${tr('fedplay.found_here',{city:esc(fpCity(x.c))})}</div><div class="meta">${trn('fedplay.found_n_could_join',x.n)} · ${tr('fedplay.found_cost',{cost:fmt$(MYIX_COST),mo:fmt$(MYIX_MO)})}</div></div>${btn(tr('fedplay.found_btn'),'foundIx',{city:x.c},'pink sm',S.cash<MYIX_COST)}</div>`).join('')}</div>`;}
 
 /* ---------- your exchange's panel: player members, co-founders, invitations ---------- */
-function fedIxMineHtml(c){if(!S.fed||!S.myIx[c])return '';const pl=fedIxPl(c),co=fedCofounders(c),k=pl.length;
+// A rival exchange of yours ('city~you', #422) is not sold to players yet: federation names exchanges by city.
+function fedIxMineHtml(c){if(!S.fed||!S.myIx[c]||!fedCityOk(c))return '';const pl=fedIxPl(c),co=fedCofounders(c),k=pl.length;
   let h=`<div class="kv"><span>${tr('fedplay.ix_player_members')}</span><b>${k?trn('fedplay.ix_join_faster',k,{x:(1+FEDX_JOIN*Math.min(FEDX_PL,k)).toFixed(2).replace(/\.?0+$/,'')}):'0'}</b></div>`;
   for(const d of pl){const n=fedNetOf(d.key);
     h+=`<div class="row"><div class="grow"><div class="nm">${n&&n.ai?'🤖 ':''}${esc(d.name)} <span class="tag st on">${tr('fedplay.ix_player')}</span></div><div class="meta">${d.deal==='cofound'?tr('fedplay.ix_cofounder_meta',{pct:Math.round(d.terms.share/10),price:fmt$(d.terms.monthly)}):tr('fedplay.ix_port_meta',{port:fpSpeed(d.terms.mbps),price:fmt$(d.terms.monthly)})}</div></div>${btn(tr('fedplay.deals'),'fpNet',{key:d.key},'ghost sm')}</div>`;}

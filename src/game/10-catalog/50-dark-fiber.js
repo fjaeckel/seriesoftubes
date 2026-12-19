@@ -74,7 +74,7 @@ const wwOpenX=l=>{if(!optRw())return 1;let o=0,t=0;for(let p=0;p<pN(l);p++){cons
 // a lease already signed keeps its price (l.mo).
 const dfLeaseMo=km=>Math.round(600+km*1.5);
 const dfBuildCost=km=>Math.round((25000+km*120)*hwMul('build'));
-const dfBuildDays=(km,st)=>leadDays(Math.round((120+km*0.25)*(st?STRAIGHT.days:1))),IRU_DAYS=30;
+const dfBuildDays=(km,st)=>leadDays(Math.round((120+km*0.25)*(st?STRAIGHT.days:1))+rvLead()),IRU_DAYS=30;// rvLead: a rival has the crews (38-rival-moves.js)
 /* Low-latency builds of your own land fiber (Real optics, docs/optical-rework.md Proposal 10): a straight route
    (rights of way along the great circle, as built for traders) and hollow-core fiber (light in an air core, about
    47% faster than in glass; still young, so short routes and late). They multiply the construction cost (digCost). */

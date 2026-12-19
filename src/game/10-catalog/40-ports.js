@@ -48,7 +48,7 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   for(const t of S.transit)if(!t.pz)add(t.city,PORT_SLOT(t.tier)*(t.n||1));
   for(const x of S.pni)add(x.city,PORT_SLOT(x.tier)*(x.n||1));
   for(const c of u.keys()){for(const x of ixIdsIn(c))if(S.ixp[x]!==undefined&&!S.myIx[x])add(c,PORT_SLOT(S.ixp[x])*((S.ixn||{})[x]||1));
-    if(S.myIx[c])add(c,1);}
+    if(myIxAt(c))add(c,1);}
   // A few cities ask the index; the intern's daily pass over every POP walks the boxes once.
   if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);
   else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site==='b'?'b':'a']+=cacheG(x);}

@@ -21,10 +21,11 @@ function apiJson(v){
   if(typeof v==='function')return undefined;
   return v;}
 
-/* The tables the argument domains point at. Everything is a static reference except three,
+/* The tables the argument domains point at. Everything is a static reference except four,
    each computed for a reason: BADGES hides unearned secrets like the badge wall; conferences
    carries the keys confGo/confSponsor need, which exist in no field of S; TE_RECIPES renders
-   each recipe's script, because the source is a function and some read the live network. The
+   each recipe's script, because the source is a function and some read the live network;
+   rivals works out what S.rv alone doesn't say (shares by revenue, who fits a bid better, route price cuts). The
    recipes' relevance score is not exposed: judging which one fits is the agent's job. */
 const API_TABLES={ROCKETS,CRUSTS,PIE_RD,PIE_SPAT_DEF,SALES,CITIES,NETS,CABLES,XIX,PORT,LT,NNI,VXC,RG,OPT,DF_SYS,FAB,SCRUB_TIERS,BIZ_T,LEVELS,GOALS,BROKER_GOALS,HYPER_GOALS,HS_T,CLOUD_PRODUCTS,CLOUD_TENANTS,SCN,BANKS,REQS,NSH,MET,PREF,RT,PPOL,CONFS,LAG_MAX,PNI_LAG_MAX,PNI_LAG_RT,RMAX,REGEN_MAX,START_CASH,CONF_COST,CONF_SP,CAP_COST,CAP_LV,CONF_DAYS,SUB_UPGRADES,SEA_DESIGNS,TE_COST,TE_MO,MYIX_COST,CN_LIC,SITE2_COST,MYIX_FAB,INTERNS,OPSK,OPTX,PST,CHARTERS,SEAT_N,CORE_LV,CORE_COST,CORE_REQ,CORE_LAB,INTERN_MO,PZ_TIERS,AR_TIERS,PZ_RG};
 const API_MADE={
@@ -32,7 +33,28 @@ const API_MADE={
     return b.secret&&!on&&!ever?{id:b.id,i:'❔',t:'???',d:tr('badges.a_secret_badge'),r:b.r,secret:true}:{...b,ever};}),
   conferences:()=>!S?[]:upcomingConfs(75).map(cf=>({key:cf.key,name:cf.n,city:cf.c,day:cf.day,capacity:!!cf.cap,cost:confCost(cf),sponsorCost:confSp(cf)?CONF_SP:null})),
   TE_RECIPES:()=>!S?[]:TE_RECIPES.map(r=>({id:r.id,name:tr(r.n),description:tr(r.d),script:r.src().join('\n')})),
+  // Rival ISPs, worked out (raw state is in state('rv')): the scoreboard, the bids with who fits better, and what rival
+  // glass does to the price of each of your routes.
+  rivals:()=>!S||!rvOn()?null:apiRivals(),
 };
+function apiRivals(){const V=S.rv,sh=rvShare(),tot=sh.reduce((a,x)=>a+x.v,0)||1,cut=f=>apiR1((1-f)*100);
+  const you=sh.find(x=>x.w<0);
+  return {
+    you:{customers:you.n,revenueMo:Math.round(you.v),sharePct:apiR1(you.v/tot*100)},
+    rivals:V.r.map((x,w)=>{const D=RV_ROSTER[x.k],v=(sh.find(y=>y.w===w)||{v:0}).v;
+      return {w,key:x.k,name:D.n,out:!!x.out,merged:!!x.mg,home:D.home,customers:x.n,revenueMo:Math.round(v),sharePct:x.out?0:apiR1(v/tot*100),
+        mood:Math.round(x.mood),form:['desperate','steady','cocky'][rvForm(x)+1],canGoBust:!!D.bust,cash:D.bust?Math.round(x.cash):null,
+        runwayMonths:D.bust&&!x.out?apiR1(x.cash/Math.max(1,rvBurnMo(w))):null,pops:x.cities.slice(),
+        building:x.out?[]:x.bd.map(b=>({city:b.c,started:dateStr(b.s),opens:dateStr(b.d),youAreThere:!!S.pops[b.c]})),cityCap:x.out?0:Math.max(1,Math.floor(rvCeil(S.day)*rvExp(x).cf)),
+        firstInYourCities:x.out?[]:x.cities.filter(c=>S.pops[c]&&rvEdge(w,c)>0),
+        linksLit:rvLive1(x),linksBuilding:x.l.length-rvLive1(x),copiesOfYourRoutes:x.l.filter(L=>L.c).map(L=>({a:L.a,b:L.b,lit:L.d<=S.day?true:dateStr(L.d)})),
+        lostToIt:x.lt,wonAgainstIt:x.bt};}),
+    bids:S.offers.filter(o=>rvOf(o)).map(o=>{const x=rvOf(o),F=rvFit(o,x);
+      return {offer:o.id,name:o.name,city:o.city,rival:rvName(x.w),w:x.w,bidPerGbps:x.bid,yourPerGbps:o.rate,rivalSignsOn:dateStr(x.d),youFitBetter:F.win,youLack:F.miss};}),
+    routes:S.links.filter(l=>rvRtF(l.a,l.b)<1).map(l=>({a:l.a,b:l.b,priceCutPct:cut(rvRtF(l.a,l.b)),rivals:rvRoute(l.a,l.b).map(rvName)})),
+    broadband:Object.keys(V.bs).sort().map(c=>{const i=rvInc(c);return {city:c,yourSharePct:apiR1(rvBbShare(c)*100),headingForPct:apiR1(rvBbAim(c)*100),firstHere:i===-1?'you':i===null?null:rvName(i)};}),
+    stunt:V.st,takeover:V.bust?{rival:rvName(V.bust.w),customers:V.bust.n,price:V.bust.price,until:dateStr(V.bust.until)}:null,
+  };}
 function API_CATALOG_TABLE(name){return name in API_MADE?API_MADE[name]():API_TABLES[name];}
 
 /* UI minus the render caches and pointer scratch, which are inputs to nothing.
@@ -126,6 +148,10 @@ function apiCity(q){
     networksHere:here.length,biggestNetworksHere:here.slice(0,15).map(n=>n.name),cables:cab,
     you:P?{demandGbps:apiR1((R.cityDem||{})[c]||0),servedGbps:apiR1((R.citySrv||{})[c]||0),routers:P.routers,down:P.down>S.day?dateStr(P.down):false,
       broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length}:null,
+    rivals:rvOn()?rvAt(c).map(rvName):undefined,
+    rivalsBuilding:rvOn()?rvBds(c).map(b=>({rival:rvName(b.w),opens:dateStr(b.d)})):undefined,
+    firstHere:rvOn()&&rvAt(c).length?(i=>i===-1?'you':i===null?null:rvName(i))(rvInc(c)):undefined,
+    broadbandSharePct:rvOn()&&S.rv.bs[c]!==undefined?apiR1(rvBbShare(c)*100):undefined,
   };}
 
 function apiFind(q,kind){

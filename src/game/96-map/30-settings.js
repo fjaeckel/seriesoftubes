@@ -11,7 +11,7 @@ const langPick=id=>`<select class="pick" id="${id}" data-chg="langSet" aria-labe
 function segBtns(act,cur,opts){return opts.map(([v,l])=>segB(l,act,{v},cur===v)).join('');}
 /* Animation setting: auto follows the system's reduced-motion preference, or force it on or off. */
 /* Settings are per device (localStorage), not part of the save: they are about how you like to play. */
-const PREF_DEF={warnUnhappy:true};
+const PREF_DEF={warnUnhappy:true,rvNet:true};
 let PREFS=(()=>{try{const j=JSON.parse(localStorage.getItem('sot-prefs')||'{}');return j&&typeof j==='object'?j:{};}catch(e){return {};}})();
 const pref=k=>typeof PREFS[k]==='boolean'?PREFS[k]:PREF_DEF[k];
 const prefSave=()=>{try{localStorage.setItem('sot-prefs',JSON.stringify(PREFS));}catch(e){}};
@@ -63,7 +63,9 @@ function settingsHtml(){const seg=(lab,act,cur,opts,note)=>`<div class="setline"
   ${seg(tr('common.sound'),'soundSet',UI.muted?'off':'on',[['on',tr('common.on')],['off',tr('common.off')]])}
   ${seg(tr('settings.theme'),'themeSet',UI.theme||'light',[['light',tr('settings.theme_light')],['dark',tr('settings.theme_dark')],['auto',tr('common.auto')]],tr('settings.theme_auto_follows'))}
   ${seg(tr('common.animations'),'animSet',UI.anim||'auto',[['auto',tr('common.auto')],['on',tr('common.on')],['off',tr('common.off')]],tr('settings.anim_auto_follows'))}
+  ${seg(tr('settings.keyboard_layout'),'kbSet',kbAz()?'azerty':'qwerty',[['qwerty','QWERTY'],['azerty','AZERTY']],tr('settings.kb_note'))}
   ${seg(tr('settings.map_drawing'),'mapSet',GLX.want?'auto':'2d',[['auto',tr('common.auto')],['2d',tr('settings.always_2d')]],tr('settings.map_auto_uses_gpu')+(GLX.want&&!glCan()?' '+tr('settings.this_browser_cannot_so_the_map'):''))}
+  ${S&&rvOn()?seg(tr('settings.show_rival_networks'),'prefSet',cur('rvNet'),onoff('rvNet'),tr('settings.rival_networks_note')):''}
   ${sec(tr('common.notifications'))}${ncHtml(seg)}
   ${seg(tr('settings.warn_when_a_customer_gets_unhappy'),'prefSet',cur('warnUnhappy'),onoff('warnUnhappy'),tr('settings.an_early_heads_up_below_60'))}
   ${fuSettingsRow()}

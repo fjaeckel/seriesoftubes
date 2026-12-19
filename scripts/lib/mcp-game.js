@@ -232,7 +232,7 @@ const TOOLS = [
   },
   {
     name: 'catalog', modes: BOTH,
-    description: 'The game\'s reference tables, which the argument domains point at: CITIES, NETS, CABLES, PORT, LT, OPT, DF_SYS, FAB, INTERNS, OPSK, CHARTERS, SCN, BANKS… plus three made for you: conferences (the upcoming calendar with the keys confGo and confSponsor take), TE_RECIPES (each RouteScript recipe with its script, ready for teDeploy) and BADGES (as the badge wall shows them). Omit name for the list of tables with their sizes.',
+    description: 'The game\'s reference tables, which the argument domains point at: CITIES, NETS, CABLES, PORT, LT, OPT, DF_SYS, FAB, INTERNS, OPSK, CHARTERS, SCN, BANKS… plus four made for you: conferences (the upcoming calendar with the keys confGo and confSponsor take), TE_RECIPES (each RouteScript recipe with its script, ready for teDeploy), BADGES (as the badge wall shows them) and rivals (Rival ISPs games: shares, rival forms and runways, bids with who fits better, rival price cuts on your routes). Omit name for the list of tables with their sizes.',
     inputSchema: obj({ name: str('One table; omit for the list.') }),
     run: page('catalog'),
   },

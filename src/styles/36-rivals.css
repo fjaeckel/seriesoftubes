@@ -1,0 +1,35 @@
+/* Rival ISPs (93-ui/57-rival-isps.js): the scoreboard, the depeering and takeover windows. */
+.rv-hd{display:flex;align-items:center;gap:10px}
+.rv-hd .grow{flex:1;min-width:0}
+.rv-hd h2{font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+.rv-stack{display:flex;height:14px;border:2px solid var(--edge);border-radius:8px;overflow:hidden;margin:2px 0 8px}
+.rv-stack>i{display:block;min-width:2px}
+.rv-stack>i+i{border-left:2px solid var(--edge)}
+.rv-r{align-items:flex-start}
+.rv-r.out{opacity:.6}
+.rv-r .bar{height:9px;margin:3px 0}
+.rv-blurb{font-style:italic}
+.rv-taunt{font-size:12px;font-weight:800;margin-top:3px;line-height:1.35}
+.rv-taunt::before{content:'💬 '}
+.rv-calm{margin:4px 0 8px}
+.rv-al{background:#FFF6E0}
+.rv-al.good{background:#EAF7EE}
+.rv-al .btns{margin-top:4px}
+.rv-voice{margin:6px 0 10px;padding:8px 12px;border-left:4px solid var(--edge);font-style:italic;font-size:14px;line-height:1.45}
+.rv-opt{align-items:center}
+.rv-opt .b{flex:none}
+.rv-big{font-size:17px;font-weight:900;line-height:1.35;margin:4px 0 6px}
+.rv-deal{margin:8px 0}
+.rv-deal .bad{color:var(--bad)}
+.rv-who{font-size:12.5px;margin:2px 0}
+.rv-who>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rv-who>span>.meta{display:block;font-size:11.5px}
+.rv-more{font-size:12.5px;margin:4px 0 0}
+.rv-who>b{white-space:nowrap}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){.rv-hd h2{font-size:20px}.rv-opt{flex-wrap:wrap}.rv-opt .b{margin-left:auto}.rv-big{font-size:15.5px}}
+.rv-sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--edge);margin-right:5px;vertical-align:-1px}
+.rv-r.rv-focus{box-shadow:0 0 0 3px var(--pink,#FF4F9A);border-radius:12px}
+.rv-legend{margin:-2px 0 8px}
+.rv-tl summary{cursor:pointer}
+.rv-tl{margin-top:1px}
+.rv-here{margin:0 0 8px;line-height:1.45}

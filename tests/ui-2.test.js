@@ -625,6 +625,36 @@ test('on the title screen, Help opens the shortcut list and both ways out lead b
   doc.querySelector('#modalCard .btns [data-act="helpClose"]').click(); assert.ok(title(), 'and so does its button');
   assert.deepEqual(errors, []);
 });
+
+test('with the AZERTY layout chosen, Z Q S D move the map and W undoes, and the choice stays on this device (#582)', (t) => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.dispatchEvent(new dom.window.Event('blur')));
+  const doc = dom.window.document, key = keyer(dom);
+  const up = k => doc.body.dispatchEvent(new dom.window.KeyboardEvent('keyup', { key: k, bubbles: true }));
+  const at = () => [ev('cam.x'), ev('cam.y')].map(v => Math.round(v * 100) / 100);
+  const frames = () => ev('panAt=null;panFrame(0);panFrame(50)');
+  ev(start + ';cam.z=1;cam.x=1000;cam.y=500;window.__u=0;ACT.undo=()=>{window.__u++;}');
+  // On a phone the settings window offers the choice too (a tablet can have a keyboard).
+  ev('window.innerWidth=360;ACT.settings()');
+  doc.querySelector('#modalCard [data-act="kbSet"][data-args*="azerty"]').click();
+  ev('closeModal();window.innerWidth=1280');
+  key('z'); key('q'); frames(); assert.deepEqual(at(), [965, 465], 'Z and Q together: up and left');
+  up('z'); up('q'); assert.equal(ev('panHeld.size'), 0);
+  key('w'); frames(); assert.deepEqual(at(), [965, 465], 'W does not move the map');
+  ev('UI.undo={}'); key('z'); up('z'); assert.equal(ev('__u'), 0, 'Z no longer undoes');
+  key('w'); assert.equal(ev('__u'), 1, 'W does');
+  ev('ACT.keys()'); assert.match(ev("$('modalCard').textContent"), /z q s d/, 'the shortcut list shows the keys to press');
+  ev('closeModal()');
+  // A new page on the same device starts with AZERTY.
+  const again = load({ storage: { 'sot-prefs': ev("localStorage.getItem('sot-prefs')") } });
+  again.ev(start + ';cam.z=1;cam.x=1000;cam.y=500');
+  again.dom.window.document.body.dispatchEvent(new again.dom.window.KeyboardEvent('keydown', { key: 'q', bubbles: true }));
+  again.ev('panAt=null;panFrame(0);panFrame(50)');
+  assert.equal(Math.round(again.ev('cam.x')), 965, 'Q moves left after a reload');
+  again.dom.window.dispatchEvent(new again.dom.window.Event('blur'));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(again.errors, []);
+});
 })();
 
 // ─── link-panel-compact ────────────────────────────────────────────────────────────────────────────────────────────
