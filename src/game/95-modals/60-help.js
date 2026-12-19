@@ -42,7 +42,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.scrubbing_centers'),tr('help.scrubbing_a_center_pulls_floods')],
  [tr('common.nni_fabrics'),au?AU(tr('help.autarky_fabrics')):oc?tr('help.fabrics_sell_a_port_small_links')+' '+OC(tr('help.outcast_no_remote_peering')):tr('help.megapork_pocketfabric_and')],
  [tr('common.conferences'),tr('help.nanog_ripe_denog_and_friends_come')],
- [tr('common.modes'),tr('help.one_game_four_doors_and_the')],
+ [tr('common.modes'),tr('help.one_game_build_puzzles_sandbox')],
  [tr('hyper.hyperscaler'),tr('hyper_story.help',{p:pct(HS_EDGE),ct:HS_C9_CT,g:fmtG(HS_C9_BTW)})],
  [tr('common.traceroute'),tr('help.tap_traceroute_on_any_of_your')],
  [tr('common.badges'),tr('help.below_your_goals_sits_a_wall')],

@@ -290,6 +290,20 @@
 :where(:root.dark) .slot-more{color:var(--ink)}
 :where(:root.dark) .slot-more:hover,:where(:root.dark) .slot-go:hover{background:rgba(255,79,154,.06)}
 :where(:root.dark) .slot-go:focus-visible,:where(:root.dark) .slot-more:focus-visible{outline:3px solid #FF4F9A}
+:where(:root.dark) .door.tbuild{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .door.tbuild span{color:var(--ink)}
+:where(:root.dark) .tsb{color:var(--ink2)}
+:where(:root.dark) .tsb b{color:var(--ink)}
+:where(:root.dark) .tsb>span:last-child{color:var(--ink)}
+:where(:root.dark) .tlinks .lnk{color:var(--ink2)}
+:where(:root.dark) .tback{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tco.on,:where(:root.dark) .tlv.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .tlv{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tlvh small{color:var(--ink2)}
+:where(:root.dark) .tlv>span:nth-child(2){color:var(--ink2)}
+:where(:root.dark) .tchips em{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tstep .btns.tgo{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tchips small{color:var(--ink2)}
 :where(:root.dark) .mtile{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .mtile .mst{color:#ACF3D3}
 :where(:root.dark) .mtile.off .mst{color:var(--ink2)}

@@ -191,9 +191,9 @@ test('Sparkly Seabone is a Tier 1 now, but old saves keep the five they played f
 
 test('Australia: hard mode start in Sydney, dear transit and waves, cheap IX ports, NBN takes its cut', () => {
   const { ev, errors } = load();
-  ev("showTitle()");
+  ev("showTitle();ACT.titleStep({s:'co'})");
   assert.ok(ev("!!document.querySelector('#homeSel optgroup:first-child option[value=syd]')"), 'Sydney is among the suggested homes');
-  ev("ACT.pickStart({city:'syd'});ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0");
+  ev("ACT.titleStep({s:'home'});UI.tco=null;ACT.pickStart({city:'syd'});ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0");
   assert.equal(ev('S.home'), 'syd');
   assert.equal(ev("regionMult('syd')"), 3, 'transit into Australia costs more than Asia');
   assert.ok(ev("regionMult('syd')>regionMult('sin')&&regionMult('syd')<regionMult('icn')"));
