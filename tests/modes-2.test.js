@@ -428,45 +428,17 @@ test('rules survive save and load, and junk is repaired', () => {
   assert.deepEqual(errors, []);
 });
 
-test('the title screen: four doors, four Normal presets, a chaos picker for Sandbox, at 360 px', () => {
+test('the title screen: Build a network, Puzzles and Scenarios as doors, Sandbox a small link, at 360 px', () => {
   const { ev, dom, errors } = load();
   const doc = dom.window.document;
   ev('window.innerWidth=360;showTitle()');
-  assert.equal(doc.querySelectorAll('#modal .door').length, 4);
-  assert.equal(doc.querySelectorAll('#modal .preset').length, 4);
-  const challengeOptions=doc.querySelector('#modal .add-options');
-  assert.equal(challengeOptions.open, false, 'challenge options start collapsed');
-  assert.match(challengeOptions.textContent, /Challenges \(not for your first game\)/);
-  assert.ok(challengeOptions.querySelector('summary.f'), 'the disclosure heading uses the title screen small-caps label style');
-  const challengeStyle=doc.defaultView.getComputedStyle(challengeOptions.querySelector('summary'));
-  assert.equal(challengeStyle.fontSize, '12px');
-  assert.equal(challengeStyle.fontWeight, '900');
-  assert.equal(challengeStyle.textTransform, 'uppercase');
-  assert.equal(challengeStyle.display, 'list-item', 'the native disclosure arrow remains visible');
+  assert.equal(doc.querySelectorAll('#modal .door').length, 3);
+  assert.ok(doc.querySelector('.door[data-door=puzzle]') && doc.querySelector('.door[data-door=scn]'));
+  assert.ok(doc.querySelector('.sblink [data-door=sandbox]'), 'Sandbox is a link, not a door');
+  // Sandbox: its own small sheet with the chaos picker.
+  doc.querySelector('[data-door=sandbox]').click();
   assert.equal(doc.querySelectorAll('#modal .chs').length, 4);
-  assert.equal(doc.getElementById('doorSandbox').hidden, true);
-  assert.ok(doc.querySelector('.preset[data-preset=oncall].on'), 'On-call is the default');
-  doc.querySelector('.preset[data-preset=freeze]').click();
-  assert.ok(doc.querySelector('.preset[data-preset=freeze].on'));
-  challengeOptions.querySelector('summary').click();
-  assert.equal(challengeOptions.open, true);
-  assert.equal(challengeOptions.querySelectorAll('[role=switch]').length, ev('GAME_MODS.length'));
-  doc.querySelector('[data-mode-id=autarky]').click();
-  assert.equal(doc.querySelector('[data-mode-id=autarky]').getAttribute('aria-checked'), 'true');
-  doc.querySelector('[data-mode-id=outcast]').click();
-  assert.equal(doc.querySelector('[data-mode-id=outcast]').getAttribute('aria-checked'), 'true');
-  doc.querySelector('.door[data-door=sandbox]').click();
-  assert.equal(doc.getElementById('doorSandbox').hidden, false);
-  assert.equal(doc.getElementById('doorNormal').hidden, true);
   doc.querySelector('.chs[data-chaos=spicy]').click();
-  doc.querySelector('.door[data-door=normal]').click();
-  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
-  assert.equal(ev('rulePreset()'), 'freeze');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), ['autarky','outcast']);
-  assert.match(ev("document.getElementById('hAsn').textContent"), /Change Freeze/);
-  assert.match(ev("document.getElementById('hAsn').title"), /locked/);
-  ev('showTitle()');
-  doc.querySelector('.door[data-door=sandbox]').click();
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   assert.equal(ev('S.mode'), 'sandbox');
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
@@ -474,6 +446,71 @@ test('the title screen: four doors, four Normal presets, a chaos picker for Sand
   ev('showTitle()');
   doc.querySelector('.door[data-door=scn]').click();
   assert.match(doc.getElementById('modalCard').textContent, /Weekly challenge/);
+  assert.deepEqual(errors, []);
+});
+
+test('the career ladder: a job is a level, the company is signed at the start, Customise makes it Custom', () => {
+  const { ev, dom, errors } = load();
+  const doc = dom.window.document;
+  dom.window.__TUBES_CHARTER__ = true;// the charter popup would show if the title had not asked already
+  const go = () => ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  const J = (x) => JSON.parse(ev(`JSON.stringify(${x})`));
+  ev('window.innerWidth=360;showTitle()');
+  doc.querySelector('.door[data-door=normal]').click();
+  assert.equal(doc.querySelectorAll('#modal [data-co]').length, 4, 'four companies');
+  doc.querySelector('[data-co=broker]').click();
+  doc.querySelector('[data-act=titleGo][data-args*=ladder]').click();
+  assert.equal(doc.querySelectorAll('#modal .rung').length, 4);
+  assert.ok(doc.querySelector('.rung[data-level=calm].on'), 'a first game starts at Network engineer');
+  assert.equal(doc.getElementById('custBox').open, false, 'Customise starts collapsed');
+  doc.querySelector('.rung[data-level=realistic]').click();
+  go();
+  assert.equal(ev('rulePreset()'), 'oncall');
+  assert.deepEqual(J('S.rules.mods').sort(), ['geopolitics', 'optics', 'rivals']);
+  assert.equal(ev('S.rules.level'), 'realistic');
+  assert.deepEqual([ev('S.charter'), ev('S.chartSet'), ev("$('modal').hidden")], ['broker', true, true], 'signed at the start, no popup');
+  assert.match(ev("$('hAsn').textContent"), /NOC lead/);
+  assert.doesNotMatch(ev("$('hAsn').textContent"), /Real optics/, 'a level is named, not listed');
+  // With a game saved, the ladder opens on Realistic; a Hyperscaler's levels come without rival ISPs.
+  ev('ACT.toTitle()');
+  doc.querySelector('.door[data-door=normal]').click();
+  doc.querySelector('[data-co=hyper]').click();
+  doc.querySelector('[data-act=titleGo][data-args*=ladder]').click();
+  assert.ok(doc.querySelector('.rung[data-level=realistic].on'));
+  doc.querySelector('.rung[data-level=extreme]').click();
+  go();
+  assert.equal(ev('rulePreset()'), 'bgp');
+  assert.deepEqual(J('S.rules.mods').sort(), ['geopolitics', 'lifeline', 'optics', 'outcast', 'perseverance']);
+  assert.deepEqual([ev('S.rules.level'), ev('S.charter'), ev('!!S.hs'), ev('S.rv')], ['extreme', 'hyper', true, null]);
+  // Customise: any change away from a job is Custom, and the HUD lists the rules as before.
+  ev('ACT.toTitle()');
+  doc.querySelector('.door[data-door=normal]').click();
+  doc.querySelector('[data-act=titleGo][data-args*=ladder]').click();
+  doc.querySelector('.rung[data-level=calm]').click();
+  doc.querySelector('#custBox summary').click();
+  doc.querySelector('[data-mode-id=autarky]').click();
+  assert.equal(doc.querySelector('.rung.on'), null, 'no job lit');
+  assert.equal(ev('UI.level'), 'custom');
+  doc.querySelector('[data-mode-id=autarky]').click();
+  assert.ok(doc.querySelector('.rung[data-level=calm].on'), 'back to the bundle, back to the job');
+  doc.querySelector('.preset[data-preset=bgp]').click();
+  doc.querySelector('[data-mode-id=autarky]').click();
+  go();
+  assert.deepEqual([ev('rulePreset()'), ev('S.rules.level')], ['bgp', 'custom']);
+  assert.deepEqual(J('S.rules.mods'), ['autarky']);
+  assert.match(ev("$('hAsn').textContent"), /BGP at 3 a\.m\..*Autarky/);
+  assert.deepEqual(errors, []);
+});
+
+test('levels in saves: old saves have none, and a level that is not its bundle becomes Custom', () => {
+  const { ev, errors } = load();
+  const fix = (rules) => ev(`(()=>{const s=JSON.parse(JSON.stringify(packSave(S)));s.rules=${JSON.stringify(rules)};const t=migrate(s);return JSON.stringify([t.rules.level===undefined?null:t.rules.level,t.rules.preset,t.rules.mods]);})()`);
+  ev("beginGame('Old','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip()");
+  assert.deepEqual(JSON.parse(fix({ preset: 'bgp', mods: ['rivals'] })), [null, 'bgp', ['rivals']], 'an old save stays as it was');
+  assert.deepEqual(JSON.parse(fix({ preset: 'oncall', mods: ['optics', 'geopolitics', 'rivals'], level: 'realistic' }))[0], 'realistic');
+  assert.deepEqual(JSON.parse(fix({ preset: 'oncall', mods: ['optics', 'geopolitics'], level: 'realistic' }))[0], 'realistic', 'a Hyperscaler\'s Realistic');
+  assert.deepEqual(JSON.parse(fix({ preset: 'soft', mods: ['optics'], level: 'relaxed' }))[0], 'custom');
+  assert.deepEqual(JSON.parse(fix({ preset: 'soft', mods: [], level: '<b>boss</b>' }))[0], 'custom');
   assert.deepEqual(errors, []);
 });
 
@@ -700,18 +737,23 @@ test('Autarky: a city nothing can ever link to gets no offers joining it, an hon
   assert.match(ev("dfNoWhy('fra','cai')"), /Lease a wave instead/);
   assert.ok(cairoOffers(ev).joined > 0);
 
-  // The title screen: Cairo stays a home until Geopolitics, Autarky and Lifeline are all on; then the line under the drawer says why it moved.
-  ev("gameClear();UI.mods=[];UI.mode='normal';showTitle();ACT.pickStart({city:'cai'})");
+  // The title screen: Cairo stays a home until Geopolitics, Autarky and Lifeline are all on; then it goes back to Frankfurt and says why.
+  ev("gameClear();UI.mods=[];UI.level=undefined;showTitle('home');ACT.titleGo({v:'company'});ACT.pickStart({city:'cai'});ACT.titleGo({v:'ladder'})");
   assert.equal(ev('UI.startCity'), 'cai');
-  for (const m of ['geopolitics', 'autarky']) doc.querySelector(`[data-mode-id=${m}]`).click();
+  doc.querySelector('#custBox summary').click();
+  for (const m of ['geopolitics', 'autarky']) if (doc.querySelector(`[data-mode-id=${m}]`).getAttribute('aria-checked') !== 'true') doc.querySelector(`[data-mode-id=${m}]`).click();
   assert.equal(ev('UI.startCity'), 'cai', 'without Lifeline a lone home in Cairo still works');
   doc.querySelector('[data-mode-id=lifeline]').click();
   assert.equal(ev('UI.startCity'), 'fra');
+  assert.match(doc.getElementById('ladHome').textContent, /Cairo can't be your home/);
+  ev("ACT.titleGo({v:'company'})");
   assert.match(doc.getElementById('homeWhat').textContent, /Cairo can't be your home/);
   assert.equal(doc.querySelector('#homeSel option[value=cai]'), null);
   ev("ACT.pickStart({city:'cai'})");
   assert.equal(ev('UI.startCity'), 'fra');
+  ev("ACT.titleGo({v:'ladder'})");
   doc.querySelector('[data-mode-id=lifeline]').click();
+  ev("ACT.titleGo({v:'company'})");
   assert.ok(doc.querySelector('#homeSel option[value=cai]'), 'Cairo is back without Lifeline');
   assert.deepEqual(errors, []);
 });
@@ -892,6 +934,13 @@ test('a classic game sends its preset and modifiers at start and the combination
   s = sent(ev);
   assert.ok(s.includes('start_broker'));
   assert.ok(s.includes('combo_broker.bgp.or.mp.x'), s.join(' '));
+  assert.ok(!s.some(n => n.startsWith('level_')), 'no level without the ladder');
+  // From the ladder: the level once, and the combination at once (the company is signed at the start).
+  arm(ev);
+  ev("ACT.toTitle();ACT.titleGo({v:'company'});ACT.coPick({k:'boutique'});ACT.titleGo({v:'ladder'});ACT.levelPick({id:'extreme'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  s = sent(ev);
+  assert.deepEqual(s.filter(n => n.startsWith('level_')), ['level_extreme']);
+  assert.ok(s.includes('combo_boutique.bgp.gloupr'), s.join(' '));
   assert.deepEqual(errors, []);
 });
 

@@ -838,15 +838,16 @@ for (const [view, width] of Object.entries(VIEWS)) {
     const { ev, errors } = begin(width);
     const phone = view === 'phone';
     assert.equal(ev('isPhone()'), phone);
-    assert.ok(click(ev, '[data-act="start"]'), 'Start building');
+    assert.ok(click(ev, '.door[data-door=normal]'), 'Build a network');
+    assert.ok(click(ev, '[data-co=global]'), 'the company');
+    assert.ok(click(ev, '[data-act="titleGo"][data-args*="ladder"]'), 'then the ladder');
+    assert.ok(click(ev, '[data-act="start"]'), 'Take the job');
     if (phone) {
       assert.match(ev("$('modal').innerHTML"), /pitchSkip/, 'phones get the install pitch first');
       assert.ok(click(ev, '#modal [data-act="pitchSkip"]'));
     }
-    assert.equal(ev("$('modal').className"), 'charter', 'then the charter');
-    assert.equal(coach(ev), null, 'no coach over the charter');
-    assert.ok(click(ev, '#modal [data-act="charter"][data-args*="global"]'));
-    assert.equal(ev("$('modal').hidden"), true);
+    assert.equal(ev("$('modal').hidden"), true, 'no charter popup: the company was signed at the start');
+    assert.equal(ev('S.charter+S.chartSet'), 'globaltrue');
 
     // 1: Launch broadband, in the open home city.
     assert.equal(step(ev), 0);
@@ -1335,7 +1336,7 @@ test('start screen: the install card shows on the first visits or until closed, 
   assert.equal(d.querySelector('#modalCard .icard'), null); assert.ok(d.querySelector('#modalCard .iline'));
   assert.equal(ev("localStorage.getItem('sot-install-card')"), 'x');
   ev("installCard=null;showTitle()"); assert.equal(d.querySelector('#modalCard .icard'), null, 'still closed on the next visit');
-  assert.ok(d.querySelector('#nmIn'), 'the start screen is still the start screen');
+  assert.ok(d.querySelector('.door[data-door=normal]'), 'the start screen is still the start screen');
   ev("ACT.settings()"); assert.ok(d.querySelector('#modalCard .icard'), 'Settings always has the card');
   assert.equal(d.querySelector('#modalCard .icard .ix'), null);
   // Storage that throws: the card simply stays.

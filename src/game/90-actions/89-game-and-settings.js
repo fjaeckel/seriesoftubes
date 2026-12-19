@@ -1,12 +1,22 @@
 Object.assign(ACT,{
  randomName:()=>{const input=$('nmIn');if(input)input.value=UI.nm=randomNetworkName(input.value);},
- start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
+ start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');if(!$('asnIn')&&UI.tv==='ladder'&&!UI.started)showTitle('company');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
    const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
-   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:{mods:UI.mods.slice()},fed});},
- // Title-screen doors and their options toggle in place, so the name being typed and the city stay as they are.
- modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;document.querySelectorAll('.door').forEach(b=>b.classList.toggle('on',b.dataset.door===m));const n=$('doorNormal'),x=$('doorSandbox');if(n)n.hidden=m!=='normal';if(x)x.hidden=m!=='sandbox';homeRefresh();},
+   // The company picked on the title is signed at the start (a Hyperscaler has no rival ISPs); the job is the level.
+   const ch=own(CHARTERS,UI.charter)?UI.charter:undefined,mods=UI.mods.filter(m=>ch!=='hyper'||m!=='rivals'),lv=UI.level;
+   if(!sb){UI.level=undefined;UI.charter=undefined;}
+   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:lv?{mods,level:lv}:{mods},fed,charter:ch});},
+ // The title's steps (41-career.js): home, the company, the ladder, the sandbox sheet. The typed name comes along.
+ titleGo:({v})=>{if(S&&UI.started||!TITLE_VIEWS.includes(v))return;const i=$('nmIn');if(i)UI.nm=i.value.slice(0,24);
+   if(v==='company'||v==='ladder'){UI.mode='normal';if(!own(CHARTERS,UI.charter))UI.charter='global';if(!UI.level)ladApply(ladDefault());}
+   if(v==='sandbox')UI.mode='sandbox';showTitle(v);},
+ coPick:({k})=>{if(!own(CHARTERS,k)||S&&UI.started)return;UI.charter=k;document.querySelectorAll('[data-co]').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+   // A job keeps its bundle for the new company (a Hyperscaler's comes without rivals); Custom rules stay as they are.
+   if(LEVEL_IDS.includes(UI.level))ladApply(UI.level);},
+ levelPick:({id})=>{if(!LEVEL_IDS.includes(id)||S&&UI.started)return;ladApply(id);ladSync();},
+ modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;homeRefresh();},
  modeToggle:({id})=>{if(S)return;modeToggle(id);},
- presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;ACT.modeSet({m:'normal'});document.querySelectorAll('.preset').forEach(b=>{b.classList.toggle('on',b.dataset.preset===p);b.setAttribute('aria-pressed',b.dataset.preset===p);});const w=$('presetWhat');if(w)w.innerHTML=presetWhat(p);},
+ presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;UI.mode='normal';ladSync();},
  chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;ACT.modeSet({m:'sandbox'});document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
  // Puzzles live in their own module; until it ships, the door says so.
  puzzleDoor:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24);if(typeof ACT.puzzleMenu==='function')ACT.puzzleMenu();else toast(tr('title.puzzles_are_coming_soon'),'goal');},
@@ -16,7 +26,7 @@ Object.assign(ACT,{
  wsShare:()=>{if(!S||!S.scn||!S.scn.wk||!S.scn.done)return;const t=wsShareText(),copied=()=>toast(tr('puzzles.copied_paste_it_anywhere',{t:esc(t)}),'good');
    if(navigator.share&&isPhone()){navigator.share({text:t}).catch(()=>{});return;}try{navigator.clipboard.writeText(t).then(copied,()=>toast(esc(t),''));}catch(e){toast(esc(t),'');}track('wkscn_share');},
  startWeekly:()=>{const nm=UI.nm||(S&&S.name)||randomNetworkName();if(wsBegin(wsDef(),nm))return;const o=wsLoad();o.go[pzWeekKey(new Date())]=1;wsStore(o);const wk=weekly();beginGame(UI.nm||(S&&S.name)||randomNetworkName(),wk.city,{scn:wk,seed:wk.seed});},
- pickStart:({city})=>{if(!homeOk(city))return;UI.startCity=city;const s=$('homeSel');if(s)s.value=city;const w=$('homeWhat');if(w)w.innerHTML=homeWhat();},
+ pickStart:({city})=>{if(!homeOk(city))return;UI.startCity=city;UI.homeMoved=null;const s=$('homeSel');if(s)s.value=city;const w=$('homeWhat');if(w)w.innerHTML=homeWhat();},
  pickHome:({v})=>{if(v)ACT.pickStart({city:v});else ACT.pickStart({city:'fra'});},
  // Delete this window's network and go back to the title (the other networks stay).
  newgame:()=>{if(pzOn())pzLeave();const id=UI.slot;if(id){slotDrop(id);slotFree(id);}gameClear();showTitle();},

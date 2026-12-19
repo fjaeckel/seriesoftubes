@@ -191,7 +191,7 @@ test('Sparkly Seabone is a Tier 1 now, but old saves keep the five they played f
 
 test('Australia: hard mode start in Sydney, dear transit and waves, cheap IX ports, NBN takes its cut', () => {
   const { ev, errors } = load();
-  ev("showTitle()");
+  ev("showTitle('company')");
   assert.ok(ev("!!document.querySelector('#homeSel optgroup:first-child option[value=syd]')"), 'Sydney is among the suggested homes');
   ev("ACT.pickStart({city:'syd'});ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0");
   assert.equal(ev('S.home'), 'syd');

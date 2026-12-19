@@ -24,6 +24,17 @@ const PRESETS={
  puzzle:{i:'🧩',n:tr('rules.puzzle'),d:tr('rules.one_small_network_one_tricky_goal'),x:tr('rules.no_clock_no_bills_nothing_breaks'),clock:false,chaos:'none',lead:'quick',market:false,money:'normal',gates:'open'},
 };
 const NORMAL_PRESETS=['soft','freeze','oncall','bgp'];
+/* Levels: named bundles of the rules above, picked on the title's ladder (95-modals/41-career.js). A level is a preset
+   plus challenges, nothing more; S.rules.level names it, or 'custom' when the player changed anything. A Hyperscaler has no
+   rival ISPs, so its levels go without them. Autarky stays under Customise. */
+const LEVEL_IDS=['relaxed','calm','realistic','extreme'];
+const LEVEL_DEF={relaxed:{p:'soft',mods:[]},calm:{p:'freeze',mods:[]},realistic:{p:'oncall',mods:['optics','geopolitics','rivals']},extreme:{p:'bgp',mods:['optics','geopolitics','rivals','perseverance','lifeline','outcast']}};
+// The job each level is on the ladder, which is also what the HUD and the share card call it.
+const LEVEL_JOB={relaxed:tr('career.intern'),calm:tr('career.network_engineer'),realistic:tr('career.noc_lead'),extreme:tr('career.on_call_at_3_a_m')};
+const levelMods=(id,ch)=>LEVEL_DEF[id].mods.filter(m=>ch!=='hyper'||m!=='rivals');
+const sameMods=(a,b)=>a.length===b.length&&a.every(m=>b.includes(m));
+// The level a preset and challenges add up to, or null.
+const levelOf=(p,mods,ch)=>LEVEL_IDS.find(id=>LEVEL_DEF[id].p===p&&sameMods(mods,levelMods(id,ch)))||null;
 // How often things break, against the classic game. Spicy outages also last half as long again.
 const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_breaks'),m:0},calm:{i:'🧊',n:tr('rules.chaos_calm'),d:tr('rules.a_cut_now_and_then'),m:0.35},normal:{i:'📟',n:tr('rules.chaos_normal'),d:tr('rules.like_the_real_game'),m:1},spicy:{i:'🔥',n:tr('rules.chaos_spicy'),d:tr('rules.your_pager_never_sleeps'),m:1.8}};
 const SPICY_LONG=1.5,LEAD_QUICK=10;
@@ -46,10 +57,13 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
   // The later rules are written only where they differ from the classic game, so older networks' rules stay as they were.
   for(const k of Object.keys(RULE_OK)){const d=P[k]!==undefined?P[k]:RULE_DEF[k],v=RULE_OK[k].includes(o[k])?o[k]:d;if(!RULE_LATE.includes(k)||v!==RULE_DEF[k])r[k]=v;}
   r.mods=Array.isArray(o.mods)?[...new Set(o.mods.filter(m=>GAME_MODS.includes(m)))]:[];
+  // A level is kept only where the rules are exactly its bundle (with or without rivals: a Hyperscaler has none).
+  if(o.level!==undefined)r.level=LEVEL_IDS.includes(o.level)&&LEVEL_DEF[o.level].p===p&&[levelMods(o.level),levelMods(o.level,'hyper')].some(m=>sameMods(r.mods,m))?o.level:'custom';
   return r;}
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
 // ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
 function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
+  const lv=S&&S.mode==='normal'&&S.rules&&S.rules.level;if(LEVEL_IDS.includes(lv))return [PRESETS[LEVEL_DEF[lv].p].i+' '+LEVEL_JOB[lv]];
   const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
 const ruleTag=()=>ruleTags().join(' ');
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as

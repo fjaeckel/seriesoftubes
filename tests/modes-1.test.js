@@ -552,6 +552,7 @@ test('RouteScript BGP: local-pref and prepending move transit, protected custome
 test('#27 new networks get a random name, and "Another one" never repeats it', () => {
   const { ev, errors } = load();
   assert.ok(ev("NETWORK_NAMES.every(n=>n.length<=24)&&new Set(NETWORK_NAMES).size===NETWORK_NAMES.length"));
+  ev("ACT.titleGo({v:'company'})");
   const first = ev("document.getElementById('nmIn').value");
   assert.ok(ev(`NETWORK_NAMES.includes(${lit(first)})`));
   let prev = first;
@@ -798,10 +799,10 @@ test('additional modifiers survive Normal saves and are cleared from Sandbox and
 
 test('Outcast and Multimode cannot be selected or joined together', () => {
   const { ev, dom, errors } = load();
-  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle()");
+  ev("FU.can=true;UI.fs={on:false,url:null,typed:'',inv:null,note:null};ACT.titleGo({v:'ladder'})");
   const doc=dom.window.document;
   assert.ok(doc.querySelector('#fsTog'), 'Multimode is available before a challenge option is selected');
-  doc.querySelector('.add-options summary').click();
+  doc.querySelector('#custBox summary').click();
   doc.querySelector('[data-mode-id=outcast]').click();
   assert.equal(doc.querySelector('#fsTog'), null, 'selecting Outcast hides the Multimode switch');
   ev("UI.fs.on=true;UI.fs.url='wss://s1.seriesoftub.es/fed'");

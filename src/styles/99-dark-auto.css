@@ -307,6 +307,20 @@
 :where(:root.dark) .tag.cmhot{background:#402B23;color:#EB9274}
 :where(:root.dark) .tag.cmcool{background:#25353C;color:#8FCCE7}
 :where(:root.dark) textarea.xfer-in{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .door.dbig{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .sblink .lnk{color:var(--ink2)}
+:where(:root.dark) .sblink .lnk b{color:var(--ink)}
+:where(:root.dark) .tback{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .cos .chopt.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .rung{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .rung.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .rtag{color:#CCD2E7}
+:where(:root.dark) .lv-relaxed .rtag{background:#9BDA6C;color:var(--on)}
+:where(:root.dark) .lv-calm .rtag{background:#57C4E5;color:var(--on)}
+:where(:root.dark) .lv-realistic .rtag{background:#FFD23F;color:var(--on)}
+:where(:root.dark) .lv-extreme .rtag{background:#FF8FBF;color:var(--on)}
+:where(:root.dark) .rdesc{color:var(--ink2)}
+:where(:root.dark) .rmeta{color:var(--ink2)}
 :where(:root.dark) .inc.hsc{background:#202F3B;color:var(--ink)}
 :where(:root.dark) .hsc-p{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .hsc-p.won{background:var(--ok);color:#fff}

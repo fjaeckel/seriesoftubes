@@ -48,7 +48,7 @@ const ACT={
  phoneSpeed:()=>{if(pzOn()||UI.clockLocked)return;if(S&&!rule('clock'))return;haptic(8);const cur=UI.speed||UI.lastSpeed||1,i=SPEEDS.indexOf(cur),n=SPEEDS[(i+1)%SPEEDS.length];UI.speed=n;UI.lastSpeed=n;renderHUD();},
  install:()=>{if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;});return;}
    openModal(pitchHtml(false));},
- installHide:()=>{installCard=false;try{localStorage.setItem('sot-install-card','x');}catch(e){}if(!UI.started&&!$('modal').hidden&&$('nmIn'))showTitle();},
+ installHide:()=>{installCard=false;try{localStorage.setItem('sot-install-card','x');}catch(e){}if(!UI.started&&!$('modal').hidden&&document.querySelector('#modalCard .title-art'))showTitle();},
  pitchSkip:()=>{const p=UI.pendGame;UI.pendGame=null;UI.pitched=true;if(p)beginGame(...p);else closeModal();},
  logOpen:({id})=>{const e=(S.log||[]).find(x=>x.id===id),o=e&&e.o;if(!o)return;$('dash').hidden=true;closeModal();
   if(o.a==='city'&&isCity(o.v)){ACT.focusCity({city:o.v});return;}

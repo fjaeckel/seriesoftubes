@@ -847,6 +847,8 @@ function page(o = {}) {
   p.authFetches = 0;
   const f = p.w.__fetch;
   p.w.__fetch = (u) => { if (String(u).endsWith('authority.json')) { p.authFetches++; return { ok: false, text: async () => '' }; } p.fetches++; return f(u); };
+  // The switch is on the title's last step, who holds the pager (a first game: Network engineer, no challenges).
+  p.ev("ACT.titleGo({v:'ladder'})");
   return p;
 }
 const sw = (p) => p.ev(`(()=>{const b=document.querySelector('#fsTog');return b?b.getAttribute('aria-checked'):null})()`);
@@ -857,21 +859,20 @@ const charter = (p) => p.ev('ACT.charter({k:Object.keys(CHARTERS)[0]})');
 test('the switch shows under the Normal door only, and only where the browser signs and seals', async () => {
   const solo = load();
   await settle(40);
-  solo.ev('showTitle()');
+  solo.ev("ACT.titleGo({v:'ladder'})");
   assert.equal(sw(solo), null, 'no WebCrypto Ed25519: no switch');
   assert.deepEqual(solo.errors, []);
 
   const p = page();
   await run(p, 500);
   assert.equal(sw(p), 'false', 'off by default');
-  assert.ok(p.ev(`!!document.querySelector('#doorNormal #fsTog')`), 'inside the Normal door');
+  assert.ok(p.ev(`!!document.querySelector('#fsBox #fsTog')&&!!document.querySelector('.ladder')`), 'on the ladder, the Normal game\'s last step');
   assert.equal(p.ev(`(()=>{const s=document.querySelector('#fsLbl svg.mm-ico');return !!s&&s.getAttribute('aria-hidden')==='true'})()`), true, 'the switch carries the Multimode tube icon, aria-hidden');
   assert.doesNotMatch(p.ev("$('fsLbl').textContent"), /🌐/);
   assert.match(p.ev("$('modalCard').textContent"), /Play with others/);
   // Sandbox hides it, and starting there carries no multiplayer choice.
-  p.ev("ACT.modeSet({m:'sandbox'})");
-  assert.equal(p.ev("$('doorNormal').hidden"), true);
-  click(p, '#doorNormal #fsTog');
+  p.ev("ACT.titleGo({v:'sandbox'})");
+  assert.equal(sw(p), null, 'not on the sandbox sheet');
   p.ev('ACT.start({})');
   assert.equal(p.ev('S.mode'), 'sandbox');
   assert.equal(p.ev('UI.fedGo'), null);
@@ -886,7 +887,7 @@ test('the switch shows under the Normal door only, and only where the browser si
 test('turning the switch on is what fetches the registry; the default is the open server that answered last', async () => {
   const p = page();
   await run(p, 1000);
-  p.ev('showTitle()');
+  p.ev("showTitle();ACT.titleGo({v:'ladder'})");
   await run(p, 500);
   assert.equal(p.fetches, 0, 'drawing the title (twice) fetched nothing');
   assert.equal(p.ev(`document.querySelector('#modalCard .fs-list')`), null, 'no picker while off');
@@ -937,7 +938,7 @@ test('starting with the switch on joins the pick once the charter is signed, wit
   await run(p, 500);
   p.ev('ACT.start({})');
   assert.equal(p.ev('UI.started'), true);
-  assert.equal(p.ev('!!(S.fed&&S.fed.on)'), false, 'nothing joined before the charter');
+  assert.equal(p.ev('S.chartSet'), true, 'the company was picked on the title and signed at the start');
   assert.deepEqual(val(p, 'fsMem()'), { on: true, url: URL1 }, 'the choice is remembered');
   charter(p);
   await run(p, 3000);

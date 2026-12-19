@@ -20,7 +20,7 @@ const CHROMIUM_SHARE = `navigator.canShare=d=>!!d&&Array.isArray(d.files)&&d.fil
 async function sender(opts = {}) {
   const a = load({ gzip: true, ...opts });
   if (opts.share) a.ev(CHROMIUM_SHARE);
-  a.ev("$('nmIn').value='Tube Mover';ACT.start({});S.cash=4321987;for(let i=0;i<40;i++)dayTick();save(true)");
+  a.ev("UI.nm='Tube Mover';ACT.start({});S.cash=4321987;for(let i=0;i<40;i++)dayTick();save(true)");
   a.ev('ACT.xfer({})');
   await settle(a.ev, '!!UI.xfer', 'the send screen opens');
   return a;
@@ -91,6 +91,7 @@ const { lit } = require('../scripts/lib/js-literal');
 
 test('pick your own AS number next to the name, or leave it empty for a random one (#135)', () => {
   const { ev, errors } = load();
+  ev("ACT.titleGo({v:'company'})");
   assert.ok(ev("!!document.querySelector('.network-name .nmwrap #nmIn')&&!!document.querySelector('.nmwrap .reroll[data-act=randomName]')"), 'round reroll button inside the name box');
   const sug = ev("+document.getElementById('asnIn').placeholder");
   assert.ok(ev(`asnOk(${sug})`), 'the suggestion is usable');
@@ -104,6 +105,7 @@ test('pick your own AS number next to the name, or leave it empty for a random o
 
 test('an AS number that would not route is refused before the game starts', () => {
   const { ev, errors } = load();
+  ev("ACT.titleGo({v:'company'})");
   for (const bad of ['0', '23456', '64512', '4200000001', String(ev('NETS[0].asn'))]) {
     assert.equal(ev(`asnOk(${bad})`), false, bad);
   }
@@ -487,7 +489,7 @@ let LEGACY = null;
 function legacySave() {
   if (LEGACY) return LEGACY;
   const a = load();
-  a.ev("$('nmIn').value='Old Faithful';ACT.start({});ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});for(let i=0;i<30;i++)dayTick();UI.speed=2");
+  a.ev("UI.nm='Old Faithful';ACT.start({});ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});for(let i=0;i<30;i++)dayTick();UI.speed=2");
   LEGACY = { txt: a.ev('JSON.stringify(packSave((S.uiSpeed=UI.speed,S.cam={x:cam.x,y:cam.y,z:cam.z},S)))'), snap: a.ev('JSON.stringify([S.name,S.day,S.cash,S.asn,Object.keys(S.pops),S.transit.length])') };
   a.dom.window.close();
   return LEGACY;
@@ -531,7 +533,7 @@ test('a browser with no room for the copy keeps playing from the old key', async
 
 test('a compressed (gz) single save migrates and loads the same network', async () => {
   const g = load({ gzip: true });
-  const raw = await g.dom.window.eval(`(async()=>{$('nmIn').value='Squeezed';ACT.start({});for(let i=0;i<8;i++)dayTick();return gzip(JSON.stringify(packSave(S)));})()`);
+  const raw = await g.dom.window.eval(`(async()=>{UI.nm='Squeezed';ACT.start({});for(let i=0;i<8;i++)dayTick();return gzip(JSON.stringify(packSave(S)));})()`);
   const day = g.ev('S.day');
   assert.ok(raw.startsWith('gz:'));
   const b = browser();

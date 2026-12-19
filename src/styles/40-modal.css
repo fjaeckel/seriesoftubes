@@ -311,3 +311,29 @@ textarea.xfer-in{width:100%;box-sizing:border-box;border:3px solid var(--edge);b
   /* Half a card is too narrow for four presets in a row (their names broke over three lines): two by two. */
   .tcols .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* The career title (41-career.js): Build a network across the top, Sandbox a small link, then two steps with a back button. */
+.doors.cdoors{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px;margin-top:10px}
+.door.dbig{grid-column:1/-1;background:#FFE3F0;border-color:var(--me);box-shadow:0 4px 0 var(--me)}
+.door.dbig b{font-size:22px}
+.sblink{margin:8px 0 0;text-align:center}
+.sblink .lnk{background:none;border:0;padding:8px 4px;font:600 13.5px/1.3 Nunito,sans-serif;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sblink .lnk b{color:var(--ink)}
+.btns.tcta.thome{margin-top:14px}@media (min-width:401px){.btns.tcta.thome{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.thead{display:flex;align-items:center;gap:10px}.thead .eyebrow{margin:0}
+.tback{flex:none;width:44px;height:44px;border:3px solid var(--edge);border-radius:14px;background:var(--paper);box-shadow:0 3px 0 var(--edge);font:900 26px/1 var(--display);color:var(--ink);cursor:pointer;padding:0 0 3px}
+.tback:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+h2.th2{font-size:28px;margin:10px 0 4px;line-height:1.1}.tsub{margin:0 0 10px}
+.cos .chopt{margin-top:8px}.cos .chopt.on{background:#FFE3F0;border-color:var(--me);box-shadow:0 3px 0 var(--me)}
+.ladder{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.rung{display:flex;flex-direction:column;gap:3px;text-align:left;margin-left:calc(var(--i) * 18px);border:3px solid var(--edge);border-radius:14px;background:var(--paper);box-shadow:0 4px 0 var(--edge);padding:9px 12px 8px;color:var(--ink);font:inherit;cursor:pointer}
+.rung:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.rung.on{background:#FFE3F0;border-color:var(--me);box-shadow:0 4px 0 var(--me)}
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:8px}.rtop b{font:800 18px/1.1 var(--display)}
+.rtag{flex:none;font:800 11px/1 Nunito,sans-serif;font-style:normal;border:2px solid var(--edge);border-radius:999px;padding:4px 7px;color:#1E2640}
+.lv-relaxed .rtag{background:#9BDA6C}.lv-calm .rtag{background:#57C4E5}.lv-realistic .rtag{background:#FFD23F}.lv-extreme .rtag{background:#FF8FBF}
+.rdesc{font-size:12.5px;line-height:1.35;color:var(--ink2)}.rmeta{font-size:11px;line-height:1.3;color:var(--ink2);opacity:.85}
+#ladNote{margin:10px 0 0}#ladHome:empty{display:none}
+.add-options .add-opts{margin-top:2px}
+.tgo{margin-top:14px}.tgo .b.big{width:100%;margin:0}
+/* A laptop: the four rungs stay one under the other, the card a little wider for them. */
+@media (min-width:761px){#modal .card:has(.ladder),#modal .card:has(.cos){width:min(620px,100%)}}

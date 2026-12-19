@@ -211,7 +211,7 @@ test('a depeering threat and a takeover open their windows once; Buy signs the c
 test('the title screen offers Rival ISPs as a switch', (t) => {
   const h = load();
   t.after(() => h.dom.window.close());
-  h.ev("showTitle();const d=document.querySelector('details.add-options');if(d)d.open=true");
+  h.ev("ACT.titleGo({v:'ladder'});document.getElementById('custBox').open=true");
   const b = h.dom.window.document.querySelector('[data-mode-id="rivals"]');
   assert.ok(b, 'the switch');
   assert.equal(b.getAttribute('role'), 'switch');
