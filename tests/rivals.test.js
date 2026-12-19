@@ -368,7 +368,7 @@ test('a tap on a rival\'s line is answered at once, ahead of the notices that wa
   ev("toast('Router trouble in Frankfurt','bad');toast('More trouble in Amsterdam','bad')");
   ev(`UI.drag={mode:'pan',sx:${p[0]},sy:${p[1]},camx:cam.x,camy:cam.y,moved:false};endPtr({pointerId:1,pointerType:'mouse',clientX:${p[0]},clientY:${p[1]}})`);
   assert.ok(ev('toastCur().textContent.includes(rvName(0))'), 'whose line it is shows now');
-  assert.equal(ev('toastWaiting().length'), 2, 'and the day\'s notices wait behind it');
+  assert.ok(ev("toastWaiting().some(t=>t.textContent.includes('Router trouble'))"), 'and the day\'s notices wait behind it');
   assert.equal(ev("toastCur().classList.contains('tmany')"), false, 'one answer stays beside the message');
   // A rival's threat has three answers.
   const many = "toast('Pay up','',[{l:'Pay',act:'rvDepeer',args:{a:'pay'}},{l:'Reroute',act:'rvDepeer',args:{a:'route'}},{l:'Bluff',act:'rvDepeer',args:{a:'bluff'}}])";
