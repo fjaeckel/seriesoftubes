@@ -874,7 +874,7 @@ test('the switch shows on the How real step only, and only where the browser sig
   // A level with challenges says why there is no switch.
   p.ev("ACT.titleLv({l:'realistic'})");
   assert.equal(sw(p), null);
-  assert.match(p.ev("$('fsBox').textContent"), /played alone/);
+  assert.ok(p.ev("!!$('fsBox').querySelector('.fs-off')"), 'challenges: the solo note, no switch');
   // Sandbox has none, and starting there carries no multiplayer choice.
   p.ev("ACT.titleStep({s:'sb'})");
   assert.equal(sw(p), null);
