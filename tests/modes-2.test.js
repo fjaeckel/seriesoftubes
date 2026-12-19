@@ -450,7 +450,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   if (ev('!!UI.pendGame')) ev('ACT.pitchSkip()');
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.slice().sort(),S.rules.level,S.charter,S.chartSet])')), ['oncall', ['geopolitics', 'optics', 'rivals'], 'realistic', 'broker', true]);
   assert.notEqual(ev("$('modal').className"), 'charter', 'no charter picker: the company was picked on the title');
-  assert.match(ev("$('hAsn').textContent"), /Realistic/);
+  assert.match(ev("$('hAsn').textContent"), new RegExp(ev("DIFF.realistic.n")));
   assert.doesNotMatch(ev("$('hAsn').textContent"), /Rival ISPs/, 'a level is named, not its challenges');
   // The next game: the last company, home and level come back, so Build, Next, Start is three taps.
   ev('gameClear();showTitle()');
@@ -462,7 +462,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tlv[data-lv=extreme]').click();
   q('.tlv[data-lv=custom]').click();
   assert.equal(q('#tCust').hidden, false);
-  assert.match(q('#tCustIntro').textContent, /Extreme.*BGP at 3 a\.m\./);
+  assert.match(q('#tCustIntro').textContent, new RegExp(ev("DIFF.extreme.n")+".*"+ev("PRESETS.bgp.n").replace(/\./g,"\\.")));
   for (const m of ['perseverance', 'lifeline', 'autarky']) assert.equal(q(`[data-mode-id=${m}]`).getAttribute('aria-checked'), String(m !== 'autarky'), m);
   q('[data-mode-id=lifeline]').click();
   q('.tgo .b').click();
@@ -477,7 +477,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   assert.equal(q('#tCust').hidden, true);
   q('.tgo .b').click();
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods,S.rules.level])')), ['oncall', [], 'normal']);
-  assert.match(ev("$('hAsn').textContent"), /Normal/);
+  assert.match(ev("$('hAsn').textContent"), new RegExp(ev("DIFF.normal.n")));
   // Sandbox is a small row on Home with its chaos; Scenarios opens its list.
   ev('gameClear();showTitle()');
   q('.tsb').click();

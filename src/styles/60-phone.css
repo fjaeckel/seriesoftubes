@@ -238,7 +238,7 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 }
 @media (orientation:landscape) and (max-height:500px){
   .tcos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}.tcos .chopt{margin-top:6px}
-  .tlvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}.tlv{padding:8px 10px}
+  .tlvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}.tlv{padding:8px 10px;flex-direction:column;gap:6px}.tlvi{width:38px;height:38px;font-size:20px}
   .thome{flex-direction:row}.thome .door.tbuild{flex:1 1 50%}.thome .doors{flex:1 1 50%;margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))}
   .tstep h2{font-size:21px;margin:4px 0}
 }

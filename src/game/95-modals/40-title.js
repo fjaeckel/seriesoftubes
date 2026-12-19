@@ -82,9 +82,11 @@ const tSum=()=>`${CHARTERS[UI.tco].i} ${tr(CHARTERS[UI.tco].n)} · ${esc(CITY[UI
 const tChip=t=>`<em>${esc(t)}</em>`,tPace=l=>PRESETS[DIFF[l].p].i+' '+PRESETS[DIFF[l].p].n;
 const tChips=l=>tChip(tPace(l))+diffMods(l,UI.tco).map(m=>tChip(GAME_MOD_ICON[m]+' '+GAME_MOD_NAME[m])).join('');
 const tCustIntro=()=>tr('title.custom_keeps_pace',{level:DIFF[UI.tbase].n,pace:tPace(UI.tbase)});
-function tLvlHtml(){const card=(l,n,d,chips)=>`<button class="tlv${l===UI.tlv?' on':''}" role="radio" aria-checked="${l===UI.tlv}" data-lv="${l}" data-act="titleLv" data-args='{"l":"${l}"}'><b>${n}</b><span>${d}</span>${chips?`<span class="tchips">${chips}</span>`:''}</button>`;
+// A level card: its icon on a tile, the cheeky name, a plain difficulty word and signal bars (custom: none), one line, chips.
+const tBars=k=>`<i class="tbars" aria-hidden="true">${[1,2,3,4].map(j=>`<i${j<=k?' class="f"':''}></i>`).join('')}</i>`;
+function tLvlHtml(){const card=(l,D,d,chips)=>`<button class="tlv${l===UI.tlv?' on':''}" role="radio" aria-checked="${l===UI.tlv}" data-lv="${l}" data-act="titleLv" data-args='{"l":"${l}"}'><i class="tlvi" aria-hidden="true" style="background:${D.c}">${D.i}</i><span class="tlvb"><span class="tlvh"><b>${D.n}</b><em class="tlvt">${D.t}</em>${D.b?tBars(D.b):''}</span><span class="tlvd">${d}</span>${chips?`<span class="tchips">${chips}</span>`:''}</span></button>`;
   return `<div class="tstep">${tBack('co')}<h2>${tr('title.how_real')}</h2><p class="note" id="tSum">${tSum()}</p>
-  <div class="tlvls" role="radiogroup">${Object.keys(DIFF).map(l=>card(l,DIFF[l].n,DIFF[l].d,tChips(l))).join('')}${card('custom',tr('common.custom'),tr('title.level_custom_d'),'')}</div>
+  <div class="tlvls" role="radiogroup">${Object.keys(DIFF).map(l=>card(l,DIFF[l],DIFF[l].d,tChips(l))).join('')}${card('custom',{i:'🧪',c:'#B79CFF',n:tr('title.level_custom'),t:tr('title.lvtag_custom'),b:0},tr('title.level_custom_d'),'')}</div>
   <div class="tcust" id="tCust"${UI.tlv==='custom'?'':' hidden'}><p class="note" id="tCustIntro">${tCustIntro()}</p>${modeOptionsHtml()}</div>
   <div id="fsBox">${fsHtml()}</div><p class="note lockn">🔒 ${tr('title.rules_are_picked_once_and_locked')}</p>
   <div class="btns cta tgo">${btn(tr('common.start_building'),'start',{},'pink big')}</div></div>`;}

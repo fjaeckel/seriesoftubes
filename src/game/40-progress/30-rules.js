@@ -26,10 +26,10 @@ const PRESETS={
 const NORMAL_PRESETS=['soft','freeze','oncall','bgp'];
 /* Levels: named bundles of a preset and challenges, picked on the title (S.rules.level). Nothing new underneath: a level
    is exactly its preset and mods, a Hyperscaler has no rival ISPs, and anything else is 'custom'. Old saves have none. */
-const DIFF={relaxed:{p:'soft',m:[],n:tr('title.level_relaxed'),d:tr('title.level_relaxed_d')},
- normal:{p:'oncall',m:[],n:tr('title.level_normal'),d:tr('title.level_normal_d')},
- realistic:{p:'oncall',m:['optics','geopolitics','rivals'],n:tr('title.level_realistic'),d:tr('title.level_realistic_line')},
- extreme:{p:'bgp',m:['optics','geopolitics','rivals','perseverance','lifeline'],n:tr('title.level_extreme'),d:tr('title.level_extreme_d')}};
+const DIFF={relaxed:{p:'soft',m:[],i:'🛋️',b:1,t:tr('title.lvtag_easy'),c:'#9BDA6C',n:tr('title.level_relaxed'),d:tr('title.level_relaxed_d')},
+ normal:{p:'oncall',m:[],i:'🕘',b:2,t:tr('title.lvtag_normal'),c:'#57C4E5',n:tr('title.level_normal'),d:tr('title.level_normal_d')},
+ realistic:{p:'oncall',m:['optics','geopolitics','rivals'],i:'🚨',b:3,t:tr('title.lvtag_hard'),c:'#FFD23F',n:tr('title.level_realistic'),d:tr('title.level_realistic_line')},
+ extreme:{p:'bgp',m:['optics','geopolitics','rivals','perseverance','lifeline'],i:'🧯',b:4,t:tr('title.lvtag_brutal'),c:'#FF7A9C',n:tr('title.level_extreme'),d:tr('title.level_extreme_d')}};
 const diffMods=(l,ch)=>DIFF[l].m.filter(m=>ch!=='hyper'||m!=='rivals');
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 // The level a preset and mods add up to; with no charter known (a save) either form of the bundle counts.
@@ -61,7 +61,7 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
 // ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
 function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
-  const lv=S&&S.mode==='normal'&&S.rules&&S.rules.level;if(own(DIFF,lv))return [PRESETS[DIFF[lv].p].i+' '+DIFF[lv].n];
+  const lv=S&&S.mode==='normal'&&S.rules&&S.rules.level;if(own(DIFF,lv))return [DIFF[lv].i+' '+DIFF[lv].n];
   const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
 const ruleTag=()=>ruleTags().join(' ');
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as
