@@ -852,8 +852,8 @@ function page(o = {}) {
 const sw = (p) => p.ev(`(()=>{const b=document.querySelector('#fsTog');return b?b.getAttribute('aria-checked'):null})()`);
 const rows = (p) => val(p, `[...document.querySelectorAll('#modalCard .fs-srv')].map(b=>({name:b.querySelector('b').textContent,url:b.dataset.url,on:b.classList.contains('on')}))`);
 const toasts = (p) => p.ev("$('toasts').textContent");
-// The title's "How real?" step, Relaxed (no challenges): where the switch is.
-const real = (p) => p.ev("ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'relaxed'})");
+// The title's "How real?" step on Normal (no challenges): where the switch is.
+const real = (p) => p.ev("ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'})");
 
 test('the switch shows on the How real step only, and only where the browser signs and seals', async () => {
   const solo = load();

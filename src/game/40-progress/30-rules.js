@@ -27,7 +27,8 @@ const NORMAL_PRESETS=['soft','freeze','oncall','bgp'];
 /* Levels: named bundles of a preset and challenges, picked on the title (S.rules.level). Nothing new underneath: a level
    is exactly its preset and mods, a Hyperscaler has no rival ISPs, and anything else is 'custom'. Old saves have none. */
 const DIFF={relaxed:{p:'soft',m:[],n:tr('title.level_relaxed'),d:tr('title.level_relaxed_d')},
- realistic:{p:'oncall',m:['optics','geopolitics','rivals'],n:tr('title.level_realistic'),d:tr('title.level_realistic_d')},
+ normal:{p:'oncall',m:[],n:tr('title.level_normal'),d:tr('title.level_normal_d')},
+ realistic:{p:'oncall',m:['optics','geopolitics','rivals'],n:tr('title.level_realistic'),d:tr('title.level_realistic_line')},
  extreme:{p:'bgp',m:['optics','geopolitics','rivals','perseverance','lifeline'],n:tr('title.level_extreme'),d:tr('title.level_extreme_d')}};
 const diffMods=(l,ch)=>DIFF[l].m.filter(m=>ch!=='hyper'||m!=='rivals');
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));

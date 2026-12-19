@@ -50,24 +50,25 @@ function whatsNew(returning,force){
   return true;}
 // Puzzles and Scenarios open their own lists; Build a network and Sandbox are steps of the title.
 const DOORS=[['puzzle','🧩',tr('title.puzzles'),tr('title.one_network_one_knot_no_clock')],['scn','🏆',tr('title.scenarios_amp_weekly'),tr('title.hand_built_crises_and_one_world')]];
-// The chosen preset in one line: its joke, then what actually changes.
-const presetWhat=k=>`${esc(PRESETS[k].d)} <span class="meta">${esc(PRESETS[k].x)}</span>`;
-const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.geopolitics_mode_desc')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.lifeline_mode_desc')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.optics_mode_desc')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.perseverance_mode_desc')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.rivals_mode_desc')]};
+const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.ch_geopolitics_short')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.ch_lifeline_short')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.ch_optics_short')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.ch_perseverance_short')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.ch_rivals_short')]};
 // The challenge switches; a Hyperscaler has no rival ISPs to switch on.
 const tModsOk=()=>GAME_MODS.filter(id=>id!=='rivals'||UI.tco!=='hyper');
 function modeOptionsHtml(){return tModsOk().map(id=>{const [icon,name,desc]=MODE_OPTIONS[id],on=UI.mods.includes(id);
   return `<div class="add-opt${on?' on':''}"><i aria-hidden="true">${icon}</i><div class="add-opt-text"><b id="modeName-${id}">${name}</b><span id="modeDesc-${id}">${desc}</span></div><button class="fs-tog" data-act="modeToggle" data-args='{"id":"${id}"}' data-mode-id="${id}" role="switch" aria-checked="${on}" aria-labelledby="modeName-${id}" aria-describedby="modeDesc-${id}"><span aria-hidden="true"></span></button></div>`;}).join('');}
-function modeToggle(id){if(!GAME_MODS.includes(id))return;UI.mods=UI.mods.includes(id)?UI.mods.filter(m=>m!==id):UI.mods.concat(id);tLvlSync();tPaint();}
+// A switch turned on the title makes the game Custom (it keeps the pace of the level it came from).
+function modeToggle(id){if(!GAME_MODS.includes(id))return;UI.mods=UI.mods.includes(id)?UI.mods.filter(m=>m!==id):UI.mods.concat(id);if(UI.tstep==='lvl')tCustom();tPaint();}
 /* The last new game's choices on this device (a convenience, never trusted): company, home, level and, for a custom
-   game, its preset and mods. A player with no networks and nothing remembered starts Relaxed, everyone else Realistic. */
+   game, its pace and mods. Normal (the classic game) when nothing is remembered. */
 function tMem(v){if(v){try{localStorage.setItem('sot-new-game',JSON.stringify(v));}catch(e){}return v;}
   let o=null;try{o=JSON.parse(localStorage.getItem('sot-new-game')||'null');}catch(e){}return o&&typeof o==='object'&&!Array.isArray(o)?o:null;}
 function tDefaults(){const m=tMem();UI.mode='normal';if(UI.tco!=null)return;
   UI.tco=m&&own(CHARTERS,m.c)?m.c:'global';if(m&&typeof m.h==='string'&&homeOk(m.h))UI.startCity=m.h;
-  if(m&&m.l==='custom'&&NORMAL_PRESETS.includes(m.p)&&Array.isArray(m.m)){UI.preset=m.p;UI.mods=m.m.filter(x=>GAME_MODS.includes(x));UI.tlv='custom';}
-  else tLvl(m&&own(DIFF,m.l)?m.l:!m&&!slotIdx(true).length?'relaxed':'realistic');}
-const tLvl=l=>{UI.tlv=l;UI.preset=DIFF[l].p;UI.mods=diffMods(l,UI.tco);};
-const tLvlSync=()=>{if(UI.tco==='hyper')UI.mods=UI.mods.filter(m=>m!=='rivals');UI.tlv=diffOf(NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',UI.mods,UI.tco);};
+  if(m&&m.l==='custom'&&Array.isArray(m.m)){tLvl(TPACE_LV[m.p]||'normal');UI.mods=m.m.filter(x=>GAME_MODS.includes(x));UI.tlv='custom';}
+  else tLvl(m&&own(DIFF,m.l)?m.l:'normal');}
+// Custom keeps the pace (preset) of the level picked before it; the level that pace stands for, for a remembered game.
+const TPACE_LV={soft:'relaxed',oncall:'normal',bgp:'extreme'};
+const tLvl=l=>{UI.tlv=l;UI.tbase=l;UI.preset=DIFF[l].p;UI.mods=diffMods(l,UI.tco);};
+const tCustom=()=>{UI.tlv='custom';if(!own(DIFF,UI.tbase))UI.tbase=TPACE_LV[UI.preset]||'normal';UI.preset=DIFF[UI.tbase].p;if(UI.tco==='hyper')UI.mods=UI.mods.filter(m=>m!=='rivals');};
 const tBack=s=>`<div class="thead"><button class="tback" data-act="titleStep" data-args='{"s":"${s}"}' aria-label="${tr('common.back')}">‹</button><span class="meta">${s==='home'&&UI.tstep==='sb'?'':tr('title.step_n_of_3',{n:UI.tstep==='co'?2:3})}</span></div>`;
 // Step 2: the company and the home city.
 const CO_ORDER=['global','boutique','broker','hyper'],CO_D={global:N_('title.company_global_d'),boutique:N_('title.company_boutique_d'),broker:N_('title.company_broker_d'),hyper:N_('title.company_hyper_d')};
@@ -76,14 +77,15 @@ function tCoHtml(){return `<div class="tstep">${tBack('home')}<h2>${tr('speciali
   <label class="f" id="homeLbl" for="homeSel">${tr('title.pick_your_home_city')}</label>${homePick()}<p class="note" id="homeWhat">${homeWhat()}</p>
   <div class="btns cta tgo">${btn(tr('title.next_how_real'),'titleStep',{s:'lvl'},'pink big')}</div></div>`;}
 const tSum=()=>`${CHARTERS[UI.tco].i} ${tr(CHARTERS[UI.tco].n)} · ${esc(CITY[UI.startCity].name)}`;
-// Step 3: the level; Customise opens today's presets and challenge switches, filled in from it.
-const tChips=l=>`<small>${esc(PRESETS[DIFF[l].p].x)}</small>`+diffMods(l,UI.tco).map(m=>`<em>${esc(GAME_MOD_ICON[m]+' '+GAME_MOD_NAME[m])}</em>`).join('');
-function tLvlHtml(){const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall';
+/* Step 3: one list, Relaxed to Extreme and Custom. A level's card says one line and, picked, what it is made of as chips
+   (its pace, then its challenges). Custom shows the challenge switches, filled in from the level picked before it. */
+const tChip=t=>`<em>${esc(t)}</em>`,tPace=l=>PRESETS[DIFF[l].p].i+' '+PRESETS[DIFF[l].p].n;
+const tChips=l=>tChip(tPace(l))+diffMods(l,UI.tco).map(m=>tChip(GAME_MOD_ICON[m]+' '+GAME_MOD_NAME[m])).join('');
+const tCustIntro=()=>tr('title.custom_keeps_pace',{level:DIFF[UI.tbase].n,pace:tPace(UI.tbase)});
+function tLvlHtml(){const card=(l,n,d,chips)=>`<button class="tlv${l===UI.tlv?' on':''}" role="radio" aria-checked="${l===UI.tlv}" data-lv="${l}" data-act="titleLv" data-args='{"l":"${l}"}'><b>${n}</b><span>${d}</span>${chips?`<span class="tchips">${chips}</span>`:''}</button>`;
   return `<div class="tstep">${tBack('co')}<h2>${tr('title.how_real')}</h2><p class="note" id="tSum">${tSum()}</p>
-  <div class="tlvls" role="radiogroup">${Object.keys(DIFF).map(l=>`<button class="tlv${l===UI.tlv?' on':''}" role="radio" aria-checked="${l===UI.tlv}" data-lv="${l}" data-act="titleLv" data-args='{"l":"${l}"}'><span class="tlvh"><b>${DIFF[l].n}</b><small>${PRESETS[DIFF[l].p].i} ${PRESETS[DIFF[l].p].n}</small></span><span>${DIFF[l].d}</span><span class="tchips">${tChips(l)}</span></button>`).join('')}</div>
-  <p class="note tcustom" id="tCustom"${UI.tlv==='custom'?'':' hidden'}>🎛️ <b>${tr('common.custom')}</b> · ${tr('title.custom_mix_d')}</p>
-  <details class="add-options" id="tCust"${UI.tlv==='custom'?' open':''}><summary class="f" id="challengeOptionsLabel">${tr('title.customise_preset_and_challenges')}</summary>
-  <div class="presets">${NORMAL_PRESETS.map(k=>{const P=PRESETS[k];return `<button class="preset${k===pr?' on':''}" data-preset="${k}" data-act="presetSet" data-args='{"p":"${k}"}' aria-pressed="${k===pr}"><i aria-hidden="true">${P.i}</i><b>${P.n}</b></button>`;}).join('')}</div><p class="note" id="presetWhat">${presetWhat(pr)}</p>${modeOptionsHtml()}</details>
+  <div class="tlvls" role="radiogroup">${Object.keys(DIFF).map(l=>card(l,DIFF[l].n,DIFF[l].d,tChips(l))).join('')}${card('custom',tr('common.custom'),tr('title.level_custom_d'),'')}</div>
+  <div class="tcust" id="tCust"${UI.tlv==='custom'?'':' hidden'}><p class="note" id="tCustIntro">${tCustIntro()}</p>${modeOptionsHtml()}</div>
   <div id="fsBox">${fsHtml()}</div><p class="note lockn">🔒 ${tr('title.rules_are_picked_once_and_locked')}</p>
   <div class="btns cta tgo">${btn(tr('common.start_building'),'start',{},'pink big')}</div></div>`;}
 // Sandbox: its chaos and the home city, then start.
@@ -93,14 +95,11 @@ function tSbHtml(){const ch=own(CHAOS,UI.sbChaos)?UI.sbChaos:'none';
   <label class="f" id="homeLbl" for="homeSel">${tr('title.pick_your_home_city')}</label>${homePick()}<p class="note" id="homeWhat">${homeWhat()}</p>
   <div class="btns cta tgo">${btn(tr('common.start_building'),'start',{},'pink big')}</div></div>`;}
 function titleStep(s){if(s==='home'){showTitle();return;}if(s==='co'||s==='lvl')tDefaults();else UI.mode='sandbox';
-  if(s==='lvl'){if(own(DIFF,UI.tlv))tLvl(UI.tlv);else tLvlSync();homeRefresh();}
+  if(s==='lvl'){if(own(DIFF,UI.tlv))tLvl(UI.tlv);else tCustom();homeRefresh();}
   UI.tstep=s;openModal(s==='co'?tCoHtml():s==='lvl'?tLvlHtml():tSbHtml());$('modalCard').scrollTop=0;
-  if(s==='lvl'){const d=$('tCust');if(d)d.addEventListener('toggle',()=>{if(d.open)UI.tcustSeen=true;});fsBind();}}
-// Step 3 follows UI: the level cards, the presets, the switches, the custom note and the multiplayer switch.
-function tPaint(){const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall';
-  document.querySelectorAll('.tlv').forEach(b=>{const on=b.dataset.lv===UI.tlv;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
-  const c=$('tCustom');if(c)c.hidden=UI.tlv!=='custom';
-  document.querySelectorAll('.preset').forEach(b=>{const on=b.dataset.preset===pr;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
-  const w=$('presetWhat');if(w)w.innerHTML=presetWhat(pr);
+  if(s==='lvl')fsBind();}
+// Step 3 follows UI: the cards, the Custom panel and its switches, and the multiplayer switch.
+function tPaint(){document.querySelectorAll('.tlv').forEach(b=>{const on=b.dataset.lv===UI.tlv;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  const c=$('tCust');if(c)c.hidden=UI.tlv!=='custom';const i=$('tCustIntro');if(i&&own(DIFF,UI.tbase))i.textContent=tCustIntro();
   document.querySelectorAll('[data-mode-id]').forEach(b=>{const on=UI.mods.includes(b.dataset.modeId);b.setAttribute('aria-checked',on);b.closest('.add-opt').classList.toggle('on',on);});
   fsPaint();homeRefresh();}

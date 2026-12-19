@@ -259,15 +259,15 @@ h2 .rn{font-size:18px;vertical-align:middle;padding:2px 4px}
 .tlvls{display:flex;flex-direction:column;gap:9px}
 .tlv{display:flex;flex-direction:column;gap:3px;width:100%;border:3px solid var(--edge);border-radius:16px;background:var(--paper);box-shadow:0 3px 0 var(--edge);padding:10px 13px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .tlv:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
-.tlvh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.tlvh b{font:800 21px/1.05 var(--display)}.tlvh small{font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.tlv>b{font:800 20px/1.05 var(--display)}
 .tlv>span:nth-child(2){font-size:13px;line-height:1.35;color:var(--ink2)}
 .tchips{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}.tlv:not(.on) .tchips{display:none}
 .tchips em{font:700 12px/1.2 var(--body);font-style:normal;background:var(--paper);border:2px solid var(--edge);border-radius:999px;padding:3px 8px}
-.tcustom{margin:8px 0 0}#tSum{margin:0 0 10px}.fs-off{margin:10px 0 0}
-.tstep .add-options .presets{margin-top:4px}
+#tSum{margin:0 0 10px}.fs-off{margin:10px 0 0}
+.tcust{margin-top:10px;border:3px solid var(--me);border-radius:16px;padding:6px 12px 2px;background:var(--paper)}#tCustIntro{margin:4px 0 2px;font-weight:700}
+.tcust .add-opt{padding:5px 0;gap:8px}.tcust .add-opt>i{font-size:18px}.tcust .add-opt-text b{font-size:13.5px}.tcust .add-opt-text span{font-size:11.5px;line-height:1.25}
 .btns.tgo{margin-top:14px}.btns.tgo .b.big{width:100%;margin:0}
 .tstep .btns.tgo{position:sticky;bottom:-20px;z-index:1;background:var(--paper);margin-bottom:-10px;padding:10px 0}
-.tchips small{flex-basis:100%;font-size:12px;line-height:1.3;color:var(--ink2)}
 #modalCard{overflow-x:hidden}
 .menu-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .mtile{border:3px solid var(--edge);border-radius:14px;background:var(--paper);box-shadow:0 3px 0 var(--edge);padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:800 13px/1.15 var(--display);color:var(--ink);text-align:center;min-height:68px;justify-content:center}

@@ -299,11 +299,10 @@
 :where(:root.dark) .tback{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .tco.on,:where(:root.dark) .tlv.on{background:#3C202D;color:var(--ink)}
 :where(:root.dark) .tlv{background:var(--paper);color:var(--ink)}
-:where(:root.dark) .tlvh small{color:var(--ink2)}
 :where(:root.dark) .tlv>span:nth-child(2){color:var(--ink2)}
 :where(:root.dark) .tchips em{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tcust{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .tstep .btns.tgo{background:var(--paper);color:var(--ink)}
-:where(:root.dark) .tchips small{color:var(--ink2)}
 :where(:root.dark) .mtile{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .mtile .mst{color:#ACF3D3}
 :where(:root.dark) .mtile.off .mst{color:var(--ink2)}

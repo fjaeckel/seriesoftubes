@@ -441,12 +441,11 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   assert.ok(q('.tco[data-co=global].on'), 'Global backbone by default');
   q('.tco[data-co=broker]').click();
   q('.tgo .b').click();
-  assert.equal(doc.querySelectorAll('#modal .tlv').length, 3);
-  assert.ok(q('.tlv[data-lv=relaxed].on'), 'a first game starts Relaxed');
-  assert.equal(q('#tCust').open, false, 'Customise starts collapsed');
+  assert.deepEqual([...doc.querySelectorAll('#modal .tlv')].map(b => b.dataset.lv), ['relaxed', 'normal', 'realistic', 'extreme', 'custom']);
+  assert.ok(q('.tlv[data-lv=normal].on'), 'Normal, the classic game, is the default');
+  assert.equal(q('#tCust').hidden, true, 'the challenge switches show only for Custom');
+  assert.equal(q('.preset'), null, 'no pace buttons');
   q('.tlv[data-lv=realistic]').click();
-  assert.ok(q('.preset[data-preset=oncall].on'), 'Customise is filled in from the level');
-  for (const m of ['optics', 'geopolitics', 'rivals', 'lifeline']) assert.equal(q(`[data-mode-id=${m}]`).getAttribute('aria-checked'), String(m !== 'lifeline'), m);
   q('.tgo .b').click();
   if (ev('!!UI.pendGame')) ev('ACT.pitchSkip()');
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.slice().sort(),S.rules.level,S.charter,S.chartSet])')), ['oncall', ['geopolitics', 'optics', 'rivals'], 'realistic', 'broker', true]);
@@ -459,14 +458,26 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   assert.ok(q('.tco[data-co=broker].on'));
   q('.tgo .b').click();
   assert.ok(q('.tlv[data-lv=realistic].on'));
-  // Changing anything in Customise makes the game Custom.
-  q('#tCust summary').click();
-  q('.preset[data-preset=freeze]').click();
-  assert.equal(q('.tlv.on'), null);
-  assert.equal(q('#tCustom').hidden, false);
+  // Custom keeps the pace of the level picked before it, with its switches filled in from that level.
+  q('.tlv[data-lv=extreme]').click();
+  q('.tlv[data-lv=custom]').click();
+  assert.equal(q('#tCust').hidden, false);
+  assert.match(q('#tCustIntro').textContent, /Extreme.*BGP at 3 a\.m\./);
+  for (const m of ['perseverance', 'lifeline', 'autarky']) assert.equal(q(`[data-mode-id=${m}]`).getAttribute('aria-checked'), String(m !== 'autarky'), m);
+  q('[data-mode-id=lifeline]').click();
   q('.tgo .b').click();
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.level])')), ['freeze', 'custom']);
-  assert.match(ev("$('hAsn').textContent"), /Change Freeze/);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.includes("lifeline"),S.rules.level])')), ['bgp', false, 'custom']);
+  assert.match(ev("$('hAsn').textContent"), /BGP at 3 a\.m\./);
+  // Normal is the classic game, named in the HUD.
+  ev('gameClear();showTitle()');
+  q('.tbuild').click();
+  q('.tgo .b').click();
+  assert.ok(q('.tlv[data-lv=custom].on'), 'Custom is remembered');
+  q('.tlv[data-lv=normal]').click();
+  assert.equal(q('#tCust').hidden, true);
+  q('.tgo .b').click();
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods,S.rules.level])')), ['oncall', [], 'normal']);
+  assert.match(ev("$('hAsn').textContent"), /Normal/);
   // Sandbox is a small row on Home with its chaos; Scenarios opens its list.
   ev('gameClear();showTitle()');
   q('.tsb').click();
@@ -721,7 +732,7 @@ test('Autarky: a city nothing can ever link to gets no offers joining it, an hon
   assert.ok(cairoOffers(ev).joined > 0);
 
   // The title: Cairo stays a home until Geopolitics, Autarky and Lifeline are all on; then the step says why it moved.
-  ev("gameClear();UI.mods=[];UI.mode='normal';showTitle();ACT.titleStep({s:'co'});ACT.pickStart({city:'cai'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'relaxed'})");
+  ev("gameClear();UI.mods=[];UI.mode='normal';showTitle();ACT.titleStep({s:'co'});ACT.pickStart({city:'cai'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'})");
   assert.equal(ev('UI.startCity'), 'cai');
   for (const m of ['geopolitics', 'autarky']) doc.querySelector(`[data-mode-id=${m}]`).click();
   assert.equal(ev('UI.startCity'), 'cai', 'without Lifeline a lone home in Cairo still works');
