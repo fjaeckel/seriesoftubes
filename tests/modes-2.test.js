@@ -868,3 +868,43 @@ test('Help only explains what this game allows: each challenge names itself on t
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── start-stats ─────────────────────────────────────────────────────────────
+(() => {
+// Every started game sends its mode, and a classic game its whole combination once the charter is signed, from fixed
+// names only (stats.seriesoftub.es counts events by name).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const sent = (ev) => JSON.parse(ev('JSON.stringify(window.__sent)'));
+const arm = (ev) => ev("ANALYTICS.host='https://stats.test';window.__sent=[];window.ridiculytics=n=>window.__sent.push(n)");
+
+test('a classic game sends its preset and modifiers at start and the combination at the charter', (t) => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.close());
+  arm(ev);
+  ev("beginGame('Stats','fra',{mode:'normal',preset:'bgp',rules:{mods:['rivals','optics'],chaos:'calm'},fed:null});if(UI.pendGame)ACT.pitchSkip()");
+  let s = sent(ev);
+  for (const n of ['game_new', 'start_classic', 'preset_bgp', 'mod_optics', 'mod_rivals']) assert.ok(s.includes(n), n);
+  assert.ok(!s.some(n => n.startsWith('combo_')), 'the combination waits for the charter');
+  ev("ACT.charter({k:'broker'})");
+  s = sent(ev);
+  assert.ok(s.includes('start_broker'));
+  assert.ok(s.includes('combo_broker.bgp.or.mp.x'), s.join(' '));
+  assert.deepEqual(errors, []);
+});
+
+test('sandbox, scenarios and puzzles send their own mode, and names stay within the fixed set', (t) => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.close());
+  arm(ev);
+  ev("beginGame('Sb','fra',{mode:'sandbox',rules:{chaos:'spicy'}});if(UI.pendGame)ACT.pitchSkip()");
+  ev("ACT.startScn({id:SCN[0].id})");
+  ev("pzBegin(PZ[0]);pzBegin(pzWeekly())");
+  const s = sent(ev);
+  for (const n of ['start_sandbox', 'combo_sandbox.spicy', 'start_scenario', 'start_puzzle', 'start_weekly_puzzle']) assert.ok(s.includes(n), n);
+  assert.ok(s.every(n => /^[a-z0-9_.\-]{1,64}$/.test(n)), s.join(' '));
+  assert.deepEqual(errors, []);
+});
+})();
