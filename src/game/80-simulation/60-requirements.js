@@ -94,12 +94,24 @@ function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules|
   if(diversityMap&&diversityMap.key===key)return;if(!DIVW||DIVW.key!==key)DIVW={key,g:diversityBuild(key,rules,!!S.won)};
   const t=performance.now();for(;;){const s=DIVW.g.next();if(s.done){diversityMap=s.value;DIVW=null;return;}if(performance.now()-t>ms)return;}}
 // disjointRoutes() on such a graph: a shortest path by hops, then another one that shares none of its risks (mu: the
-// risks behind a number that stands for several, from riskIds()).
+// risks behind a number that stands for several, from riskIds()). When the shortest path blocks every second one (it
+// borrows a hop from each of two routes that would do, #588), two units of flow find the pair it hid.
 function disjointOn(adj,a,b,mu){const N=adj.length,hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
   bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
     for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
     if(prev[b]<0)return null;const used=new Set();for(let v=b;v!==a;v=prev[v]){const r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);}return used;};
-  const p1=bfs(null);return !!p1&&!!bfs(p1);}
+  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu));}
+/* Two edge-disjoint paths by unit flow: a hop (its two cities and its risk, so parallel links in one trench are one hop)
+   carries one path either way, and a second path may run a hop of the first backwards to hand it back. Risk-disjoint
+   paths are edge-disjoint, so no second unit means no pair; the paths the flow takes still must not share a risk. */
+function disjointFlow(adj,a,b,mu){const N=adj.length,F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
+  aug=()=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
+    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h],L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
+    if(prev[b]<0)return false;for(let v=b;v!==a;v=prev[v]){const u=prev[v],k=key(u,v,pl[v]),f=(F.get(k)||0)+dir(u,v);if(f)F.set(k,f);else F.delete(k);}return true;};
+  if(!aug()||!aug())return false;
+  const out=new Map();for(const [k,f] of F){const [x,y,r]=k.split(',').map(Number),[u,v]=f>0?[x,y]:[y,x];(out.get(u)||out.set(u,[]).get(u)).push(v,r);}
+  const walk=()=>{const rs=new Set();for(let u=a,n=0;u!==b;n++){const L=out.get(u);if(!L||!L.length||n>N*2)return null;const r=L.pop(),v=L.pop(),m=mu&&mu[r];if(m)for(const x of m)rs.add(x);else rs.add(r);u=v;}return rs;};
+  const r1=walk(),r2=walk();if(!r1||!r2)return false;for(const r of r2)if(r1.has(r))return false;return true;}
 // Big networks have thousands of links and customers: callers that ask about all of them (compute(), the daily mood
 // check, new offers) look links up and add up what is sold in one pass (linkIds(), fiberUse()), not once per item.
 const linkIds=()=>{const m=new Map();for(const l of S.links)if(!m.has(l.id))m.set(l.id,l);return m;};

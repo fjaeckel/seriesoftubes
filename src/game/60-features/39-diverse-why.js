@@ -28,7 +28,7 @@ function divWhyOf(a,b){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),
   const walk=(skip,x)=>{const prev=new Map([[a,null]]),q=[a];for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;
       for(const [v,l] of adj.get(u)||[])if(!prev.has(v)&&(l===x||!dn.has(l))&&!(skip&&srlgsOf(l).some(r=>skip.has(r)))){prev.set(v,l);q.push(v);}}
     if(!prev.has(b))return null;const p=[];for(let v=b;v!==a;){const l=prev.get(v);p.push(l);v=l.a===v?l.b:l.a;}return p;};
-  const two=x=>{const p=walk(null,x);return !!p&&!!walk(new Set(p.flatMap(srlgsOf)),x);};
+  const two=x=>disjointRoutes(a,b,S.links.filter(l=>ok(l.a)&&ok(l.b)&&(l===x||!dn.has(l))));
   const p1=walk(null),spof=[],seen=new Set();
   // Each risk of the first path that no path avoids; on a branched cable that is the shared segment, not the cable.
   if(p1)for(const l of p1)for(const r of srlgsOf(l)){if(seen.has(r))continue;seen.add(r);if(!walk(new Set([r]))){const t=esc(divUnitName(l,r));if(!spof.includes(t))spof.push(t);}}
