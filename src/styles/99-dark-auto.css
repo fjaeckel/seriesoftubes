@@ -510,6 +510,10 @@
 :where(:root.dark) body{background:#57C4E5;color:var(--on)}
 }
 :where(:root.dark) .iline .lnk{color:var(--ink2)}
+:where(:root.dark) .asbadge{background:#1E2640;color:#fff}
+:where(:root.dark) .asbadge small{color:#C9D3F2}
+:where(:root.dark) .ishome summary{color:var(--ink2)}
+:where(:root.dark) .iline a.lnk{color:var(--ink2)}
 :where(:root.dark) .lvq{color:var(--ink2)}
 :where(:root.dark) .hgrp .meta{color:var(--ink2)}
 :where(:root.dark) .hpc.dlost{color:#D7848E}

@@ -246,6 +246,20 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 /* The start screen's install pitch: a small × on the card, and the one line that replaces it after a few visits. */
 .icard:has(>.ix){position:relative;margin-top:12px}.icard .ix{position:absolute;top:-9px;right:-7px;width:26px;height:26px;min-width:0;padding:0;font-size:16px;line-height:1;margin:0}
 .iline{margin:4px 0 6px}.iline .lnk{background:none;border:0;padding:6px 0;font:700 13px inherit;font-family:inherit;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* The App Store badge: the real app's icon on a navy pill, outlined like the game's buttons (iPhone and iPad, outside the app). */
+.asbadge{display:inline-flex;align-items:center;gap:8px;flex:none;padding:5px 14px 5px 5px;border:2.5px solid var(--edge);border-radius:14px;background:#1E2640;color:#fff;text-decoration:none;box-shadow:0 3px 0 var(--edge);line-height:1.05;transition:transform .08s}
+.asbadge:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.asbadge img{width:34px;height:34px;border-radius:9px;display:block}
+.asbadge small{display:block;font-size:10.5px;font-weight:700;color:#C9D3F2;white-space:nowrap}
+.asbadge b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.asbadge.sm{padding:4px 10px 4px 4px;border-radius:12px}.asbadge.sm img{width:28px;height:28px;border-radius:7px}.asbadge.sm b{font-size:15px}.asbadge.sm small{font-size:9.5px}
+.asbadge.big{padding:7px 22px 7px 7px;border-radius:16px}.asbadge.big img{width:46px;height:46px;border-radius:11px}.asbadge.big b{font-size:24px}.asbadge.big small{font-size:12px}
+.ascta{display:flex;justify-content:center;margin:12px 0 6px}
+.ascard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.ascard .asicon{width:52px;height:52px;border-radius:13px;border:2px solid var(--edge);flex:none}.ascard .grow{flex:1 1 200px}.ascard .asbadge{margin-left:auto}
+.ascard .nm{font-weight:800}.ascard .meta{font-size:12.5px;line-height:1.3}
+.ishome{margin:6px 0 0;font-size:13.5px}.ishome summary{cursor:pointer;font-weight:700;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;padding:6px 0;list-style-position:inside}
+.iline a.lnk{display:inline-block;padding:6px 0;font:700 13px inherit;font-family:inherit;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.mplug.asplug img{width:26px;height:26px;border-radius:7px;display:block;margin:0 auto}
 /* Four words-long buttons do not fit side by side on a narrow phone in every language: two by two, each label whole. */
 @media (max-width:400px) and (orientation:portrait){.btns.tcta{grid-template-columns:repeat(2,minmax(0,1fr))}.btns.tcta .b{font-size:12px;min-height:32px}}
 /* How to play's three link cards stay one row on a phone. */

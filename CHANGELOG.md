@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- On iPhone and iPad, the game now offers its free App Store app instead of only adding the web version to your Home Screen. The start screen card and the note before a new game lead with the App Store (the Home Screen steps are still there, folded away), Safari shows its own App Store banner, and everywhere else the start screen and the menu link to the iPhone and iPad app.
 ## [5.16.0] — 2026-12-19
 
 - Starting a new network is now three short steps: Build a network, pick your company and home city, then pick how real it gets. Couch Mode (Best Effort), Nine to Five (the classic game, On-call, and the default), Live in Prod (On-call with real optics, geopolitics and rival ISPs) and Dumpster Fire (BGP at 3 a.m. with all of that plus perseverance and lifeline) bundle today's rules, and Mad Scientist keeps a level's pace and lets you switch single challenges on or off. The company is no longer asked after the game starts, the next new game remembers your last choices, Sandbox is a smaller link on the title, and Puzzles and Scenarios stay where they were. Change Freeze is no longer offered for new games (networks that use it keep it), a Hyperscaler never has rival ISPs, and your network's level shows next to its AS number.

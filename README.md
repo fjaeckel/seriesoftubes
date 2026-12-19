@@ -1,7 +1,8 @@
 # Series of Tubes
 
 **Build the internet, one tube at a time.** A free cartoon browser game about how
-the internet really works. Play it at **[seriesoftub.es](https://seriesoftub.es)**.
+the internet really works. Play it at **[seriesoftub.es](https://seriesoftub.es)**, or get the free
+**[iPhone and iPad app](https://apps.apple.com/app/id6839522258)** from the App Store.
 
 ![Series of Tubes](site/images/og-image.png)
 

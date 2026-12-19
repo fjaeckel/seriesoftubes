@@ -1320,6 +1320,27 @@ test('sound is one tap away in the menu, shows its state and flips in place; the
   assert.deepEqual(errors, []);
 });
 
+test('iPhone and iPad in a browser are offered the App Store app, everyone else a link to it in the menu', () => {
+  const { ev, dom, errors } = load();
+  const d = dom.window.document, AS = 'a[href="https://apps.apple.com/app/id6839522258"]';
+  // A desktop browser: no card, but the menu and the start screen link to the app.
+  ev("window.innerWidth=1280;localStorage.removeItem('sot-install-card');installCard=null;showTitle()");
+  assert.equal(d.querySelector('#modalCard .ascard'), null);
+  assert.ok(d.querySelector('#modalCard .ver ' + AS), 'the start screen footer links to the app');
+  // An iPhone: the card sells the App Store app, not a home-screen bookmark, and so does the pitch before a new game.
+  ev("Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',configurable:true});window.innerWidth=390;installCard=null;showTitle()");
+  assert.ok(d.querySelector('#modalCard .ascard ' + AS), 'the card links to the App Store');
+  assert.equal(d.querySelector('#modalCard .icard [data-act="install"]'), null, 'no home-screen install button on the card');
+  ev("UI.pitched=false;beginGame('Test','fra',{mode:'normal',preset:'oncall'})");
+  assert.ok(d.querySelector('#modal .ascta ' + AS), 'the pitch leads with the App Store');
+  assert.ok(d.querySelector('#modal .ishome .isteps'), 'the home-screen steps are still there, folded away');
+  d.querySelector('#modal [data-act="pitchSkip"]').click();
+  assert.equal(ev("!!S&&S.name"), 'Test', 'playing in the browser anyway still starts the game');
+  ev("closeModal();ACT.menu()");
+  assert.ok(d.querySelector('#modal .menu-plugs ' + AS), 'the menu links to the app');
+  assert.deepEqual(errors, []);
+});
+
 test('start screen: the install card shows on the first visits or until closed, then it is one line; Settings keeps the card', () => {
   const { ev, dom, errors } = load();
   const d = dom.window.document;
