@@ -54,12 +54,12 @@ const rvAlerts=()=>rvCards().map(x=>x.h).join('');
 // What matching a price war would cost a month, before you match it (rvWarCost() counts only while you do).
 function rvWarIf(P){const m=P.m;P.m=1;const c=rvWarCost();P.m=m;return c;}
 // The city panel: the rivals with a POP here, what they do to prices here (a price war, a cut next to your new POP), the
-// rivals building here, who was here first and your share of home broadband (38-rival-race.js).
+// rivals building here, who was here first (yours only where you sell broadband) and your share of it (38-rival-race.js).
 function rvCityFact(c){if(!rvOn())return '';const ws=rvAt(c),bs=rvBds(c);if(!ws.length&&!bs.length)return '';const P=rvWar(CITY[c].reg),cut=S.rv.ctc&&S.rv.ctc[c]>S.day?S.rv.ctc[c]:0,L=[];
   if(ws.length)L.push(`⚔️ ${tr('rivals_ui.here',{list:ws.map(w=>rvIcon(w)+' '+esc(rvName(w))).join(', ')})}${P&&ws.includes(P.w)?` · <b>📉 ${tr('rivals_ui.here_war',{p:pct(P.f),date:dateStr(P.until)})}</b>`:''}${cut?` · <b>📉 ${tr('rivals_ui.here_cut',{date:dateStr(cut)})}</b>`:''}`);
   for(const b of bs)L.push(`🏗️ ${tr('rivals_ui.here_building',{rival:rvIcon(b.w)+' '+esc(rvName(b.w)),date:dateStr(b.d)})}`);
-  const inc=ws.length&&S.pops[c]?rvInc(c):null,bb=S.pops[c]&&S.pops[c].bb&&S.rv.bs[c]!==undefined?tr('rivals_ui.bb_share',{p:pct(rvBbShare(c)),t:pct(rvBbAim(c))}):'';
-  if(inc!==null)L.push((inc<0?`🥇 ${tr('rivals_ui.first_you')}`:`🐢 ${tr('rivals_ui.first_them',{rival:esc(rvName(inc))})}`)+(bb?' · '+bb:''));else if(bb)L.push('📶 '+bb);
+  const inc=ws.length&&rvYa(c)!==undefined?rvInc(c):null,bb=S.pops[c]&&S.pops[c].bb&&S.rv.bs[c]!==undefined?tr('rivals_ui.bb_share',{p:pct(rvBbShare(c)),t:pct(rvBbAim(c))}):'';
+  if(inc!==null&&(inc>=0||bb))L.push((inc<0?`🥇 ${tr('rivals_ui.first_you')}`:`🐢 ${tr('rivals_ui.first_them',{rival:esc(rvName(inc))})}`)+(bb?' · '+bb:''));else if(bb)L.push('📶 '+bb);
   return `<p class="meta rv-here">${L.join('<br>')}</p>`;}
 // The tug of war: one bar split between you and the rivals still in business.
 function rvStack(L){return `<div class="rv-stack" aria-hidden="true">${L.map(x=>`<i style="flex:${Math.max(0.01,x.p).toFixed(3)};background:${x.w<0?'var(--me)':RV_COL[S.rv.r[x.w].k]}"></i>`).join('')}</div>`;}

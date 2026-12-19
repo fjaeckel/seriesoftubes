@@ -13,10 +13,12 @@
      a copy of your route}]: its builds under way, announced, at most its par at once.
    - r[w].sl [the days of its latest starts] (at most mon in any 30 days).
    - bs {city: your share of the home broadband market there, 0–1}: only your broadband cities where a rival is or was.
+   - ya {city: the day your POP there was first connected (a lit link or a transit port; your home city from the start)}:
+     you arrive in a city when your POP there serves, not when it is bought (an empty POP wins no race).
    Old saves (5.15.0): footprints stay as they were (nothing is taken away; they just stop growing until the ceiling
    catches up). A rival's first city counts as there since day 0, its others since the day the save was loaded with this
-   version: where you already had a POP you are the incumbent, elsewhere the rival is. Your broadband share starts where
-   the old fixed cut left it. With the modifier off none of this runs (S.rv is null).
+   version: where you already had a POP you are the incumbent, elsewhere the rival is. Your POPs count as connected since
+   the day you opened them. Your broadband share starts where the old fixed cut left it. With the modifier off none of this runs (S.rv is null).
    Read helpers: rvInc(c) the incumbent (-1 you, w a rival, null nobody), rvEdge(w,c), rvBds(c) [{w, d}] the builds
    heading there, rvBbShare(c) / rvBbAim(c) your broadband share there and where it is heading, rvCeil(d). */
 // Each rival's habits under the ceiling: par builds at once, mon new cities in any 30 days, cf its share of the ceiling,
@@ -48,14 +50,14 @@ const RV_QUIT=[N_('rivals.quit_truck'),N_('rivals.quit_priority'),N_('rivals.qui
 // It starts on c (q: why, see above), paying now. A race is announced when it is on a continent where you have a POP.
 function rvStart(d,w,c,q){const x=S.rv.r[w];if(!isCity(c)||x.cities.includes(c)||x.bd.some(b=>b.c===c)||!rvCan(x,d,[c]))return null;
   if(RV_ROSTER[x.k].bust)x.cash-=rvCost(x,c);const b={c,s:d,d:d+rvOpenDays(x)};if(q)b.q=q;x.bd.push(b);x.sl=x.sl.filter(t=>t>d-30).concat(d);
-  if(!q&&!S.pops[c]&&Object.keys(S.pops).some(p=>CITY[p].reg===CITY[c].reg))
+  if(!q&&rvYa(c)===undefined&&Object.keys(S.pops).some(p=>CITY[p].reg===CITY[c].reg))
     toast(`${rvIcon(w)} ${rvHead(RV_RACE,'race|'+x.k+'|'+c,{rival:esc(rvName(w)),city:CITY[c].name,date:dateStr(b.d)})}`,'warn',[{l:tr('common.show_me'),act:'popGo',args:{city:c}},{l:tr('rivals_ui.board'),act:'rvOpen',args:{w}}]);
   return b;}
-// Builds that are done open, second where you opened first. One that lost the race (you opened after it started) may be
+// Builds that are done open, second where you arrived first. One that lost the race (you arrived after it started) may be
 // given up; one it started knowing you were there (or aimed at you: an answer to your new POP, a copied route) is not.
 function rvOpenDay(d,w){const V=S.rv,x=V.r[w];if(!x.bd.some(b=>b.d<=d))return;const v={rival:esc(rvName(w))};
-  for(const b of x.bd.filter(b=>b.d<=d)){x.bd=x.bd.filter(y=>y!==b);if(x.cities.includes(b.c))continue;const mine=!!S.pops[b.c],city=CITY[b.c].name;
-    if(mine&&!b.q&&S.pops[b.c].day>=b.s&&rvU('quit|'+x.k+'|'+b.c+'|'+b.s)<rvExp(x).quit){toast(`${rvIcon(w)} ${rvHead(RV_QUIT,'qt|'+x.k+'|'+b.c,{...v,city})}`,'good');continue;}
+  for(const b of x.bd.filter(b=>b.d<=d)){x.bd=x.bd.filter(y=>y!==b);if(x.cities.includes(b.c))continue;const ya=rvYa(b.c),mine=ya!==undefined,city=CITY[b.c].name;
+    if(mine&&!b.q&&ya>=b.s&&rvU('quit|'+x.k+'|'+b.c+'|'+b.s)<rvExp(x).quit){toast(`${rvIcon(w)} ${rvHead(RV_QUIT,'qt|'+x.k+'|'+b.c,{...v,city})}`,'good');continue;}
     x.cities.push(b.c);x.ad[b.c]=d;rvBbDirty();
     if(b.q==='n'||mine){const n=x.cities.filter(c=>c!==b.c).sort((p,r)=>kmBetween(b.c,p)-kmBetween(b.c,r)||(p<r?-1:1))[0];
       if(n&&!rvNet0(x).sat)rvLinkAdd(x,b.c,n,rvKindAt(x,b.c,n),d+rvLinkDays(x,b.c,n,rvKindAt(x,b.c,n)));}
@@ -64,44 +66,66 @@ function rvOpenDay(d,w){const V=S.rv,x=V.r[w];if(!x.bd.some(b=>b.d<=d))return;co
 // How long a link of its takes: a player's lead time, its own glass dug like yours, leased glass like an IRU, subsea half again.
 function rvLinkDays(x,a,b,k){const km=kmBetween(a,b);return Math.max(1,Math.round((k==='lit'?leadDays(IRU_DAYS):leadDays(Math.round(120+km*0.25)))*(k==='sub'?1.5:1)));}
 
+// The day you arrived in c (your POP there connected), or undefined: none yet, or not connected.
+const rvYa=c=>S.pops[c]&&S.rv?S.rv.ya[c]:undefined;
+// Your POPs connect: your home city, or one with a lit link or a transit port. Checked daily for those not connected yet.
+function rvYaDay(d){const Y=S.rv.ya;for(const c of Object.keys(Y))if(!S.pops[c])delete Y[c];let m=null;
+  for(const c in S.pops){if(Y[c]!==undefined)continue;if(!m){m=new Set(S.transit.map(t=>t.city));for(const l of S.links)if(!(l.ready>d)){m.add(l.a);m.add(l.b);}}
+    if(c===S.home||m.has(c))Y[c]=d;}}
 /* Who was there first. rvEdge(w,c): 1 the rival w (you have no POP in c, or opened it later), -1 you, 0 it is not in c or
    you both opened there the same day (your home city and a rival based there: a shared market, as it always was).
    rvInc(c): the incumbent of c, -1 you, w a rival, null nobody (or a tie between you and the earliest rival). */
-function rvEdge(w,c){const x=S.rv&&S.rv.r[w];if(!x||x.out||!x.cities.includes(c))return 0;const p=S.pops[c];if(!p)return 1;const a=x.ad[c],y=p.day||0;return !Number.isFinite(a)||a>y?-1:a<y?1:0;}
+function rvEdge(w,c){const x=S.rv&&S.rv.r[w];if(!x||x.out||!x.cities.includes(c))return 0;const y=rvYa(c);if(y===undefined)return 1;const a=x.ad[c];return !Number.isFinite(a)||a>y?-1:a<y?1:0;}
 const rvEdgeO=(w,o)=>{for(const c of bCities(o)){const e=rvEdge(w,c);if(e)return e;}return 0;};
-function rvInc(c){if(!rvOn())return null;const p=S.pops[c];let w0=null,a0=Infinity;for(const w of rvAt(c)){const a=S.rv.r[w].ad[c];if(a<a0){a0=a;w0=w;}}
-  if(!p)return w0;const y=p.day||0;return w0===null||a0>y?-1:a0<y?w0:null;}
+function rvInc(c){if(!rvOn())return null;const y=rvYa(c);let w0=null,a0=Infinity;for(const w of rvAt(c)){const a=S.rv.r[w].ad[c];if(a<a0){a0=a;w0=w;}}
+  if(y===undefined)return w0;return w0===null||a0>y?-1:a0<y?w0:null;}
 const rvBds=c=>S.rv?S.rv.r.flatMap((x,w)=>x.out?[]:x.bd.filter(b=>b.c===c).map(b=>({w,d:b.d}))):[];
 // Business customers: the incumbent's edge in a bid's fit, its keenness to bid, and its pull at renewal.
 const RV_INC_FIT=0.1,RV_INC_BID=[0.6,1.5],RV_INC_PULL=0.2;
 const rvIncBid=(w,o)=>{const e=rvEdgeO(w,o);return e>0?RV_INC_BID[1]:e<0?RV_INC_BID[0]:1;};
 
-/* Home broadband, a slow market (rvBbMap in 38-rival-isps.js caps your subscribers at your share). In a city you share,
-   your share heads for what your service earns against each rival's pull (its bb, more with cheap plans), the incumbent
-   counting half again (RV_INC). It moves a little every day: up by RV_WIN of the gap a month (times your service), down
-   by RV_KEEP (inertia: nobody likes calling to cancel). You start at 1 where you came first, at RV_BB0 where a rival did,
-   and at the fair split where you both opened the same day (your home city and a rival based there). */
-const RV_BB0=0.15,RV_WIN=0.04,RV_KEEP=0.015,RV_INC=1.5,RV_BB_MIN=0.05;
+/* Home broadband, a slow market (rvBbMap in 38-rival-isps.js caps your subscribers at your share). A rival alone in a city
+   holds RV_BB_K times its pull of the market (at most RV_BB_TOP; the rest is the long tail of local ISPs): Telekomedy
+   most of it, Orbitrary a quarter (latency). Where you broadcast too, your share and theirs add up to 1, split between
+   the rivals by pull (rvBbSplit). Your share heads for what your service earns against each rival's pull (its bb, more
+   with cheap plans), the incumbent counting half again (RV_INC). It moves a little every day: up by RV_WIN of the gap a
+   month (times your service), down by RV_KEEP (inertia: nobody likes calling to cancel). You start at 1 where you came
+   first, at what the rivals there leave (1 − what they hold alone) where one did, and at the fair split where you both
+   opened the same day (your home city and a rival based there). Once no rival is left, their subscribers need a new
+   provider: your share climbs RV_BACK of the gap a day. */
+const RV_WIN=0.04,RV_KEEP=0.015,RV_INC=1.5,RV_BB_MIN=0.05,RV_BB_K=4.5,RV_BB_TOP=0.85,RV_BACK=0.1;
+const rvPullBb=w=>{const D=rvD(w);return (D.bb||0.05)*(1+5*(D.bp||0));};
+// What the rivals in c hold where you sell no broadband: the strongest one's reach, split between them by pull.
+const rvBbAlone=ws=>ws.length?Math.min(RV_BB_TOP,Math.max(...ws.map(w=>RV_BB_K*(rvD(w).bb||0.05)))):0;
+// The market in c: {you (your share, 0 where you sell no broadband), r [{w, p}] each rival's}. Adds up to at most 1.
+function rvBbSplit(c){const ws=rvAt(c),you=S.pops[c]&&S.pops[c].bb?rvBbShare(c):0,left=S.pops[c]&&S.pops[c].bb?1-you:rvBbAlone(ws),t=ws.reduce((a,w)=>a+rvPullBb(w),0);
+  return {you,r:ws.map(w=>({w,p:t>0?left*rvPullBb(w)/t:0}))};}
 // Your service in c, 0 to about 1.25: what is served (twice), latency, a price war you match or ignore.
 function rvBbQ(c){const sf=R&&R.cityDem?clamp(sfOf(R,c)*((R.bbF&&R.bbF[c])??1),0,1):1,W=rvWar(CITY[c].reg);return sf*sf*(latSlow(c)?0.8:1)*(W?W.m?1.25:0.8:1);}
 function rvBbAim(c){const ws=rvAt(c);if(!ws.length)return 1;const inc=rvInc(c);let them=0;
-  for(const w of ws){const D=rvD(w);them+=(D.bb||0.05)*(1+5*(D.bp||0))*(w===inc?RV_INC:1);}const you=Math.max(0.01,rvBbQ(c))*(inc===-1?RV_INC:1);return you/(you+them);}
+  for(const w of ws)them+=rvPullBb(w)*(w===inc?RV_INC:1);const you=Math.max(0.01,rvBbQ(c))*(inc===-1?RV_INC:1);return you/(you+them);}
 const rvBbShare=c=>{const s=S.rv&&S.rv.bs[c];return s===undefined?1:s;};
+// Where you start: all of it where you came first, the fair split on a tie, what the rivals there leave where they did.
+function rvBbStart(c){const i=rvInc(c);if(i===-1)return 1;if(i===null)return rvBbAim(c);const ws=rvAt(c).filter(w=>rvEdge(w,c)>0);return 1-rvBbAlone(ws);}
 function rvBbDay(){const V=S.rv;for(const c of Object.keys(V.bs))if(!S.pops[c]||!S.pops[c].bb)delete V.bs[c];
-  for(const c in S.pops){if(!S.pops[c].bb)continue;const ws=rvAt(c);let s=V.bs[c];if(s===undefined){if(!ws.length)continue;const i=rvInc(c);s=i===-1?1:i===null?rvBbAim(c):RV_BB0;}
-    const T=rvBbAim(c);s+=(T-s)*(s<T?RV_WIN*Math.min(1,rvBbQ(c)):RV_KEEP)/30;
-    if(!ws.length&&s>0.999)delete V.bs[c];else V.bs[c]=Math.round(clamp(s,RV_BB_MIN,1)*1e6)/1e6;}
+  for(const c in S.pops){if(!S.pops[c].bb)continue;const ws=rvAt(c);let s=V.bs[c];if(s===undefined){if(!ws.length)continue;s=rvBbStart(c);}
+    if(!ws.length){s+=(1-s)*RV_BACK;if(s>0.999){delete V.bs[c];continue;}}
+    else{const T=rvBbAim(c);s+=(T-s)*(s<T?RV_WIN*Math.min(1,rvBbQ(c)):RV_KEEP)/30;}
+    V.bs[c]=Math.round(clamp(s,RV_BB_MIN,1)*1e6)/1e6;}
   rvBbDirty();}
 
 /* The day, from rvDay: builds open. */
-function rvRaceDay(d){const V=S.rv;V.r.forEach((x,w)=>{if(!x.out)rvOpenDay(d,w);});rvBbDay();}
+function rvRaceDay(d){const V=S.rv;rvYaDay(d);V.r.forEach((x,w)=>{if(!x.out)rvOpenDay(d,w);});rvBbDay();}
 // Saves: arrivals, builds and starts per rival (o the repaired rival, x0 what came in), your broadband shares.
 function rvFixRace(x0,o,day){const ad=x0&&typeof x0.ad==='object'&&x0.ad?x0.ad:null;o.ad={};
   o.cities.forEach((c,i)=>{const a=ad?+ad[c]:NaN;o.ad[c]=Number.isFinite(a)?clamp(Math.round(a),0,day):i===0?0:day;});
-  o.bd=[];for(const b of Array.isArray(x0.bd)?x0.bd.slice(0,6):[]){if(!b||typeof b!=='object'||!isCity(b.c)||o.cities.includes(b.c)||o.bd.some(y=>y.c===b.c))continue;
-    const y={c:b.c,s:Math.round(num(b.s,day)),d:Math.round(num(b.d,day))};if(b.q==='n'||b.q==='c')y.q=b.q;o.bd.push(y);}
-  o.sl=(Array.isArray(x0.sl)?x0.sl:[]).filter(t=>Number.isFinite(+t)).map(t=>Math.round(+t)).slice(-8);if(o.out){o.bd=[];o.ad={};}}
-function rvFixBs(V,R,s,old){R.bs={};const B=V.bs&&typeof V.bs==='object'?V.bs:null;
+  o.bd=[];for(const b of Array.isArray(x0.bd)?x0.bd.slice(0,6):[]){if(!b||typeof b!=='object'||!OFFC.includes(b.c)||o.cities.includes(b.c)||o.bd.some(y=>y.c===b.c))continue;
+    const y={c:b.c,s:clamp(Math.round(num(b.s,day)),0,day),d:clamp(Math.round(num(b.d,day)),0,day+365)};if(b.q==='n'||b.q==='c')y.q=b.q;o.bd.push(y);}
+  o.sl=(Array.isArray(x0.sl)?x0.sl:[]).filter(t=>Number.isFinite(+t)).map(t=>clamp(Math.round(+t),0,day)).slice(-8);if(o.out){o.bd=[];o.ad={};}}
+function rvFixBs(V,R,s,old){R.bs={};R.ya={};const Y=V.ya&&typeof V.ya==='object'?V.ya:null,day=Math.max(0,Math.floor(+s.day||0));
+  // Your arrivals: kept (a known city with a POP, a sane day); a save from before counts every POP as connected since it opened.
+  for(const c of Object.keys(s.pops)){const v=Y?+Y[c]:NaN;if(Number.isFinite(v))R.ya[c]=clamp(Math.round(v),0,day);else if(!Y)R.ya[c]=clamp(Math.round(+s.pops[c].day||0),0,day);}
+const B=V.bs&&typeof V.bs==='object'?V.bs:null;
   if(B){for(const c of Object.keys(B).slice(0,1000)){const v=+B[c];if(isCity(c)&&s.pops[c]&&s.pops[c].bb&&Number.isFinite(v))R.bs[c]=clamp(v,RV_BB_MIN,1);}return;}
   // A save from before: the share the old fixed cut left you (each rival there took its bb, never below 40%).
   if(!old)return;for(const c of Object.keys(s.pops)){if(!s.pops[c].bb)continue;let take=0;for(const x of R.r)if(!x.out&&x.cities.includes(c))take+=RV_ROSTER[x.k].bb||0;if(take)R.bs[c]=Math.max(0.4,1-take);}}

@@ -116,8 +116,8 @@ const rvBust=()=>S.rv&&S.rv.bust&&S.rv.bust.until>S.day?S.rv.bust:null;
 const rvTaunt=w=>{const x=S.rv&&S.rv.r[w];return x?tr(rvD(w).taunt[x.mood<50?0:1]):'';};
 // Market share by revenue (home broadband included): you (w -1) and each rival still in business; n customers, v a month.
 const rvArpu=x=>RV_ROSTER[x.k].arpu||1e4;
-// Its broadband: its pull's share of each city, half again where it came before you, half where you came first.
-function rvBbRev(x){const D=RV_ROSTER[x.k];if(!D.bb||x.out)return 0;const w=S.rv.r.indexOf(x);let v=0;for(const c of x.cities){const e=rvEdge(w,c);v+=D.bb*(e>0?1.5:e<0?0.5:1)*eyeP(c)*EYE_RATE*arpuOf(c);}return v;}
+// Its broadband: its share of each city's market (rvBbSplit, 38-rival-race.js).
+function rvBbRev(x){const D=RV_ROSTER[x.k];if(!D.bb||x.out)return 0;const w=S.rv.r.indexOf(x);let v=0;for(const c of x.cities){const e=rvBbSplit(c).r.find(y=>y.w===w);if(e)v+=e.p*eyeP(c)*EYE_RATE*arpuOf(c);}return v;}
 const rvRev=x=>x.out?0:x.n*rvArpu(x)+rvBbRev(x);
 function rvShare(){const L=[{w:-1,n:S.biz.filter(clOn).length,v:Math.max(0,(R&&R.revMo)||0)}];if(S.rv)S.rv.r.forEach((x,w)=>{if(!x.out)L.push({w,n:x.n,v:rvRev(x)});});
   const t=L.reduce((a,x)=>a+x.v,0);return L.map(x=>({...x,p:t>0?x.v/t:1/L.length}));}
@@ -158,7 +158,7 @@ function rvMake(s,k){const D=RV_ROSTER[k],d=s.day||0,c0=rvSeed(s,D),x={k,cash:D.
   for(let c;x.cities.length<D.d0&&(c=rvGrow(s,x,1));){x.cities.push(c);x.ad[c]=d;}return rvTree(x,d);}
 function rvNew(s){const d=s.day||0,sd=rvSd(s),t={...s,rv:{sd}},ks=rvPick(t);
   return {sd,ks,r:ks.map(k=>rvMake(t,k)),of:{},st:null,bust:null,sc:null,ne:0,nx:d+150+Math.floor(rvH(t,'nx0')*60),fu:d+90+Math.floor(rvH(t,'fu0')*40),pv:d+91,wn:{},pc:{},
-    q:[],rx:d+30,ls:d,mc:0,cx:d+60,ct:{},ctc:{},cf:null,fs:null,hw:null,sh:null,pn:0,mx:d+RV_LATE,ob:null,bk:null,bs:{}};}
+    q:[],rx:d+30,ls:d,mc:0,cx:d+60,ct:{},ctc:{},cf:null,fs:null,hw:null,sh:null,pn:0,mx:d+RV_LATE,ob:null,bk:null,bs:{},ya:s.pops&&s.pops[s.home]?{[s.home]:d}:{}};}
 
 /* Bids. A rival with the offer's city (either end) in its footprint may bid, decided once per offer. You win at your own
    price when you fit better: a POP there, the requirements met, happy customers on that continent, against how much

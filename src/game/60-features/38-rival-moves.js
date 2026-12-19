@@ -253,8 +253,9 @@ function rvLate(d){const V=S.rv;if(d<V.mx)return;V.mx=d+150+Math.floor(rvU('mx|'
   if(rvU('lt|'+d)<0.5?!rvMerge(d)&&!rvSellAsk(d):!rvSellAsk(d)&&!rvMerge(d))V.mx=d+30;}
 function rvMerge(d){const V=S.rv,ws=[0,1,2].filter(rvLive);if(ws.length<3||V.mgn||d<RV_LATE+180)return false;
   const by=ws.slice().sort((p,q)=>V.r[p].mood-V.r[q].mood||p-q),bw=by[0],aw=by[2],a=V.r[aw],b=V.r[bw];if(!(b.mood<40||rvForm(b)<0)||rvU('mg|'+d)>=0.6)return false;V.mgn=1;
-  // Its cities, biggest first, as far as the ceiling goes (the rest are sold off); each kept with the day it arrived.
-  const room=Math.max(0,Math.floor(rvCeil(d))-a.cities.length-a.bd.length);for(const c of b.cities.filter(c=>!a.cities.includes(c)).sort(rvByP).slice(0,room)){a.cities.push(c);a.ad[c]=b.ad[c]??d;}
+  // Its cities, biggest first, as far as its share of the ceiling goes (the rest are sold off), each kept with the day it
+  // arrived; they count as this month's starts.
+  const room=Math.max(0,Math.floor(rvCeil(d)*rvExp(a).cf)-a.cities.length-a.bd.length);for(const c of b.cities.filter(c=>!a.cities.includes(c)).sort(rvByP).slice(0,room)){a.cities.push(c);a.ad[c]=b.ad[c]??d;a.sl=a.sl.concat(d).slice(-8);}
   for(const L of b.l)if(a.cities.includes(L.a)&&a.cities.includes(L.b))rvLinkAdd(a,L.a,L.b,L.k,L.d,L.c);
   a.n+=b.n;if(RV_ROSTER[a.k].bust&&RV_ROSTER[b.k].bust)a.cash+=Math.max(0,b.cash);a.mood=Math.min(100,a.mood+15);a.sk=Math.max(a.sk,RV_COCKY);
   if(V.st&&V.st.w===bw)rvStuntEnd(d);for(const k of Object.keys(V.of))if(V.of[k].w===bw)V.of[k]={w:-1};for(const o of S.offers)if(o.rvW===bw){delete o.rvW;delete o.rvK;}
