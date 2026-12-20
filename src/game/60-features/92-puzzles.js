@@ -147,7 +147,7 @@ function pzBegin(def){if(!def)return;pzMkStop();mkStop();
     pzDemand();
     UI.pzHist=[];UI.pzTop=0;UI.pzEv=null;UI.speed=0;UI.resumeSpeed=null;UI.started=true;UI.sel=null;UI.leftOpen=false;UI.confirm=null;UI._pzh=null;
     $('dash').hidden=true;$('bankBox').hidden=true;closeModal();pzToastsClear();document.body.classList.add('pz');
-    compute();pzCam();renderAll();track('puzzle_'+def.id);
+    compute();pzCam();renderAll();track('puzzle_'+def.id);startPuzzle(def);
     toast(`<b>${esc(pzName(def))}</b><br>${tr('puzzles.carry_list',{list:S.pz.dem.map(f=>`${esc(pzFlowName(f))} ${fmtG(f.g)}`).join(', ')})}`,'goal');};
   if(pzOn()){go();return;}
   const live=!!(S&&UI.started&&!S.lost);UI.pzFrom=live?'game':'title';

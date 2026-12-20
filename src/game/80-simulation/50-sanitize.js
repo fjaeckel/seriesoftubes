@@ -78,6 +78,14 @@ function sanitize(s){
   // The backbone's technology: a save from before it with Auto-TE bought keeps the old rules on RSVP-TE (legacy).
   // The standard POP build (#240): a router model and how many.
   {const d=s.popStd;s.popStd=d&&typeof d==='object'&&Number.isInteger(d.g)&&RG[d.g]?{g:d.g,rt:int(d.rt,1,RMAX,1)}:null;}
+  // Router lifecycle and procurement (96-router-life.js). A save from before it: its routers are new today (t0, rday).
+  {const L=s.rlc,day=num(s.day,0),ok=g=>Number.isInteger(+g)&&!!RG[+g];if(L&&typeof L==='object'&&!Array.isArray(L)){const on={},w={};
+    for(const g in L.on||{})if(ok(g))on[+g]=num(L.on[g],0);for(const g in L.w||{})if(ok(g))w[+g]=int(L.w[g],0,4,0);s.rlc={t0:num(L.t0,0),on,w};
+    for(const c in s.pops){const p=s.pops[c];if(p.rday!==undefined)p.rday=Math.min(day,num(p.rday,day));}}
+   else{s.rlc={t0:day,on:{},w:{}};for(const c in s.pops)s.pops[c].rday=day;}
+   for(const c in s.pops){const p=s.pops[c];if(p.ru!==undefined){p.ru=int(p.ru,0,p.routers||1,0);if(!p.ru)delete p.ru;}}
+   const sp={};if(s.rsp&&typeof s.rsp==='object')for(const g in s.rsp){const x=s.rsp[g];if(ok(g)&&x&&typeof x==='object'){const n=int(x.n,0,999,0);if(n)sp[+g]={n,d:Math.min(day,num(x.d,day)),u:int(x.u,0,n,0)};}}s.rsp=sp;
+   s.rgFav=Array.isArray(s.rgFav)?[...new Set(s.rgFav.filter(g=>Number.isInteger(g)&&!!RG[g]))].sort((a,b)=>a-b):[];s.rkeep=s.rkeep===true;}
   // POP standards by kind (#315): micro, medium, regional hub, and which POP is which.
   ptSanitize(s);
   {const c=s.core&&typeof s.core==='object'?s.core:null,lv=c?int(c.lv,0,4,0):(s.te?2:0);s.core={lv,run:c?int(c.run,0,lv,lv):lv};if(c?c.legacy===true:!!s.te)s.core.legacy=true;if(c&&c.lab===true)s.core.lab=true;if(c&&c.since!==undefined)s.core.since=num(c.since,0);}
@@ -139,7 +147,7 @@ function sanitize(s){
      game, On-call. Scenarios and the weekly run on On-call; a sandbox keeps only its chaos; a Normal game one of the
      three Normal presets, unchanged (its validated mods kept). So an edited or imported save cannot stop the clock or print money. */
   {const r=s.rules&&typeof s.rules==='object'&&!Array.isArray(s.rules)?s.rules:{};
-  const m={mods:s.mode==='normal'&&!s.scn?r.mods:[]};s.rules=s.scn&&typeof s.scn==='object'?makeRules('oncall',m):s.mode==='sandbox'?makeRules('sandbox',{...m,chaos:r.chaos}):makeRules(NORMAL_PRESETS.includes(r.preset)?r.preset:'oncall',m);}
+  const m={mods:s.mode==='normal'&&!s.scn?r.mods:[]};s.rules=s.scn&&typeof s.scn==='object'?makeRules('oncall',m):s.mode==='sandbox'?makeRules('sandbox',{...m,chaos:r.chaos}):makeRules(NORMAL_PRESETS.includes(r.preset)?r.preset:'oncall',{...m,level:s.mode==='normal'?r.level:undefined});}
   // Real optics: straight builds and hollow core only on your own land fiber, hollow core up to HC.km (50-dark-fiber.js).
   {const rw=s.mode==='normal'&&s.rules.mods.includes('optics')||!!(s.scn&&typeof s.scn==='object'&&s.scn.rules&&s.scn.rules.optics);
    // Reach (60-reach-and-subsea.js): the first load with the new table gives the fibers already bought 90 days; none without the mode.

@@ -53,9 +53,14 @@ function rvCards(){if(!rvOn())return [];const P=rvStunt(),B=rvBust(),out=[],add=
 const rvAlerts=()=>rvCards().map(x=>x.h).join('');
 // What matching a price war would cost a month, before you match it (rvWarCost() counts only while you do).
 function rvWarIf(P){const m=P.m;P.m=1;const c=rvWarCost();P.m=m;return c;}
-// The city panel: the rivals with a POP here, and what they do to prices here (a price war, a cut next to your new POP).
-function rvCityFact(c){if(!rvOn())return '';const ws=rvAt(c);if(!ws.length)return '';const P=rvWar(CITY[c].reg),cut=S.rv.ctc&&S.rv.ctc[c]>S.day?S.rv.ctc[c]:0;
-  return `<p class="meta rv-here">⚔️ ${tr('rivals_ui.here',{list:ws.map(w=>rvIcon(w)+' '+esc(rvName(w))).join(', ')})}${P&&ws.includes(P.w)?` · <b>📉 ${tr('rivals_ui.here_war',{p:pct(P.f),date:dateStr(P.until)})}</b>`:''}${cut?` · <b>📉 ${tr('rivals_ui.here_cut',{date:dateStr(cut)})}</b>`:''}</p>`;}
+// The city panel: the rivals with a POP here, what they do to prices here (a price war, a cut next to your new POP), the
+// rivals building here, who was here first (yours only where you sell broadband) and your share of it (38-rival-race.js).
+function rvCityFact(c){if(!rvOn())return '';const ws=rvAt(c),bs=rvBds(c);if(!ws.length&&!bs.length)return '';const P=rvWar(CITY[c].reg),cut=S.rv.ctc&&S.rv.ctc[c]>S.day?S.rv.ctc[c]:0,L=[];
+  if(ws.length)L.push(`⚔️ ${tr('rivals_ui.here',{list:ws.map(w=>rvIcon(w)+' '+esc(rvName(w))).join(', ')})}${P&&ws.includes(P.w)?` · <b>📉 ${tr('rivals_ui.here_war',{p:pct(P.f),date:dateStr(P.until)})}</b>`:''}${cut?` · <b>📉 ${tr('rivals_ui.here_cut',{date:dateStr(cut)})}</b>`:''}`);
+  for(const b of bs)L.push(`🏗️ ${tr('rivals_ui.here_building',{rival:rvIcon(b.w)+' '+esc(rvName(b.w)),date:dateStr(b.d)})}`);
+  const inc=ws.length&&rvYa(c)!==undefined?rvInc(c):null,bb=S.pops[c]&&S.pops[c].bb&&S.rv.bs[c]!==undefined?tr('rivals_ui.bb_share',{p:pct(rvBbShare(c)),t:pct(rvBbAim(c))}):'';
+  if(inc!==null&&(inc>=0||bb))L.push((inc<0?`🥇 ${tr('rivals_ui.first_you')}`:`🐢 ${tr('rivals_ui.first_them',{rival:esc(rvName(inc))})}`)+(bb?' · '+bb:''));else if(bb)L.push('📶 '+bb);
+  return `<p class="meta rv-here">${L.join('<br>')}</p>`;}
 // The tug of war: one bar split between you and the rivals still in business.
 function rvStack(L){return `<div class="rv-stack" aria-hidden="true">${L.map(x=>`<i style="flex:${Math.max(0.01,x.p).toFixed(3)};background:${x.w<0?'var(--me)':RV_COL[S.rv.r[x.w].k]}"></i>`).join('')}</div>`;}
 // A rival's money: its cash and how long it lasts at today's burn (only those that can go bust).
@@ -69,6 +74,8 @@ function rvNetLine(w){const x=S.rv.r[w],live=x.l.filter(L=>L.d<=S.day).length,bl
 // Lost to it and won against it; unfolds to the routes of yours it copied.
 function rvTally(x){const t=tr('rivals_ui.tally',{lt:x.lt,bt:x.bt}),cp=x.l.filter(L=>L.c&&CITY[L.a]&&CITY[L.b]);if(!cp.length)return `<div class="meta">${t}</div>`;
   return `<details class="rv-tl meta"><summary>${t}</summary>© ${tr('rivals_ui.copied',{list:cp.map(L=>`${CITY[L.a].name}–${CITY[L.b].name}${L.d>S.day?' ⏳':''}`).join(', ')})}</details>`;}
+// Its builds under way, by the day each opens; in bold the ones you can still beat it to (no POP of yours there yet).
+const rvBuilding=x=>x.bd.length?`<div class="meta rv-bd">🏗️ ${tr('rivals_ui.building',{list:x.bd.slice().sort((a,b)=>a.d-b.d).map(b=>{const t=tr('rivals_ui.build_at',{city:esc(CITY[b.c].name),date:dateStr(b.d)});return S.pops[b.c]?t:`<b>${t}</b>`;}).join(', ')})}</div>`:'';
 function rvCard(w,sh){const x=S.rv.r[w],D=rvD(w),mine=rvMine(w).length;
   if(x.out)return `<div class="row rv-r out"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="meta">💀</span></div><div class="meta">${x.mg?tr('rivals.merged_gone'):tr('rivals_ui.bust_gone')}</div>${x.lt||x.bt?`<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>`:''}</div></div>`;
   const p=sh?sh.p:0,rw=rvRunway(w);
@@ -76,7 +83,7 @@ function rvCard(w,sh){const x=S.rv.r[w],D=rvD(w),mine=rvMine(w).length;
     <div class="meta rv-blurb">${tr(RV_BLURB[x.k])}</div>
     <div class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${RV_COL[x.k]}"></i></div>
     <div class="meta">${trn('rivals_ui.n_customers',x.n)} · ${trn('rivals_ui.n_cities',x.cities.length)} · ${mine?trn('rivals_ui.overlap',mine):tr('rivals_ui.no_overlap')}</div>
-    <div class="meta">${rvNetLine(w)}</div>${rw?`<div class="meta">${rw}</div>`:''}${rvTally(x)}
+    <div class="meta">${rvNetLine(w)}</div>${rvBuilding(x)}${rw?`<div class="meta">${rw}</div>`:''}${rvTally(x)}
     <div class="rv-taunt">${rvTaunt(w)}</div></div></div>`;}
 function rvBoardHtml(){const L=rvShare(),me=L.find(x=>x.w<0),cont=S.offers.filter(o=>rvOf(o)).length,al=rvAlerts();
   return rvHd(tr('title.rivals_mode'),`⚔️ ${tr('rivals_ui.board')}`)+`<p class="lead">${tr('rivals_ui.lead')}</p>${rvStack(L)}${pref('rvNet')?`<p class="meta rv-legend">🗺️ ${tr('rivals_ui.map_legend')}</p>`:''}

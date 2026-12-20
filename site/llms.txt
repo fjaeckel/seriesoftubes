@@ -29,6 +29,7 @@ Version: __VERSION__ (__BUILD_DATE__)
 ## Play
 
 - [Series of Tubes](https://seriesoftub.es/): the game itself, free in any browser, no account
+- [Series of Tubes for iPhone and iPad](https://apps.apple.com/app/id6839522258): the same game as a free app on the App Store
 - [Privacy](https://seriesoftub.es/privacy.html): what the game keeps on your device and what multiplayer servers see
 
 ## Source and docs

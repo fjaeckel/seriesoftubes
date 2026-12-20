@@ -64,8 +64,8 @@ function linksTab(){if(!S.links.length)return `<div class="panel2 itab" id="link
 // routers, as with the intern and the city panel.
 function rtrActs(c,pu){const p=S.pops[c];if(p.rupDay===S.day)return `<span class="meta">${tr('city_panel.new_routers_went_in_today_the')}</span>`;
   const rt=p.routers||1,g=p.rgen||0,{nx,swap,add,pick:p0}=rtrNext(c),pick=rtrLoad(c,pu)>=opsP('routers','at')/100?p0:null,why=k=>pick===k?tr('dashboard.intern_pick'):'';let h='';
-  if(add){const cost=routerCost(g,rt);h+=btn(tr('city_panel.add_router_cost_mo_mo',{cost:fmt$(cost),mo:fmt$(routerMo(g)+(rt>=RCAGE?CAGE_MO:0))}),'addRouter',{city:c},pick==='add'?'pink sm':'ghost sm',S.cash<cost,why('add'));}
-  if(swap){const N=RG[nx],cost=swapCost(c,nx);h+=btn(tr('city_panel.upgrade_to_model_cost_mo_mo',{model:esc(N.n),cost:fmt$(cost),mo:fmt$(N.mo*rt)}),'upRouter',{city:c,g:nx},pick==='swap'?'pink sm':'ghost sm',S.cash<cost,why('swap'));}
+  if(add){const cost=addCost(c);h+=btn(addLbl(c,cost),'addRouter',{city:c},pick==='add'?'pink sm':'ghost sm',S.cash<cost,why('add'));}
+  if(swap){const N=RG[nx],cost=swapCost(c,nx);h+=btn(tr('city_panel.upgrade_to_model_cost_mo_mo',{model:esc(N.n),cost:fmt$(cost),mo:fmt$(N.mo*rt)})+usedTag(c,nx),'upRouter',{city:c,g:nx},pick==='swap'?'pink sm':'ghost sm',S.cash<cost,why('swap'));}
   return h;}
 const dashMeter=(txt,f)=>`<div class="optn">${txt}</div><div class="bar ${barCls(f)}"><i style="width:${Math.min(100,f*100)}%"></i></div>`;
 const fsTxt=r=>r.fsC?tr('ddos.fs_used',{used:r.fsU,cap:r.fsC}):tr('ddos.fs_no_tcam');
@@ -83,7 +83,7 @@ function routersTab(){const cs=Object.keys(S.pops),pu=portsAt(cs),F=UI.rtrF||{};
   const drop=(act,lab,any,o,v)=>`<label class="trsel">${lab} <select data-chg="${act}"><option value="">${any}</option>${o.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
   const sels=`<div class="seg ifoot">${drop('rtrReg',tr('unbuilt_pops.region'),tr('unbuilt_pops.all_regions'),regs.map(k=>[k,REG[k]]),reg)}${drop('rtrCity',tr('common.city_906b'),tr('common.all_cities'),opts.map(c=>[c,CITY[c].name]),city)}${drop('rtrFs',tr('ddos.fs_rules'),tr('dashboard.fs_all'),[['use',tr('dashboard.fs_in_use')],['has',tr('dashboard.fs_has')],['none',tr('dashboard.fs_none')]],fs)}</div>`;
   let h=asBox()+`<div class="panel2 itab" id="routersSec" style="margin-top:12px"><div class="ibar"><h3>${tr('common.routers')} <span class="meta">${rs.length} / ${all.length}</span></h3>${all.length?hotSeg('routers',inF,hf)+sels+(isPhone()?`<div class="seg ifoot">${infraSeg('routers')}</div>`:''):''}</div>`;
-  const page=rs.slice(0,listN('routers')),model=r=>esc(RG[r.g].n),args=c=>`data-act="dashPop" data-args='{"city":"${c}","bg":1}'`;
+  const page=rs.slice(0,listN('routers')),model=r=>esc(RG[r.g].n)+rgTag(r.g),args=c=>`data-act="dashPop" data-args='{"city":"${c}","bg":1}'`;
   const load=r=>dashMeter(`${fmtG(R.nodeLoad[r.c]||0)} · ${pct(r.u)}`,r.u),ports=r=>dashMeter(tr('city_panel.used_max_in_use',{used:fmtPorts(r.pu),max:r.pm}),r.pf);
   // A phone gets one short card per POP: city and model on a line, load and ports as two thin bars side by side,
   // Flowspec as a chip. Its buttons unfold under it (pink when the intern would act here), one card at a time.
@@ -94,7 +94,8 @@ function routersTab(){const cs=Object.keys(S.pops),pu=portsAt(cs),F=UI.rtrF||{};
     // Open, and Change (pink where the intern would act) unfolding the row's buttons under it, as in Connections.
     page.map(r=>{const k='r:'+r.c,acts=rtrActs(r.c,r.pu),o=rowOpen(k),pk=acts.includes(' pink ');return `<tr class="rrow${dashSel('city',r.c)}" ${args(r.c)}><td><b>${CITY[r.c].name}</b></td><td>${model(r)}</td><td class="r">${r.n}</td><td class="r optn">${fmtG(r.cap)}</td><td>${load(r)}</td><td>${ports(r)}</td><td class="optn">${fsTxt(r)}</td><td><div class="cact">${btn(tr('common.open'),'dashPop',{city:r.c},'ghost sm')}${acts?foldB(tr('connections.change'),'dashRow',{k},o,(pk?'pink':'ghost')+' sm rtog',tr('common.change_name',{name:CITY[r.c].name})):''}</div></td></tr>${o&&acts?`<tr class="rmtr"><td colspan="8"><div class="btns rmore">${acts}</div></td></tr>`:''}`;}).join('')+`</tbody></table></div>`;
   if(!rs.length)h+=`<p class="empty">${tr('common.nothing_yet')}</p>`;
-  return h+listMore('routers',rs.length,n=>trn('dashboard.view_more_router',n),'lmore')+`</div>`;}
+  // The fleet's lifecycle and the spares shelf come after the table (96-router-life.js).
+  return h+listMore('routers',rs.length,n=>trn('dashboard.view_more_router',n),'lmore')+`</div>`+rlcBox();}
 // The filter bar sticks under the dashboard's tab bar, whose height depends on the font and the window: measured after
 // drawing, onto #dash (which morph() leaves alone); the CSS has a fallback for the first frame.
 function fitList(){const d=$('dash'),t=d&&d.querySelector('.dhead');if(t&&t.offsetHeight)d.style.setProperty('--dtabh',t.offsetHeight+'px');}

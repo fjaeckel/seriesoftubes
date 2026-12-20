@@ -12,6 +12,7 @@ const choose = (ev, v) => ev(`(()=>{const s=document.getElementById('homeSel');s
 
 test('picking any city starts the network there, and the line under the drawer follows the choice', () => {
   const { ev, errors } = load();
+  ev("ACT.titleStep({s:'co'})");
   choose(ev, 'lis');
   assert.equal(ev('UI.startCity'), 'lis');
   assert.equal(ev("document.getElementById('homeWhat').textContent"), 'Lisbon · ' + ev("REG[CITY.lis.reg]"), 'and names the city in full');

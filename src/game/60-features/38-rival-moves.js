@@ -27,11 +27,11 @@
    rvLead() and rvShipHeld(id) for the supply chain (nothing when the game has no market, nor ships when they are on a
    timer). */
 // Each rival's building habits: lp days between links, cp the chance it copies one of your routes when it builds, k the
-// kind of glass it lays on land, bd days to build it, lm what a link costs it a month (only the ones that can go bust
+// kind of glass it lays on land (built in a player's lead time, rvLinkDays in 38-rival-race.js), lm what a link costs it a month (only the ones that can go bust
 // pay), km how far it reaches for a link of its own.
-const RV_NET={tk:{lp:70,cp:0.35,k:'df',bd:220,lm:1.2e4,km:900},cs:{lp:30,cp:0.9,k:'lit',bd:35,lm:5e3,km:1500},br:{lp:20,cp:0.7,k:'df',bd:150,lm:2e4,km:2500},
- nn:{lp:55,cp:0.45,k:'df',bd:200,lm:1e4,km:1200},hb:{lp:40,cp:0.55,k:'lit',bd:45,lm:6e3,km:2500},gr:{lp:45,cp:0.3,k:'df',bd:160,lm:8e3,km:500},
- ob:{lp:160,cp:0.15,k:'lit',bd:60,lm:5e3,km:20000,sat:1},bs:{lp:50,cp:0.5,k:'df',bd:180,lm:1.2e4,km:1200}};
+const RV_NET={tk:{lp:70,cp:0.35,k:'df',lm:1.2e4,km:900},cs:{lp:30,cp:0.9,k:'lit',lm:5e3,km:1500},br:{lp:20,cp:0.7,k:'df',lm:2e4,km:2500},
+ nn:{lp:55,cp:0.45,k:'df',lm:1e4,km:1200},hb:{lp:40,cp:0.55,k:'lit',lm:6e3,km:2500},gr:{lp:45,cp:0.3,k:'df',lm:8e3,km:500},
+ ob:{lp:160,cp:0.15,k:'lit',lm:5e3,km:20000,sat:1},bs:{lp:50,cp:0.5,k:'df',lm:1.2e4,km:1200}};
 // RV_COPY: what a route must earn you a month, for RV_PROVEN days, before rivals copy it; a copy lights no sooner than
 // RV_HONEY days (six to twelve months) after your own glass there did. More than one copy only on a route that earns
 // RV_COPY times RV_MORE. RV_CUT_*: what one rival's parallel glass takes off the price there (leased waves only touch
@@ -126,15 +126,16 @@ function rvBuild(d,w){const V=S.rv,x=V.r[w],N=rvNet0(x),form=rvForm(x);
     L=rvCopy(d,w,e.a,e.b);}
   else{const linked=new Set(x.l.flatMap(L=>[L.a,L.b]));const c=x.cities.slice().reverse().find(c=>!linked.has(c)&&x.cities.length>1);
     let a=null,b=null;if(c&&!N.sat){let bk=Infinity;for(const y of x.cities)if(y!==c){const k=kmBetween(c,y);if(k<bk){bk=k;a=c;b=y;}}if(bk>N.km*1.5)a=null;}
-    if(a){const k=rvKindAt(x,a,b);L=rvLinkAdd(x,a,b,k,d+Math.round(N.bd*(k==='sub'?1.5:1)*(0.6+0.5*rvU('bd|'+w+'|'+d))));if(L&&k==='sub')rvBookShip(d,w,a);}}
+    if(a){const k=rvKindAt(x,a,b);L=rvLinkAdd(x,a,b,k,d+rvLinkDays(x,a,b,k));if(L&&k==='sub')rvBookShip(d,w,a);}}
   if(L&&form===1&&rvU('ov|'+w+'|'+d)<0.4)L.o=Math.max(L.d,d)+45+Math.floor(rvU('ovd|'+w+'|'+d)*60);
   // A cocky rival on a building spree leans on the vendors too.
   if(L&&form===1&&!V.hw&&rvU('hwc|'+w+'|'+d)<0.25)rvCorner(d,w,L.k==='lit'?'opt':'build');
   return L;}
-// A copy of your route a–b: announced now, lit when built. Its ends join the rival's footprint.
-function rvCopy(d,w,a,b){const x=S.rv.r[w],N=rvNet0(x),k=rvKindAt(x,a,b);if(N.sat||(x.nc||[]).includes(rvEk(a,b)))return null;
-  const L=rvLinkAdd(x,a,b,k,Math.max(rvHoney(a,b),d+Math.round(N.bd*(k==='sub'?1.5:1)*(0.7+0.6*rvU('cb|'+w+'|'+a+b)))),1);if(!L)return null;
-  for(const c of [a,b])if(!x.cities.includes(c))x.cities.push(c);if(k==='sub')rvBookShip(d,w,a);
+// A copy of your route a–b: announced now, lit when built. Ends it has no POP at are built too (room for them, or no copy).
+function rvCopy(d,w,a,b){const x=S.rv.r[w],N=rvNet0(x),k=rvKindAt(x,a,b),far=[a,b].filter(c=>!x.cities.includes(c)&&!x.bd.some(y=>y.c===c));
+  if(N.sat||(x.nc||[]).includes(rvEk(a,b))||!rvCan(x,d,far))return null;
+  const L=rvLinkAdd(x,a,b,k,Math.max(rvHoney(a,b),d+rvLinkDays(x,a,b,k)),1);if(!L)return null;
+  for(const c of far)rvStart(d,w,c,'c');if(k==='sub')rvBookShip(d,w,a);
   toast(`${rvIcon(w)} ${rvHead(x.k==='cs'?RV_ANN_CS:RV_ANN,'ann|'+w+'|'+L.a+L.b,{rival:esc(rvName(w)),a:CITY[a].name,b:CITY[b].name,date:dateStr(L.d)})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);
   return L;}
 /* Your moves, looked at once a day: new POPs, new fiber (yours or leased), a big new customer, and price cuts (matching
@@ -158,9 +159,8 @@ function rvSpot(d){const V=S.rv,since=V.ls;V.ls=d;if(d<RV_START+10)return;
 // An answer, when its day comes and the last one is far enough behind.
 function rvAnswer(d){const V=S.rv;if(!V.q.length||d<V.rx)return;const i=V.q.findIndex(q=>q.d<=d);if(i<0)return;const q=V.q.splice(i,1)[0];if(!rvLive(q.w))return;
   V.rx=d+12+Math.floor(rvU('rx|'+d)*10);const x=V.r[q.w],v={rival:esc(rvName(q.w))};
-  if(q.k==='pop'&&S.pops[q.c]){if(!x.cities.includes(q.c)){x.cities.push(q.c);const n=x.cities.filter(c=>c!==q.c).sort((p,r)=>kmBetween(q.c,p)-kmBetween(q.c,r))[0];
-      if(n&&!rvNet0(x).sat)rvLinkAdd(x,q.c,n,rvKindAt(x,q.c,n),d+20+Math.floor(rvU('pl|'+d)*40));}
-    V.ctc[q.c]=d+60;toast(`${rvIcon(q.w)} ${rvHead(RV_NEXT,'nx|'+q.c+'|'+d,{...v,city:CITY[q.c].name})}`,'warn');}
+  // Your new POP: it starts building next door (it opens second, with a price cut and a headline: rvOpenDay), room permitting.
+  if(q.k==='pop'&&S.pops[q.c]){if(!x.cities.includes(q.c))rvStart(d,q.w,q.c,'n');}
   else if(q.k==='fib'&&isCity(q.a)&&isCity(q.b)&&rvCopies(q.a,q.b)<1)rvCopy(d,q.w,q.a,q.b);
   else if(q.k==='hw')rvCorner(d,q.w,['opt','rt','build'][Math.floor(rvU('hk|'+d)*3)]);
   else if(q.k==='slot'){const l=S.links.find(y=>y.id===q.id);if(l&&layOwn(l)&&S.day<layStart(l)){const n=25+Math.floor(rvU('sd|'+d)*25);l.ready+=n;
@@ -253,11 +253,14 @@ function rvLate(d){const V=S.rv;if(d<V.mx)return;V.mx=d+150+Math.floor(rvU('mx|'
   if(rvU('lt|'+d)<0.5?!rvMerge(d)&&!rvSellAsk(d):!rvSellAsk(d)&&!rvMerge(d))V.mx=d+30;}
 function rvMerge(d){const V=S.rv,ws=[0,1,2].filter(rvLive);if(ws.length<3||V.mgn||d<RV_LATE+180)return false;
   const by=ws.slice().sort((p,q)=>V.r[p].mood-V.r[q].mood||p-q),bw=by[0],aw=by[2],a=V.r[aw],b=V.r[bw];if(!(b.mood<40||rvForm(b)<0)||rvU('mg|'+d)>=0.6)return false;V.mgn=1;
-  for(const c of b.cities)if(!a.cities.includes(c))a.cities.push(c);for(const L of b.l)rvLinkAdd(a,L.a,L.b,L.k,L.d,L.c);
+  // Its cities, biggest first, as far as its share of the ceiling goes (the rest are sold off), each kept with the day it
+  // arrived; they count as this month's starts.
+  const room=Math.max(0,Math.floor(rvCeil(d)*rvExp(a).cf)-a.cities.length-a.bd.length);for(const c of b.cities.filter(c=>!a.cities.includes(c)).sort(rvByP).slice(0,room)){a.cities.push(c);a.ad[c]=b.ad[c]??d;a.sl=a.sl.concat(d).slice(-8);}
+  for(const L of b.l)if(a.cities.includes(L.a)&&a.cities.includes(L.b))rvLinkAdd(a,L.a,L.b,L.k,L.d,L.c);
   a.n+=b.n;if(RV_ROSTER[a.k].bust&&RV_ROSTER[b.k].bust)a.cash+=Math.max(0,b.cash);a.mood=Math.min(100,a.mood+15);a.sk=Math.max(a.sk,RV_COCKY);
   if(V.st&&V.st.w===bw)rvStuntEnd(d);for(const k of Object.keys(V.of))if(V.of[k].w===bw)V.of[k]={w:-1};for(const o of S.offers)if(o.rvW===bw){delete o.rvW;delete o.rvK;}
   if(V.bk&&V.bk.w===bw)V.bk=null;if(V.ob&&V.ob.w===bw)V.ob=null;
-  const old={rival:esc(rvName(aw)),other:esc(rvName(bw))};b.out=1;b.mg=1;b.n=0;b.cities=[];b.l=[];b.cash=0;rvGone(bw);
+  const old={rival:esc(rvName(aw)),other:esc(rvName(bw))};b.out=1;b.mg=1;b.n=0;b.cities=[];b.l=[];b.bd=[];b.ad={};b.cash=0;rvGone(bw);
   toast(`${rvIcon(aw)} ${rvHead(RV_MERGE,'mgh|'+d,old)}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{w:aw}}]);return true;}
 function rvSellAsk(d){const V=S.rv;if(V.ob)return false;const ws=[0,1,2].filter(w=>rvLive(w)&&S.rv.r[w].mood>=50&&rvForm(S.rv.r[w])>=0&&rvMine(w).length);if(!ws.length)return false;
   const w=ws[Math.floor(rvU('sw|'+d)*ws.length)],cs=new Set(rvMine(w)),L=S.biz.filter(b=>clOn(b)&&rvKind(b.type)&&!b.hag&&cs.has(b.city)&&!b.city2&&!capPend(b)).sort((p,q)=>p.mood-q.mood||bizMo(q)-bizMo(p)||(p.id<q.id?-1:1)).slice(0,3);

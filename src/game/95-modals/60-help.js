@@ -42,7 +42,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.scrubbing_centers'),tr('help.scrubbing_a_center_pulls_floods')],
  [tr('common.nni_fabrics'),au?AU(tr('help.autarky_fabrics')):oc?tr('help.fabrics_sell_a_port_small_links')+' '+OC(tr('help.outcast_no_remote_peering')):tr('help.megapork_pocketfabric_and')],
  [tr('common.conferences'),tr('help.nanog_ripe_denog_and_friends_come')],
- [tr('common.modes'),tr('help.one_game_four_doors_and_the')],
+ [tr('common.modes'),tr('help.one_game_levels_puzzles_sandbox')],
  [tr('hyper.hyperscaler'),tr('hyper_story.help',{p:pct(HS_EDGE),ct:HS_C9_CT,g:fmtG(HS_C9_BTW)})],
  [tr('common.traceroute'),tr('help.tap_traceroute_on_any_of_your')],
  [tr('common.badges'),tr('help.below_your_goals_sits_a_wall')],
@@ -53,6 +53,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.wave_markets'),au?AU(tr('help.autarky_wave_markets')):tr('help.what_a_wave_costs_depends_on')],
  [tr('common.regional_quirks'),tr('help.in_the_gulf_saudi_pops_need')],
  [tr('common.boot_times'),tr('help.some_routers_take_forever_to_boot')],
+ [tr('router_life.fleet'),tr('router_life.help_sup')],
  [tr('common.failures'),pv?tr('help.things_break_no_rushing')+' '+PV(tr('help.perseverance_failures')):tr('help.things_break_all_the_time_fiber')],
 ];};
 function showHelp(){

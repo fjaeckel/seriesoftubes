@@ -1,13 +1,20 @@
 Object.assign(ACT,{
  randomName:()=>{const input=$('nmIn');if(input)input.value=UI.nm=randomNetworkName(input.value);},
- start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||randomNetworkName()).slice(0,24),sb=UI.mode==='sandbox';
+ start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');if(UI.tstep!=='home')showTitle();const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24),home=homeOk(UI.startCity)?UI.startCity:'fra';
    const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
-   beginGame(nm,homeOk(UI.startCity)?UI.startCity:'fra',sb?{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}}:{mode:'normal',preset:NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',rules:{mods:UI.mods.slice()},fed});},
- // Title-screen doors and their options toggle in place, so the name being typed and the city stay as they are.
- modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;document.querySelectorAll('.door').forEach(b=>b.classList.toggle('on',b.dataset.door===m));const n=$('doorNormal'),x=$('doorSandbox');if(n)n.hidden=m!=='normal';if(x)x.hidden=m!=='sandbox';homeRefresh();},
+   if(UI.mode==='sandbox'){beginGame(nm,home,{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}});return;}
+   // Picked on the title (UI.tco): the company is signed at start and the level stored. Without it, the classic start.
+   const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',ch=own(CHARTERS,UI.tco)?UI.tco:undefined,mods=UI.mods.filter(m=>ch!=='hyper'||m!=='rivals'),level=ch?diffOf(pr,mods,ch):undefined;
+   if(ch)tMem({c:ch,l:level,h:home,p:pr,m:mods});
+   beginGame(nm,home,{mode:'normal',preset:pr,rules:{mods,level},charter:ch,fed});},
+ // The title's steps and their choices; choices toggle in place, so nothing typed or picked is lost.
+ titleStep:({s})=>{if(['home','co','lvl','sb'].includes(s))titleStep(s);},
+ titleCo:({k})=>{if(!own(CHARTERS,k))return;UI.tco=k;document.querySelectorAll('.tco').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});},
+ titleLv:({l})=>{if(l==='custom')tCustom();else if(own(DIFF,l))tLvl(l);else return;tPaint();},
+ modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;homeRefresh();},
  modeToggle:({id})=>{if(S)return;modeToggle(id);},
- presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;ACT.modeSet({m:'normal'});document.querySelectorAll('.preset').forEach(b=>{b.classList.toggle('on',b.dataset.preset===p);b.setAttribute('aria-pressed',b.dataset.preset===p);});const w=$('presetWhat');if(w)w.innerHTML=presetWhat(p);},
- chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;ACT.modeSet({m:'sandbox'});document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
+ presetSet:({p})=>{if(!NORMAL_PRESETS.includes(p))return;UI.preset=p;UI.mode='normal';},
+ chaosSet:({c})=>{if(!own(CHAOS,c))return;UI.sbChaos=c;UI.mode='sandbox';document.querySelectorAll('.chs').forEach(b=>b.classList.toggle('on',b.dataset.chaos===c));},
  // Puzzles live in their own module; until it ships, the door says so.
  puzzleDoor:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24);if(typeof ACT.puzzleMenu==='function')ACT.puzzleMenu();else toast(tr('title.puzzles_are_coming_soon'),'goal');},
  scenarios:()=>{UI.nm=(($('nmIn')&&$('nmIn').value)||UI.nm||(S&&S.name)||randomNetworkName()).slice(0,24);scenarioModal();},
@@ -35,7 +42,7 @@ Object.assign(ACT,{
   </div>
   <div class="menu-tiles">${[['🗂️',tr('slots.your_networks'),'toTitle'],['🧩',tr('puzzles.puzzles'),'puzzleMenu'],['🏆',tr('common.scenarios'),'scenarios'],['🧑‍💻',tr('ops.standing_orders'),'opsOpen'],['🧰',tr('utilities.title'),'utilities'],['📸',tr('common.share'),'share'],['⚙️',tr('common.settings'),'settings'],...fuMenuTile(),['❓',tr('common.how_to_play'),'help'],...(saveFailing()?[]:[['💾',tr('common.export_save'),'exportSave']])].map(([i,l,a])=>`<button class="mtile" data-act="${a}"><i aria-hidden="true">${i}</i><span>${l}</span></button>`).join('')}${soundTile()}${LIVE?'':`<button class="mtile hide-sm" data-act="nocWindow" title="${tr('noc.open_in_its_own_window')}"><i aria-hidden="true">🖥️</i><span>${tr('menu.noc_in_its_own_window')}</span></button>`}</div>
   <p class="menu-links">${[[tr('common.import_a_save'),'importPick'],[tr('transfer.send_to_another_device'),'xfer'],RELEASE_NOTES.length?[tr('common.what_s_new_in_v',{v:esc(APP_VERSION)}),'whatsNewShow']:null,[tr('common.start_a_new_network'),'resetAsk']].filter(Boolean).map(([l,a])=>`<button class="lnk" data-act="${a}">${l}</button>`).join(' · ')}</p>
-  </div><div class="menu-plugs"><a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener">💬 ${tr('modal_and_names.join_the_noc_chat')} →</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener">🐛 ${tr('modal_and_names.found_a_bug_or_have_an')} →</a></div>`);},
+  </div><div class="menu-plugs${LIVE?'':' three'}">${LIVE?`<a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener">💬 ${tr('modal_and_names.join_the_noc_chat')} →</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener">🐛 ${tr('modal_and_names.found_a_bug_or_have_an')} →</a>`:`<a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener"><i aria-hidden="true">💬</i>${tr('modal_and_names.join_the_noc_chat')}</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener"><i aria-hidden="true">🐛</i>${tr('modal_and_names.found_a_bug_or_have_an')}</a><a class="mplug asplug" href="${APP_STORE}" target="_blank" rel="noopener"><img src="icon-192.png" alt="" width="26" height="26">${tr('title.iphone_and_ipad_app')}</a>`}</div>`);},
  settings:()=>{UI.setOpen=true;openModal(settingsHtml());},
  settingsClose:()=>{UI.setOpen=false;if(!S||!UI.started)showTitle();else closeModal();},
  prefSet:({v})=>{const [k,b]=String(v).split(':');if(!own(PREF_DEF,k))return;setPref(k,b==='1');UI.drawnAt=0;sfx('click');refreshSettings();},

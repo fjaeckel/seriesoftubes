@@ -208,10 +208,10 @@ test('a depeering threat and a takeover open their windows once; Buy signs the c
   assert.deepEqual(errors, []);
 });
 
-test('the title screen offers Rival ISPs as a switch', (t) => {
+test('the title offers Rival ISPs as a switch under Customise', (t) => {
   const h = load();
   t.after(() => h.dom.window.close());
-  h.ev("showTitle();const d=document.querySelector('details.add-options');if(d)d.open=true");
+  h.ev("showTitle();ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'})");
   const b = h.dom.window.document.querySelector('[data-mode-id="rivals"]');
   assert.ok(b, 'the switch');
   assert.equal(b.getAttribute('role'), 'switch');
@@ -251,6 +251,8 @@ test('copying your profitable route lowers what it sells for, and the carrier on
   ev(`RV_NET[S.rv.r[${w}].k].cp=1;S.biz.find(b=>b.id==='w1').since=S.day-30;S.rv.r[${w}].lk=S.day+1;S.rv.cx=1e9;dayTick()`);
   assert.equal(J(ev, `S.rv.r[${w}].l.filter(L=>L.c).length`), 0, 'not yet proven');
   // It copies when it builds next (the roll made certain), announces it, and lights it when built, after the honeymoon.
+  // (It needs POPs at both ends: room under its caps for them, given here.)
+  ev(`{const x=S.rv.r[${w}];for(const c of ['ams','fra'])if(!x.cities.includes(c)){x.cities.push(c);x.ad[c]=0;}}`);
   ev(`S.biz.find(b=>b.id==='w1').since=S.day-200;S.rv.r[${w}].lk=S.day+1;dayTick()`);
   const L = J(ev, `S.rv.r[${w}].l.find(L=>L.c)`);
   assert.deepEqual([L.a, L.b], ['ams', 'fra']);
@@ -279,13 +281,17 @@ test('copying your profitable route lowers what it sells for, and the carrier on
   assert.deepEqual(errors, []);
 });
 
-test('a rival answers a new POP a few days later: it moves in next door and cuts its prices there', (t) => {
+test('a rival answers a new POP a few days later: it builds next door, opens second and cuts its prices there', (t) => {
   const { ev, errors } = game(t);
-  ev('for(let i=0;i<35;i++)dayTick();RV_RX.pop=1;S.rv.rx=0;S.rv.q=[];S.rv.ls=S.day');
-  ev("ACT.buildPop({city:'par'});for(let i=0;i<12;i++)dayTick()");
-  assert.ok(ev("S.rv.r.some(x=>x.cities.includes('par'))"), 'a rival moved in');
-  assert.ok(ev('S.rv.ctc.par') > ev('S.day'), 'and cuts its prices there for a while');
+  ev('for(let i=0;i<35;i++)dayTick();RV_RX.pop=1;S.rv.rx=0;S.rv.q=[];S.rv.ls=S.day;rvCeil=()=>99;S.rv.r.forEach(x=>{x.bd=[];x.sl=[];x.g=1e9;})');
+  ev("ACT.buildPop({city:'par'});UI.via=null;UI.route=null;openLinkModal('fra','par');ACT.buildLink({tier:1});closeModal();for(let i=0;i<12;i++)dayTick()");
+  const w = ev("S.rv.r.findIndex(x=>x.bd.some(b=>b.c==='par'&&b.q==='n'))");
+  assert.ok(w >= 0, 'a rival is building next door');
   assert.ok(ev('S.rv.rx') > ev('S.day'), 'the next answer waits');
+  ev(`for(let i=0;i<200&&!S.rv.r[${w}].cities.includes('par');i++)dayTick()`);
+  assert.ok(ev(`S.rv.r[${w}].cities.includes('par')`), 'it opens');
+  assert.ok(ev('S.rv.ctc.par') > ev('S.day'), 'and cuts its prices there for a while');
+  assert.equal(ev("rvInc('par')"), -1, 'you were there first');
   assert.deepEqual(errors, []);
 });
 
@@ -367,19 +373,115 @@ test('the tallies: a courted customer let go and a carrier poached at renewal co
   assert.deepEqual(errors, []);
 });
 
-test('home broadband: a rival in your city takes subscribers and price, and the share counts revenue', (t) => {
+// Transit at home, waves to Paris and Munich with broadband in both, and rivals that sit still (no growth, no answers, no stunts).
+const SERVED = "{const n=NETS.filter(n=>n.price&&sellsAt(n,'fra')).sort((a,b)=>a.price-b.price)[0];ACT.buyTransit({city:'fra',net:n.id,tier:1});}" +
+  "RV_RX.pop=0;S.rv.nx=1e9;S.rv.r.forEach(x=>{x.g=1e9;x.bd=[];});" +
+  "for(const c of ['par','muc']){ACT.buildPop({city:c});UI.via=null;UI.route=null;for(let k=0;k<2;k++){openLinkModal('fra',c);ACT.buildLink({tier:1});closeModal();}ACT.launchBB({city:c});}compute()";
+
+test('first come, first served: the incumbent keeps its broadband, a rival arriving after you takes less than one arriving first', (t) => {
   const { ev, errors } = game(t);
-  ev("ACT.launchBB({city:'fra'});S.pops.fra.bb.d=eyeP('fra')*0.9;S.rv.r.forEach(x=>{x.cities=x.cities.filter(c=>c!=='fra')});compute()");
-  const free = ev('R.revMo');
-  assert.deepEqual(J(ev, "[rvBbCap('fra'),rvBbArpu('fra')]"), [1, 1]);
-  ev("S.rv.r[0].k='cs';S.rv.r[0].cities.push('fra');rvBbDirty();compute()");
-  assert.ok(ev("rvBbCap('fra')") < 1 && ev("rvBbArpu('fra')") < 1);
-  assert.ok(ev('R.revMo') <= free, 'cheaper plans next door cost you');
-  // Over the year, subscribers drift down to what the rival leaves you.
-  ev("for(let i=0;i<120;i++)dayTick()");
-  assert.ok(ev('S.pops.fra.bb.d') < ev("eyeP('fra')*0.9"));
+  // Telekomedy opens in Paris before you; you open in Paris and Munich; it follows you into Munich a day later.
+  ev("S.rv.r[0].k='tk';{const x=S.rv.r[0];x.cities=x.cities.filter(c=>c!=='par'&&c!=='muc');x.cities.push('par');x.ad.par=S.day;}S.rv.r.forEach((x,w)=>{if(w)x.cities=x.cities.filter(c=>c!=='par'&&c!=='muc');});dayTick()");
+  ev(SERVED + ";dayTick();dayTick();S.rv.r[0].cities.push('muc');S.rv.r[0].ad.muc=S.day;rvBbDirty();dayTick()");
+  assert.deepEqual(J(ev, "[rvInc('par'),rvInc('muc')]"), [0, -1]);
+  assert.ok(ev("rvBbCap('par')") < 0.3 && ev("rvBbCap('muc')") > 0.98, 'a challenger starts small, an incumbent keeps nearly all');
+  assert.ok(ev("rvBbArpu('muc')") <= 1);
+  const p0 = ev('S.rv.bs.par');
+  const sums = () => J(ev, "['par','muc'].map(c=>{const m=rvBbSplit(c);return m.you+m.r.reduce((a,x)=>a+x.p,0);})");
+  assert.ok(sums().every((t) => t <= 1 + 1e-9), 'shares add up');
+  ev('for(let i=0;i<240;i++)dayTick()');
+  assert.ok(sums().every((t) => t <= 1 + 1e-9));
+  const [par, muc] = J(ev, '[S.rv.bs.par,S.rv.bs.muc]');
+  assert.ok(muc > 0.82, `a rival arriving after you takes much less than the old fixed cut (${muc})`);
+  assert.ok(par < muc && par < 0.82, `arriving after the incumbent leaves you less (${par})`);
+  assert.ok(par > p0, 'with good service you win subscribers over, slowly');
+  assert.ok(ev("rvBbCap('par')") < ev("rvBbCap('muc')"));
+  // The incumbent's edge on business deals there: the same offer fits the rival better where it came first.
+  ev(offer('o1', 'par'));
+  const them = () => ev("rvFit(S.offers.find(o=>o.id==='o1'),{w:0,bid:500}).them");
+  const first = them();
+  ev('S.rv.r[0].ad.par=S.day');
+  assert.ok(first > them(), 'the incumbent fits better');
   const sh = J(ev, 'rvShare()');
   assert.ok(Math.abs(sh.reduce((a, x) => a + x.p, 0) - 1) < 1e-9 && sh.find((x) => x.w === 0).v > ev('S.rv.r[0].n*rvArpu(S.rv.r[0])'), 'shares of revenue, broadband included');
+  // The rival leaves Paris: its subscribers need a new provider, and your share climbs back within weeks.
+  ev("S.rv.r[0].cities=S.rv.r[0].cities.filter(c=>c!=='par');for(let i=0;i<30;i++)dayTick()");
+  assert.ok(ev("rvBbShare('par')") > 0.9);
+  assert.deepEqual(errors, []);
+});
+
+test('a weak incumbent leaves you more: arriving after Orbitrary costs less than after Telekomedy', (t) => {
+  const { ev, errors } = game(t);
+  const start = (k) => ev(`S.rv.r[0].k='${k}';rvBbStart('par')`);
+  ev("{const x=S.rv.r[0];x.cities.push('par');x.ad.par=S.day;}S.rv.r.forEach((x,w)=>{if(w)x.cities=x.cities.filter(c=>c!=='par');});dayTick();" + SERVED + ';dayTick()');
+  assert.equal(ev("rvInc('par')"), 0);
+  assert.ok(start('ob') > start('tk') + 0.3);
+  assert.ok(ev("{const m=rvBbSplit('par');m.you+m.r.reduce((a,x)=>a+x.p,0)}") <= 1 + 1e-9);
+  assert.deepEqual(errors, []);
+});
+
+test('rivals expand at a human pace: builds announced first, paid for, capped; open there first and you are the incumbent', (t) => {
+  const { ev, errors } = game(t);
+  // Two years under the caps: parallel builds, starts in any 30 days, a share of the ceiling (none of them starts above it).
+  const bad = J(ev, `(()=>{const bad=[];for(let i=0;i<730;i++){dayTick();closeModal();S.rv.r.forEach((x,w)=>{if(x.out)return;const E=rvExp(x);
+    if(x.bd.length>E.par)bad.push(S.day+' par '+x.k);if(x.sl.filter(t=>t>S.day-30).length>E.mon)bad.push(S.day+' mon '+x.k);
+    if(x.cities.length+x.bd.length>Math.max(RV_ROSTER[x.k].d0,Math.floor(rvCeil(S.day)*E.cf))+2)bad.push(S.day+' ceil '+x.k+' '+x.cities.length);});}return bad;})()`);
+  assert.deepEqual(bad, []);
+  assert.ok(ev('S.rv.r.some(x=>!x.out&&x.cities.length>RV_ROSTER[x.k].d0)'), 'they do grow');
+  assert.ok(ev('S.rv.r.every(x=>x.out||x.cities.length<=rvCeil(S.day)+2)'), 'never past what a strong player has by now');
+  // A build: paid for when it starts, announced (scoreboard, city panel), and not open until its day.
+  ev("rvCeil=()=>99;S.rv.r.forEach(x=>{x.bd=[];x.sl=[];x.g=1e9;});RV_RX.pop=0");
+  const w = ev('S.rv.r.findIndex(x=>!x.out&&RV_ROSTER[x.k].bust)');
+  const c = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c))&&CITY[c].reg==='EU').sort()[0]`);
+  ev(`S.rv.r[${w}].cash=1e8;window.__b=rvStart(S.day,${w},'${c}')`);
+  assert.equal(ev(`S.rv.r[${w}].cash`), 1e8 - ev(`rvCost(S.rv.r[${w}],'${c}')`), 'it pays what you would');
+  assert.ok(ev('__b.d') > ev('S.day') && ev(`!S.rv.r[${w}].cities.includes('${c}')`), 'announced before it opens');
+  assert.deepEqual(J(ev, `rvBds('${c}').map(b=>b.w)`), [w]);
+  assert.ok(ev(`rvCityFact('${c}')`).length > 0 && ev(`rvBuilding(S.rv.r[${w}])`).length > 0, 'shown in the city panel and the scoreboard');
+  // An empty POP wins nothing: you arrive when it is connected.
+  ev(`ACT.buildPop({city:'${c}'});for(let i=0;i<3;i++)dayTick()`);
+  assert.equal(ev(`rvYa('${c}')`), undefined);
+  assert.equal(ev(`rvInc('${c}')`), null, 'not there yet');
+  // You race it there and win, connecting your POP before it opens: it opens second (or gives up), and you are the incumbent.
+  ev(`UI.via=null;UI.route=null;openLinkModal('fra','${c}');ACT.buildLink({tier:1});closeModal();for(let i=0;i<120;i++)dayTick()`);
+  assert.equal(ev(`S.rv.r[${w}].bd.length`), 0);
+  assert.equal(ev(`rvInc('${c}')`), -1);
+  assert.ok(ev(`rvEdge(${w},'${c}')`) <= 0);
+  // An unconnected POP loses the race: the rival opens first and stays the incumbent once you connect later.
+  const c2 = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c)||x.bd.some(b=>b.c===c))&&CITY[c].reg==='EU').sort()[0]`);
+  ev(`S.rv.r[${w}].cash=1e8;rvStart(S.day,${w},'${c2}');ACT.buildPop({city:'${c2}'});for(let i=0;i<120;i++)dayTick()`);
+  assert.equal(ev(`rvInc('${c2}')`), w);
+  ev(`UI.via=null;UI.route=null;openLinkModal('fra','${c2}');ACT.buildLink({tier:1});closeModal();for(let i=0;i<3;i++)dayTick()`);
+  assert.equal(ev(`rvInc('${c2}')`), w, 'it was there first');
+  assert.deepEqual(errors, []);
+});
+
+test('a 5.15.0 save with rivals loads: footprints kept, arrivals filled in, broadband share where the old cut left it', (t) => {
+  const h = load();
+  t.after(() => h.dom.window.close());
+  const { ev, errors } = h;
+  const raw = require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures', 'rivals-5.15.0.json'), 'utf8');
+  const old = JSON.parse(raw);
+  ev(`S=migrate(JSON.parse(${lit(raw)}));UI.started=true;compute()`);
+  const V = J(ev, 'S.rv');
+  V.r.forEach((x, i) => {
+    if (old.rv.r[i].out) return;
+    assert.deepEqual(x.cities, old.rv.r[i].cities, 'nothing taken away');
+    assert.equal(x.ad[x.cities[0]], 0);
+    assert.ok(x.cities.slice(1).every((c) => x.ad[c] === old.day));
+    assert.deepEqual([x.bd, x.sl], [[], []]);
+  });
+  for (const c of Object.keys(V.bs)) assert.ok(V.bs[c] >= 0.4 && V.bs[c] < 1);
+  assert.ok(Object.keys(old.pops).every((c) => V.ya[c] === old.pops[c].day), 'your POPs count as connected since they opened');
+  // Tampered builds and starts are clamped: nothing waits forever, nothing blocks growth forever.
+  const bad = JSON.parse(raw);
+  const x0 = bad.rv.r.find((x) => !x.out);
+  Object.assign(x0, { bd: [{ c: 'par', s: -5, d: 1e300 }, { c: 'atlantis', s: 0, d: 1 }], sl: [1e300, -1e300] });
+  const m = J(ev, `migrate(JSON.parse(${lit(JSON.stringify(bad))})).rv.r[${bad.rv.r.indexOf(x0)}]`);
+  if (!x0.cities.includes('par')) assert.deepEqual(m.bd, [{ c: 'par', s: 0, d: old.day + 365 }]);
+  assert.ok(m.sl.every((t) => t >= 0 && t <= old.day));
+  ev('for(let i=0;i<60;i++){dayTick();closeModal();}');
+  assert.ok(J(ev, 'S.rv.r.map((x,i)=>x.out||x.cities.length+x.bd.length<=Math.max(' + JSON.stringify(old.rv.r.map((x) => x.cities.length)) + '[i],rvCeil(S.day)))').every(Boolean), 'they wait for the ceiling to catch up');
   assert.deepEqual(errors, []);
 });
 

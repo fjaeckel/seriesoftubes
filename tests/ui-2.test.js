@@ -805,7 +805,7 @@ test('every kind of link has the one-line header class, and a fiber being built 
 
 // ─── onboarding-flow ───────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The first minutes of a new game: title → (phone) install pitch → charter → the six tutorial steps, played by
+// The first minutes of a new game: title steps → (phone) install pitch → the six tutorial steps, played by
 // clicking the buttons the coach points at, on a phone and on a desktop. Each step's pink glow must sit on a real,
 // rendered button that does the step, so the coach never points at something that is not there.
 const test = require('node:test');
@@ -838,15 +838,17 @@ for (const [view, width] of Object.entries(VIEWS)) {
     const { ev, errors } = begin(width);
     const phone = view === 'phone';
     assert.equal(ev('isPhone()'), phone);
-    assert.ok(click(ev, '[data-act="start"]'), 'Start building');
+    // Build a network, the company (Global backbone), the level, Start building.
+    assert.ok(click(ev, '#modal .tbuild'), 'Build a network');
+    assert.ok(click(ev, '#modal .tco[data-co="global"]'));
+    assert.ok(click(ev, '#modal .tgo [data-act="titleStep"]'), 'Next');
+    assert.ok(click(ev, '#modal [data-act="start"]'), 'Start building');
     if (phone) {
       assert.match(ev("$('modal').innerHTML"), /pitchSkip/, 'phones get the install pitch first');
       assert.ok(click(ev, '#modal [data-act="pitchSkip"]'));
     }
-    assert.equal(ev("$('modal').className"), 'charter', 'then the charter');
-    assert.equal(coach(ev), null, 'no coach over the charter');
-    assert.ok(click(ev, '#modal [data-act="charter"][data-args*="global"]'));
-    assert.equal(ev("$('modal').hidden"), true);
+    assert.equal(ev("$('modal').hidden"), true, 'no charter picker: the company was picked on the title');
+    assert.equal(ev('S.charter'), 'global');
 
     // 1: Launch broadband, in the open home city.
     assert.equal(step(ev), 0);
@@ -1315,6 +1317,27 @@ test('sound is one tap away in the menu, shows its state and flips in place; the
   const c = css(dom);
   assert.match(c, /\.speed #muteBtn\{display:none\}body\.pz \.speed #muteBtn\{display:block\}/);
   assert.equal(d.querySelector('#hud [data-act="help"]'), null); assert.equal(d.querySelector('#hud [data-act="nocWindow"]'), null);
+  assert.deepEqual(errors, []);
+});
+
+test('iPhone and iPad in a browser are offered the App Store app, everyone else a link to it in the menu', () => {
+  const { ev, dom, errors } = load();
+  const d = dom.window.document, AS = 'a[href="https://apps.apple.com/app/id6839522258"]';
+  // A desktop browser: no card, but the menu and the start screen link to the app.
+  ev("window.innerWidth=1280;localStorage.removeItem('sot-install-card');installCard=null;showTitle()");
+  assert.equal(d.querySelector('#modalCard .ascard'), null);
+  assert.ok(d.querySelector('#modalCard .ver ' + AS), 'the start screen footer links to the app');
+  // An iPhone: the card sells the App Store app, not a home-screen bookmark, and so does the pitch before a new game.
+  ev("Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',configurable:true});window.innerWidth=390;installCard=null;showTitle()");
+  assert.ok(d.querySelector('#modalCard .ascard ' + AS), 'the card links to the App Store');
+  assert.equal(d.querySelector('#modalCard .icard [data-act="install"]'), null, 'no home-screen install button on the card');
+  ev("UI.pitched=false;beginGame('Test','fra',{mode:'normal',preset:'oncall'})");
+  assert.ok(d.querySelector('#modal .ascta ' + AS), 'the pitch leads with the App Store');
+  assert.ok(d.querySelector('#modal .ishome .isteps'), 'the home-screen steps are still there, folded away');
+  d.querySelector('#modal [data-act="pitchSkip"]').click();
+  assert.equal(ev("!!S&&S.name"), 'Test', 'playing in the browser anyway still starts the game');
+  ev("closeModal();ACT.menu()");
+  assert.ok(d.querySelector('#modal .menu-plugs ' + AS), 'the menu links to the app');
   assert.deepEqual(errors, []);
 });
 

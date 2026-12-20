@@ -1,5 +1,5 @@
 /* ================= MULTIPLAYER: starting a new game on a server =================
-   The title screen's "Play with others" switch, under the Normal door only (multiplayer is Normal only: fedEligible)
+   The title screen's "Play with others" switch, on the "How real?" step only (multiplayer is Normal only: fedEligible)
    and only where the browser signs and seals (fuCan). Off by default; on when an invite link is waiting, or when this
    device started its last new game that way (remembered in localStorage, a convenience, never forced).
    Multiplayer is picked online only: offline the switch is shown off and disabled, and follows the online/offline
@@ -50,7 +50,7 @@ function fsList(){const rows=fsRows(),sel=UI.fs.typed.trim()?null:UI.fs.url;
   return rows.length?`<div class="fs-list" role="radiogroup" aria-labelledby="fsLbl">${rows.map(r=>fsRow(r,r.url===sel)).join('')}</div>`:`<p class="meta">${FS.busy?tr('fedui.looking_for_servers'):tr('fedui.no_servers_known_yet')}</p>`;}
 const fsNote=f=>!fsOnline()?tr('fedui.multiplayer_needs_a_connection'):f.note==='fail'?tr('fedui.couldn_t_reach_the_server_list'):f.note==='empty'?tr('fedui.no_servers_listed_yet'):'';
 const fsTog=on=>{const b=$('fsTog');if(b){b.setAttribute('aria-checked',on);b.dataset.args=JSON.stringify({on:!on});}const x=b&&b.closest('.fstart');if(x)x.classList.toggle('on',on);};
-function fsHtml(){if(!fsCan()||GAME_MODS.some(id=>UI.mods.includes(id)))return '';const f=fsUI(),net=fsOnline(),on=f.on&&net,note=fsNote(f);
+function fsHtml(){if(!fsCan())return '';if(GAME_MODS.some(id=>UI.mods.includes(id)))return `<p class="meta fs-off">${fuIcon()} ${tr('title.solo_note')}</p>`;const f=fsUI(),net=fsOnline(),on=f.on&&net,note=fsNote(f);
   return `<div class="fstart${on?' on':''}"><div class="fs-head"><label class="f" id="fsLbl" for="fsTog">${fuIcon()} ${tr('fedui.play_with_others')}</label><button class="fs-tog" id="fsTog" role="switch" aria-checked="${on}"${net?'':' disabled'} data-act="fsSet" data-args='{"on":${!on}}'><span aria-hidden="true"></span></button></div>
   ${note?`<p class="meta fs-note" id="fsNote" role="status">${note}</p>`:''}${on?`<p class="meta">${tr('fedui.your_network_joins_once_its_charter')} ${tr('fedui.names_are_public')}</p><div id="fsList">${fsList()}</div>`:''}
   ${on||net&&f.note?`<label class="f" for="fsUrl">${tr('fedui.or_type_a_server_address')}</label><input class="t" id="fsUrl" type="url" inputmode="url" placeholder="wss://…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.typed)}">`:''}</div>`;}

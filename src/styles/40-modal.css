@@ -244,6 +244,37 @@ h2 .rn{font-size:18px;vertical-align:middle;padding:2px 4px}
 .presets .preset.on::after{display:none}#presetWhat{margin:6px 0 0}
 .homepick{width:100%}
 .tcont .b{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.15}
+/* The title in steps: Home's big Build card, the small Sandbox row and links; then the company and the level cards. */
+.thome{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+.door.tbuild{background:#FFE3F0;padding:14px 16px 12px;gap:3px}.door.tbuild i{font-size:34px}.door.tbuild b{font-size:27px}.door.tbuild span{font-size:14px;color:var(--ink)}
+.thome .doors{margin-top:4px}
+.tsb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin-top:12px;padding:8px 2px 0;border:0;border-top:2px solid var(--line);background:none;font:600 14.5px var(--body);color:var(--ink2);text-align:left;cursor:pointer}
+.tsb b{color:var(--ink);font-weight:800}.tsb>span:last-child{font:900 20px var(--display);color:var(--ink)}
+.tlinks{display:flex;flex-wrap:wrap;column-gap:16px}
+.tlinks .lnk{min-height:40px;background:none;border:0;padding:4px 0;font:700 13.5px var(--body);color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.thead{display:flex;align-items:center;gap:12px}
+.tback{width:44px;height:44px;flex:none;border:3px solid var(--edge);border-radius:14px;background:var(--paper);color:var(--ink);font:900 26px/1 var(--display);cursor:pointer;padding:0 0 3px}
+.tstep h2{font-size:28px;margin:10px 0 8px}.tstep .tagline{margin:0 0 6px}
+.tco.on,.tlv.on{background:#FFE3F0;border-color:var(--me);box-shadow:0 3px 0 var(--me)}
+.tlvls{display:flex;flex-direction:column;gap:9px}
+.tlv{display:flex;flex-direction:column;gap:3px;width:100%;border:3px solid var(--edge);border-radius:16px;background:var(--paper);box-shadow:0 3px 0 var(--edge);padding:10px 13px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.tlv:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.tlv{flex-direction:row;align-items:flex-start;gap:12px;text-align:left}
+.tlvi{flex:none;width:46px;height:46px;border:3px solid var(--edge);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:24px;font-style:normal;box-sizing:border-box}
+.tlvb{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.tlvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlvh>b{font:800 20px/1.05 var(--display)}
+.tlvt{font:800 11px/1 var(--body,inherit);font-style:normal;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+.tbars{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-left:auto}.tbars>i{width:4px;border-radius:1px;background:var(--line,#D5DEEC)}
+.tbars>i:nth-child(1){height:5px}.tbars>i:nth-child(2){height:8px}.tbars>i:nth-child(3){height:11px}.tbars>i:nth-child(4){height:14px}.tbars>i.f{background:var(--edge)}
+.tlvd{font-size:13px;line-height:1.35;color:var(--ink2)}
+.tchips{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}.tlv:not(.on) .tchips{display:none}
+.tchips em{font:700 12px/1.2 var(--body);font-style:normal;background:var(--paper);border:2px solid var(--edge);border-radius:999px;padding:3px 8px}
+#tSum{margin:0 0 10px}.fs-off{margin:10px 0 0}
+.tcust{margin-top:10px;border:3px solid var(--me);border-radius:16px;padding:6px 12px 2px;background:var(--paper)}#tCustIntro{margin:4px 0 2px;font-weight:700}
+.tcust .add-opt{padding:5px 0;gap:8px}.tcust .add-opt>i{font-size:18px}.tcust .add-opt-text b{font-size:13.5px}.tcust .add-opt-text span{font-size:11.5px;line-height:1.25}
+.btns.tgo{margin-top:14px}.btns.tgo .b.big{width:100%;margin:0}
+.tstep .btns.tgo{position:sticky;bottom:-20px;z-index:1;background:var(--paper);margin-bottom:-10px;padding:10px 0}
 #modalCard{overflow-x:hidden}
 .menu-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .mtile{border:3px solid var(--edge);border-radius:14px;background:var(--paper);box-shadow:0 3px 0 var(--edge);padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:800 13px/1.15 var(--display);color:var(--ink);text-align:center;min-height:68px;justify-content:center}
