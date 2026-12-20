@@ -6,7 +6,7 @@ const { load } = require('./harness');
 // POPs in these cities (no transit needed for circuits), and own dark fiber between neighbours in the list.
 const net = (cities) => `(()=>{const cs=${JSON.stringify(cities)};for(const c of cs)S.pops[c]=S.pops[c]||{day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};
   for(let i=1;i<cs.length;i++){const a=cs[i-1],b=cs[i];S.links.push({id:'g'+i,a,b,kind:'df',own:true,sys:'roadm',ch:['tp16','tp16'],km:kmBetween(a,b),sub:isSub(a,b),cable:null,mo:0,trench:'g'+i,cut:0,day:0,ready:0,spares:false});}})()`;
-const US = ['nyc', 'chi', 'den', 'sea'];
+const US = ['bos', 'nyc', 'phl', 'chi', 'den', 'sea'];
 // Page objects come from another realm: compare them as JSON.
 const js = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 
@@ -14,9 +14,9 @@ test('government offers come in one country, at your POPs, and leave the seeded 
   const { ev, errors } = load();
   ev(`ACT.start({});S.cash=1e8;S.lvl=6;S.core.lv=S.core.run=1;${net(US)};compute()`);
   const kinds = js(ev, `(()=>{const k=new Set();for(let d=0;d<400;d++){S.offers=S.offers.filter(o=>!BIZ_T[o.type].gov);govSpawn(d);for(const o of S.offers)if(BIZ_T[o.type].gov){k.add(o.type);
-    if(!o.sites.every(c=>S.pops[c]&&CITY[c].cc==='US'))throw new Error('site outside US or without a POP: '+o.sites);
-    if(new Set(o.sites).size!==o.sites.length)throw new Error('a site twice');}}return [...k].sort();})()`);
-  assert.deepEqual(kinds, ['atc', 'e911', 'govfed', 'govloc', 'govst', 'p25', 'tdm']);
+    const cs=bCities(o);if(!cs.every(c=>S.pops[c])||new Set(cs.map(c=>CITY[c].cc)).size!==1)throw new Error('sites in two countries or without a POP: '+cs);
+    if(new Set(cs).size!==cs.length)throw new Error('a site twice');if(o.type==='tele'&&!(o.latMax<=5))throw new Error('a relay wants 5 ms');}}return [...k].sort();})()`);
+  assert.deepEqual(kinds, ['atc', 'e911', 'elect', 'govfed', 'govloc', 'govst', 'p25', 'rail', 'school', 'tdm', 'tele'], 'no defence or intelligence without clearance');
   ev('__reseed(7);S.offers=[];S.day=200;govDay(200)');
   assert.equal(ev('Math.random()'), ev('__reseed(7);Math.random()'), 'govDay draws nothing from the seeded stream');
   assert.deepEqual(errors, []);
@@ -93,5 +93,27 @@ test('a government network on Option B can crash core POPs with a bad update, un
   ev('S=migrate(JSON.parse(JSON.stringify(S)))');
   assert.equal(ev('S.gov.c.fed.ic'), 'a');
   assert.equal(ev("Object.keys(S.gov.def).length"), 3);
+  assert.deepEqual(errors, []);
+});
+
+test('security clearance: a POP in a rival bloc refuses it, a granted one opens defence offers, and a new rival POP takes it away', () => {
+  const { ev, errors } = load();
+  ev(`ACT.start({});S.cash=1e9;S.lvl=8;${net(US)};S.pops.hkg={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};compute();S.gov=govBlank()`);
+  assert.ok(ev("govClrCands().includes('US')"));
+  ev("ACT.govClr({cc:'US'})");
+  assert.equal(ev("S.gov.clr.US"), undefined, 'refused at once, and free: a POP in Hong Kong');
+  ev("delete S.pops.hkg;compute();ACT.govClr({cc:'US'})");
+  assert.equal(ev("S.gov.clr.US.st"), 'rev');
+  ev("S.day=S.gov.clr.US.d;govDay(S.day)");
+  assert.equal(ev("S.gov.clr.US.st"), 'ok');
+  const kinds = js(ev, `(()=>{const k=new Set();for(let d=0;d<400;d++){S.offers=[];govSpawn(d);for(const o of S.offers)k.add(o.type);}return [...k];})()`);
+  assert.ok(kinds.includes('def') && kinds.includes('intel'), 'defence and intelligence call once cleared');
+  // A POP in a rival bloc's country: a review with a deadline, then the clearance is gone.
+  ev("S.pops.sha={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};govDay(S.day)");
+  assert.equal(ev("S.gov.clr.US.st"), 'warn');
+  ev("S.day=S.gov.clr.US.d;govDay(S.day)");
+  assert.equal(ev("S.gov.clr.US"), undefined);
+  ev('S.gov.clr.DE={st:"ok",d:1};S.gov.enc.nyc=2;S.gov.told.US=1;S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.deepEqual(js(ev, '[S.gov.clr.DE.st,S.gov.enc.nyc,S.gov.told.US]'), ['ok', 2, 1]);
   assert.deepEqual(errors, []);
 });

@@ -510,6 +510,10 @@ const API_CMD={
    doc:'How a state or federal government network hands you its routes: ic="a" back-to-back VRFs (a port per agency at every site, nothing of theirs reaches your routers), "b" labelled VPN routes (the default: their bad updates can crash your core), "c" multihop (they pay 10% more, a bad update spreads twice as far). A is final.'},
  govDef:{args:[['k','string']],watch:['gov'],quote:a=>GOV_DEF[a.k]?{setup:GOV_DEF[a.k].cost}:{},
    doc:'Buy a defence against bad routes from government customers: k="e" RFC 7606 error handling (malformed attributes), "m" max-prefix limits (route floods: only that customer goes dark), "f" flowspec validation. Without one, that kind of bad update crashes core POPs for a day.'},
+ govEnc:{args:[['city','cityId']],watch:['gov'],quote:a=>({setup:GOV_ENC,monthly:GOV_ENC_MO}),
+   doc:'Install encryptors at a POP: defence and intelligence circuits need them at every site.'},
+ govClr:{args:[['cc','string']],watch:['gov'],quote:a=>(/^[A-Z]{2}$/.test(a.cc||'')?{setup:govClrCost(a.cc)}:{}),
+   doc:'Ask a country\'s defence ministry for security clearance (needs customer level 5 and 3 POPs there). The review takes 90 days. It refuses a carrier with a POP in a rival bloc\'s country or cleared by a rival bloc (blocs: the Western alliance, China, Russia and Belarus; everyone else vets anyone). Defence backbones and intelligence links are offered only where you are cleared.'},
  govSun:{args:[['cc','string'],['a','string']],watch:['gov','biz'],
    doc:'Answer a country\'s copper switch-off: a="mig" moves its legacy circuits to Ethernet (they pay half, a quarter leave), a="keep" keeps the emulation shelves there at three times the upkeep.'},
 /* ---------- the specialist's offers ---------- */

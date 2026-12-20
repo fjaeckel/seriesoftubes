@@ -32,7 +32,15 @@ function govBombDay(d){if(d<GOV_BOMB_START||govR('bomb|'+d)>=govBombRisk())retur
   for(const c of hit){S.pops[c].down=Math.max(S.pops[c].down||0,d+1);addInc({type:'crash',ref:c,until:d+1,msg,cost:2500,fix:tr('failures.turn_it_off_and_on_again')});}
   S.stats.govBombs=(S.stats.govBombs||0)+1;toast(msg,'bad',[{l:tr('gov.defences'),act:'routingOpen',args:{}}]);sfx('alert');}
 // The backbone panel's section (93-ui/45-core-panel.js): shown once a customer's routes can reach your routers.
-function govCorePanel(){if(!coreOn()||!S.gov)return '';const bs=S.biz.filter(govIcOn);if(!bs.length&&!Object.keys(S.gov.def).length)return '';const G=S.gov;
+function govCorePanel(){return govRoutesPanel()+govClrPanel();}
+function govRoutesPanel(){if(!coreOn()||!S.gov)return '';const bs=S.biz.filter(govIcOn);if(!bs.length&&!Object.keys(S.gov.def).length)return '';const G=S.gov;
   let h=`<h3 style="font-size:15px;margin:8px 0 4px">${tr('gov.defences')}</h3><p class="meta" style="margin:0 0 6px">${tr('gov.defences_d',{a:bs.filter(b=>govIcOf(b)==='a').length,n:bs.length})}</p>`;
   for(const k in GOV_DEF){const D=GOV_DEF[k];h+=G.def[k]?`<p class="meta" style="margin:0 0 6px">✓ ${tr(D.n)}</p>`:`<div class="btns">${btn(tr('gov.def_buy',{what:tr(D.n),cost:fmt$(D.cost)}),'govDef',{k},'ghost sm',S.cash<D.cost)}</div><p class="meta" style="margin:2px 0 6px">${tr(D.d)}</p>`;}
+  return h;}
+// Security clearances (62-gov-clearance.js): each country that could buy, what its review says, and the button to apply.
+function govClrPanel(){if(!govOn())return '';const G=S.gov,cs=[...new Set(govClrCands().concat(G?Object.keys(G.clr):[]))].sort();if(!cs.length)return '';
+  let h=`<h3 style="font-size:15px;margin:8px 0 4px">${tr('gov.clearances')}</h3><p class="meta" style="margin:0 0 6px">${tr('gov.clearances_d')}</p>`;
+  for(const cc of cs){const x=G&&G.clr[cc],n=esc(ccName(cc)),B=GOV_BLOC[cc],bl=B?' · '+tr(GOV_BLOC_N[B]):'';
+    if(x)h+=`<p class="meta" style="margin:0 0 6px">${x.st==='ok'?'✓ '+tr('gov.clr_st_ok',{country:n}):x.st==='rev'?'⏳ '+tr('gov.clr_st_rev',{country:n,d:dateStr(x.d)}):'⚠️ '+tr('gov.clr_st_warn',{country:n,d:dateStr(x.d)})}${bl}</p>`;
+    else{const w=govClrWhy(cc),c=govClrCost(cc);h+=`<div class="btns">${btn(tr('gov.clr_apply_cost',{country:n,cost:fmt$(c)}),'govClr',{cc},'ghost sm',S.cash<c)}</div>`+(w?`<p class="why">${govClrWhyTxt(cc,w,true)}</p>`:B?`<p class="meta" style="margin:2px 0 6px">${tr(GOV_BLOC_N[B])}</p>`:'');}}
   return h;}
