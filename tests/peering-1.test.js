@@ -638,7 +638,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-const start = "ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
+const start = "UI.mods=['contracts'];ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
 
 test('cancelling transit mid-term owes the rest of the term, said on the button before the second tap', () => {
   const { ev, errors } = load();
@@ -660,14 +660,14 @@ test('cancelling transit mid-term owes the rest of the term, said on the button 
   assert.deepEqual(errors, []);
 });
 
-test('a longer transit term is cheaper a month; Best Effort signs no terms at all', () => {
+test('a longer transit term is cheaper a month; a game without Fine Print signs no terms at all', () => {
   const { ev, errors } = load();
   ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1,term:12});ACT.buyTransit({city:'fra',net:'ntt',tier:1,term:36});S.transit[1].net='cog';compute()");
   const [a, b] = JSON.parse(ev("JSON.stringify(S.transit.map(t=>transitMo(t,50)))"));
   assert.ok(Math.abs(b - a * 0.8) < 1, '36 months: 20% off');
   const B = load();
-  B.ev("UI.preset='soft';ACT.start({});S.cash=1e8;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});compute()");
-  assert.equal(B.ev("rulePreset()"), 'soft');
+  B.ev("ACT.start({});S.cash=1e8;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});compute()");
+  assert.equal(B.ev("modeOn('contracts')"), false);
   assert.equal(B.ev("etfT(S.transit[0])"), 0, 'no fee to leave');
   assert.equal(B.ev("tmX(S.transit[0])"), 1, 'and no discount for a term that binds nothing');
   assert.deepEqual(errors, []);

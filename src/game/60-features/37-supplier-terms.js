@@ -6,13 +6,13 @@
    transit the price is the committed bill. A smaller port or one LAG member less mid-term owes the difference. After its
    term a service runs month to month and goes for free. IX ports are month to month from the start, and rented spectrum
    keeps its own term, renewal and hand-back (37-spectrum-rent.js).
+   A challenge (Fine Print, S.rules.mods 'contracts'), so only a Normal game that starts with it signs terms.
    Saved as tEnd (the term's last day) on the transit port, PNI, fabric port or link, and tm (the months signed) on
-   transit, which keeps its discount after the term. Anything without a tEnd (signed before terms, in a puzzle or in a
-   Best Effort game) is past its term: nobody gets a bill they never signed for. */
+   transit, which keeps its discount after the term. Anything without a tEnd is past its term: nobody gets a bill they
+   never signed for. */
 const MO_DAYS=30.42,TERM_T=[12,24,36],TERM_TX={12:1,24:0.9,36:0.8};
 const TERM_P={t:{m:12,x:0.6},wave:{m:12,x:1},df:{m:60,x:1},pni:{m:1,x:1},nni:{m:1,x:1},vxc:{m:1,x:1}};
-// Best Effort forgives the fine print, as it forgives slow PNIs and most outages; a puzzle has no bills.
-const termsOn=()=>!!S&&S.mode!=='puzzle'&&rulePreset()!=='soft';
+const termsOn=()=>modeOn('contracts');
 const termEnd=(k,from=S.day,m=TERM_P[k].m)=>Math.round(from+m*MO_DAYS),termOf=(k,from,m)=>termsOn()?{tEnd:termEnd(k,from,m)}:{};
 const tmX=t=>TERM_TX[t.tm]||1;
 const termLeft=x=>x&&x.tEnd>S.day?Math.ceil((x.tEnd-Math.max(S.day,x.ready>S.day?x.ready:S.day))/MO_DAYS):0;
@@ -35,8 +35,9 @@ const etfSfx=fee=>fee>0?` <small>${tr('terms.plus_fee',{price:fmt$(fee)})}</smal
 function termPick(){const k=UI.tTerm||12;
   return `<div class="seg">${TERM_T.map(m=>btn(TERM_TX[m]<1?tr('terms.n_mo_off',{n:m,p:Math.round((1-TERM_TX[m])*100)}):tr('terms.n_mo',{n:m}),'tTerm',{m},k===m?'pink sm':'ghost sm')).join('')}</div><p class="note">${tr('terms.transit_note',{p:Math.round(TERM_P.t.x*100)})}</p>`;}
 /* A save's terms: a known length on transit, and an end no further off than the longest term sold for that service
-   (from its handover, if one is still to come). Past or unknown: month to month. */
-function termSanitize(s){const ok=(x,m)=>{if(x.tEnd===undefined)return;const e=Math.round(+x.tEnd),c=Math.max(s.day,num(x.ready,0))+Math.ceil(m*MO_DAYS);if(Number.isFinite(e)&&e>s.day)x.tEnd=Math.min(e,c);else delete x.tEnd;};
+   (from its handover, if one is still to come). Past or unknown: month to month. Without the challenge, no terms at all. */
+function termSanitize(s){if(!(s.mode==='normal'&&s.rules.mods.includes('contracts'))){for(const x of [...s.transit,...s.pni,...s.nni,...s.links])if(x&&typeof x==='object'){delete x.tEnd;delete x.tm;}return;}
+  const ok=(x,m)=>{if(x.tEnd===undefined)return;const e=Math.round(+x.tEnd),c=Math.max(s.day,num(x.ready,0))+Math.ceil(m*MO_DAYS);if(Number.isFinite(e)&&e>s.day)x.tEnd=Math.min(e,c);else delete x.tEnd;};
   for(const t of s.transit){if(!TERM_T.includes(t.tm))delete t.tm;ok(t,TERM_T.at(-1));}
   for(const p of s.pni)ok(p,TERM_P.pni.m);for(const x of s.nni)if(x&&typeof x==='object')ok(x,TERM_P.nni.m);
   for(const l of s.links){const k=etfKind(l);if(k)ok(l,TERM_P[k].m);else delete l.tEnd;}}
