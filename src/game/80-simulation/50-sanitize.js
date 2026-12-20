@@ -172,6 +172,7 @@ function sanitize(s){
   optxFix(s);
   caiFix1(s);
   pieSanitize(s);pieIncFix(s);volFix(s);pstFix(s);
+  govFix(s);// public sector: null until the first government business (80-simulation/61-gov.js)
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   rvFix(s);// Rival ISPs: null unless the modifier is on (60-features/38-rival-isps.js)

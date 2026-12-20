@@ -55,6 +55,7 @@ const API_STATE_DOC={
  scrubs:{type:'array',doc:'Scrubbing centres: city and tier.'},
  scrubMode:{type:'string',doc:'always | ondemand.'},
  cnLic:{type:'map',doc:'Mainland China licence: none | pending (with ready day) | ok.'},
+ gov:{type:'map',doc:'Public sector (legacy circuits, public-safety and government networks), or null: cem (circuit emulation shelves by city, the day bought), c (per customer: ok once fully served, out during an emergency outage, eth once migrated off copper), sun (copper switch-offs by country: ask, mig or keep, and the deadline), inq (the day a regulator inquiry ends).'},
  pieV:{type:'number',doc:'Pie in the Sky version stamp: 1 in games started since it shipped (only those unlock it, on a Tier 1 win).'},
  fed:{type:'map',doc:'Multimode (the game\'s multiplayer), or null in a save that never joined: on (joined), key {pub} (the private key is never shown), servers (node URLs joined), ai (the declared model and harness, set by apiFedDeclare), out (signed records waiting to be sent; never shown), muted (network keys), deals with other players, share (country shared with servers), joined (real day), last (slot of the last stats). See docs/FEDERATION-CLIENT.md.'},
  fedLw:{type:'boolean',doc:'The NOC has warned that players you cannot reach cost your cities service; cleared once that cost falls back.'},
