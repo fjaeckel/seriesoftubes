@@ -117,3 +117,33 @@ test('security clearance: a POP in a rival bloc refuses it, a granted one opens 
   assert.deepEqual(js(ev, '[S.gov.clr.DE.st,S.gov.enc.nyc,S.gov.told.US]'), ['ok', 2, 1]);
   assert.deepEqual(errors, []);
 });
+
+test('sovereign orbit capacity lands only at home; state carriers take what you do not sign; TETRA replacements slip; disasters call', () => {
+  const { ev, errors } = load();
+  ev("beginGame('Sky','fra',{mode:'normal',preset:'oncall',rules:{gates:'open'}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;S.monkey&&(S.monkey.next=1e9)");
+  ev("for(const c of ['sin','ams','bru','lon'])ACT.buildPop({city:c});ACT.pieFound();ACT.pieFactory();ACT.piePad({city:'sin'});for(const c of ['ams','bru','fra','sin'])ACT.pieDish({city:c});for(const cc of ['NL','BE','DE','SG'])ACT.pieLic({cc})");
+  ev("pieCohort('short',1200,true);S.day=S.pie.born+120;compute();S.pie.stock=400;S.lvl=8;S.gov=govBlank();S.gov.clr.NL={st:'ok',d:0}");
+  ev("for(let i=0;i<400&&!S.offers.some(o=>o.type==='govsat');i++){S.day++;govSatDay(S.day);}");
+  const o = js(ev, "S.offers.find(o=>o.type==='govsat')");
+  assert.equal(ev(`CITY['${o.city}'].cc`), 'NL', 'offered only where you are cleared');
+  assert.equal(ev(`pieDishes()[pieServe('${o.city}','govsat').k].city`), 'ams', 'it lands on the Dutch dish');
+  assert.equal(ev("(()=>{const L=pieServe('bru','govsat');return L&&pieDishes()[L.k].city})()"), 'bru', 'a Belgian one would land in Belgium');
+  // A state carrier: an offer in the Emirates is handed over unless signed by o.inc.
+  ev("S.offers.push({id:'ae1',city:'dxb',city2:null,name:'Town Hall Tubes',type:'govloc',bw:1,rate:2400,reqs:[],exp:S.day+40});govIncMark(S.offers.at(-1),S.day)");
+  const inc = ev("S.offers.find(o=>o.id==='ae1').inc");
+  assert.ok(inc > ev('S.day') && inc <= ev('S.day') + 9);
+  ev(`govIncDay(${inc - 1})`);
+  assert.ok(ev("S.offers.some(o=>o.id==='ae1')"));
+  ev(`govIncDay(${inc})`);
+  assert.ok(ev("!S.offers.some(o=>o.id==='ae1')"), 'the incumbent got it');
+  // TETRA backhaul in the Netherlands: a year on, the replacement slips and it pays more, once a year.
+  ev("S.biz.push({...offerCustomer({id:'tt',city:'ams',sites:['ams','bru'],name:'Copy That Public Safety',type:'p25',bw:0.1,rate:40000,reqs:[]}),since:S.day-361})");
+  ev('govEsnDay(S.day);govEsnDay(S.day)');
+  assert.equal(ev("S.biz.find(b=>b.id==='tt').rate"), 44000);
+  // Disaster relief only calls with chaos on.
+  ev("S.rules=S.rules||{};const c0=chaosMul();for(let i=0;i<3000&&!S.offers.some(o=>o.type==='relief');i++){S.day++;govReliefDay(S.day);}");
+  assert.equal(ev("S.offers.some(o=>o.type==='relief')"), ev('chaosMul()>0'));
+  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
+  assert.equal(ev("S.gov.c.tt.esn"), 1);
+  assert.deepEqual(errors, []);
+});

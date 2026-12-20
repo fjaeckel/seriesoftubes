@@ -65,14 +65,16 @@ Object.assign(REQS,{
 const govBlank=()=>({cem:{},c:{},sun:{},inq:0,def:{},clr:{},enc:{},told:{}});
 const govOn=()=>!!S&&!S.scn&&S.mode!=='puzzle'&&!S.pz&&!S.ar&&!hyper();
 // A stable roll in [0,1) for this save and this question.
-const govR=q=>(hstr(((S&&S.asn)||0)+'|gov|'+q)%100000)/100000;
+// FNV alone leaves keys that differ in the last digit close together: mix it (murmur3's finaliser) so rare odds come up.
+const govR=q=>{let h=hstr(((S&&S.asn)||0)+'|gov|'+q);h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);return ((h^h>>>16)>>>0)/4294967296;};
 const govPick=(a,q)=>a[Math.floor(govR(q)*a.length)];
 // A legacy customer moved to Ethernet at its country's copper switch-off.
 const govEth=b=>!!(S.gov&&S.gov.c[b.id]&&S.gov.c[b.id].eth);
 // Size per site as players read it: Mbps under a gigabit, the circuit's name for a legacy one.
 function govBw(b){if(b.type==='tdm'&&!govEth(b)){const t=GOV_TDM[GOV_T1.includes(govCc(b))?'T':'E'].find(x=>Math.abs(x[0]-b.bw)<1e-6);if(t)return t[1];}
   return b.bw<1?Math.round(b.bw*1000)+' Mbps':fmtG(b.bw);}
-function govTerms(o){if(!o.sites)return govBw(o)+' · '+tr('common.price_mo',{price:fmt$(o.bw*o.rate)});return tr('customers_and_events.n_sites_list_bw_per_site',{n:o.sites.length,list:o.sites.map(c=>esc(CITY[c].name)).join(', '),bw:govBw(o),price:fmt$(o.bw*o.rate)});}
+function govTerms(o){return govTerms0(o)+govIncWhy(o);}
+function govTerms0(o){if(!o.sites)return govBw(o)+' · '+tr('common.price_mo',{price:fmt$(o.bw*o.rate)});return tr('customers_and_events.n_sites_list_bw_per_site',{n:o.sites.length,list:o.sites.map(c=>esc(CITY[c].name)).join(', '),bw:govBw(o),price:fmt$(o.bw*o.rate)});}
 // What can be offered today: each kind with the countries where you have enough POPs for it.
 function govKinds(){const lv=lvl(),by={};for(const c of Object.keys(S.pops).filter(bizCity).sort())(by[CITY[c].cc]=by[CITY[c].cc]||[]).push(c);
   const G=S.gov,out=[];for(const t of Object.keys(GOV_REQ)){const T=BIZ_T[t];if(T.lv>lv)continue;if(t==='govfed'&&!(coreOn()&&S.core.run>=1))continue;const cl=T.clr;
@@ -123,9 +125,9 @@ function govMo(){const G=S&&S.gov;if(!G)return 0;let m=0;for(const c in G.cem){i
   for(const c in G.enc)if(S.pops[c])m+=GOV_ENC_MO;return Math.round(m);}
 // Once a day (88-days/10-day-tick.js).
 function govDay(d){if(!govOn())return;if(!S.gov)S.gov=govBlank();
-  govSunDay(d);govFineDay(d);govIcAsk();govClrDay(d);if(chaosMul())govBombDay(d);
+  govSunDay(d);govFineDay(d);govIcAsk();govClrDay(d);govEsnDay(d);govIncDay(d);govSatDay(d);govReliefDay(d);if(chaosMul())govBombDay(d);
   if(d<GOV_START||S.gov.inq>d||S.offers.filter(o=>BIZ_T[o.type].gov).length>=GOV_OFFERS||govR('o|'+d)>=GOV_RATE)return;
-  govSpawn(d);}
+  const n=S.offers.length;govSpawn(d);for(const o of S.offers.slice(n))govIncMark(o,d);}
 // Saves: S.gov is null until the first government business; repaired here (80-simulation/50-sanitize.js).
 function govFix(s){const g=s.gov;if(!g||typeof g!=='object'){s.gov=null;return;}
   const o=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},cem={},enc={},c={},sun={},clr={},told={};
@@ -134,7 +136,7 @@ function govFix(s){const g=s.gov;if(!g||typeof g!=='object'){s.gov=null;return;}
   for(const [k,v] of Object.entries(o(g.clr)))if(own(GOV_BLOC,k)||/^[A-Z]{2}$/.test(k))if(v&&['rev','ok','warn'].includes(v.st))clr[k]={st:v.st,d:Number.isFinite(v.d)?Math.round(v.d):s.day};
   for(const k of Object.keys(o(g.told)))if(/^[A-Z]{2}$/.test(k))told[k]=1;
   const ids=new Set((s.biz||[]).map(b=>b.id));
-  for(const [k,v] of Object.entries(o(g.c)))if(ids.has(k)&&v&&typeof v==='object'){const x={};for(const f of ['ok','out','eth'])if(v[f])x[f]=1;if(['a','b','c'].includes(v.ic))x.ic=v.ic;c[k]=x;}
+  for(const [k,v] of Object.entries(o(g.c)))if(ids.has(k)&&v&&typeof v==='object'){const x={};for(const f of ['ok','out','eth'])if(v[f])x[f]=1;if(Number.isFinite(v.esn)&&v.esn>0)x.esn=Math.min(99,Math.round(v.esn));if(['a','b','c'].includes(v.ic))x.ic=v.ic;c[k]=x;}
   for(const [k,v] of Object.entries(o(g.sun)))if(/^[A-Z]{2}$/.test(k)&&v&&['ask','mig','keep'].includes(v.st))sun[k]={st:v.st,d:Number.isFinite(v.d)?Math.round(v.d):s.day};
   const def={};for(const k of Object.keys(GOV_DEF))if(o(g.def)[k])def[k]=1;
   s.gov={cem,c,sun,inq:Number.isFinite(g.inq)?Math.max(0,Math.round(g.inq)):0,def,clr,enc,told};}
