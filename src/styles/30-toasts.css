@@ -5,6 +5,10 @@
 .toast .b{pointer-events:auto}
 /* A long answer ("Roll back the zone file $15k") wraps in its button instead of squeezing the message to a column. */
 .toast .tx{flex:1 1 auto;min-width:0} .toast>.b{max-width:42%;white-space:normal;line-height:1.15}
+/* Several answers (a rival's "pay, reroute or call the bluff") would leave the message a word a line: the message takes
+   the row, the answers go under it and wrap if they must, 🔕 and the counter at the right. */
+.toast.tmany{flex-wrap:wrap;row-gap:6px} .toast.tmany>.tx{flex-basis:100%} .toast.tmany>.b:not(.tmute){max-width:none}
+.toast.tmany>.tmute,.toast.tmany>.tnav{margin-left:auto} .toast.tmany>.tmute+.tnav{margin-left:0}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg .b{white-space:normal;text-align:left}
 /* A segmented control: one framed row of equal tabs, the active one filled like the HUD's speed buttons (Pie Control). */
