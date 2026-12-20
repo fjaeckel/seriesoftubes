@@ -57,7 +57,7 @@ function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(..
   // Latency is dominated by the length of the route: a short, straight one sells fast waves at a premium (up to +50%,
   // +80% between two trading cities).
   const lp=1+0.5*clamp((1.5-st)/0.4,0,1)*(fin?1.6:1);
-  return {k,a,b,ls,km,sub,lat,st,lp,fin,dc:MEGA.some(m=>m.c===a||m.c===b)};}
+  return {k,a,b,ls,km,sub,lat,st,lp,fin,dc:megaOn().some(m=>m.c===a||m.c===b)};}
 // The routes you hold ready dark fiber on.
 function cmRoutes(){const by=new Map();for(const l of S.links)if(l.kind==='df'&&l.ready<=S.day){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}
   const rs=new Map();for(const [k,ls] of by){const [a,b]=k.split('|');rs.set(k,cmRoute(a,b,ls));}return rs;}
