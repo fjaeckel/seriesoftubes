@@ -30,23 +30,14 @@ const EXCEPTIONS = {
   },
   // W3: cities nobody sells transit in.
   W3: {
-    awl: 'Nobody sells transit in Aweil: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
-    bnt: 'Nobody sells transit in Bentiu: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
-    bzc: 'Nobody sells transit in Bor: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
     ivc: 'Invercargill waits for its AI campus; nobody sells transit there yet',
     jub: 'Nobody sells transit in Juba: MTN and Zain haul it in from abroad',
-    kjk: 'Nobody sells transit in Kuajok: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
-    mak: 'Nobody sells transit in Malakal: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
     pcn: 'Pitcairn: no cable, no network, land your own (#124), or reach it with a pie dish (backhaul through orbit)',
     prr: 'Prince Rupert is a remote town with no carrier in it',
-    rbx: 'Nobody sells transit in Rumbek: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
     smr: 'San Marino buys its transit from Italian carriers in Bologna and Rimini; nobody sells it in the town',
     sre: "Sucre has no exchange or carrier facility: Bolivia's transit is bought in La Paz",
     stg: 'Stuttgart is the Only Spätzle-IX scenario city: peering only, by design (#114)',
-    toi: 'Nobody sells transit in Torit: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
-    wuu: 'Nobody sells transit in Wau: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
     yfb: 'Iqaluit has no fiber, only satellite: land your own cable (the real plan runs from Nuuk)',
-    ymb: 'Nobody sells transit in Yambio: like Juba, South Sudan gets its internet from MTN and Zain hauled in from abroad',
     yyj: 'Victoria buys from Telus and Rogers, consumer networks only in the game: link it from Vancouver',
   },
   // N3: networks in no founding Tier 1's customer cone. Old saves need PNIs with the founding five for Tier 1,
@@ -453,11 +444,18 @@ const ST_CC = [
   'ZW',
 ];
 
-test('W12: every city of a country with states names a real state of that country, and every state has its capital on the map', () => {
+// The countries every one of whose states has its capital on the map (by the STATES key, so US-PR and the other
+// territories count with the US); elsewhere a region's capital is a city only when it is big and has an exchange (or
+// is in Russia or China).
+const CAP_CC = ['AU', 'BR', 'CA', 'US'];
+
+test('W12: every city of a country with states names a real state of that country, and a state\'s capital is on the map', () => {
   const bad = J(`(${JSON.stringify(ST_CC)}).flatMap(cc=>CITIES.filter(c=>c.cc===cc&&!(c.st&&STATES[c.st]&&STATES[c.st].cc===cc)).map(c=>c.id+' ('+c.name+') st '+c.st))`);
   fail('W12', bad, 'give the city st: its ISO 3166-2 state code, with a row in STATES (src/game/20-world/45-states.js) of the same cc');
-  const caps = J(`Object.keys(STATES).filter(k=>!(CITY[STATES[k].cap]&&CITY[STATES[k].cap].st===k)).map(k=>k+' cap '+STATES[k].cap)`);
-  fail('W12', caps, "a state's cap is the id of a city whose st is that state");
+  const caps = J(`Object.keys(STATES).filter(k=>STATES[k].cap!==undefined&&!(CITY[STATES[k].cap]&&CITY[STATES[k].cap].st===k)).map(k=>k+' cap '+STATES[k].cap)`);
+  fail('W12', caps, "a state's cap, when given, is the id of a city whose st is that state");
+  const need = J(`Object.keys(STATES).filter(k=>${JSON.stringify(CAP_CC)}.includes(k.slice(0,2))&&STATES[k].cap===undefined)`);
+  fail('W12', need, 'every state of these countries has its capital as a city (cap)');
 });
 
 // ---------- Networks ----------

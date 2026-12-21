@@ -20,7 +20,7 @@ function pieOfferTypes(){if(!pieOn()||!R||!R.pie||!R.pie.hubs.length||!pieDishes
   // The Mars mission's orbital option exists only in saves of this version (S.pieV), at the top level.
   if(S.pieV>=1&&lvl()>=13)t.push('marsorb');return t.filter(x=>pieRoom(x)>=BIZ_T[x].opts[0]);}
 // Terminals are bought by people, not by towns: a city drawn by its people (P), one roll like pick(). With every
-// province's capital on the map, one draw per town made a country's callers follow how finely it is divided.
+// region's capital a city, one draw per town would make a country's callers follow how finely it is divided.
 const piePickP=a=>{let t=0;for(const c of a)t+=c.P;let r=Math.random()*t;for(const c of a)if((r-=c.P)<0)return c;return a[a.length-1];};
 // Cities a terminal could sit in: cruise ships call at the coast, airlines at big airports, homes anywhere.
 function pieCands(t){if(t==='boat')return CITIES.filter(c=>c.beach||pieCoast(c.id));if(t==='flywifi')return CITIES.filter(c=>c.P>=250);return CITIES;}

@@ -360,9 +360,8 @@ test('the map draws the rivals\' networks from rvNet(): lines, a pulse when one 
 
 test('a tap on a rival\'s line is answered at once, ahead of the notices that wait; several answers go under the message', (t) => {
   const { ev, errors } = game(t);
-  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1});const a=CITY.ams,b=CITY.fra;cam.x=(a.x+b.x)/2;cam.y=(a.y+b.y)/2;cam.z=8;draw(1000)");
-  // A point on the line that is no city and no link of yours, tapped as the map's own handler sees a tap. Zoomed in,
-  // since every region's capital is a city: at a wider zoom each point of the line is within reach of one.
+  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1});const a=CITY.ams,b=CITY.fra;cam.x=(a.x+b.x)/2;cam.y=(a.y+b.y)/2;cam.z=3;draw(1000)");
+  // A point on the line that is no city and no link of yours, tapped as the map's own handler sees a tap.
   const p = J(ev, "(()=>{const o=RVL.L.find(o=>o.w===0&&o.a==='ams'&&o.b==='fra');if(!o||!rvlProj(o.g,0))return null;" +
     "for(let i=1;i<o.g.pts.length-1;i++){const x=RX[i],y=RY[i];if(!pickCity(x,y)&&!hitLinkAt(x,y)&&rvlHit(x,y))return [x,y];}return null;})()");
   assert.ok(p, 'a point on the rival\'s line');

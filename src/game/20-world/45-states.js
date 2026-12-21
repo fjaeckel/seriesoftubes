@@ -1,7 +1,8 @@
 /* ---------- states: the first-level regions of a country ----------
    Keyed by ISO 3166-2 code, sorted, one per line: cc is the country code of its cities (a US territory keeps its own,
-   W1), cap the id of its capital city, l its name's label. Cities name theirs with st (50-cities.js). Other countries
-   add their own with Object.assign(STATES,{...}) in the files after this one. Static data: saves never store it. */
+   W1), cap the id of its capital city when that is on the map (always in the US, Canada, Australia and Brazil;
+   W12), l its name's label. Cities name theirs with st (50-cities.js). Other countries add their own with
+   Object.assign(STATES,{...}) in the files after this one. Static data: saves never store it. */
 const STATES={
  'CA-AB':{cc:'CA',cap:'yeg',l:N_('states.ca_ab')},
  'CA-BC':{cc:'CA',cap:'yyj',l:N_('states.ca_bc')},

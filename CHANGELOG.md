@@ -6,7 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-- Every state, province, region and county in the world is now part of the map, and each one's capital is a city: the 50 US states, Mexico's 32 states, Canada's provinces, Russia's federal subjects, China's provinces, Swiss cantons and about 2,500 more, with about 2,200 new cities. The US Virgin Islands and the Northern Mariana Islands join too, with two new cables, A-Tease-A and Tam O'Shanter.
+- Every state, province and region of the world is now part of the game, and every city knows which one it is in: about 2,500 of them, from the 50 US states and Mexico's 32 states to Russia's federal subjects and China's provinces. Their capitals are cities in the US, Canada, Australia, Brazil and the US territories; in Mexico, Russia and China when the capital is a big market; and elsewhere when it is a sizeable market with an internet exchange: about 200 new cities. The US Virgin Islands and the Northern Mariana Islands join too, with two new cables, A-Tease-A and Tam O'Shanter.
+- 32 more US cities join the map, the country's big interconnection markets beyond its state capitals: Detroit, San Francisco, Portland, St. Louis, Pittsburgh, Charlotte, Baltimore, Las Vegas, San Diego, Tampa, Orlando and more, with their exchanges and data centers.
 
 ## [5.17.0] — 2026-12-21
 
