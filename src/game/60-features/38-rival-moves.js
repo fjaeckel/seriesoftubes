@@ -110,7 +110,7 @@ const rvCopies=(a,b)=>{const k=rvEk(a,b);let n=0;for(const x of S.rv.r)if(!x.out
 const rvRoom=(a,b,inc)=>{const n=rvCopies(a,b);return n<RV_MORE.length&&inc>=RV_COPY*RV_MORE[n];};
 // What a city earns you a month (expansion follows the money): customers there, and broadband.
 function rvCityInc(c){let v=0;for(const b of S.biz||[])if(b.city===c||b.city2===c)v+=bizMo(b);const p=S.pops&&S.pops[c];
-  return v+(p&&p.bb?Math.max(20000,R&&R.cityEye?(R.cityEye[c]||0)*EYE_RATE*arpuOf(c):0):0);}
+  return v+(p&&p.bb?Math.max(20000,R&&R.cityEye?(R.cityEye[c]||0)*EYE_RATE*arpuOf(c)*(1-accessCut(c)):0):0);}
 // A streak: wins in a row make a rival cocky, losses desperate.
 function rvSk(w,win){const x=S.rv&&S.rv.r[w];if(!x||x.out)return;const was=rvForm(x);x.sk=clamp(win?(x.sk<0?1:x.sk+1):(x.sk>0?-1:x.sk-1),-8,8);
   if(rvForm(x)===1&&was!==1)toast(`${rvIcon(w)} ${rvHead(RV_COCKY_H,'ck|'+S.day+'|'+w,{rival:esc(rvName(w))})}`,'warn');}

@@ -33,19 +33,21 @@ function connUp(r){if(r.mine)return '';const nx=(t,T=PORT)=>T[t+1]&&portShown(t+
     if(n<LAG_MAX)h+=btn(tr('common.lag_member_price',{price:portMo(NNI[pt.tier].mo)}),'lagNni',{city,prov,d:1},'sm',S.cash<NNI[pt.tier].mo||!portOk(city,pt.tier));}
   return h;}
 // Shrink a connection from the list, or chase a PNI order: the same buttons and conditions as the POP panel (#336).
-function connDown(r){if(r.mine)return '';const dn=(port,price,act,args)=>btn(tr('link_panels.downgrade_port_price',{port,price}),act,args,'ghost sm'),less=(act,args)=>btn(tr('common.member'),act,{...args,d:-1},'ghost sm');let h='';
+function connDown(r){if(r.mine)return '';const dn=(port,price,act,args,fee)=>btn(tr('link_panels.downgrade_port_price',{port,price})+etfSfx(fee),act,args,'ghost sm'),less=(act,args,fee)=>btn(tr('common.member')+etfSfx(fee),act,{...args,d:-1},'ghost sm');let h='';
   if(r.k==='t'){const t=S.transit.find(x=>x.id===r.id);if(!t)return '';const n=t.n||1;
-    if(t.tier>0)h+=dn(PORT[t.tier-1].n,portMo(PORT[t.tier-1].tmo*n),'downT',{id:t.id});if(n>1)h+=less('lagT',{id:t.id});}
+    if(t.tier>0)h+=dn(PORT[t.tier-1].n,portMo(PORT[t.tier-1].tmo*n*tmX(t)),'downT',{id:t.id},etfTo(t,{tier:t.tier-1}));if(n>1)h+=less('lagT',{id:t.id},etfTo(t,{n:n-1}));}
   else if(r.k==='p'){const p=S.pni.find(x=>x.id===r.id);if(!p)return '';const n=p.n||1,chase=btn(tr('common.chase_it'),'pniChase',{id:p.id},'ghost sm');
     if(!pniOn(p))return chase;
-    if(p.up)h+=chase;else if(!p.g1&&p.tier>pniMin(p.net)&&!msfNope(p.net,p.city))h+=dn(PORT[p.tier-1].n,portMo(PORT[p.tier-1].pni*n),'downP',{id:p.id});
-    if(n>1)h+=less('lagP',{id:p.id});}
+    if(p.up)h+=chase;else if(!p.g1&&p.tier>pniMin(p.net)&&!msfNope(p.net,p.city))h+=dn(PORT[p.tier-1].n,portMo(PORT[p.tier-1].pni*n),'downP',{id:p.id},etfDiff(etfP,p,{tier:p.tier-1}));
+    if(n>1)h+=less('lagP',{id:p.id},etfDiff(etfP,p,{n:n-1}));}
   else if(r.k==='ix'){const c=r.id,n=(S.ixn||{})[c]||1;
     if(n>1)h+=less('lagIx',{city:c});if(S.ixp[c]>0)h+=dn(PORT[S.ixp[c]-1].n,portMo(ixPortMo(c,S.ixp[c]-1)*n),'downIx',{city:c});}
-  else if(r.k==='nni'){const [city,prov]=r.id.split('|'),pt=nniPort(city,prov);if(pt&&(pt.n||1)>1)h+=less('lagNni',{city,prov});}
+  else if(r.k==='nni'){const [city,prov]=r.id.split('|'),pt=nniPort(city,prov);if(pt&&(pt.n||1)>1)h+=less('lagNni',{city,prov},etfDiff(etfN,pt,{n:pt.n-1}));}
   return h;}
+// The fee for leaving a row's service now (#561), worked out only for the row whose cancel is armed.
+function connEtf(r){if(r.k==='t')return etfT(S.transit.find(x=>x.id===r.id));if(r.k==='p'){const p=S.pni.find(x=>x.id===r.id);return p?etfP(p):0;}if(r.k==='nni'){const [c,v]=r.id.split('|'),pt=nniPort(c,v);return pt?etfN(pt):0;}return 0;}
 function connX(r){if(r.mine)return '';const on=UI.confirm==='cc:'+r.k+':'+r.id;
-  return btn(on?(r.k==='ix'?tr('common.really_leave'):r.k==='t'?tr('common.really_cancel'):tr('common.really_remove')):r.k==='ix'?tr('common.leave_ix'):r.k==='t'?tr('common.cancel'):r.k==='c'&&r.n>1?tr('common.box_6ee3'):r.k==='nni'?tr('common.remove_port'):tr('common.remove'),'connCancel',{k:r.k,id:r.id},on?'red sm':'ghost sm');}
+  return btn(on?etfSure(connEtf(r),r.k==='ix'?tr('common.really_leave'):r.k==='t'?tr('common.really_cancel'):tr('common.really_remove')):r.k==='ix'?tr('common.leave_ix'):r.k==='t'?tr('common.cancel'):r.k==='c'&&r.n>1?tr('common.box_6ee3'):r.k==='nni'?tr('common.remove_port'):tr('common.remove'),'connCancel',{k:r.k,id:r.id},on?'red sm':'ghost sm');}
 function connMatch(r,F){return (!F.k||r.k===F.k)&&(!F.city||r.city===F.city)&&(!F.net||r.net===F.net||(r.nets&&r.nets.includes(F.net)));}
 function connSection(){const all=conns(),F=UI.cf||{};
   let h=`<div class="panel2" id="connSec" style="margin-top:12px"><h3>${tr('common.connections')}</h3>${listIntro(all.length,tr('connections.every_port_that_connects_you_to'))}`;

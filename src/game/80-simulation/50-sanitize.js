@@ -147,7 +147,7 @@ function sanitize(s){
      game, On-call. Scenarios and the weekly run on On-call; a sandbox keeps only its chaos; a Normal game one of the
      three Normal presets, unchanged (its validated mods kept). So an edited or imported save cannot stop the clock or print money. */
   {const r=s.rules&&typeof s.rules==='object'&&!Array.isArray(s.rules)?s.rules:{};
-  const m={mods:s.mode==='normal'&&!s.scn?r.mods:[]};s.rules=s.scn&&typeof s.scn==='object'?makeRules('oncall',m):s.mode==='sandbox'?makeRules('sandbox',{...m,chaos:r.chaos}):makeRules(NORMAL_PRESETS.includes(r.preset)?r.preset:'oncall',m);}
+  const m={mods:s.mode==='normal'&&!s.scn?r.mods:[]};s.rules=s.scn&&typeof s.scn==='object'?makeRules('oncall',m):s.mode==='sandbox'?makeRules('sandbox',{...m,chaos:r.chaos}):makeRules(NORMAL_PRESETS.includes(r.preset)?r.preset:'oncall',{...m,level:s.mode==='normal'?r.level:undefined});}
   // Real optics: straight builds and hollow core only on your own land fiber, hollow core up to HC.km (50-dark-fiber.js).
   {const rw=s.mode==='normal'&&s.rules.mods.includes('optics')||!!(s.scn&&typeof s.scn==='object'&&s.scn.rules&&s.scn.rules.optics);
    // Reach (60-reach-and-subsea.js): the first load with the new table gives the fibers already bought 90 days; none without the mode.
@@ -168,10 +168,13 @@ function sanitize(s){
   // The template for new fibers (#383): a line system and optic of this game, or none.
   {const t=s.fibTpl;s.fibTpl=t&&typeof t==='object'&&own(DF_SYS,t.sys)&&(!DF_SYS[t.sys].rw||rw0)?{sys:t.sys,o:own(OPT,t.o)?t.o:'',n:own(OPT,t.o)?int(t.n,0,TPL_MAX,0):0,spares:t.spares===true}:null;}
   specSanitize(s);lcSanitize(s);
+  repSanitize(s);// after the rules and the charter
+  termSanitize(s);// supplier terms (#561): an old save's services are past their term
   cmFix(s);
   optxFix(s);
   caiFix1(s);
   pieSanitize(s);pieIncFix(s);volFix(s);pstFix(s);
+  govFix(s);// public sector: null until the first government business (80-simulation/61-gov.js)
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
   rvFix(s);// Rival ISPs: null unless the modifier is on (60-features/38-rival-isps.js)

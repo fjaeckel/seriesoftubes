@@ -14,9 +14,9 @@ let FEDS=null;
 const fedDirect=(s,k)=>s.fed.deals.some(d=>d.key===k&&d.st!=='over'&&(d.deal==='peering'||d.deal==='pni'));
 /* The monthly transit bill saved if g Gbps less left over transit: each transit port gives up its share of g by its
    95th percentile, and is billed again with the real billing (commits and minimums included). */
-function fedTransitSaved(g){let tot=0;for(const t of S.transit)tot+=R.p95[t.id]||0;if(!(tot>0)||!(g>0))return 0;let v=0;
-  for(const t of S.transit){const q=R.p95[t.id]||0;if(q>0)v+=transitMo(t,q)-transitMo(t,Math.max(0,q-g*q/tot));}
-  return Math.max(0,v);}
+function fedTransitSaved(g){let tot=0;for(const t of S.transit)tot+=R.p95[t.id]||0;if(!(tot>0)||!(g>0))return 0;const L=[];
+  for(const t of S.transit){const q=R.p95[t.id]||0;if(q>0)L.push([t,q,g*q/tot]);}
+  return Math.max(0,txSaved(L));}
 /* The players worth peering with, best saving first, at most FEDS_N: [{k, id, g (Gbps over transit), saved ($/month),
    ix (exchanges both are on), pops (cities both have a POP in)}]. Players already peered with, dark, excluded or with no
    place to meet are left out. */

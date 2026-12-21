@@ -823,7 +823,7 @@ test('the worker copy of the game never starts a session', () => {
 // ─── federation-start ──────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // Starting a new game in multiplayer from the title screen (95-modals/47-fed-start.js): the "Play with others" switch
-// under the Normal door, its lazy server picker, the invite, joining once the charter is signed (no join sheet), a
+// on the "How real?" step, its lazy server picker, the invite, joining once the charter is signed (no join sheet), a
 // failed join that starts solo with a toast, the choice remembered per device, and the switch at 360 px on a phone.
 // Fake relay nodes on a virtual clock, no network.
 const test = require('node:test');
@@ -852,26 +852,32 @@ function page(o = {}) {
 const sw = (p) => p.ev(`(()=>{const b=document.querySelector('#fsTog');return b?b.getAttribute('aria-checked'):null})()`);
 const rows = (p) => val(p, `[...document.querySelectorAll('#modalCard .fs-srv')].map(b=>({name:b.querySelector('b').textContent,url:b.dataset.url,on:b.classList.contains('on')}))`);
 const toasts = (p) => p.ev("$('toasts').textContent");
-const charter = (p) => p.ev('ACT.charter({k:Object.keys(CHARTERS)[0]})');
+// The title's "How real?" step on Normal (no challenges): where the switch is.
+const real = (p) => p.ev("ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'})");
 
-test('the switch shows under the Normal door only, and only where the browser signs and seals', async () => {
+test('the switch shows on the How real step only, and only where the browser signs and seals', async () => {
   const solo = load();
   await settle(40);
-  solo.ev('showTitle()');
+  real(solo);
   assert.equal(sw(solo), null, 'no WebCrypto Ed25519: no switch');
   assert.deepEqual(solo.errors, []);
 
   const p = page();
   await run(p, 500);
+  assert.equal(sw(p), null, 'not on Home');
+  real(p);
   assert.equal(sw(p), 'false', 'off by default');
-  assert.ok(p.ev(`!!document.querySelector('#doorNormal #fsTog')`), 'inside the Normal door');
+  assert.ok(p.ev(`!!document.querySelector('.tstep #fsBox #fsTog')`), 'on the How real step');
   assert.equal(p.ev(`(()=>{const s=document.querySelector('#fsLbl svg.mm-ico');return !!s&&s.getAttribute('aria-hidden')==='true'})()`), true, 'the switch carries the Multimode tube icon, aria-hidden');
   assert.doesNotMatch(p.ev("$('fsLbl').textContent"), /🌐/);
   assert.match(p.ev("$('modalCard').textContent"), /Play with others/);
-  // Sandbox hides it, and starting there carries no multiplayer choice.
-  p.ev("ACT.modeSet({m:'sandbox'})");
-  assert.equal(p.ev("$('doorNormal').hidden"), true);
-  click(p, '#doorNormal #fsTog');
+  // A level with challenges says why there is no switch.
+  p.ev("ACT.titleLv({l:'realistic'})");
+  assert.equal(sw(p), null);
+  assert.ok(p.ev("!!$('fsBox').querySelector('.fs-off')"), 'challenges: the solo note, no switch');
+  // Sandbox has none, and starting there carries no multiplayer choice.
+  p.ev("ACT.titleStep({s:'sb'})");
+  assert.equal(sw(p), null);
   p.ev('ACT.start({})');
   assert.equal(p.ev('S.mode'), 'sandbox');
   assert.equal(p.ev('UI.fedGo'), null);
@@ -886,9 +892,9 @@ test('the switch shows under the Normal door only, and only where the browser si
 test('turning the switch on is what fetches the registry; the default is the open server that answered last', async () => {
   const p = page();
   await run(p, 1000);
-  p.ev('showTitle()');
+  p.ev('showTitle()');real(p);
   await run(p, 500);
-  assert.equal(p.fetches, 0, 'drawing the title (twice) fetched nothing');
+  assert.equal(p.fetches, 0, 'drawing the title and its steps fetched nothing');
   assert.equal(p.ev(`document.querySelector('#modalCard .fs-list')`), null, 'no picker while off');
   click(p, '#fsTog');
   await run(p, 500);
@@ -916,6 +922,7 @@ test('turning the switch on is what fetches the registry; the default is the ope
 test('an invite switches it on and picks the invited server first, without fetching until asked', async () => {
   const p = page({ url: 'https://tests.invalid/#join=' + encodeURIComponent(URL2) });
   await run(p, 500);
+  real(p);
   assert.equal(sw(p), 'true', 'on by default with an invite');
   assert.equal(p.fetches, 0, 'switched on by the invite: the cached catalog only');
   assert.deepEqual(rows(p), [{ name: URL2 + ' You were invited', url: URL2, on: true }], 'not in the cache yet: the invited address itself, picked');
@@ -931,15 +938,16 @@ test('an invite switches it on and picks the invited server first, without fetch
   assert.deepEqual(p.errors, []);
 });
 
-test('starting with the switch on joins the pick once the charter is signed, without the join sheet', async () => {
+test('starting with the switch on joins the pick with the company signed at start, without the join sheet', async () => {
   const p = page({ url: 'https://tests.invalid/#join=' + encodeURIComponent(URL1) });
   const n = p.net.node(URL1);
   await run(p, 500);
+  real(p);
+  p.ev("ACT.titleStep({s:'co'});ACT.titleCo({k:'boutique'});ACT.titleStep({s:'lvl'})");
   p.ev('ACT.start({})');
   assert.equal(p.ev('UI.started'), true);
-  assert.equal(p.ev('!!(S.fed&&S.fed.on)'), false, 'nothing joined before the charter');
+  assert.deepEqual(val(p, '[S.charter,S.chartSet]'), ['boutique', true], 'the company picked on the title is signed');
   assert.deepEqual(val(p, 'fsMem()'), { on: true, url: URL1 }, 'the choice is remembered');
-  charter(p);
   await run(p, 3000);
   assert.equal(p.ev('S.fed.on'), true);
   assert.deepEqual(val(p, 'S.fed.servers'), [URL1]);
@@ -957,11 +965,11 @@ test('a refused join starts solo with a toast to the join sheet; a server not an
   // A typed address that is not one.
   const p = page();
   await run(p, 500);
+  real(p);
   click(p, '#fsTog');
   await run(p, 300);
   p.ev(`const i=$('fsUrl');i.value='http://nope.example';i.dispatchEvent(new Event('input'))`);
   p.ev('ACT.start({})');
-  charter(p);
   await run(p, 500);
   assert.equal(p.ev('UI.started'), true, 'the game started');
   assert.equal(p.ev('!!(S.fed&&S.fed.on)'), false, 'solo');
@@ -976,10 +984,10 @@ test('a refused join starts solo with a toast to the join sheet; a server not an
   const q = page();
   q.net.node(URL1).up = false;
   await run(q, 500);
+  real(q);
   click(q, '#fsTog');
   await run(q, 300);
   q.ev('ACT.start({})');
-  charter(q);
   await run(q, 40000);
   assert.equal(q.ev('S.fed.on'), true, 'still joined');
   assert.deepEqual(val(q, 'S.fed.servers'), [URL1]);
@@ -997,6 +1005,7 @@ test('offline the switch is disabled, shows off and follows the online and offli
   const mem = JSON.stringify({ on: true, url: URL2 });
   const p = page({ online: false, url: 'https://tests.invalid/#join=' + encodeURIComponent(URL1), storage: { 'sot-fed-start': mem } });
   await run(p, 500);
+  real(p);
   assert.equal(sw(p), 'false', 'the invite shows off while offline');
   assert.equal(p.ev("$('fsTog').disabled"), true);
   assert.match(p.ev("$('fsNote').textContent"), /Multimode needs a connection/);

@@ -2,11 +2,13 @@
    opens one) with a search box on top that filters them as you type. One topic per line: [heading, text].
    A challenge rules things out, so with one on, the topics it touches say what is true in this game: a note naming the
    challenge, in place of the advice it makes impossible (#558). Without challenges, help is the same as ever. */
-const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('perseverance'),
+const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('perseverance'),ec=realEco(),
   AU=t=>tr('help.challenge_note',{mode:tr('title.autarky_mode'),t}),OC=t=>tr('help.challenge_note',{mode:tr('title.outcast_mode'),t}),
-  PV=t=>tr('help.challenge_note',{mode:tr('title.perseverance_mode'),t});
+  PV=t=>tr('help.challenge_note',{mode:tr('title.perseverance_mode'),t}),EC=t=>tr('help.challenge_note',{mode:tr('title.economics_mode'),t});
  return [
  [tr('common.eyeballs'),tr('help.home_broadband_users_they_mostly')],
+ ...ec?[[tr('dashboard.access_network'),EC(tr('help.home_broadband_rides_an_access'))]]:[],
+ ...ec?[[tr('reputation.reputation'),EC(tr('help.reputation'))]]:[],
  ['POP',tr('help.point_of_presence_your_router_in')],
  [tr('common.ip_transit'),tr('help.you_pay_a_bigger_network_per')],
  ['Tier 1 / Tier 2',tr('help.tier_1s_reach_the_whole_internet_cones')],
@@ -23,6 +25,8 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('help.how_other_networks_peer'),tr('help.open_peers_with_anyone_selective')],
  [tr('common.waves'),au?AU(tr('help.autarky_waves')):tr('help.your_fiber_links_are_leased_waves')],
  [tr('common.95th_percentile'),tr('help.transit_bills_sample_your_usage')],
+ ...ec?[[tr('help.transit_contracts'),EC(tr('help.all_your_ports_with_one_carrier'))]]:[],
+ ...ec?[[tr('help.transit_and_content'),EC(tr('help.carriers_meet_content_at_hubs'))]]:[],
  [tr('common.routers'),tr('help.each_pop_s_router_model_caps')],
  [tr('common.dark_fiber'),au?AU(tr('help.autarky_dark_fiber')):tr('help.lease_an_iru_or_build_your')],
  [tr('common.subsea_cables'),au?AU(tr('help.autarky_subsea')):tr('help.subsea_waves_can_only_follow_cable')],
@@ -42,7 +46,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.scrubbing_centers'),tr('help.scrubbing_a_center_pulls_floods')],
  [tr('common.nni_fabrics'),au?AU(tr('help.autarky_fabrics')):oc?tr('help.fabrics_sell_a_port_small_links')+' '+OC(tr('help.outcast_no_remote_peering')):tr('help.megapork_pocketfabric_and')],
  [tr('common.conferences'),tr('help.nanog_ripe_denog_and_friends_come')],
- [tr('common.modes'),tr('help.one_game_four_doors_and_the')],
+ [tr('common.modes'),tr('help.one_game_levels_puzzles_sandbox')],
  [tr('hyper.hyperscaler'),tr('hyper_story.help',{p:pct(HS_EDGE),ct:HS_C9_CT,g:fmtG(HS_C9_BTW)})],
  [tr('common.traceroute'),tr('help.tap_traceroute_on_any_of_your')],
  [tr('common.badges'),tr('help.below_your_goals_sits_a_wall')],

@@ -629,3 +629,220 @@ test('#194 new games need both for Tier 1, old saves keep their set', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── supplier-terms ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Supplier contracts have terms (#561): transit is signed for 12, 24 or 36 months (cheaper a month the longer), and
+// leaving before the term ends owes an early termination fee, shown before the second tap.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = "UI.mods=['contracts'];ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
+
+test('cancelling transit mid-term owes the rest of the term, said on the button before the second tap', () => {
+  const { ev, errors } = load();
+  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
+  const id = ev("S.transit[0].id");
+  for (let i = 0; i < 61; i++) ev('dayTick()');
+  const fee = ev(`etfT(S.transit[0])`);
+  // Ten months left of twelve, 60% of the committed bill.
+  assert.equal(fee, Math.round(10 * ev("transitMo({...S.transit[0],clean:false},0)") * 0.6));
+  ev("UI.sel={type:'city',id:'fra'};UI.tab='up';renderPanel()");
+  ev(`ACT.cancelTransit({id:'${id}'})`);
+  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), true, 'a fee asks first');
+  assert.ok(ev("$('panel').textContent").includes(ev(`fmt$(${fee})`)), 'and says what it costs');
+  const cash = ev('S.cash');
+  ev(`ACT.cancelTransit({id:'${id}'})`);
+  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), false);
+  assert.equal(ev('S.cash'), cash - fee, 'the fee is paid');
+  assert.equal(ev('UI.undo||null'), null, 'money moved: no Undo');
+  assert.deepEqual(errors, []);
+});
+
+test('a longer transit term is cheaper a month; a game without Fine Print signs no terms at all', () => {
+  const { ev, errors } = load();
+  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1,term:12});ACT.buyTransit({city:'fra',net:'ntt',tier:1,term:36});S.transit[1].net='cog';compute()");
+  const [a, b] = JSON.parse(ev("JSON.stringify(S.transit.map(t=>transitMo(t,50)))"));
+  assert.ok(Math.abs(b - a * 0.8) < 1, '36 months: 20% off');
+  const B = load();
+  B.ev("ACT.start({});S.cash=1e8;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});compute()");
+  assert.equal(B.ev("modeOn('contracts')"), false);
+  assert.equal(B.ev("etfT(S.transit[0])"), 0, 'no fee to leave');
+  assert.equal(B.ev("tmX(S.transit[0])"), 1, 'and no discount for a term that binds nothing');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(B.errors, []);
+});
+})();
+
+// ─── transit-contracts ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Milan and Rome with broadband and a 100G transit port each: Milan on Cogentle, Rome on `rome`. Real economics on, or not.
+function italy(rome, mods = ['economics']) {
+  const g = load();
+  g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
+    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'${rome}',tier:1});compute()`);
+  return g;
+}
+
+test('every port with one carrier is one contract, and a port in it pays less than it would alone', () => {
+  const { ev, errors } = italy('cog');
+  assert.equal(ev('Object.keys(R.txc.cog.qs).length'), 2);
+  assert.ok(Math.abs(ev('R.txc.cog.q') - ev('S.transit.reduce((a,t)=>a+R.p95[t.id],0)')) < 1e-6, 'its volume is what its ports bill');
+  assert.ok(Math.abs(ev('R.cost.transit') - ev('S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id]),0)')) < 1e-6, 'the bill is the sum of its ports');
+  // Alone, Rome would carry its own commit at a small contract's price.
+  assert.ok(ev("(t=>transitMo(t,R.p95[t.id],null)-transitMo(t,R.p95[t.id]))(S.transit.find(t=>t.city==='rom'))") > 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a small contract pays more per Gbps than a big one', () => {
+  const { ev, errors } = italy('tly');
+  assert.ok(ev('R.txc.cog.q') > 0 && ev('R.txc.tly.q') > 0);
+  ev('S.pops.mil.bb.d*=4;compute()');
+  assert.ok(ev('R.txc.cog.q') > ev('R.txc.tly.q'));
+  assert.ok(ev('R.txc.tly.vd') > ev('R.txc.cog.vd'), 'Tell-Ya carries less of your traffic, so each Gbps costs more');
+  assert.deepEqual(errors, []);
+});
+
+test('the commit sits on the cheapest of the biggest ports whichever was bought first, and the bill before traffic counts it', () => {
+  const { ev, errors } = load({ agent: true });
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'fra'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.buildPop({city:'sao'});
+    ACT.buyTransit({city:'sao',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()`);
+  const holds = () => ev('S.transit.find(t=>t.id===R.txc.cog.big).city'), bill = ev('R.cost.transit'), ops = ev('opsMoNow()');
+  assert.equal(holds(), 'fra');
+  ev('S.transit.reverse();compute()');
+  assert.equal(holds(), 'fra');
+  assert.equal(ev('R.cost.transit'), bill);
+  ev("for(const c of ['fra','sao']){ACT.launchBB({city:c});S.pops[c].bb.d=60;}compute()");
+  assert.ok(ev('R.txc.cog.q>R.txc.cog.cm'), 'traffic past the commit');
+  assert.ok(Math.abs(ev('opsMoNow()') - ops) < 1e-6, 'traffic does not hide the commit');
+  assert.equal(ev("apiNetwork('cog').transitPerGbps"), ev('TX_MUL*NET.cog.price'), 'and agents read the price of this game');
+  assert.deepEqual(errors, []);
+});
+
+test('moving traffic off transit saves what the re-priced contract says, for one port or several', () => {
+  const { ev, errors } = italy('cog');
+  ev('for(const c in S.pops)S.pops[c].bb.d=60;compute()');
+  const f = ev('R.cost.transit'), saved = ev("txSaved(S.transit.map(t=>[t,R.p95[t.id],20]))");
+  const q = "Object.fromEntries(S.transit.map(t=>[t.id,R.p95[t.id]-20]))";
+  assert.ok(Math.abs(saved - (f - ev(`(q=>{const K=txDeals(q);return S.transit.reduce((a,t)=>a+transitMo(t,q[t.id],K[txKey(t)]),0);})(${q})`))) < 1e-6);
+  assert.ok(saved < ev("S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id])-transitMo(t,R.p95[t.id]-20),0)"), 'the rest of the contract gets dearer');
+  assert.deepEqual(errors, []);
+});
+
+test('with Fine Print, giving up every port of a contract owes its whole commitment, one at a time or at once', () => {
+  const { ev, errors } = italy('cog', ['contracts', 'economics']);
+  const all = Math.round(12 * 0.6 * ev('txBill(S.transit)')), near = (a, b, m) => assert.ok(Math.abs(a - b) <= 2, `${m}: ${a}, not ${b}`);
+  assert.equal(ev("decomImpact(['mil','rom']).sup"), all, 'both POPs shut down');
+  // A bigger port carries a bigger commit, and a downgrade gives that up.
+  ev("S.transit[0].tier=2;compute()");
+  const down = ev('etfTo(S.transit[0],{tier:1})');
+  near(down, 12 * 0.6 * ev('txBill(S.transit)') - all, 'the downgrade');
+  ev('ACT.downT({id:S.transit[0].id})');
+  const cash = ev('S.cash');
+  ev('for(const t of S.transit.slice())ACT.cancelTransit({id:t.id,ok:1})');
+  assert.equal(ev('S.transit.length'), 0);
+  near(cash - ev('S.cash'), all, 'one after another');
+  assert.deepEqual(errors, []);
+});
+
+test('without Real economics every port bills alone at the classic price', () => {
+  const { ev, errors } = italy('cog', []);
+  assert.equal(ev('R.txc'), undefined, 'no contracts');
+  const classic = ev("S.transit.reduce((a,t)=>a+Math.max(R.p95[t.id],PORT[t.tier].g*(t.n||1)*0.2)*NET[t.net].price*netMult(NET[t.net],t.city)*S.priceMul+PORT[t.tier].tmo*(t.n||1),0)");
+  assert.ok(Math.abs(ev('R.cost.transit') - classic) < 1e-6);
+  assert.equal(ev("BIZ_T.isp.rate"), 15);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── users-waiting-for-a-way-out ───────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a city whose only way out is full transit in another city is named in the NOC', () => {
+  const { ev, errors } = load();
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:0});
+    UI.pending={a:'mil',b:'zrh'};ACT.buildLink({tier:1});ACT.launchBB({city:'zrh'});S.pops.zrh.bb.d=60;compute()`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), ['mil']);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('mil'))")), [], 'a city with transit of its own sees its own port');
+  ev("UI.left='noc';renderLeft()");
+  assert.ok(ev("document.getElementById('leftBody').innerHTML").includes(ev("tr('hud_and_panels.users_waiting_for_a_way_out')")));
+  ev("ACT.buyTransit({city:'zrh',net:'cog',tier:1});compute()");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), []);
+  assert.deepEqual(errors, []);
+});
+
+test('the NOC blames a full port only on cities whose traffic can get to it', () => {
+  const { ev, errors } = load();
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:0});S.pops.mil.bb.d=60;
+    ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});UI.pending={a:'mil',b:'zrh'};ACT.buildLink({tier:1});ACT.launchBB({city:'zrh'});S.pops.zrh.bb.d=60;compute()`);
+  const st = (c) => JSON.parse(ev(`JSON.stringify(txStarved('${c}'))`));
+  assert.deepEqual([st('zrh'), st('hnl')], [['mil'], []], 'Honolulu has no link at all');
+  ev('S.links[0].cut=S.day+5;compute()');
+  assert.deepEqual(st('zrh'), [], 'nor does Zurich once its only link is cut');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── transit-and-content ─────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('in Real economics content reached through transit is handed over at the nearest hub, and peering here fixes it', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;
+    ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});ACT.buyTransit({city:'hnl',net:'lvl',tier:1});compute()`);
+  // Honolulu is no hub: Level Tree hands Akamaybe over in San Jose, though Akamaybe is in Honolulu too.
+  assert.equal(ev("handoff('hnl','lvl','akm').to"), 'sjc');
+  assert.equal(ev("handoff('mil','lvl','akm')"), null, 'in a hub the carrier meets it right there');
+  assert.equal(ev('R.latFar.hnl.ho'), true);
+  assert.equal(ev('R.latFar.hnl.to'), 'sjc');
+  const f0 = ev('R.latF.hnl');
+  assert.ok(f0 < 0.97, `${f0}: the detour is slow service`);
+  ev("UI.sel={type:'city',id:'hnl'};UI.tab='up';renderPanel()");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /San Jose/);
+  // Peering at Poke-IX through its route server meets the open content networks in Honolulu.
+  ev("ACT.buyIx({city:'hnl',tier:1,signed:true});ACT.rs({city:'hnl'});compute()");
+  assert.ok((ev('R.latF.hnl') ?? 1) > f0);
+  assert.deepEqual(errors, []);
+});
+
+test('in Real economics content in town never makes transit worse, and the detour alone never drives homes away', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});
+    window.serve=(c,t,ix)=>{const p=S.pops.mil||Object.values(S.pops)[0];S.pops={[c]:p};S.home=c;p.bb.d=8;S.transit=[{id:'t',city:c,net:t,tier:2,down:0}];S.ixp=ix?{[c]:2}:{};S.rs=ix?{[c]:true}:{};compute();return sfOf(R,c);}`);
+  const bad = JSON.parse(ev(`(()=>{const bad=[],cd=NETS.filter(n=>n.type==='cdn'),all=cd.map(n=>n.pops);
+    // Remote cities, one near a hub (Berlin), and Vladivostok, where most traffic is content.
+    for(const c of ['dxb','khi','hnl','lag','vvo','ber'])for(const n of NETS.filter(n=>sellsAt(n,c))){
+      const here=serve(c,n.id),ix=isIx(c)&&serve(c,n.id,1);
+      cd.forEach((x,i)=>x.pops=all[i].filter(p=>p!==c));hoReset();const none=serve(c,n.id);cd.forEach((x,i)=>x.pops=all[i]);hoReset();
+      if(here<none-1e-9||here<0.9||(ix!==false&&ix<=here))bad.push([c,n.id,none,here,ix]);}
+    return JSON.stringify(bad);})()`));
+  assert.deepEqual(bad, []);
+  assert.ok(ev("serve('dxb','ntt')") < ev("serve('ber','ntt')") - 0.02, 'far from every hub it still shows');
+  assert.deepEqual(errors, []);
+});
+
+test('in Real economics transit to the big content networks is congested at peak, Cogentle most, and peering skips it', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
+    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'lvl',tier:1});compute()`);
+  assert.equal(ev('R.eve'), undefined, 'not without the challenge');
+  ev("S.rules.mods=['economics'];compute()");
+  const m = ev('R.eve.mil'), r = ev('R.eve.rom');
+  assert.ok(r > 0 && m > 2 * r, `Cogentle ${m}, Level Tree ${r}`);
+  assert.ok(ev("sfOf(R,'mil')") < 1 - m + 1e-9, 'it is lost service');
+  ev("ACT.buyIx({city:'mil',tier:1,signed:true});ACT.rs({city:'mil'});compute()");
+  assert.ok((ev('R.eve&&R.eve.mil') || 0) < m, 'content over the exchange skips the queue');
+  assert.deepEqual(errors, []);
+});
+})();
