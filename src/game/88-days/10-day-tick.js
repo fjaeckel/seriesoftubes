@@ -97,6 +97,7 @@ function* dayPost(d){
   yield DAY_REST;
   // contracts: renewals, growth, haggles and leaving (75-customer-lifecycle.js)
   catDo('cust',()=>clDay(d));
+  catDo('cust',()=>govDay(d));// legacy circuits and government networks (80-simulation/61-gov.js)
   // the sales desk: meetings booked, golf played (38-sales-desk.js)
   catDo('staff',()=>salesDay(d));yield* catRun('staff',slRenRun(d));
   yield DAY_REST;
