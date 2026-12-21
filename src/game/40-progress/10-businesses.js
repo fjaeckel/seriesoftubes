@@ -46,6 +46,9 @@ const BIZ_T={
  marsorb:{l:tr('businesses.mars_mission_over_your_pies'),opts:[50,100,200],rate:44000,orbit:true,las:true,share:0.05,lv:13,names:['Red Planet Relay (Orbital)','Olympus Mons Uplink (Orbital)','Light-Minute Logistics (Orbital)','Interplanetary Ping Society (Orbital)','Rover Over Pies']},
  provedor:{l:tr('businesses.provedor_small_regional_isp'),opts:[5,10,20,40],rate:20,br:true,names:['Provedor Capivara Net','Fibra do Sertão','Rapidinho Telecom','Net Jabuticaba','Caipirinha Online','Wi-Fi do Zé','Pão de Queijo Fibra','Açaí Net','Tucano Telecom','Forró Fibra','Saci Net','Brigadeiro Banda Larga','Mandioca Online','Churrasco Connect']},
 };
+// Real economics: transit costs more, so whoever buys traffic by the Gbps from you pays more for it, resold transit most.
+const ECO_RATE={cgame:80,edu:120,game:150,gpu:100,host:90,isp:100,metav:70,provedor:120,stream:110};
+for(const k in ECO_RATE){const r=BIZ_T[k].rate;Object.defineProperty(BIZ_T[k],'rate',{get:()=>realEco()?ECO_RATE[k]:r,enumerable:true});}
 const LEVELS=[
  {n:tr('common.local_isp'),q:tr('businesses.your_network_diagram_is_a_photo'),req:tr('common.start_here'),unlock:tr('businesses.enterprises_game_servers_hosting')},
  {n:tr('common.regional_player'),q:tr('businesses.you_now_have_a_change_freeze'),req:tr('businesses.peak_200_gbps_and_3_pops'),unlock:tr('businesses.downstream_isps_streaming_startups')},

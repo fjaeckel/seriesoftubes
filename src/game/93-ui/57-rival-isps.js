@@ -58,7 +58,7 @@ function rvWarIf(P){const m=P.m;P.m=1;const c=rvWarCost();P.m=m;return c;}
 function rvCityFact(c){if(!rvOn())return '';const ws=rvAt(c),bs=rvBds(c);if(!ws.length&&!bs.length)return '';const P=rvWar(CITY[c].reg),cut=S.rv.ctc&&S.rv.ctc[c]>S.day?S.rv.ctc[c]:0,L=[];
   if(ws.length)L.push(`⚔️ ${tr('rivals_ui.here',{list:ws.map(w=>rvIcon(w)+' '+esc(rvName(w))).join(', ')})}${P&&ws.includes(P.w)?` · <b>📉 ${tr('rivals_ui.here_war',{p:pct(P.f),date:dateStr(P.until)})}</b>`:''}${cut?` · <b>📉 ${tr('rivals_ui.here_cut',{date:dateStr(cut)})}</b>`:''}`);
   for(const b of bs)L.push(`🏗️ ${tr('rivals_ui.here_building',{rival:rvIcon(b.w)+' '+esc(rvName(b.w)),date:dateStr(b.d)})}`);
-  const inc=ws.length&&rvYa(c)!==undefined?rvInc(c):null,bb=S.pops[c]&&S.pops[c].bb&&S.rv.bs[c]!==undefined?tr('rivals_ui.bb_share',{p:pct(rvBbShare(c)),t:pct(rvBbAim(c))}):'';
+  const inc=ws.length&&rvYa(c)!==undefined?rvInc(c):null,bb=S.pops[c]&&S.pops[c].bb&&S.rv.bs[c]!==undefined?tr('rivals_ui.bb_share',{p:pct(rvBbSplit(c).you),t:pct(rvBbAim(c)*(repOn()?repAim(c):1))}):'';
   if(inc!==null&&(inc>=0||bb))L.push((inc<0?`🥇 ${tr('rivals_ui.first_you')}`:`🐢 ${tr('rivals_ui.first_them',{rival:esc(rvName(inc))})}`)+(bb?' · '+bb:''));else if(bb)L.push('📶 '+bb);
   return `<p class="meta rv-here">${L.join('<br>')}</p>`;}
 // The tug of war: one bar split between you and the rivals still in business.

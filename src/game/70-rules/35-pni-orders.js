@@ -12,7 +12,7 @@ function pniQuote(city,net,tier,reserved=0,at=null){tier=+tier;const g1=tier===-
   return {city,net,tier,g1,ex,cost,slots,why};}
 function pniPlace(q){const {city,net,tier,g1,ex}=q,lead=pniLead(net);
   if(S.conf&&S.conf.until>S.day)S.stats.beerPni=1;
-  if(ex){ex.up={tier,n:ex.n||1,ready:S.day+lead,g1:false};if(!lead)pniUpDone(ex);}else S.pni.push({id:uid(),city,net,tier,g1:g1||undefined,ready:S.day+lead});
+  if(ex){ex.up={tier,n:ex.n||1,ready:S.day+lead,g1:false};if(!lead)pniUpDone(ex);}else S.pni.push({id:uid(),city,net,tier,g1:g1||undefined,ready:S.day+lead,...termOf('pni',S.day+lead)});
   return lead;}
 // The ports a pending augment will add, and those of every pending augment at a city: what an order there must leave free.
 const pniUpSlots=p=>Math.max(0,PORT_SLOT(p.up.tier)*(p.up.n||1)-PORT_SLOT(p.tier)*(p.n||1));

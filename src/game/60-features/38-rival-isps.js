@@ -117,7 +117,7 @@ const rvTaunt=w=>{const x=S.rv&&S.rv.r[w];return x?tr(rvD(w).taunt[x.mood<50?0:1
 // Market share by revenue (home broadband included): you (w -1) and each rival still in business; n customers, v a month.
 const rvArpu=x=>RV_ROSTER[x.k].arpu||1e4;
 // Its broadband: its share of each city's market (rvBbSplit, 38-rival-race.js).
-function rvBbRev(x){const D=RV_ROSTER[x.k];if(!D.bb||x.out)return 0;const w=S.rv.r.indexOf(x);let v=0;for(const c of x.cities){const e=rvBbSplit(c).r.find(y=>y.w===w);if(e)v+=e.p*eyeP(c)*EYE_RATE*arpuOf(c);}return v;}
+function rvBbRev(x){const D=RV_ROSTER[x.k];if(!D.bb||x.out)return 0;const w=S.rv.r.indexOf(x);let v=0;for(const c of x.cities){const e=rvBbSplit(c).r.find(y=>y.w===w);if(e)v+=e.p*eyeP(c)*EYE_RATE*arpuOf(c)*(1-accessCut(c));}return v;}
 const rvRev=x=>x.out?0:x.n*rvArpu(x)+rvBbRev(x);
 function rvShare(){const L=[{w:-1,n:S.biz.filter(clOn).length,v:Math.max(0,(R&&R.revMo)||0)}];if(S.rv)S.rv.r.forEach((x,w)=>{if(!x.out)L.push({w,n:x.n,v:rvRev(x)});});
   const t=L.reduce((a,x)=>a+x.v,0);return L.map(x=>({...x,p:t>0?x.v/t:1/L.length}));}
@@ -214,7 +214,7 @@ function rvDpCost(){const D=rvStunt();return D&&D.k==='dp'?{fee:D.fee,route:D.rc
    not served (RV_DP_SF) and your customers there sulk (RV_DP_MOOD) until it comes back. */
 const RV_DP_FEE=0.3,RV_DP_RT=0.12,RV_DP_SF=0.7,RV_DP_MOOD=[60,85];
 function rvStake(w){const cs=new Set(rvMine(w));let v=0;for(const b of S.biz)if(bCities(b).some(c=>cs.has(c)))v+=bizMo(b);
-  for(const c of cs)if(S.pops[c].bb&&R&&R.cityEye)v+=(R.cityEye[c]||0)*EYE_RATE*arpuOf(c);return v;}
+  for(const c of cs)if(S.pops[c].bb&&R&&R.cityEye)v+=(R.cityEye[c]||0)*EYE_RATE*arpuOf(c)*(1-accessCut(c));return v;}
 
 /* Renewals (hooked into clDay, 75-customer-lifecycle.js). Thirty days before a term ends, a rival in the customer's city
    may court it: the more so the stronger and cheaper the rival (its pull, rvPull) and the less happy the customer.

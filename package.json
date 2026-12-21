@@ -1,6 +1,6 @@
 {
   "name": "seriesoftubes",
-  "version": "5.16.0",
+  "version": "5.17.0",
   "relayMin": "5.2.1",
   "relaySecurity": "4.1.0",
   "description": "A cartoon browser game about building the internet.",
@@ -29,12 +29,12 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@modelcontextprotocol/node": "2.1.2",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
-    "jsdom": "31.1.0",
-    "playwright-core": "1.66.0",
-    "ws": "8.23.2"
+    "jsdom": "31.3.0",
+    "playwright-core": "1.66.1",
+    "ws": "8.23.3"
   }
 }

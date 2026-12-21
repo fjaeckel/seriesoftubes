@@ -462,7 +462,8 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tlv[data-lv=extreme]').click();
   q('.tlv[data-lv=custom]').click();
   assert.equal(q('#tCust').hidden, false);
-  assert.match(q('#tCustIntro').textContent, new RegExp(ev("DIFF.extreme.n")+".*"+ev("PRESETS.bgp.n").replace(/\./g,"\\.")));
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(q('#tCustIntro').textContent, new RegExp(reEsc(ev('DIFF.extreme.n')) + '.*' + reEsc(ev('PRESETS.bgp.n'))));
   for (const m of ['perseverance', 'lifeline', 'autarky']) assert.equal(q(`[data-mode-id=${m}]`).getAttribute('aria-checked'), String(m !== 'autarky'), m);
   q('[data-mode-id=lifeline]').click();
   q('.tgo .b').click();
@@ -491,14 +492,18 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   assert.deepEqual(errors, []);
 });
 
-test('a Hyperscaler picked on the title has no rival ISPs at any level, and levels survive a save only when they match', () => {
+test('a Hyperscaler picked on the title has no rival ISPs or Real economics at any level, and levels survive a save only when they match', () => {
   const { ev, errors } = load();
   ev("showTitle();ACT.titleStep({s:'co'});ACT.titleCo({k:'hyper'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'extreme'})");
   assert.equal(ev("!!document.querySelector('[data-mode-id=rivals]')"), false, 'no Rival ISPs switch for a cloud');
+  assert.equal(ev("!!document.querySelector('[data-mode-id=economics]')"), false, 'nor Real economics');
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.charter,S.rules.preset,S.rules.level,S.rules.mods.includes("rivals"),S.rv,!!S.hs])')), ['hyper', 'bgp', 'extreme', false, null, true]);
   ev('S=migrate(JSON.parse(JSON.stringify(S)))');
   assert.equal(ev('S.rules.level'), 'extreme', 'a matching level loads as it was');
+  ev("S.rules.mods.push('economics');delete S.rules.level;compute()");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify([realEco(),!!R.txc,!!R.eve,txMul(),ruleTags().some(t=>t.includes(GAME_MOD_NAME.economics))])")), [false, false, false, 1, false], 'a cloud whose save has it plays the classic game');
+  ev("S.rules.mods.pop();S.rules.level='extreme'");
   ev("const o=JSON.parse(JSON.stringify(S));o.rules.mods=['optics'];S=migrate(o)");
   assert.equal(ev('S.rules.level'), 'custom', 'a level that no longer matches its rules is Custom');
   ev("const o=JSON.parse(JSON.stringify(S));delete o.rules.level;S=migrate(o)");

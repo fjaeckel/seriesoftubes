@@ -1,5 +1,5 @@
 /* ---------- Undo instead of "are you sure?" ----------
-   A removal that costs nothing and can be put back exactly (cancelling a transit port or a PNI: no fee, no refund, no
+   A removal that costs nothing and can be put back exactly (cancelling a transit port or a PNI past its term: no fee, no refund, no
    customer lost, nothing that waits for a day) acts on the first tap, and a toast offers Undo for a few seconds. The
    snapshot is the few parts of S the action changes, as shallow copies taken before it (a removal does not change the
    objects in them); Undo puts them back while nothing else has changed them and the day has not moved on. A removal that
