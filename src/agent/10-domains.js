@@ -68,7 +68,7 @@ const API_DOMAINS={
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},
   logKind:{kind:'enum',values:['all','bad','good','goal','info']},
-  leftFold:{kind:'enum',values:['done','badges','hot','slow','ports','hsal','hsmore','hsoff']},
+  leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports','hsal','hsmore','hsoff']},
   netFilter:{kind:'enum',values:['all','out']},
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},
   listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos']},

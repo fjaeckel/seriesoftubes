@@ -1,5 +1,20 @@
 // Everything that can fill up at a POP: transit ports, IX ports, PNIs, caches and the routers themselves.
 const HOT=0.9,HOTL={t:'T',ix:'IX',p:'P',c:'C',r:'R'},HOTC={t:'#7B61FF',ix:'#FFD23F',p:'#2C7A7B',c:'#C8102E',r:'#FF4F9A'};
+/* A city whose users wait for a way out: it has no transit of its own, serves under 90% of its demand, and transit ports
+   its traffic can reach over working links are full. The cities of those ports, none if it reaches no full port (a city cut
+   off from everything has a different trouble). fullDoors(): the cities with a full port by island (POPs that working links
+   or a dish's backhaul join), worked out once per compute(), since the NOC asks for every POP each time it draws. */
+let FULL_DOORS={r:null};
+function fullDoors(){if(FULL_DOORS.r===R)return FULL_DOORS;const full=new Set(),up={},at=new Map(),
+    root=c=>{while(up[c]!==undefined&&up[c]!==c)c=up[c]=up[up[c]]??up[c];return c;},join=(a,b)=>{const x=root(a),y=root(b);if(x!==y)up[x]=y;};
+  for(const t of S.transit)if(t.down<=S.day&&popUp(t.city)&&(R.useT[t.id]||0)>=lagCap(PORT[t.tier].g,t.n)*0.95)full.add(t.city);
+  if(full.size){const rem=new Set(remoteCities()),on=c=>popUp(c)||rem.has(c);
+    for(const l of lpAll())if(!linkDown(l)&&capOf(l)>0&&on(l.a)&&on(l.b))join(l.a,l.b);
+    for(const b of R.pie&&R.pie.bh||[])if(b.cap>0&&b.land)join(b.city,b.land);
+    for(const c of full){const k=root(c);if(at.has(k))at.get(k).push(c);else at.set(k,[c]);}}
+  return FULL_DOORS={r:R,own:new Set(S.transit.map(t=>t.city)),root,at};}
+function txStarved(c){const p=S&&S.pops[c];if(!p||!p.bb||!popUp(c)||!R||!R.cityDem)return [];const d=R.cityDem[c]||0;if(!(d>0)||(R.citySrv[c]||0)/d>=0.9)return [];
+  const D=fullDoors();return D.own.has(c)?[]:D.at.get(D.root(c))||[];}
 function hotPorts(){const out=[];if(!R||!S)return out;
   for(const t of S.transit){if(t.down>S.day)continue;const cap=lagCap(PORT[t.tier].g,t.n),u=(R.useT[t.id]||0)/cap;if(u>=HOT)out.push({k:'t',city:t.city,lab:tr('hot_ports_and_rank.net_transit_lag',{net:NET[t.net].name,lag:lagName(t.tier,t.n)}),u,tip:tr('hot_ports_and_rank.add_a_lag_member_upgrade_the')});}
   for(const c in S.ixp){const cap=ixCap(c);if(!cap)continue;const u=(R.useIx[c]||0)/cap;if(u>=HOT)out.push({k:'ix',city:ixCity(c),lab:tr('common.port_port',{port:ixName(c)}),u,tip:modeOn('outcast')&&S.myIx[c]?tr('hot_ports_and_rank.outcast_upgrade_your_ix_fabric'):tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')});}

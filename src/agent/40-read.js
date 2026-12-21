@@ -52,7 +52,7 @@ function apiRivals(){const V=S.rv,sh=rvShare(),tot=sh.reduce((a,x)=>a+x.v,0)||1,
     bids:S.offers.filter(o=>rvOf(o)).map(o=>{const x=rvOf(o),F=rvFit(o,x);
       return {offer:o.id,name:o.name,city:o.city,rival:rvName(x.w),w:x.w,bidPerGbps:x.bid,yourPerGbps:o.rate,rivalSignsOn:dateStr(x.d),youFitBetter:F.win,youLack:F.miss};}),
     routes:S.links.filter(l=>rvRtF(l.a,l.b)<1).map(l=>({a:l.a,b:l.b,priceCutPct:cut(rvRtF(l.a,l.b)),rivals:rvRoute(l.a,l.b).map(rvName)})),
-    broadband:Object.keys(V.bs).sort().map(c=>{const i=rvInc(c);return {city:c,yourSharePct:apiR1(rvBbShare(c)*100),headingForPct:apiR1(rvBbAim(c)*100),firstHere:i===-1?'you':i===null?null:rvName(i)};}),
+    broadband:Object.keys(V.bs).sort().map(c=>{const i=rvInc(c);return {city:c,yourSharePct:apiR1(rvBbSplit(c).you*100),headingForPct:apiR1(rvBbAim(c)*(repOn()?repAim(c):1)*100),firstHere:i===-1?'you':i===null?null:rvName(i)};}),
     stunt:V.st,takeover:V.bust?{rival:rvName(V.bust.w),customers:V.bust.n,price:V.bust.price,until:dateStr(V.bust.until)}:null,
   };}
 function API_CATALOG_TABLE(name){return name in API_MADE?API_MADE[name]():API_TABLES[name];}
@@ -120,7 +120,7 @@ function apiNetwork(q){
   return {
     id,name:n.name,asn:n.asn,type:TYPE_L[n.type],policy:n.pol,
     requirements:{minIxGbps:n.minIx,minPniGbps:n.minPni,paidFeePerMonth:n.paidFee,freeFromLevel:n.freeLv},
-    trafficShare:apiR1(NSH[id]*100)+'%',transitPerGbps:n.price?apiR1(n.price*S.priceMul):null,
+    trafficShare:apiR1(NSH[id]*100)+'%',transitPerGbps:n.price?apiR1(txMul()*n.price*S.priceMul):null,
     homeMarkets:n.cc?[].concat(n.cc):[],pops:n.pops.map(apiCityName),
     exchanges:n.ix==='ALL'?'most exchanges where it has a PoP':(n.ix||[]).map(x=>ixName(x)),
     upstreams:(n.up||[]).map(u=>NET[u]?NET[u].name:u),customerCone:(DOWN[id]||[]).length,
@@ -150,7 +150,10 @@ function apiCity(q){
     rivals:rvOn()?rvAt(c).map(rvName):undefined,
     rivalsBuilding:rvOn()?rvBds(c).map(b=>({rival:rvName(b.w),opens:dateStr(b.d)})):undefined,
     firstHere:rvOn()&&rvAt(c).length?(i=>i===-1?'you':i===null?null:rvName(i))(rvInc(c)):undefined,
-    broadbandSharePct:rvOn()&&S.rv.bs[c]!==undefined?apiR1(rvBbShare(c)*100):undefined,
+    broadbandSharePct:rvOn()&&S.rv.bs[c]!==undefined?apiR1(rvBbSplit(c).you*100):undefined,
+    // Real economics: the share of homes that would sign with you, where it is heading and how much content skips transit.
+    reputation:P&&P.bb&&repOn()?(i=>({pct:apiR1(i.v*100),headingForPct:apiR1(i.to*100),trend:{new:'grace',out:'falling',up:'rising',down:'slipping',flat:'steady'}[i.k],monthsToGetThere:i.mo||undefined,
+      heldBackBy:i.why==='peer'?'content over transit':i.why==='slow'?'latency or evening congestion':undefined,contentPeeredPct:apiR1(i.peered*100),maxUsersGbps:apiR1(eyeP(c)*rvBbCap(c)*i.v)}))(repInfo(c)):undefined,
   };}
 
 function apiFind(q,kind){

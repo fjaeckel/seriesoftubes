@@ -664,7 +664,7 @@ test('saves go out and come back, and a bug report save loads as the game loads 
 test('only game actions: files, slots, settings and the clock stay out of reach', () => {
   const s = createSession(), T = tools(s);
   const acts = T('actions');
-  assert.ok(acts.includes('buyTransit(city,net,tier)'), 'with their arguments');
+  assert.ok(acts.includes('buyTransit(city,net,tier,term?)'), 'with their arguments');
   assert.ok(acts.includes('pni(city,net,tier)'));
   for (const no of ['slotDel', 'exportSave', 'importPick', 'langSet', 'speed', 'resetAsk']) assert.ok(!acts.some((a) => a.split('(')[0] === no), no);
   assert.throws(() => T('act', { action: 'slotDelGo' }), /not available/);
@@ -739,7 +739,7 @@ test('every action in the game is in exactly one class, so a new one forces a de
 test('every declared argument is one the action really reads', () => {
   const { s } = sandbox({ pops: [] });
   // Confirmations act passes itself; args the game's own buttons pass (the intern's auto, the sheets' modal flag).
-  const injected = { cancelTransit: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
+  const injected = { cancelTransit: ['ok'], togglePrem: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
   // What each action destructures, from its source (in the page the actions are wrapped for puzzle mode).
   const reads = actArgs(), sch = TOOLS.find((t) => t.name === 'schema').run(s, {}), bad = [];
   for (const [n, c] of Object.entries({ ...sch.commands, ...sch.view, ...sch.session })) {
@@ -905,6 +905,7 @@ test('a dry run prices every command that has a price, and changes nothing', () 
     hsUtil: { city: 'fra' }, hsFund: { city: 'fra' }, hsHeat: { city: 'fra' }, hsGen: { city: 'fra', k: 'sol' },
     hsZone: { city: 'fra' }, hsColo: { city: 'ams' }, hsColoOut: { city: 'ams' },
     hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' },
+    togglePrem: { id: ev('S.transit[0].id') }, cancelTransit: { id: ev('S.transit[0].id') }, cancelPni: { id: 'none' }, rmNni: { city: 'fra', prov: fab }, cancelVxc: { id: 'none' },
   };
   const missing = quoted.filter((n) => !sample[n] && T('schema', { section: 'commands' })[n].args.some((a) => a.required));
   assert.deepEqual(missing, [], 'every priced command with arguments has a sample here');

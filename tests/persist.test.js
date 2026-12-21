@@ -169,6 +169,25 @@ test('customer names already used are remembered once each, and old saves shrink
   assert.deepEqual(errors, []);
 });
 
+test('#561 Fine Print: services in a save from before supplier terms are past their term, bad terms are repaired, and without the challenge there are none', () => {
+  const { ev, errors } = load();
+  ev("UI.mods=['contracts'];ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});ACT.buyTransit({city:'fra',net:'ntt',tier:1})");
+  ev("S.links.push({id:'w1',a:'fra',b:'ams',kind:'wave',tier:1,km:450,mo:9000,cut:0,day:S.day});S.pni.push({id:'p1',city:'fra',net:'ggl',tier:1,ready:0})");
+  // An old save: nothing has a term. A hostile one: a term far beyond any contract, a term length nobody sells.
+  ev("const s=JSON.parse(JSON.stringify(S));for(const x of [...s.transit,...s.links,...s.pni]){delete x.tEnd;delete x.tm;}s.transit[1].tEnd=S.day+1e6;s.transit[1].tm=7;S=migrate(s);compute()");
+  assert.equal(ev("S.transit[0].tEnd===undefined&&S.links[0].tEnd===undefined&&S.pni[0].tEnd===undefined"), true);
+  assert.ok(ev("S.transit[1].tEnd") <= ev("S.day") + 36 * 31, 'a term no longer than any sold');
+  assert.equal(ev("S.transit[1].tm"), undefined);
+  const cash = ev('S.cash');
+  ev("ACT.cancelTransit({id:S.transit[0].id});ACT.cancelPni({id:'p1'});UI.confirm='w1';ACT.rmLink({id:'w1'})");
+  assert.equal(ev('S.transit.length+S.pni.length+S.links.length'), 1, 'all gone at once');
+  assert.equal(ev('S.cash'), cash, 'and free');
+  // A save whose rules lack Fine Print keeps no terms, however its services say otherwise.
+  ev("ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});const s=JSON.parse(JSON.stringify(S));s.rules.mods=[];S=migrate(s)");
+  assert.equal(ev("S.transit.some(t=>t.tEnd!==undefined||t.tm!==undefined)"), false);
+  assert.deepEqual(errors, []);
+});
+
 test('#46 an update that adds networks gives a courtesy route, and Tier 1 is shown only while it is true', () => {
   const { ev, errors } = load();
   ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");

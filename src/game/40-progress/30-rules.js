@@ -8,9 +8,12 @@
 // pnis: PNIs and their augments wait for the other network's team, or (instant) are up the moment they are ordered.
 const RULE_DEF={clock:true,chaos:'normal',lead:'real',market:true,money:'normal',gates:'ladder',sea:'ships',confs:true,broke:'lose',moods:'normal',pnis:'wait',mods:[]};
 // Additional options a Normal game can start with (S.rules.mods), each on its own.
-const GAME_MODS=['autarky','geopolitics','lifeline','optics','outcast','perseverance','rivals'];
-const GAME_MOD_ICON={autarky:'🪨',geopolitics:'🗺️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪',rivals:'⚔️'};
-const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode'),rivals:tr('title.rivals_mode')};
+const GAME_MODS=['autarky','contracts','economics','geopolitics','lifeline','optics','outcast','perseverance','rivals'];
+const GAME_MOD_ICON={autarky:'🪨',contracts:'📜',economics:'💸',geopolitics:'🗺️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪',rivals:'⚔️'};
+const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),contracts:tr('title.contracts_mode'),economics:tr('title.economics_mode'),geopolitics:tr('title.geopolitics_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode'),rivals:tr('title.rivals_mode')};
+// Not for a Hyperscaler: it has rival clouds instead of rival ISPs, and a cloud buys little transit, at the bottom of the
+// market, and sells no broadband, so its balance is set around the classic prices.
+const HYPER_NO=['economics','rivals'],modOk=(id,ch)=>ch!=='hyper'||!HYPER_NO.includes(id);
 const challengeModsOn=s=>!!(s&&s.rules&&Array.isArray(s.rules.mods)&&s.rules.mods.some(m=>GAME_MODS.includes(m)));
 const RULE_LATE=['sea','confs','broke','moods','pnis'];
 const RULE_OK={clock:[true,false],chaos:['none','calm','normal','spicy'],lead:['real','quick'],market:[true,false],money:['normal','infinite'],gates:['ladder','open'],sea:['ships','timer'],confs:[true,false],broke:['lose','rescue'],moods:['normal','patient'],pnis:['wait','instant']};
@@ -25,12 +28,12 @@ const PRESETS={
 };
 const NORMAL_PRESETS=['soft','freeze','oncall','bgp'];
 /* Levels: named bundles of a preset and challenges, picked on the title (S.rules.level). Nothing new underneath: a level
-   is exactly its preset and mods, a Hyperscaler has no rival ISPs, and anything else is 'custom'. Old saves have none. */
+   is exactly its preset and mods, a Hyperscaler goes without the ones not for it (modOk), and anything else is 'custom'. Old saves have none. */
 const DIFF={relaxed:{p:'soft',m:[],i:'🛋️',b:1,t:tr('title.lvtag_easy'),c:'#9BDA6C',n:tr('title.level_relaxed'),d:tr('title.level_relaxed_d')},
  normal:{p:'oncall',m:[],i:'🕘',b:2,t:tr('title.lvtag_normal'),c:'#57C4E5',n:tr('title.level_normal'),d:tr('title.level_normal_d')},
  realistic:{p:'oncall',m:['optics','geopolitics','rivals'],i:'🚨',b:3,t:tr('title.lvtag_hard'),c:'#FFD23F',n:tr('title.level_realistic'),d:tr('title.level_realistic_line')},
  extreme:{p:'bgp',m:['optics','geopolitics','rivals','perseverance','lifeline'],i:'🧯',b:4,t:tr('title.lvtag_brutal'),c:'#FF7A9C',n:tr('title.level_extreme'),d:tr('title.level_extreme_d')}};
-const diffMods=(l,ch)=>DIFF[l].m.filter(m=>ch!=='hyper'||m!=='rivals');
+const diffMods=(l,ch)=>DIFF[l].m.filter(m=>modOk(m,ch));
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 // The level a preset and mods add up to; with no charter known (a save) either form of the bundle counts.
 function diffOf(p,mods,ch){for(const l of Object.keys(DIFF))if(DIFF[l].p===p&&(ch===undefined?sameSet(mods,DIFF[l].m)||sameSet(mods,diffMods(l,'hyper')):sameSet(mods,diffMods(l,ch))))return l;return 'custom';}
@@ -42,6 +45,9 @@ const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&
 /* Real optics mode (the optical rework, docs/optical-rework.md): fibers count spectrum in GHz and subsea power, optics reach what
    ships today. Opt-in while it is tried out; a scenario can turn it on with rules.optics. Every rework rule asks optRw(). */
 const optRw=()=>modeOn('optics')||scnRule('optics');
+/* Real economics (a challenge): transit, the last mile and the evening rush cost what they cost a real ISP (#499, #564).
+   Every rule of it asks realEco(); without it, and for a Hyperscaler, the game is the classic one. */
+const realEco=()=>modeOn('economics')&&!hyper();
 // Lifeline mode: the home POP can never be decommissioned.
 const homeKept=c=>c===S.home&&modeOn('lifeline');
 function rulePreset(){const p=S&&S.rules&&S.rules.preset;return p&&Object.prototype.hasOwnProperty.call(PRESETS,p)?p:'oncall';}
@@ -62,7 +68,7 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
 // ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
 function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
   const lv=S&&S.mode==='normal'&&S.rules&&S.rules.level;if(own(DIFF,lv))return [DIFF[lv].i+' '+DIFF[lv].n];
-  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(modeOn).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
+  const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(id=>modeOn(id)&&modOk(id,charter())).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
 const ruleTag=()=>ruleTags().join(' ');
 /* Spicy outages last longer: stretch a fresh incident by half, and exactly what it holds down (found by its ref, as
    clearInc() finds it), never something else that happens to end the same day. */
