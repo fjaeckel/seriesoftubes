@@ -7,7 +7,9 @@
 //   node scripts/fit-lenses.mjs --check   check the LENSES in 10-projection.js: folds, edges and crowding per region
 //
 // Options: --lenses N (most lenses, default 20), --gap PX (two cities closer than this are crowded, default 16),
-// --jmin F (how far any spot may be squeezed, as a share of its plain size; default 0.3), --fresh (start from no lenses).
+// --jmin F (how far any spot may be squeezed, as a share of its plain size; default 0.3), --fresh (start from no lenses),
+// --weight K=F[,K=F] (crowding in a region or country counts F times: AM=2, or US=3,CA=2), --only (add and
+// tune only lenses over the weighted places, so the rest of the map keeps its lenses as they are).
 // After pasting new lenses, bump MAP_V there too (saved cameras are in map px) and run the tests.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
+const WI = process.argv.indexOf('--weight'), REGW = WI > 0 ? Object.fromEntries(process.argv[WI + 1].split(',').map((s) => s.split('=')).map(([k, v]) => [k, +v])) : {};
 const SHRINK = 2000, FLOOR = 0.85, CHECK = process.argv.includes('--check'), MAXL = arg('--lenses', 20), GAP = arg('--gap', 16), REPORT = 14;
 
 // The plain projection, as in 10-projection.js (checked, so the two cannot drift apart unnoticed).
@@ -32,9 +35,9 @@ for (const m of (read('src/game/20-world/40-city-coords.js') + read('src/game/20
 const CITIES = [];
 for (const m of (read('src/game/20-world/50-cities.js') + read('src/game/20-world/48-cities-asia.js')).matchAll(/^\s*\{id:'([a-z0-9]+)'([^\n]*)/gm)) {
   const q = LL[m[1]]; if (!q) continue;
-  const P = +((m[2].match(/\bP:([\d.]+)/) || [])[1] || 10), reg = (m[2].match(/\breg:'([A-Z]+)'/) || [])[1] || '?', land = (m[2].match(/\bland:'([a-z0-9]+)'/) || [])[1];
+  const P = +((m[2].match(/\bP:([\d.]+)/) || [])[1] || 10), reg = (m[2].match(/\breg:'([A-Z]+)'/) || [])[1] || '?', land = (m[2].match(/\bland:'([a-z0-9]+)'/) || [])[1], cc = (m[2].match(/\bcc:'([A-Z]+)'/) || [])[1];
   const [x, y] = p0(q[0], q[1]);
-  CITIES.push({ id: m[1], lon: q[0], lat: q[1], P, reg, land, x0: x, y0: y, w: Math.log2(2 + P) });
+  CITIES.push({ id: m[1], lon: q[0], lat: q[1], P, reg, land, x0: x, y0: y, w: Math.log2(2 + P), rw: REGW[cc] || REGW[reg] || 1 });
 }
 const N = CITIES.length;
 // Display nudges (CITY_NUDGE in 50-cities.js) count for the landmass check, as in the game.
@@ -87,7 +90,7 @@ function crowd(LS, gap, by) {
         if (j <= i) continue;
         let dx = X[i] - X[j]; dx -= W * Math.round(dx / W); const d = Math.hypot(dx, Y[i] - Y[j]);
         if (d >= gap) continue;
-        pairs++; cost += Math.min(CITIES[i].w, CITIES[j].w) * (gap - d) ** 2;
+        pairs++; cost += Math.min(CITIES[i].w, CITIES[j].w) * Math.max(CITIES[i].rw, CITIES[j].rw) * (gap - d) ** 2;
         if (by) { const r = CITIES[i].reg === CITIES[j].reg ? CITIES[i].reg : CITIES[i].reg + '/' + CITIES[j].reg; per[r] = (per[r] || 0) + 1; }
       }
     }
@@ -193,6 +196,7 @@ function tune(raw, k, rounds = 3) {
           L[p] = p === 'r' ? L.r * (dir > 0 ? 1 + s : 1 / (1 + s)) : L[p] + dir * s;
           if (LIM[p] && (L[p] < LIM[p][0] || L[p] > LIM[p][1])) continue;
           if (p === 'lon') L.lon = ((L.lon + 540) % 360) - 180;
+          if (ONLY && !mine(L)) continue;
           const cand = raw.slice(); cand[k] = L;
           const c = cost(cand);
           if (c < best - 1e-6 && (!pick || c < pick.c) && ok(cand)) pick = { c, cand };
@@ -209,11 +213,19 @@ function density(rad) {
   const s = new Float64Array(N);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     let dx = CITIES[i].x0 - CITIES[j].x0; dx -= W * Math.round(dx / W);
-    const d2 = dx * dx + (CITIES[i].y0 - CITIES[j].y0) ** 2; if (d2 < rad * rad) s[i] += CITIES[j].w * Math.exp(-d2 / (rad * rad / 4));
+    const d2 = dx * dx + (CITIES[i].y0 - CITIES[j].y0) ** 2; if (d2 < rad * rad) s[i] += CITIES[j].w * CITIES[j].rw * Math.exp(-d2 / (rad * rad / 4));
   }
   return s;
 }
 const t0 = Date.now(), log = (...a) => console.error(...a);
+// With --only, a lens belongs to the region of the city nearest its centre.
+const ONLY = process.argv.includes('--only');
+const mine = (l) => {
+  if (!ONLY) return true;
+  const q = p0(l.lon, l.lat); let best = null, bd = Infinity;
+  for (const c of CITIES) { let dx = c.x0 - q[0]; dx -= W * Math.round(dx / W); const d = dx * dx + (c.y0 - q[1]) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best.rw > 1;
+};
 const before = currentLenses();
 report('Before', before);
 let raw = process.argv.includes('--fresh') ? [] : before.map((l) => ({ lon: l.lon, lat: l.lat, r: l.r, m: l.m }));
@@ -240,6 +252,7 @@ for (const rad of [160, 90, 45]) {
   for (const i of order) {
     if (raw.length >= MAXL) break;
     const C = CITIES[i];
+    if (ONLY && C.rw <= 1) continue;
     if (s[i] < 8 * Math.log2(12) || used.some((u) => Math.hypot(u.x0 - C.x0, u.y0 - C.y0) < rad)) continue;
     used.push(C);
     if (raw.some((l) => { const c = p0(l.lon, l.lat); return Math.hypot(c[0] - C.x0, c[1] - C.y0) < rad / 2 && l.r > rad / 2; })) continue;
@@ -252,16 +265,16 @@ for (let n = 0; raw.length < MAXL && n < MAXL * 3; n++) {
   const c = crowd(prep(raw), GAP, false), score = new Float64Array(N);
   for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
     let dx = c.X[i] - c.X[j]; dx -= W * Math.round(dx / W); const d = Math.hypot(dx, c.Y[i] - c.Y[j]);
-    if (d < GAP) { const s = Math.min(CITIES[i].w, CITIES[j].w) * (GAP - d) ** 2; score[i] += s; score[j] += s; }
+    if (d < GAP) { const s = Math.min(CITIES[i].w, CITIES[j].w) * Math.max(CITIES[i].rw, CITIES[j].rw) * (GAP - d) ** 2; score[i] += s; score[j] += s; }
   }
   let bi = -1;
-  for (let i = 0; i < N; i++) if (score[i] && !tried.some((t) => Math.hypot(t.lon - CITIES[i].lon, t.lat - CITIES[i].lat) < 4) && (bi < 0 || score[i] > score[bi])) bi = i;
+  for (let i = 0; i < N; i++) if (score[i] && (!ONLY || CITIES[i].rw > 1) && !tried.some((t) => Math.hypot(t.lon - CITIES[i].lon, t.lat - CITIES[i].lat) < 4) && (bi < 0 || score[i] > score[bi])) bi = i;
   if (bi < 0) break;
   tried.push(CITIES[bi]);
   tryAdd({ lon: CITIES[bi].lon, lat: CITIES[bi].lat, r: 30, m: 0.3 }, `crowd at ${CITIES[bi].id}`);
 }
 // 3. Tune everything, twice, and drop what faded.
-for (let pass = 0; pass < 2; pass++) for (let k = 0; k < raw.length; k++) { const t = tune(raw, k, 3); raw = t.raw; cur = t.best; }
+for (let pass = 0; pass < 2; pass++) for (let k = 0; k < raw.length; k++) { if (!mine(raw[k])) continue; const t = tune(raw, k, 3); raw = t.raw; cur = t.best; }
 raw = raw.filter((l) => l.m >= 0.05);
 raw.sort((a, b) => a.lon - b.lon);
 report('After', raw);

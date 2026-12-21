@@ -2,11 +2,16 @@
 // Simplified real geography: lon/lat outlines, equirectangular, with gentle "magnifying lenses" over the busy regions.
 // Fitted to the cities by scripts/fit-lenses.mjs (crowded places get room, oceans and empty land give it up, the map
 // never folds and every city stays on its landmass): rerun it after adding cities, paste its LENSES here, bump MAP_V.
+// Current fit: --jmin 0.45; then, for the denser US and Mexico (the rest kept as it was), from that
+// node scripts/fit-lenses.mjs --jmin 0.45 --only --weight US=12 --lenses 22, then from that --jmin 0.45 --only --weight MX=3 --lenses 24.
 const LENSES=[
- {lon:-99.4,lat:19.8,r:21,m:0.8},
- {lon:-88,lat:34.5,r:195,m:0.33},
+ {lon:-121.1,lat:42.2,r:97,m:0.8},
+ {lon:-99.4,lat:19.8,r:21,m:0.85},
+ {lon:-92.1,lat:16.8,r:45,m:1.2},
+ {lon:-87,lat:34.5,r:195,m:0.33},
  {lon:-85.8,lat:15.4,r:212,m:0.37},
- {lon:-74.5,lat:40.5,r:37,m:1.31},
+ {lon:-82.2,lat:40.9,r:113,m:0.25},
+ {lon:-74.5,lat:40.5,r:37,m:1.46},
  {lon:-61,lat:14.3,r:12,m:1.16},
  {lon:-44.5,lat:-23.5,r:30,m:0.8},
  {lon:-34.9,lat:-8.6,r:33,m:0.2},
@@ -24,7 +29,7 @@ const LENSES=[
  {lon:131,lat:38,r:112,m:0.65},
 ];
 // Bump when proj() changes: saved cameras are in map px, so older saves drop theirs and start on the HQ (sanitize()).
-const MAP_V=2;
+const MAP_V=3;
 function proj0(lon,lat){return [(lon+180)/360*W,(84-lat)*6.4];}
 for(const L of LENSES){const q=proj0(L.lon,L.lat);L.x=q[0];L.y=q[1];}
 function proj(lon,lat){const q=proj0(lon,lat);let dx=0,dy=0;for(const L of LENSES){let ex=q[0]-L.x;ex-=W*Math.round(ex/W);const ey=q[1]-L.y,f=L.m*Math.exp(-(ex*ex+ey*ey)/(L.r*L.r));dx+=ex*f;dy+=ey*f;}return [q[0]+dx,q[1]+dy];}
