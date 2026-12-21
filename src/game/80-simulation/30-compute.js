@@ -22,7 +22,7 @@ function flDefine(R2,c){const {NF,FREM,FCI,FNJ,FCA,FBZ,FGT,FGI,FGP,FGH,FTI,FII,E
 /* Every exit has the same fields in the same order, whatever its kind, so the routing loop reads them from one object shape
    (exits of six shapes made each property read there a slow lookup). */
 function mkEx(k,id,city,cap,rank,pref,lab,ok,nets,net){return {k,net,id,city,lab,cap,used:0,rank,pref,ok,nets,dir:null,clean:false,prem:false,carry:false,prep:false,sac:false,pnc:false,
-  ek:'',J:0,byC:null,desc:null,dup:false,told:false,hp:1,dt:0,ci:0,cn:false,ts:-1,ho:null,hoC:null,eve:0,xi:0,kx:EXK.indexOf(k),fac:undefined};}
+  ek:'',J:0,byC:null,desc:null,dup:false,told:false,hp:1,dt:0,ci:0,cn:false,ts:-1,ho:null,hoL:null,hoC:null,eve:0,xi:0,kx:EXK.indexOf(k),fac:undefined};}
 // The exit kinds by number (mkEx's kx), for what routing adds up per kind in typed arrays.
 const EXK=['t','ix','p','c'];
 function compute(){RW.gen++;fedNetsSync();
@@ -86,7 +86,7 @@ function compute(){RW.gen++;fedNetsSync();
   // dup: shares its key with another exit (a hand-edited save), so R.egDesc shows whichever pushed last.
   // Real economics: carriers hand content over at the big hubs and fill up toward it every evening (22-handoff.js).
   const eco=realEco();
-  for(let i=0;i<E.length;i++){const e=E[i];e.xi=i;e.J=0;e.byC=null;e.desc=null;e.dup=ekN[e.ek]>1;e.told=false;e.hp=e.pref==='high'?0:1;e.dt=e.k==='ix'?PNI_TIE:0;e.ci=CIDX[e.city];e.cn=cnCity(e.city);e.ts=-1;if(e.k==='t'){let t=TSL.get(e.id);if(t===undefined)TSL.set(e.id,t=TSL.size);e.ts=t;if(eco){const H=hoArrays(e.city,e.net);e.ho=H.ms;e.hoC=H.to;e.eve=txEve(e.net);}else{e.ho=null;e.hoC=null;e.eve=0;}}
+  for(let i=0;i<E.length;i++){const e=E[i];e.xi=i;e.J=0;e.byC=null;e.desc=null;e.dup=ekN[e.ek]>1;e.told=false;e.hp=e.pref==='high'?0:1;e.dt=e.k==='ix'?PNI_TIE:0;e.ci=CIDX[e.city];e.cn=cnCity(e.city);e.ts=-1;if(e.k==='t'){let t=TSL.get(e.id);if(t===undefined)TSL.set(e.id,t=TSL.size);e.ts=t;if(eco){const H=hoArrays(e.city,e.net);e.ho=H.ms;e.hoL=H.loss;e.hoC=H.to;e.eve=txEve(e.net);}else{e.ho=null;e.hoL=null;e.hoC=null;e.eve=0;}}
     if(XC)continue;
     // Index loops or forEach (same order): for…of here made an iterator result per exit and network.
     const ns=e.nets||NET_IDS;if(Array.isArray(ns)){for(let q=0;q<ns.length;q++)okAdd(e,ns[q]);}else ns.forEach(n=>okAdd(e,n));}
@@ -138,7 +138,7 @@ function compute(){RW.gen++;fedNetsSync();
   /* While routing, each edge keeps its own room (res) and load (ld). Routers only exist in POPs (HAS): their room,
      load and served traffic are kept per city index. What crosses each edge (R.ef) is added up by egress, and in
      arrays by network (then 'junk', 'l2vpn' and 'scrub') and by source city, each key in the order it first got traffic. */
-  const LATP=new Float64Array(NC),FARL=[],HOM=new Map(),EVL=new Float64Array(NC),HBG=hoBig(),NRES=new Float64Array(NC),HAS=new Uint8Array(NC),NLOAD=new Float64Array(NC),NSEEN=new Uint8Array(NC),NORD=[],SRV=new Float64Array(NC),PASS=new Float64Array(NC).fill(1),OUT=new Uint8Array(NC);
+  const LATP=new Float64Array(NC),FARL=[],HOL=new Float64Array(NC),HOM=new Map(),EVL=new Float64Array(NC),HBG=hoBig(),NRES=new Float64Array(NC),HAS=new Uint8Array(NC),NLOAD=new Float64Array(NC),NSEEN=new Uint8Array(NC),NORD=[],SRV=new Float64Array(NC),PASS=new Float64Array(NC).fill(1),OUT=new Uint8Array(NC);
   for(const k in edges)edges[k].res=edges[k].cap;for(const c of pops){const i=CIDX[c];NRES[i]=nodeCap(c);HAS[i]=1;R2.nodeCap[c]=NRES[i];}
   // The core (backbone technology): what passing-through traffic costs each router, and which POPs TE must avoid.
   const CORE=coreOn()&&S.core.run>=1;if(CORE)for(const c of pops){const i=CIDX[c];PASS[i]=corePass(c);OUT[i]=inCore(c)?0:1;}
@@ -246,7 +246,7 @@ function compute(){RW.gen++;fedNetsSync();
      where a sum by key would box every new value. EGO and NEO keep the order each first got traffic, which is the order
      R.egT and R.netEg list them in; both are written back after routing. NEG: each network's R.netEg record. */
   const EGT=new Float64Array(4),EGO=[],NEA=new Float64Array(NN*4),NEO=[],NEG=[];
-  ROUTE.run({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+  ROUTE.run({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
     TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff},PASSES,RANKS,RSET);
   for(const i of NORD)R2.nodeLoad[CITIES[i].id]=NLOAD[i];
   for(const k of EGO)R2.egT[EXK[k]]=EGT[k];for(const j of NEO){const ne=NEG[j];for(let k=0;k<4;k++)ne[EXK[k]]=NEA[j*4+k];}
@@ -260,7 +260,7 @@ function compute(){RW.gen++;fedNetsSync();
   if(CX_BULK.length&&cxBulkOn()){cxBulk(R2,{edges,adj,SPD,SPP,HAS,NRES,nodeTake,carry,NN,routes:l2Routes,
     te:()=>l2TE||(TE?l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}):null)});for(const i of NORD)R2.nodeLoad[CITIES[i].id]=NLOAD[i];}
   for(const c of Object.keys(S.pops)){const i=CIDX[c];R2.citySrv[c]=SRV[i];
-    if(LATP[i]>0&&SRV[i]>0)R2.latF[c]=clamp(1-LATP[i]/SRV[i],0,1);if(EVL[i]>0&&SRV[i]>0)(R2.eve||(R2.eve={}))[c]=EVL[i]/SRV[i];}
+    if((LATP[i]>0||HOL[i]>0)&&SRV[i]>0)R2.latF[c]=clamp(1-LATP[i]/SRV[i]-(HOL[i]>0?hoFelt(HOL[i]/SRV[i]):0),0,1);if(EVL[i]>0&&SRV[i]>0)(R2.eve||(R2.eve={}))[c]=EVL[i]/SRV[i];}
   // Each city's slowest big exit: (path, source, exit) triples, one per path that went far, in the order they first did.
   {const G=new Map();for(let k=0;k<FARL.length;k+=3){const P=FARL[k],src=FARL[k+1],to=FARL[k+2],key=src*NC+to,o=G.get(key);if(o){o.g+=P.fg;o.ms=Math.max(o.ms,2*P.ms);}else G.set(key,{src,to,g:P.fg,ms:2*P.ms});}
    for(const o of G.values()){const c=CITIES[o.src].id,cur=R2.latFar[c];if(!cur||o.g>cur.g)R2.latFar[c]={to:CITIES[o.to].id,g:o.g,ms:o.ms,share:SRV[o.src]>0?o.g/SRV[o.src]:0};}

@@ -25,7 +25,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.waves'),au?AU(tr('help.autarky_waves')):tr('help.your_fiber_links_are_leased_waves')],
  [tr('common.95th_percentile'),tr('help.transit_bills_sample_your_usage')],
  ...ec?[[tr('help.transit_contracts'),EC(tr('help.all_your_ports_with_one_carrier'))]]:[],
- ...ec?[[tr('help.transit_and_content'),EC(tr('help.carriers_hand_content_networks_over'))]]:[],
+ ...ec?[[tr('help.transit_and_content'),EC(tr('help.carriers_meet_content_at_hubs'))]]:[],
  [tr('common.routers'),tr('help.each_pop_s_router_model_caps')],
  [tr('common.dark_fiber'),au?AU(tr('help.autarky_dark_fiber')):tr('help.lease_an_iru_or_build_your')],
  [tr('common.subsea_cables'),au?AU(tr('help.autarky_subsea')):tr('help.subsea_waves_can_only_follow_cable')],

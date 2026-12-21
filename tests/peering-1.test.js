@@ -736,6 +736,17 @@ test('a city whose only way out is full transit in another city is named in the 
   assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), []);
   assert.deepEqual(errors, []);
 });
+
+test('the NOC blames a full port only on cities whose traffic can get to it', () => {
+  const { ev, errors } = load();
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:0});S.pops.mil.bb.d=60;
+    ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});UI.pending={a:'mil',b:'zrh'};ACT.buildLink({tier:1});ACT.launchBB({city:'zrh'});S.pops.zrh.bb.d=60;compute()`);
+  const st = (c) => JSON.parse(ev(`JSON.stringify(txStarved('${c}'))`));
+  assert.deepEqual([st('zrh'), st('hnl')], [['mil'], []], 'Honolulu has no link at all');
+  ev('S.links[0].cut=S.day+5;compute()');
+  assert.deepEqual(st('zrh'), [], 'nor does Zurich once its only link is cut');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── transit-and-content ─────────────────────────────────────────────────────────────────────────
@@ -744,7 +755,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-test('in Real economics content that is right here, reached through transit, is handed over at the nearest hub, and peering here fixes it', () => {
+test('in Real economics content reached through transit is handed over at the nearest hub, and peering here fixes it', () => {
   const g = load(), { ev, errors } = g;
   ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;
     ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});ACT.buyTransit({city:'hnl',net:'lvl',tier:1});compute()`);
@@ -760,6 +771,22 @@ test('in Real economics content that is right here, reached through transit, is 
   // Peering at Poke-IX through its route server meets the open content networks in Honolulu.
   ev("ACT.buyIx({city:'hnl',tier:1,signed:true});ACT.rs({city:'hnl'});compute()");
   assert.ok((ev('R.latF.hnl') ?? 1) > f0);
+  assert.deepEqual(errors, []);
+});
+
+test('in Real economics content in town never makes transit worse, and the detour alone never drives homes away', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});
+    window.serve=(c,t,ix)=>{const p=S.pops.mil||Object.values(S.pops)[0];S.pops={[c]:p};S.home=c;p.bb.d=8;S.transit=[{id:'t',city:c,net:t,tier:2,down:0}];S.ixp=ix?{[c]:2}:{};S.rs=ix?{[c]:true}:{};compute();return sfOf(R,c);}`);
+  const bad = JSON.parse(ev(`(()=>{const bad=[],cd=NETS.filter(n=>n.type==='cdn'),all=cd.map(n=>n.pops);
+    // Remote cities, one near a hub (Berlin), and Vladivostok, where most traffic is content.
+    for(const c of ['dxb','khi','hnl','lag','vvo','ber'])for(const n of NETS.filter(n=>sellsAt(n,c))){
+      const here=serve(c,n.id),ix=isIx(c)&&serve(c,n.id,1);
+      cd.forEach((x,i)=>x.pops=all[i].filter(p=>p!==c));hoReset();const none=serve(c,n.id);cd.forEach((x,i)=>x.pops=all[i]);hoReset();
+      if(here<none-1e-9||here<0.9||(ix!==false&&ix<=here))bad.push([c,n.id,none,here,ix]);}
+    return JSON.stringify(bad);})()`));
+  assert.deepEqual(bad, []);
+  assert.ok(ev("serve('dxb','ntt')") < ev("serve('ber','ntt')") - 0.02, 'far from every hub it still shows');
   assert.deepEqual(errors, []);
 });
 
