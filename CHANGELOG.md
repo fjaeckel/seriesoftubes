@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- 20 small towns with their own internet exchange or data center join North America: Reno, Springfield, Portland in Maine, Asheville, Eugene, Bend, Davenport, Duluth, Sioux Falls, Laredo and more in the US, and Moncton and Saint John in New Brunswick. Small towns close to a big city now make the map only when they are real interconnection markets.
 - 33 more US cities join the map, the country's big interconnection markets beyond its state capitals: Detroit, San Francisco, Portland, St. Louis, Pittsburgh, Charlotte, Baltimore, Las Vegas, San Diego, Tampa, Orlando and more, with their exchanges and data centers. The US gets more room on the map to fit them, and older saves open centred on your HQ.
 - The map has been redrawn for a world with every region: busy places like the US, Mexico and Europe get more room, state and province borders show as you zoom in, and smaller cities appear as you zoom in while the ones you use always show. Older saves open centred on your HQ.
 - Every state, province, region and county in the world is now part of the map, and each one's capital is a city: the 50 US states, Mexico's 32 states, Canada's provinces, Russia's federal subjects, China's provinces, Swiss cantons and about 2,500 more, with about 2,200 new cities. The US Virgin Islands and the Northern Mariana Islands join too, with two new cables, A-Tease-A and Tam O'Shanter.
