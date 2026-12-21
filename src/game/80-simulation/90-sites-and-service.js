@@ -22,7 +22,7 @@ function routerModels(c){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1,fo=rgFavO
 function portNote(c){const p=S.pops[c];if(!p)return '';const g=p.rgen||0;return RG[g].maxP<PORT.length-1?`<p class="note" style="margin-top:0">${tr('sites_and_service.your_model_here_tops_out_at',{model:esc(RG[g].n),pn:RG[g].pn})}</p>`:'';}
 // Service: what you deliver, times how it feels. Traffic backhauled far to transit is slow, and users notice.
 const latSlow=c=>!!(R&&R.latF&&R.latF[c]<0.97&&R.latFar[c]);
-function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c];const v={p:pct(Math.min(1,f.share)),city:esc(CITY[c].name),to:esc(CITY[f.to].name),ms:Math.round(f.ms)};return `<div class="latwarn">🐢 ${CITY[c].kr&&scnRule('sender')?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_is_handed',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}</div>`;}
+function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c];const v={p:pct(Math.min(1,f.share)),city:esc(CITY[c].name),to:esc(CITY[f.to].name),ms:Math.round(f.ms)};return `<div class="latwarn">🐢 ${CITY[c].kr&&scnRule('sender')?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_comes_from',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}</div>`;}
 // Evening congestion on transit toward the big content networks (22-handoff.js), once it costs half a percent of service.
 const eveNote=c=>R&&R.eve&&R.eve[c]>=0.005?`<div class="latwarn">🌆 ${tr('sites_and_service.at_peak_hours_your_carriers_ports',{p:pct(R.eve[c])})}</div>`:'';
 const LAT_OK=20,LAT_BAD=50,latLoss=rtt=>rtt<=LAT_OK?0:rtt<=LAT_BAD?0.2*(rtt-LAT_OK)/(LAT_BAD-LAT_OK):0.5;
