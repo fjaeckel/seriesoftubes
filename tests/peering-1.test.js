@@ -629,3 +629,48 @@ test('#194 new games need both for Tier 1, old saves keep their set', () => {
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── supplier-terms ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Supplier contracts have terms (#561): transit is signed for 12, 24 or 36 months (cheaper a month the longer), and
+// leaving before the term ends owes an early termination fee, shown before the second tap.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = "UI.mods=['contracts'];ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
+
+test('cancelling transit mid-term owes the rest of the term, said on the button before the second tap', () => {
+  const { ev, errors } = load();
+  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
+  const id = ev("S.transit[0].id");
+  for (let i = 0; i < 61; i++) ev('dayTick()');
+  const fee = ev(`etfT(S.transit[0])`);
+  // Ten months left of twelve, 60% of the committed bill.
+  assert.equal(fee, Math.round(10 * ev("transitMo({...S.transit[0],clean:false},0)") * 0.6));
+  ev("UI.sel={type:'city',id:'fra'};UI.tab='up';renderPanel()");
+  ev(`ACT.cancelTransit({id:'${id}'})`);
+  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), true, 'a fee asks first');
+  assert.ok(ev("$('panel').textContent").includes(ev(`fmt$(${fee})`)), 'and says what it costs');
+  const cash = ev('S.cash');
+  ev(`ACT.cancelTransit({id:'${id}'})`);
+  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), false);
+  assert.equal(ev('S.cash'), cash - fee, 'the fee is paid');
+  assert.equal(ev('UI.undo||null'), null, 'money moved: no Undo');
+  assert.deepEqual(errors, []);
+});
+
+test('a longer transit term is cheaper a month; a game without Fine Print signs no terms at all', () => {
+  const { ev, errors } = load();
+  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1,term:12});ACT.buyTransit({city:'fra',net:'ntt',tier:1,term:36});S.transit[1].net='cog';compute()");
+  const [a, b] = JSON.parse(ev("JSON.stringify(S.transit.map(t=>transitMo(t,50)))"));
+  assert.ok(Math.abs(b - a * 0.8) < 1, '36 months: 20% off');
+  const B = load();
+  B.ev("ACT.start({});S.cash=1e8;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});compute()");
+  assert.equal(B.ev("modeOn('contracts')"), false);
+  assert.equal(B.ev("etfT(S.transit[0])"), 0, 'no fee to leave');
+  assert.equal(B.ev("tmX(S.transit[0])"), 1, 'and no discount for a term that binds nothing');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(B.errors, []);
+});
+})();
