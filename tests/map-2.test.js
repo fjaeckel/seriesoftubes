@@ -243,6 +243,32 @@ test('each frame on the card fills the land from its zoom level’s geometry; th
   assert.deepEqual(errors, []);
 });
 
+// State and province borders (35-state-lines.js): on the map, and drawn only zoomed in, in 2D (paintWorld() on a
+// recording canvas) and on the card (their lines built once, kept with the land).
+test('state and province borders lie on the map and are drawn only zoomed in, in 2D and on the card', () => {
+  const { ev, errors } = open();
+  // On the map: across its width, and no further north or south than the coastline the projection draws.
+  const r = JSON.parse(ev(`(()=>{let n=0,bad=0,y0=Infinity,y1=-Infinity;for(const p of COAST.flat()){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
+    for(const l of STATE_LINES)for(const [x,y] of l){n++;if(!(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=W&&y>=y0&&y<=y1))bad++;}
+    const paint=z=>{cam.z=z;let st=0;const c=new Proxy({},{get(t,k){if(k in t)return t[k];return k==='stroke'?()=>{if(t.strokeStyle===MAPC.state)st++;}:()=>{};},set(t,k,v){t[k]=v;return true;}});
+      paintWorld(c,z,false);return st;};
+    const h=CITY[S.home];cam.x=h.x;cam.y=h.y;const far=paint(0.3),near=paint(2);
+    const iw=innerWidth,setW=w=>Object.defineProperty(window,'innerWidth',{value:w,configurable:true});cam.z=0.8;setW(1200);const kWide=wlKey(0.8);setW(500);const kPhone=wlKey(0.8);setW(iw);
+    return JSON.stringify({lines:STATE_LINES.length,n,bad,far,near,keys:kWide!==kPhone});})()`));
+  assert.ok(r.lines > 200 && r.n > 2000, `borders for many states (${r.lines} lines, ${r.n} points)`);
+  assert.equal(r.bad, 0, 'every point finite and on the map');
+  assert.equal(r.far, 0, 'zoomed out: not painted');
+  assert.equal(r.near, 3, 'zoomed in: painted, once per copy of the world');
+  assert.ok(r.keys, 'the world layer repaints when only the window width moves it across lodFar()');
+  ev(STUB);
+  const g = JSON.parse(ev(`(()=>{const k='states'+MAPC.k;cam.z=0.3;draw(1000);const far=!!GLX.land[k];cam.z=2;draw(1016);const G=GLX.land[k];
+    cam.z=2.2;draw(1032);return JSON.stringify({far,near:!!G,n:G&&G.n,same:GLX.land[k]===G});})()`));
+  assert.equal(g.far, false, 'the card builds no border lines zoomed out');
+  assert.ok(g.near && g.n > 2000, 'zoomed in it builds them');
+  assert.ok(g.same, 'once: the next frame reuses them');
+  assert.deepEqual(errors, []);
+});
+
 /* Where two coastlines overlap, the land stays land, as the 2D map fills each coast on its own (nonzero). Timor is drawn
    twice (COAST[58] and the finer COAST[154], with Dili): the card counted only odd or even coverings over all the coasts,
    so the two cancelled out and most of the island was sea, its shadow too. The fan now winds every coast the same way
@@ -682,5 +708,42 @@ test('the routers dress up only from the 1st to the 28th of December', () => {
   assert.equal(at('2026-12-01T12:00:00'), true);
   assert.equal(at('2026-12-28T23:00:00'), true);
   assert.equal(at('2026-12-29T00:30:00'), false);
+});
+})();
+
+// ─── cities-by-zoom ────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Zoomed out, a small state capital with nothing of yours is not drawn and not tappable; a POP there shows it at any
+// zoom, and zooming in shows it anyway.
+test('a small city appears as you zoom in, or at once where it matters to you', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;S.offers=[];S.inc=[];UI.sel=null;UI.hover=null");
+  // Any small capital that waits for a closer zoom (positions move with the projection, so none is named here).
+  const id = ev("(()=>{const C=CITIES.find(C=>C.capital&&C.P<60&&!C.off&&!C.cn&&C.id!==S.home&&czAz(C)>0.6&&czAz(C)<2);return C&&C.id;})()");
+  assert.ok(id, 'a small capital waits for a closer zoom');
+  const at = z => JSON.parse(ev(`(()=>{const C=CITY.${id};cam.x=C.x;cam.y=C.y;cam.z=${z};const out=[],dc=drawCity;drawCity=(c,...a)=>{out.push(c.id);return dc(c,...a);};
+    try{draw(1000);}finally{drawCity=dc;}const [x,y]=toS(C.x,C.y,0),h=hitCity(x,y+4);return JSON.stringify({drawn:out.includes(C.id),tap:!!h&&h.id===C.id});})()`));
+  assert.deepEqual(at(0.5), { drawn: false, tap: false });
+  assert.deepEqual(at(3), { drawn: true, tap: true });
+  ev(`ACT.buildPop({city:'${id}'})`);
+  assert.ok(ev(`!!S.pops.${id}`), 'the POP is built');
+  assert.deepEqual(at(0.5), { drawn: true, tap: true });
+  assert.deepEqual(errors, []);
+});
+
+// The grid finds the same city under the finger as looking at every city would, wherever and at whatever zoom.
+test('a tap finds the same city through the grid as by looking at every city', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});S.nextFail=1e9;S.nextEvent=1e9");
+  const bad = ev(`(()=>{let bad=0;for(let n=0;n<400;n++){cam.x=Math.random()*W;cam.y=Math.random()*H;cam.z=ZMIN*Math.pow(8/ZMIN,Math.random());
+    const x=Math.random()*CW,y=Math.random()*CH,h=hitCity(x,y);let best=null,bd=28*iconScale();
+    for(const C of CITIES){if(!cityShown(C))continue;for(const k of visibleKs()){const [sx,sy]=toS(C.x,C.y,k),d=Math.hypot(sx-x,sy+4-y);if(d<bd){bd=d;best=C.id;}}}
+    if((h&&h.id)!==best)bad++;}return bad;})()`);
+  assert.equal(bad, 0);
+  assert.deepEqual(errors, []);
 });
 })();

@@ -89,7 +89,8 @@ test('a saved cut on a segment the catalog no longer has falls back to the whole
 
 // The geometry of every branched cable: each pair and each segment has a sane length, no line jumps across the ±180°
 // seam, and no stretch runs more than 160 km over land with sea on both sides (a line cutting across a coast). Suez
-// and the Dardanelles are shorter than that. The cable lines are drawn from CABLE_SEGS, the routes from CABLE_PAIRS.
+// and the Dardanelles are shorter than that. Each step counts the real km of its own leg (lon/lat), not the cable's
+// average per map px: the lenses stretch some legs and squeeze others. The cable lines are drawn from CABLE_SEGS, the routes from CABLE_PAIRS.
 test('branched cables stay at sea, keep sane lengths and do not jump the seam', () => {
   const { ev, errors } = load();
   const lines = 'CABLE_PAIRS.filter(p=>p.segs).concat(CABLE_SEGS)';
@@ -99,8 +100,8 @@ test('branched cables stay at sea, keep sane lengths and do not jump the seam', 
   const cross = JSON.parse(ev(`JSON.stringify((()=>{const big=COAST.filter(p=>ringArea(p)>=40).map(p=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,y] of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);}return {p,a,b,c,d};});
     const on=(x,y)=>{x=((x%W)+W)%W;return big.some(q=>x>=q.a&&x<=q.b&&y>=q.c&&y<=q.d&&inPoly(x,y,q.p));};const out=[];
     for(const p of ${lines}){const s=[];
-      for(let i=1;i<p.pts.length;i++){const [x0,y0]=p.pts[i-1],[x1,y1]=p.pts[i];const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/1.5));for(let k=(i===1?0:1);k<=n;k++)s.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]);}
-      const L=s.map(q=>on(q[0],q[1]));let i=0;while(i<L.length){if(!L[i]){i++;continue;}let j=i;while(j+1<L.length&&L[j+1])j++;const km=(j-i+1)*p.km/s.length;if(i>0&&j<L.length-1&&km>160)out.push(p.cid+':'+p.a+'-'+p.b+' '+Math.round(km)+' km');i=j+1;}}
+      for(let i=1;i<p.pts.length;i++){const [x0,y0]=p.pts[i-1],[x1,y1]=p.pts[i];const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/1.5));const w=hav(p.ll[i-1][0],p.ll[i-1][1],p.ll[i][0],p.ll[i][1])/n;for(let k=(i===1?0:1);k<=n;k++)s.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n,w]);}
+      const L=s.map(q=>on(q[0],q[1]));let i=0;while(i<L.length){if(!L[i]){i++;continue;}let j=i;while(j+1<L.length&&L[j+1])j++;let km=0;for(let t=i;t<=j;t++)km+=s[t][2];if(i>0&&j<L.length-1&&km>160)out.push(p.cid+':'+p.a+'-'+p.b+' '+Math.round(km)+' km');i=j+1;}}
     return out;})())`));
   assert.deepEqual(cross, [], 'cables cutting across land');
   assert.deepEqual(errors, []);

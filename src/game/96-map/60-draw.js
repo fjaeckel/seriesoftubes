@@ -107,7 +107,10 @@ function drawFrame(now){
   // cities
   UI.feed=null;if(UI.sel&&UI.sel.type==='link'){const sl=S.links.find(x=>x.id===UI.sel.id);const rec=sl&&R.ef[edgeKey(sl)];if(rec){UI.feed=new Set(Object.keys(rec.eg).map(k=>R.egDesc[k].city));UI.dest=new Set(Object.keys(rec.dst));}}
   // Place labels: your POPs and the selected city first, then others; a label that would overlap moves above its city or hides.
-  const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pzHide(C.id))continue;for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}}
+  // Only cities near the screen (the grid) that this zoom shows or that matter to you now (74-city-zoom.js).
+  const vis=[],want=czFrame(),pzm=pzOn(),zq=pzm?Infinity:cam.z,mx=(CW/2+60)/cam.z,my=(CH/2+60)/cam.z;
+  const visAdd=C=>{const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)return;if(!cityShown(C))return;for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}};
+  czEach(cam.x-mx,cam.x+mx,cam.y-my,cam.y+my,zq,visAdd);if(!pzm)for(const id of want){const C=CITY[id];if(C&&czAz(C)>cam.z)visAdd(C);}
   const prio=v=>(UI.sel&&UI.sel.type==='city'&&UI.sel.id===v.C.id?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
   const rects=new RGrid(),labs=new RGrid(),hit=(r)=>rects.hits(r);
   const farL=lodFar();
@@ -161,6 +164,10 @@ function paintWorld(c,z,withCables){const LANDP=lodFar()?LANDP_FAR:LANDP_ALL;
   c.fillStyle=MAPC.grass;for(const o of [0,W,-W]){c.save();c.translate(o,0);for(const p of LANDP)c.fill(p);c.restore();}
   c.fillStyle=MAPC.hill;c.beginPath();for(const [x,y,r] of HILLS){c.moveTo(x+r*1.4,y);c.ellipse(x,y,r*1.4,r*.8,0,0,Math.PI*2);}c.fill();
   c.fillStyle=MAPC.shine;c.beginPath();for(const [x,y,r] of HILLS){c.moveTo(x-r*.3+r*.6,y-r*.25);c.ellipse(x-r*.3,y-r*.25,r*.6,r*.3,0,0,Math.PI*2);}c.fill();
+  // State and province borders, zoomed in only: thin dashes under the coastline (the world layer repaints across lodFar()).
+  if(!lodFar()){c.strokeStyle=MAPC.state;c.lineWidth=1.2/z;c.lineJoin='round';c.setLineDash(LDASH[4].map(d=>d/z));
+    for(const o of [0,W,-W]){c.save();c.translate(o,0);c.beginPath();for(const l of STATE_LINES){c.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);}c.stroke();c.restore();}
+    c.setLineDash([]);}
   c.strokeStyle='#1E2640';c.lineWidth=2.5/z;for(const o of [0,W,-W]){c.save();c.translate(o,0);for(const p of LANDP)c.stroke(p);c.restore();}
   if(withCables)for(const off of [0,W,-W]){c.save();c.translate(off,0);for(const cl of CAB_LINES){const C=CAB[cl.cid];c.globalAlpha=0.4;c.strokeStyle=cableCol(C);c.lineWidth=1.6/z;c.lineJoin='round';c.setLineDash(C.age==='old'?[6/z,5/z]:[]);c.beginPath();c.moveTo(cl.pts[0][0],cl.pts[0][1]);for(let i=1;i<cl.pts.length;i++)c.lineTo(cl.pts[i][0],cl.pts[i][1]);c.stroke();}c.restore();}
   c.globalAlpha=1;c.setLineDash([]);

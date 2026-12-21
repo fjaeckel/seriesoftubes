@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The map has been redrawn for a world with every region: busy places like the US, Mexico and Europe get more room, state and province borders show as you zoom in, and smaller cities appear as you zoom in while the ones you use always show. Older saves open centred on your HQ.
 - Every state, province, region and county in the world is now part of the map, and each one's capital is a city: the 50 US states, Mexico's 32 states, Canada's provinces, Russia's federal subjects, China's provinces, Swiss cantons and about 2,500 more, with about 2,200 new cities. The US Virgin Islands and the Northern Mariana Islands join too, with two new cables, A-Tease-A and Tam O'Shanter.
 - On iPhone and iPad, the game now offers its free App Store app instead of only adding the web version to your Home Screen. The start screen card and the note before a new game lead with the App Store (the Home Screen steps are still there, folded away), Safari shows its own App Store banner, and everywhere else the start screen and the menu link to the iPhone and iPad app.
 - Tapping a rival's line, a cable ship or the chaos monkey on the map now answers at once. Before, the answer queued behind the day's other notices, so on a busy day the tap seemed to do nothing.

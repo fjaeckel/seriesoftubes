@@ -517,6 +517,21 @@ test('the single save of older versions becomes the first network, losslessly, a
   assert.deepEqual(a.errors, []);
 });
 
+test('a save from before the map last changed keeps its network and starts on its HQ; a current one keeps its camera', async () => {
+  const { txt, snap } = legacySave(), s = JSON.parse(txt);
+  delete s.mapV; s.cam = { x: 1500, y: 800, z: 3 };
+  const a = load({ storage: { 'sot-save-v1': JSON.stringify(s) } });
+  await settle(a.ev, 'UI.started===true');
+  assert.equal(a.ev('JSON.stringify([S.name,S.day,S.cash,S.asn,Object.keys(S.pops),S.transit.length])'), snap, 'the same network');
+  assert.equal(a.ev('S.mapV===MAP_V'), true);
+  assert.equal(a.ev('cam.x===CITY[S.home].x&&cam.y===CITY[S.home].y&&cam.z!==3'), true, 'the camera starts on the HQ');
+  s.mapV = a.ev('MAP_V');
+  const b = load({ storage: { 'sot-save-v1': JSON.stringify(s) } });
+  await settle(b.ev, 'UI.started===true');
+  assert.equal(b.ev('JSON.stringify([cam.x,cam.y,cam.z])'), '[1500,800,3]', 'a current save keeps its camera');
+  assert.deepEqual(a.errors, []);
+});
+
 test('a browser with no room for the copy keeps playing from the old key', async () => {
   const { txt } = legacySave();
   const b = browser();

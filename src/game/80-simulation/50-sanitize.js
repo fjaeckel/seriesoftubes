@@ -9,6 +9,8 @@ function sanitize(s){
   const arr=k=>{if(!Array.isArray(s[k]))s[k]=[];},obj=k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};};
   ['links','nni','transit','pni','caches','biz','offers','inc','usedNames','loans','loanOffers','hist','log'].forEach(arr);
   ['pops','ixp','rs','peers','myIx','done','ev','stats','ixn','ixPref','ixSite','confReg','ach','pairMet'].forEach(obj);
+  // The camera is saved in map px: a save from before the map last moved (MAP_V) starts on its HQ instead.
+  if(s.mapV!==MAP_V||!s.cam||typeof s.cam!=='object'){delete s.cam;s.mapV=MAP_V;}
   s.v=1;s.name=String(s.name==null?'Packet Pals':s.name).slice(0,24);s.day=int(s.day,0,1e7,0);s.cash=num(s.cash,0);s.asn=int(s.asn,1,4294967294,200000);
   // Exchanges you run: a city's id, or a rival 'city~you' where the city has an exchange (#422), one per city.
   for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!(isCity(c)||rivIxOk(c)&&!own(s.myIx,ixCity(c)))||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=[...new Set(Array.isArray(m.members)?m.members.filter(isNet):[])];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);}

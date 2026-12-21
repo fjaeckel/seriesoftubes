@@ -75,12 +75,20 @@ function glLandFill(gl,G,ks,ox,oy,col){const P=GLX.fan;gl.enable(gl.STENCIL_TEST
   glFill(gl,col);gl.disable(gl.STENCIL_TEST);}
 function glEllipses(gl,vao,n,ks,col){const P=GLX.ell;gl.useProgram(P.p);gl.bindVertexArray(vao);gl.uniform2f(P.u.uView,CW,CH);gl.uniform1f(P.u.uDpr,DPR);gl.uniform4fv(P.u.uCol,col);
   for(const k of ks){gl.uniform3f(P.u.uCam,cam.x-k*W,cam.y,cam.z);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);}}
-// In paintWorld()'s order: the shadow (5, 7 px down and right), the sand, the grass, the hills, the coastline.
-function glLand(gl,ks){const G=glLandGeo(gl,lodFar(),coastLevel(cam.z)),C=glPal();
+// The state and province borders as paintWorld() dashes them (LDASH[4], 1.2 px), built once per theme, kept with the land.
+function glStateGeo(gl){const key='states'+MAPC.k;let G=GLX.land[key];if(G)return G;const A=[],col=glColor(MAPC.state);
+  for(const l of STATE_LINES){const s0=A.length/LINE_STRIDE;let cum=0;
+    for(let i=0;i+1<l.length;i++){glSeg(A,l[i],l[i+1],cum,1.2,4,0,col);cum+=Math.hypot(l[i+1][0]-l[i][0],l[i+1][1]-l[i][1]);}
+    glJoin(A,s0,A.length/LINE_STRIDE,false);}
+  G={v:glVao(gl,[4,4,4,4],1,new Float32Array(A)).v,n:A.length/LINE_STRIDE};glMem(gl,'the state lines');return GLX.land[key]=G;}
+// In paintWorld()'s order: the shadow (5, 7 px down and right), the sand, the grass, the hills, the state lines
+// (zoomed in), the coastline.
+function glLand(gl,ks){const far=lodFar(),G=glLandGeo(gl,far,coastLevel(cam.z)),C=glPal();
   glLandFill(gl,G,ks,5,7,C.shadow);
   glLines(gl,G.sand,G.nSeg,ks);
   glLandFill(gl,G,ks,0,0,C.grass);
   glEllipses(gl,G.hills,G.nHill,ks,C.hill);glEllipses(gl,G.shine,G.nHill,ks,C.shine);
+  if(!far){const SG=glStateGeo(gl);glLines(gl,SG.v,SG.n,ks);}
   glLines(gl,G.edge,G.nSeg,ks);}
 // The waves: each one two quadratic curves of four segments, swaying with the map's clock as in drawFrame(). They are
 // written into the same array every frame (no garbage for the collector to pick up while you play).

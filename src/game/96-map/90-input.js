@@ -1,5 +1,7 @@
 /* ---------- hit tests & input ---------- */
-function hitCity(x,y,r=28){let best=null,bd=r*iconScale();const KS=visibleKs();const pz=pzOn();for(const C of CITIES){if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pz&&!pzKind(C.id))continue;for(const k of KS){const [sx,sy]=toS(C.x,C.y,k);const d=Math.hypot(sx-x,sy+4-y);if(d<bd){bd=d;best={id:C.id,sx,sy};}}}return best;}
+// Only the cities the map shows (cityShown), and only those near the finger (the grid in 74-city-zoom.js).
+function hitCity(x,y,r=28){let best=null,bi=0,bd=r*iconScale();const KS=visibleKs();czFrame();const R=bd/cam.z+1,wx=cam.x+(x-CW/2)/cam.z,wy=cam.y+(y-4-CH/2)/cam.z;
+  czEach(wx-R,wx+R,wy-R,wy+R,Infinity,C=>{if(!cityShown(C))return;const i=CZ.ix.get(C.id);for(const k of KS){const [sx,sy]=toS(C.x,C.y,k);const d=Math.hypot(sx-x,sy+4-y);if(d<bd||(d===bd&&best&&i<bi)){bd=d;bi=i;best={id:C.id,sx,sy};}}});return best;}
 // A tap on a city's icon picks the city; in the rest of its (generous) tap circle, a link right under the finger wins,
 // or a short link between two close cities could not be picked at all (#126).
 // On a city's own marker: that tap is for the city, whatever else is drawn close by.
