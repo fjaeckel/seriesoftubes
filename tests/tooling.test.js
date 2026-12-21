@@ -739,7 +739,7 @@ test('every action in the game is in exactly one class, so a new one forces a de
 test('every declared argument is one the action really reads', () => {
   const { s } = sandbox({ pops: [] });
   // Confirmations act passes itself; args the game's own buttons pass (the intern's auto, the sheets' modal flag).
-  const injected = { cancelTransit: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
+  const injected = { cancelTransit: ['ok'], togglePrem: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
   // What each action destructures, from its source (in the page the actions are wrapped for puzzle mode).
   const reads = actArgs(), sch = TOOLS.find((t) => t.name === 'schema').run(s, {}), bad = [];
   for (const [n, c] of Object.entries({ ...sch.commands, ...sch.view, ...sch.session })) {

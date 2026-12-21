@@ -944,6 +944,16 @@ test('F12: a simple build makes money within three months in Real economics too,
   fail('F12', bad, 'Real economics costs too much there (TX_MUL, ecoEase(), ACCESS_CUT in 10-economy.js)');
 });
 
+test('F13: in Real economics a business customer never leaves over how its city reaches content, only over bandwidth it does not get', () => {
+  const g = load();
+  g.ev("UI.mods=['economics'];ACT.pickStart({city:'per'});ACT.start({});S.rules.chaos='none';S.cash=1e9;ACT.launchBB({city:'per'});ACT.buyTransit({city:'per',net:'cog',tier:1});compute()");
+  assert.ok(g.ev("R.citySrv.per/R.cityDem.per>0.99&&sfOf(R,'per')<0.98"), 'F13: homes feel the way to content');
+  assert.ok(g.ev("sfBiz(R,'per')>0.99"), 'F13: businesses get what they pay for');
+  g.ev("S.pops.per.bb.d=400;compute()");
+  assert.ok(g.ev("sfBiz(R,'per')<0.9"), 'F13: a full port is still a breach');
+  assert.deepEqual(g.errors, []);
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);

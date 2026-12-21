@@ -11,12 +11,14 @@
      content takes. With all of it on transit the aim is 1 - REP_ROAD; it is full once REP_PEER of it is peered or
      cached. Up by a quarter of the city a year (REP_UP), down by 1/REP_SAG of the gap a day.
    - A new city starts at REP_START, and its first REP_NEW days cost it nothing (F1). bb.t0 is the day it launched.
+     Closing the POP does not clear your name: S.repWas keeps it (repKeep()), and a new launch starts from it, no grace again.
    - Patient customers (rule('moods')) sour, and leave, half as fast.
    With rival ISPs, service moves only this and their pull, prices and who came first move the split (rvBbQ(), rvBbSplit():
    38-rival-race.js); the two multiply, so no cause counts twice. */
 const REP_MIN=0.1,REP_OVER=0.02,REP_START=0.7,REP_NEW=30,REP_FALL=0.05,REP_UP=0.25/365,REP_SAG=180,REP_ROAD=0.22,REP_PEER=0.5,REP_SLACK=0.02;
 const repOn=()=>realEco()&&!hyper(),repR=v=>Math.round(clamp(v,REP_MIN,1)*1e6)/1e6;
-const repNew=()=>repOn()?{rep:REP_START,t0:S.day}:{};
+const repNew=c=>{if(!repOn())return {};const w=S.repWas[c];if(w===undefined)return {rep:REP_START,t0:S.day};delete S.repWas[c];return {rep:Math.min(REP_START,w)};};
+const repKeep=c=>{const p=S.pops[c];if(repOn()&&p&&p.bb)S.repWas[c]=repOf(c);};
 const repOf=c=>{const b=S.pops[c]&&S.pops[c].bb;return b&&Number.isFinite(b.rep)?b.rep:REP_START;};
 // What the ceiling is multiplied by, and how fast patient customers go: 1 without the challenge.
 const repCap=c=>repOn()?repOf(c):1,repSour=()=>repOn()&&rule('moods')==='patient'?0.5:1,repOver=(d,P)=>repOn()&&d>P?(d-P)*REP_OVER*repSour():0;
@@ -54,7 +56,8 @@ function repHtml(c){if(!repOn())return '';const i=repInfo(c),bad=i.k==='out'||i.
   const why=bad||!i.why?'':i.why==='peer'?tr('reputation.why_transit',{p:pct(i.peered),need:pct(REP_PEER)}):tr('reputation.why_slow');
   return `<div class="kv"><span>${tr('reputation.reputation')}</span><b${i.k==='out'?' style="color:var(--bad)"':''}>${tr('reputation.p_up_to_g',{p:pct(i.v),g:fmtG(eyeP(c)*rvBbCap(c)*i.v)})}</b></div><div class="bar ${i.k==='out'?'bad':i.v<0.6?'warn':'me'}"><i style="width:${i.v*100}%"></i></div><p class="note">${st}${why?' '+why:''}</p>`;}
 // Saves: only a Real economics game keeps it. One missing or broken starts neutral, but never below the users already there.
-function repSanitize(s){const on=s.mode==='normal'&&!s.scn&&s.rules.mods.includes('economics')&&s.charter!=='hyper';
+function repSanitize(s){const on=s.mode==='normal'&&!s.scn&&s.rules.mods.includes('economics')&&s.charter!=='hyper',W=s.repWas;s.repWas={};
+  if(on&&W&&typeof W==='object'&&!Array.isArray(W))for(const c of Object.keys(W))if(own(CITY,c)&&!(s.pops[c]&&s.pops[c].bb)&&typeof W[c]==='number'&&Number.isFinite(W[c]))s.repWas[c]=repR(W[c]);
   for(const c of Object.keys(s.pops)){const b=s.pops[c].bb;if(!b)continue;if(!on){delete b.rep;delete b.t0;continue;}
     b.rep=typeof b.rep==='number'&&Number.isFinite(b.rep)?repR(b.rep):repR(Math.max(REP_START,b.d/(CITY[c].P||1)));
     if(b.t0!==undefined){if(Number.isFinite(b.t0))b.t0=int(b.t0,0,s.day,0);else delete b.t0;}}}

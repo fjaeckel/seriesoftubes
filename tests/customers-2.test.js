@@ -261,6 +261,16 @@ test('American eyeballs follow PeeringDB, and the ones with upstreams are reache
   assert.deepEqual(errors, []);
 });
 
+test('closing a POP and opening it again does not clear a bad reputation', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.rules.mods=['economics'];S.cash=1e9;ACT.buildPop({city:'mil'});ACT.launchBB({city:'mil'});S.pops.mil.bb.rep=0.2;decommission(['mil'])");
+  ev("S=sanitize(JSON.parse(JSON.stringify(S)))||S;S.cash=1e9;ACT.buildPop({city:'mil'});ACT.launchBB({city:'mil'})");
+  assert.equal(ev('S.pops.mil.bb.rep'), 0.2);
+  assert.equal(ev("repFresh('mil')"), false, 'and no second grace');
+  assert.deepEqual(errors, []);
+});
+
 test('in Real economics home broadband pays the access network its share of the revenue, except in Korea', () => {
   const { ev, errors } = load();
   start(ev);

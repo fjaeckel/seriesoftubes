@@ -98,7 +98,7 @@ const API_CMD={
   doc:'Add or remove one LAG member on a transit port, up to LAG_MAX. Adding charges another port setup; removing one mid-term owes its share of the early termination fee.'},
  cancelTransit:{args:[['id','entityId']],confirm:'arg',pass:a=>({id:a.id,ok:1}),quote:a=>({setup:etfT(S.transit.find(x=>x.id===a.id))}),
   doc:'Cancel a transit port. Before its term ends (state: tEnd, the day) it owes an early termination fee, the quote\'s setup.'},
- togglePrem:{args:[['id','entityId']],watch:['transit.#id'],quote:a=>{const t=S.transit.find(x=>x.id===a.id);return {setup:t?etfPrem(t):0};},
+ togglePrem:{args:[['id','entityId']],confirm:'arg',pass:a=>({id:a.id,ok:1}),watch:['transit.#id'],quote:a=>{const t=S.transit.find(x=>x.id===a.id);return {setup:t?etfPrem(t):0};},
   doc:'Turn the premium upstream product on or off, where the network sells one in that city. In Real economics mid-term it owes a fee when it lowers what you are committed to.'},
  cleanPipe:{args:[['id','entityId']],watch:['transit.#id'],
   quote:a=>{const t=S.transit.find(x=>x.id===a.id);return t?{monthly:cleanMo(t)}:{};},

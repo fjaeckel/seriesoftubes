@@ -36,6 +36,8 @@ const etfDiff=(f,x,o)=>Math.max(0,f(x)-f(x,o));
 // The same for a transit port, and for its premium switch: free in the classic game, but in Real economics it moves the
 // port to another contract and can take the commit with it. etfTs(): several ports given up at once.
 const etfTo=(t,o)=>!termLeft(t)?0:realEco()?etfTx([t],o):etfDiff(etfT,t,o),etfPrem=t=>realEco()?etfTo(t,{premium:!t.premium}):0;
+// Real economics: the premium crossing's commit is in the term too, so say so before it is switched on.
+const premTermNote=t=>realEco()&&!t.premium&&termLeft(t)?`<p class="note">${tr('terms.premium_commits',{date:dateStr(t.tEnd)})}</p>`:'';
 const etfTs=ts=>realEco()?ts.some(termLeft)?etfTx(ts):0:ts.reduce((a,t)=>a+etfT(t),0);
 // Pays a fee before what it is for; false (with the bank's toast) when the cash is not there.
 function etfPay(c){if(!(c>0))return true;if(!spend(c))return false;toast(tr('terms.fee_paid',{price:fmt$(c)}),'');return true;}

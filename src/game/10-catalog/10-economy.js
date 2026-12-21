@@ -9,8 +9,8 @@ const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CA
    port bills alone at the classic price. */
 const TX_MUL=5,
   // Where a region makes transit dearer already (regionMult), both the raise and the access network's share are smaller, by
-  // the square root: at five times the full regional price the transit alone would cost more than homes there pay.
-  ecoEase=c=>Math.sqrt(regionMult(c)),txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
+  // the square root (China's carriers put it in their list prices, ECO_CN): at five times the full regional price the transit alone would cost more than homes there pay.
+  ECO_CN=2.25,ecoEase=c=>CITY[c].cn?ECO_CN:Math.sqrt(regionMult(c)),txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
   txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
 // Real economics: home broadband rides an access network you rent, the last mile to each home (a wholesale fiber or
 // copper line), which keeps this cut of every bill. Australia has its own in every game (AU_WHOLESALE, or AU_LEVY on your
