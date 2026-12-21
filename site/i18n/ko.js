@@ -990,6 +990,7 @@
 "cities.karst_hills_cool_air_and_cheap":"카르스트 언덕, 서늘한 공기, 값싼 수력 발전: 중국 스마트폰 제조사들이 클라우드를 두는 곳이에요.",
 "cities.landing_point_for_cables_from_the":"미국, 아이슬란드, 발트해에서 오는 케이블의 상륙 지점이에요.",
 "cities.latvia_s_capital_its_cables_to":"라트비아의 수도예요. 스웨덴으로 가는 케이블이 발트해를 건너는데, 거기선 닻이 자꾸 끌려다녀요.",
+"cities.long_haul_fiber_between_chicago_and":"시카고와 뉴욕을 잇는 장거리 광섬유가 이리호를 따라 이곳을 지나고, 버펄로와 토론토로 가는 지선도 있다. 로큰롤이지만 주인공은 패킷.",
 "cities.louisiana_farmland_now_a_city_sized":"루이지애나 농지가 이제는 수 기가와트짜리 도시만 한 AI 캠퍼스예요.",
 "cities.lowcountry_pines_cheap_power_and_a":"로컨트리의 소나무, 값싼 전기, 그리고 동부 해안을 위한 대형 클라우드 캠퍼스.",
 "cities.luxembourg_s_data_centers_are_not":"룩셈부르크의 데이터 센터는 룩셈부르크시에 있지 않아요. 바로 여기, Tier IV 등급으로, 폐목재를 태우는 발전소가 냉각해 줘요.",

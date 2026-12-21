@@ -991,6 +991,7 @@
 "cities.karst_hills_cool_air_and_cheap":"カルストの丘、涼しい空気、安い水力発電。中国のスマホメーカーがクラウドを置いている場所です。",
 "cities.landing_point_for_cables_from_the":"アメリカ、アイスランド、バルト海からのケーブルの陸揚げ地。",
 "cities.latvia_s_capital_its_cables_to":"ラトビアの首都。スウェーデンへのケーブルはバルト海を渡りますが、そこでは錨が引きずられ続けています。",
+"cities.long_haul_fiber_between_chicago_and":"シカゴとニューヨークを結ぶ長距離ファイバーがエリー湖沿いにここを通り、バッファローとトロントへの支線も延びる。ロックンロール、でも主役はパケット。",
 "cities.louisiana_farmland_now_a_city_sized":"ルイジアナの農地が、今や数ギガワット規模の、街ほどの大きさのAIキャンパスに。",
 "cities.lowcountry_pines_cheap_power_and_a":"ローカントリーの松林、安い電力、そして東海岸向けの大きなクラウドキャンパス。",
 "cities.luxembourg_s_data_centers_are_not":"ルクセンブルクのデータセンターはルクセンブルク市にはありません。ここにあるのです。Tier IVで、廃木材を燃やす発電所で冷やされています。",
