@@ -3,7 +3,7 @@
    preset, modifiers, multiplayer and hand-changed rules. Ridiculytics counts events by name only (it drops any
    properties), so the combination is the name. Names are built only from fixed lists, never from anything a player
    types, so their number stays bounded for the collector's event cap. */
-const START_MOD={autarky:'a',contracts:'c',geopolitics:'g',lifeline:'l',optics:'o',outcast:'u',perseverance:'p',rivals:'r'};
+const START_MOD={autarky:'a',contracts:'c',economics:'e',geopolitics:'g',lifeline:'l',optics:'o',outcast:'u',perseverance:'p',rivals:'r'};
 // Rules changed by hand away from the preset's own values.
 function startCustom(r){const P=PRESETS[r.preset]||{};
   return Object.keys(RULE_OK).some(k=>(r[k]!==undefined?r[k]:RULE_DEF[k])!==(P[k]!==undefined?P[k]:RULE_DEF[k]));}

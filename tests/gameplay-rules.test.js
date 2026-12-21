@@ -928,6 +928,22 @@ test('F11: in Real economics peering beats transit alone in the long run, and wi
   assert.ok(c.users > t.users * 1.15, 'F11: and fills the city on transit alone, as ever');
 });
 
+test('F12: a simple build makes money within three months in Real economics too, with the Live in Prod challenges on', () => {
+  const bad = [];
+  for (const city of ['fra', 'sin', 'jnb', 'lag', 'dxb']) {
+    const g = load();
+    g.ev(`beginGame('Ref','${city}',{mode:'normal',preset:'oncall',rules:{mods:[...new Set([...DIFF.realistic.m,'economics'])]}});if(UI.pendGame)ACT.pitchSkip()`);
+    assert.equal(g.ev('realEco()&&!!S.rv'), true, 'F12: the challenges are on');
+    g.ev(`(()=>{const c='${city}',n=NETS.filter(n=>sellsAt(n,c)).sort((a,b)=>transitPerG(a,c)-transitPerG(b,c))[0];
+      ACT.launchBB({city:c});ACT.buyTransit({city:c,net:n.id,tier:1});if(ixName(c)){ACT.buyIx({city:c,tier:1,signed:true});ACT.rs({city:c});}})()`);
+    let month = 0;
+    for (let m = 1; m <= 3 && !month; m++) { g.ev('for(let i=0;i<30;i++)dayTick()'); if (g.ev('R.revMo-R.costMo') > 0) month = m; }
+    if (!month || g.ev('S.lost')) bad.push(`${city}: still losing money after 3 months (${Math.round(g.ev('R.revMo-R.costMo'))}/mo)`);
+    assert.deepEqual(g.errors, []);
+  }
+  fail('F12', bad, 'Real economics costs too much there (TX_MUL, ecoEase(), ACCESS_CUT in 10-economy.js)');
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);

@@ -268,7 +268,7 @@ test('in Real economics home broadband pays the access network its share of the 
   assert.ok(ev('R.rev.eyeballs') > 0);
   assert.equal(ev('R.cost.access'), undefined, 'not without the challenge');
   ev("S.rules.mods=['economics'];compute()");
-  assert.ok(Math.abs(ev('R.cost.access') - ev('R.rev.eyeballs*ACCESS_CUT')) < 1e-6);
+  assert.ok(Math.abs(ev('R.cost.access') - ev("R.rev.eyeballs*accessCut('fra')")) < 1e-6);
   assert.equal(ev("accessCut('icn')"), 0, 'Korean ISPs wired their own apartment blocks');
   assert.deepEqual(errors, []);
 });
