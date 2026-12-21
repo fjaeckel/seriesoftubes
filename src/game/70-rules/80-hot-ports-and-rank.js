@@ -1,5 +1,9 @@
 // Everything that can fill up at a POP: transit ports, IX ports, PNIs, caches and the routers themselves.
 const HOT=0.9,HOTL={t:'T',ix:'IX',p:'P',c:'C',r:'R'},HOTC={t:'#7B61FF',ix:'#FFD23F',p:'#2C7A7B',c:'#C8102E',r:'#FF4F9A'};
+/* A city whose users wait for a way out: it has no transit of its own, serves under 90% of its demand, and transit ports
+   elsewhere, which its traffic leaves through, are full. The cities of those ports (none: not this trouble). */
+function txStarved(c){const p=S&&S.pops[c];if(!p||!p.bb||!R||!R.cityDem||S.transit.some(t=>t.city===c))return [];const d=R.cityDem[c]||0;if(!(d>0)||(R.citySrv[c]||0)/d>=0.9)return [];
+  return [...new Set(S.transit.filter(t=>t.down<=S.day&&(R.useT[t.id]||0)>=lagCap(PORT[t.tier].g,t.n)*0.95).map(t=>t.city))];}
 function hotPorts(){const out=[];if(!R||!S)return out;
   for(const t of S.transit){if(t.down>S.day)continue;const cap=lagCap(PORT[t.tier].g,t.n),u=(R.useT[t.id]||0)/cap;if(u>=HOT)out.push({k:'t',city:t.city,lab:tr('hot_ports_and_rank.net_transit_lag',{net:NET[t.net].name,lag:lagName(t.tier,t.n)}),u,tip:tr('hot_ports_and_rank.add_a_lag_member_upgrade_the')});}
   for(const c in S.ixp){const cap=ixCap(c);if(!cap)continue;const u=(R.useIx[c]||0)/cap;if(u>=HOT)out.push({k:'ix',city:ixCity(c),lab:tr('common.port_port',{port:ixName(c)}),u,tip:modeOn('outcast')&&S.myIx[c]?tr('hot_ports_and_rank.outcast_upgrade_your_ix_fabric'):tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')});}

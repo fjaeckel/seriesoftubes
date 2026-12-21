@@ -674,3 +674,106 @@ test('a longer transit term is cheaper a month; a game without Fine Print signs 
   assert.deepEqual(B.errors, []);
 });
 })();
+
+// ─── transit-contracts ─────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Milan and Rome with broadband and a 100G transit port each: Milan on Cogentle, Rome on `rome`. Real economics on, or not.
+function italy(rome, mods = ['economics']) {
+  const g = load();
+  g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
+    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'${rome}',tier:1});compute()`);
+  return g;
+}
+
+test('every port with one carrier is one contract, and a port in it pays less than it would alone', () => {
+  const { ev, errors } = italy('cog');
+  assert.equal(ev('Object.keys(R.txc.cog.qs).length'), 2);
+  assert.ok(Math.abs(ev('R.txc.cog.q') - ev('S.transit.reduce((a,t)=>a+R.p95[t.id],0)')) < 1e-6, 'its volume is what its ports bill');
+  assert.ok(Math.abs(ev('R.cost.transit') - ev('S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id]),0)')) < 1e-6, 'the bill is the sum of its ports');
+  // Alone, Rome would carry its own commit at a small contract's price.
+  assert.ok(ev("(t=>transitMo(t,R.p95[t.id],null)-transitMo(t,R.p95[t.id]))(S.transit.find(t=>t.city==='rom'))") > 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a small contract pays more per Gbps than a big one', () => {
+  const { ev, errors } = italy('tly');
+  assert.ok(ev('R.txc.cog.q') > 0 && ev('R.txc.tly.q') > 0);
+  ev('S.pops.mil.bb.d*=4;compute()');
+  assert.ok(ev('R.txc.cog.q') > ev('R.txc.tly.q'));
+  assert.ok(ev('R.txc.tly.vd') > ev('R.txc.cog.vd'), 'Tell-Ya carries less of your traffic, so each Gbps costs more');
+  assert.deepEqual(errors, []);
+});
+
+test('without Real economics every port bills alone at the classic price', () => {
+  const { ev, errors } = italy('cog', []);
+  assert.equal(ev('R.txc'), undefined, 'no contracts');
+  const classic = ev("S.transit.reduce((a,t)=>a+Math.max(R.p95[t.id],PORT[t.tier].g*(t.n||1)*0.2)*NET[t.net].price*netMult(NET[t.net],t.city)*S.priceMul+PORT[t.tier].tmo*(t.n||1),0)");
+  assert.ok(Math.abs(ev('R.cost.transit') - classic) < 1e-6);
+  assert.equal(ev("BIZ_T.isp.rate"), 15);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── users-waiting-for-a-way-out ───────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a city whose only way out is full transit in another city is named in the NOC', () => {
+  const { ev, errors } = load();
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:0});
+    UI.pending={a:'mil',b:'zrh'};ACT.buildLink({tier:1});ACT.launchBB({city:'zrh'});S.pops.zrh.bb.d=60;compute()`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), ['mil']);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('mil'))")), [], 'a city with transit of its own sees its own port');
+  ev("UI.left='noc';renderLeft()");
+  assert.ok(ev("document.getElementById('leftBody').innerHTML").includes(ev("tr('hud_and_panels.users_waiting_for_a_way_out')")));
+  ev("ACT.buyTransit({city:'zrh',net:'cog',tier:1});compute()");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(txStarved('zrh'))")), []);
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── transit-and-content ─────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('in Real economics content that is right here, reached through transit, is handed over at the nearest hub, and peering here fixes it', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;
+    ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});ACT.buyTransit({city:'hnl',net:'lvl',tier:1});compute()`);
+  // Honolulu is no hub: Level Tree hands Akamaybe over in San Jose, though Akamaybe is in Honolulu too.
+  assert.equal(ev("handoff('hnl','lvl','akm').to"), 'sjc');
+  assert.equal(ev("handoff('mil','lvl','akm')"), null, 'in a hub the carrier meets it right there');
+  assert.equal(ev('R.latFar.hnl.ho'), true);
+  assert.equal(ev('R.latFar.hnl.to'), 'sjc');
+  const f0 = ev('R.latF.hnl');
+  assert.ok(f0 < 0.97, `${f0}: the detour is slow service`);
+  ev("UI.sel={type:'city',id:'hnl'};UI.tab='up';renderPanel()");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /San Jose/);
+  // Peering at Poke-IX through its route server meets the open content networks in Honolulu.
+  ev("ACT.buyIx({city:'hnl',tier:1,signed:true});ACT.rs({city:'hnl'});compute()");
+  assert.ok((ev('R.latF.hnl') ?? 1) > f0);
+  assert.deepEqual(errors, []);
+});
+
+test('in Real economics transit to the big content networks is congested at peak, Cogentle most, and peering skips it', () => {
+  const g = load(), { ev, errors } = g;
+  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
+    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'lvl',tier:1});compute()`);
+  assert.equal(ev('R.eve'), undefined, 'not without the challenge');
+  ev("S.rules.mods=['economics'];compute()");
+  const m = ev('R.eve.mil'), r = ev('R.eve.rom');
+  assert.ok(r > 0 && m > 2 * r, `Cogentle ${m}, Level Tree ${r}`);
+  assert.ok(ev("sfOf(R,'mil')") < 1 - m + 1e-9, 'it is lost service');
+  ev("ACT.buyIx({city:'mil',tier:1,signed:true});ACT.rs({city:'mil'});compute()");
+  assert.ok((ev('R.eve&&R.eve.mil') || 0) < m, 'content over the exchange skips the queue');
+  assert.deepEqual(errors, []);
+});
+})();

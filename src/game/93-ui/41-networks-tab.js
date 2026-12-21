@@ -8,7 +8,7 @@ const nlQ=()=>(UI.nlQ||'').trim().toLowerCase().replace(/^as(?=\d)/,'');
 const nlHit=(n,q)=>n.name.toLowerCase().includes(q)||(n.asn&&String(n.asn).startsWith(q));
 // Everything about one network below its header: what the old, long rows always showed.
 function netMore(n,where,foc,out){const far=foc||out;
-  return `<div class="netd">${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${meetLine(n,foc?24:4)}</div>`;}
+  return `<div class="netd">${n.price?`<div class="meta">${tr('hud_and_panels.transit_price_gbps',{price:(txMul()*n.price*S.priceMul).toFixed(2)})}</div>`:''}<div class="meta">${esc(n.blurb)}</div>${netWhere(n,where)}${!R.nt[n.id]?`<p class="why">${esc(offTransitHint(n.id))}</p>`:''}${coneVia(n.id)&&(R.cone[n.id]||!R.nt[n.id])?`<p class="meta">${R.cone[n.id]?tr('hud_and_panels.reached_through_the_customer_cone_of',{net:esc((NET[R.cone[n.id]]||coneVia(n.id)).name)}):tr('hud_and_panels.buys_transit_from_net_peer_with',{net:esc(coneVia(n.id).name)})}</p>`:''}${meetLine(n,foc?24:4)}</div>`;}
 // A network's share of the traffic. A cloud (#486) sends its users' traffic to their home ISPs only, not along the
 // internet's usual mix (NSH): there the share is what it actually sends (R.demTo), so Goggle shows 0%, not 6%.
 let NSH_R=null,NSH_T=0;
