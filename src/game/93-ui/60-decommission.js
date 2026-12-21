@@ -6,7 +6,7 @@ function decomImpact(cities){const set=new Set(cities),links=S.links.filter(l=>s
   const biz=S.biz.filter(b=>bCities(b).some(c=>set.has(c))||(b.link&&lids.has(b.link)));
   const pen=b=>Math.max(2000,Math.round(b.fee?b.fee*0.5:b.bw*b.rate*DECOM_MONTHS));
   // Rented spectrum's own break fee too, with Fine Print only: the classic game hands it back with the POP.
-  let sup=0;for(const l of links)if(l.kind!=='spec'||termsOn())sup+=etfL(l);for(const t of S.transit)if(set.has(t.city))sup+=etfT(t);for(const x of S.pni)if(set.has(x.city))sup+=etfP(x);for(const x of S.nni||[])if(set.has(x.city))sup+=etfN(x);
+  let sup=0;for(const l of links)if(l.kind!=='spec'||termsOn())sup+=etfL(l);sup+=etfTs(S.transit.filter(t=>set.has(t.city)));for(const x of S.pni)if(set.has(x.city))sup+=etfP(x);for(const x of S.nni||[])if(set.has(x.city))sup+=etfN(x);
   const cust=biz.reduce((a,b)=>a+pen(b),0);
   return {links,biz,pen,sup,cust,fee:cust+sup,eye:cities.reduce((a,c)=>a+(R.cityEye[c]||0),0),hs:decomUsers(set)};}
 /* A Hyperscaler's users belong to the country it launched, not to a POP (#448): closing their front door sends them to
@@ -27,7 +27,7 @@ const decomUsersHtml=u=>u.length?`<div class="kv"><span>${tr('decommission.users
 function decommission(cities){const set=new Set(cities),im=decomImpact(cities),lids=new Set(im.links.map(l=>l.id)),bids=new Set(im.biz.map(b=>b.id));
   const back=chBack(im.links),off=sysBrOff(lids);S.links=S.links.filter(l=>!lids.has(l.id));prunePairMet();for(const o of off){sysBrDrop(o.s);S.cash+=o.back;}sysPrune();S.biz=S.biz.filter(b=>!bids.has(b.id));S.offers=S.offers.filter(o=>!bCities(o).some(c=>set.has(c)));
   S.transit=S.transit.filter(t=>!set.has(t.city));S.pni=S.pni.filter(x=>!set.has(x.city));S.caches=S.caches.filter(x=>!set.has(x.city));S.nni=(S.nni||[]).filter(x=>!set.has(x.city));
-  for(const c of cities){for(const x of ixIdsIn(c)){delete S.ixp[x];delete S.rs[x];if(S.ixn)delete S.ixn[x];if(S.ixSite)delete S.ixSite[x];for(const k in S.peers)if(k.endsWith('@'+x))delete S.peers[k];}delete S.myIx[c];delete S.myIx[c+RIVIX];S.scrubs=S.scrubs.filter(x=>x.city!==c);if(S.ops)delete S.ops.skip[c];delete S.pops[c];}
+  for(const c of cities){for(const x of ixIdsIn(c)){delete S.ixp[x];delete S.rs[x];if(S.ixn)delete S.ixn[x];if(S.ixSite)delete S.ixSite[x];for(const k in S.peers)if(k.endsWith('@'+x))delete S.peers[k];}delete S.myIx[c];delete S.myIx[c+RIVIX];S.scrubs=S.scrubs.filter(x=>x.city!==c);if(S.ops)delete S.ops.skip[c];repKeep(c);delete S.pops[c];}
   const rem=remoteCities();for(const x in S.ixp){const c=ixCity(x);if(!S.pops[c]&&!rem.includes(c)){delete S.ixp[x];delete S.rs[x];for(const k in S.peers)if(k.endsWith('@'+x))delete S.peers[k];}}
   if(set.has(S.home))S.home=Object.keys(S.pops)[0];
   // A Hyperscaler's regions, zones, replicas and the rest at those cities go with them, not only on the next load.

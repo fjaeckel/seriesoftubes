@@ -260,6 +260,109 @@ test('American eyeballs follow PeeringDB, and the ones with upstreams are reache
   for (const id of ['tmo', 'pes', 'gfb', 'snc']) assert.equal(ev(`!!R.reachable.${id}`), true, id);
   assert.deepEqual(errors, []);
 });
+
+test('homes forgive a few bad days but not a bad month, and the panel names what cost their trust', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.rules.mods=['economics'];S.rules.chaos='none';S.cash=1e9;S.nextFail=S.nextEvent=1e9;S.day=100;ACT.buyTransit({city:'fra',net:'cog',tier:1});S.pops.fra.bb.t0=0;S.pops.fra.bb.rep=0.8;compute()");
+  const down = (n) => ev(`(()=>{const r=S.pops.fra.bb.rep;S.pops.fra.down=S.day+${n};addInc({type:'power',ref:'fra',until:S.pops.fra.down,msg:'',cost:0});compute();for(let i=0;i<${n};i++)dayTick();return r-S.pops.fra.bb.rep})()`);
+  const few = down(4);
+  assert.ok(few > 0.03 && few < 0.08, `four days cost ${few}`);
+  assert.equal(ev("repHit('fra').k"), 'power');
+  assert.ok(ev("cityPanel('fra')").includes(ev("repHitTxt(repHit('fra'))")));
+  ev("S.pops.fra.gen=true");
+  assert.equal(ev("repHit('fra').k"), 'other', 'no advice to buy what is there');
+  assert.ok(down(30) > few * 7.5, 'a month costs more a day than a few days do');
+  const h = JSON.parse(ev("JSON.stringify((s=>{s.pops.fra.bb.hit={k:'<b>',d:1,e:2,l:1};s.pops.fra.bb.bad='x';sanitize(s);return s.pops.fra.bb})(JSON.parse(JSON.stringify(S))))"));
+  assert.equal(h.hit, undefined);
+  assert.equal(h.bad, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('closing a POP and opening it again does not clear a bad reputation', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.rules.mods=['economics'];S.cash=1e9;ACT.buildPop({city:'mil'});ACT.launchBB({city:'mil'});S.pops.mil.bb.rep=0.2;decommission(['mil'])");
+  ev("S=sanitize(JSON.parse(JSON.stringify(S)))||S;S.cash=1e9;ACT.buildPop({city:'mil'});ACT.launchBB({city:'mil'})");
+  assert.equal(ev('S.pops.mil.bb.rep'), 0.2);
+  assert.equal(ev("repFresh('mil')"), false, 'and no second grace');
+  assert.deepEqual(errors, []);
+});
+
+test('in Real economics home broadband pays the access network its share of the revenue, except in Korea', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
+  assert.ok(ev('R.rev.eyeballs') > 0);
+  assert.equal(ev('R.cost.access'), undefined, 'not without the challenge');
+  ev("S.rules.mods=['economics'];compute()");
+  assert.ok(Math.abs(ev('R.cost.access') - ev("R.rev.eyeballs*accessCut('fra')")) < 1e-6);
+  assert.equal(ev("accessCut('icn')"), 0, 'Korean ISPs wired their own apartment blocks');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── reputation ────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Berlin with broadband, transit and the exchange in a Real economics game where nothing breaks. days(n, f): n days, only f of it served.
+function berlin(mods = ['economics']) {
+  const g = load();
+  g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'ber'});ACT.start({});S.rules.chaos='none';S.cash=1e9;ACT.launchBB({city:'ber'});
+    ACT.buyTransit({city:'ber',net:'cog',tier:1});S.transit[0].tier=3;ACT.buyIx({city:'ber',tier:1,signed:true});ACT.rs({city:'ber'});S.pops.ber.routers=4;compute();
+    window.days=(n,f)=>{for(let i=0;i<n;i++){S.offers=[];S.nextFail=S.nextEvent=1e9;if(f!==undefined)R.citySrv.ber=R.cityDem.ber*f;dayTick();}}`);
+  return { ...g, bb: () => JSON.parse(g.ev('JSON.stringify(S.pops.ber.bb)')) };
+}
+
+test('in Real economics a bad quarter costs a city its trust for years, a bad day only a little, and users never just refill (#564)', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(20,0.5)');
+  assert.ok(bb().rep >= ev('REP_START'), 'a new city is forgiven its first month');
+  ev('days(700)');
+  const a = bb();
+  assert.ok(a.rep > 0.85 && a.d > 0.8 * ev("eyeP('ber')"));
+  ev('days(1,0.2)');
+  assert.ok(bb().rep > a.rep * 0.95, 'one bad day is a dent');
+  ev('days(90,0.7)');
+  const b = bb();
+  assert.ok(b.rep < a.rep * 0.6 && b.rep / a.rep <= b.d / a.d, `reputation falls at least as far as the users: ${b.rep}, ${b.d}`);
+  ev("UI.sel={type:'city',id:'ber'};UI.tab='cust';renderPanel()");
+  assert.ok(ev("document.getElementById('panelBody').textContent").includes(ev("tr('reputation.reputation')")));
+  ev('days(365)');
+  const c = bb();
+  assert.ok(c.rep > b.rep && c.rep < a.rep - 0.2, `a year of good service is not enough: ${c.rep}`);
+  assert.ok(c.d < a.d * 0.8, 'nor are the users back');
+  assert.deepEqual(errors, []);
+});
+
+test('a city whose port is too small loses users until they fit, and its reputation stops falling', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(500);S.ixp={};S.transit[0].tier=1;compute();days(120)');
+  const a = bb().rep;
+  ev('days(200)');
+  assert.ok(ev("sfOf(R,'ber')") > 0.89);
+  assert.ok(bb().rep >= a && a > ev('REP_MIN') * 1.5, `${a} then ${bb().rep}`);
+  assert.deepEqual(errors, []);
+});
+
+test('reputation survives a save, is repaired, and exists only in Real economics', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(60)');
+  const back = (js) => JSON.parse(ev(`(()=>{const s=JSON.parse(JSON.stringify(S));${js};return JSON.stringify(migrate(s).pops.ber.bb);})()`));
+  assert.deepEqual(back(''), bb());
+  for (const bad of ['delete s.pops.ber.bb.rep', 's.pops.ber.bb.rep=null', "s.pops.ber.bb.rep='x'"]) assert.equal(back(bad).rep, ev('REP_START'), bad);
+  assert.equal(back('s.pops.ber.bb.rep=7').rep, 1);
+  assert.equal(back("delete s.pops.ber.bb.rep;s.pops.ber.bb.d=eyeP('ber')").rep, 1, 'an older save loses no users to the new ceiling');
+  assert.equal(back('s.rules.mods=[]').rep, undefined);
+  const classic = berlin([]);
+  classic.ev("days(40,0.5);UI.sel={type:'city',id:'ber'};UI.tab='cust';renderPanel()");
+  assert.deepEqual(Object.keys(classic.bb()), ['d']);
+  assert.ok(!classic.ev("document.getElementById('panelBody').textContent").includes(ev("tr('reputation.reputation')")));
+  assert.deepEqual([...errors, ...classic.errors], []);
+});
 })();
 
 // ─── latency-budget-rounding ───────────────────────────────────────────────────────────────────────────────────────

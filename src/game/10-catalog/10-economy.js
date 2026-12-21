@@ -1,6 +1,25 @@
 /* ================= CONSTANTS ================= */
 const W=2000, H=1000, KM=14;
 const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CACHE_BIG=400, CACHE_BIG_MO=1000;
+/* Real economics (realEco()): the challenge's prices, held against real ones (2025-26; $ a month).
+   - Transit is one contract per carrier: its volume is the sum of what your ports with that carrier bill, its commit is a
+     fifth of the biggest of them, and the price per Gbps falls as the volume grows, down to 0.75x (near 4T). By txVol() a
+     100G commit costs 7.1 times a 10G one and a 400G one 3.6 times a 100G one; TeleGeography's port prices: 6.8 and 3.5.
+   - TX_MUL lifts carriers' list prices (their `price`, the price at 100G) to $30 per Gbps for the cheapest carrier in the
+     cheapest cities: TeleGeography's lowest 100G price, $0.03 per Mbps.
+   - Homes pay ECO_ARPU times the usual rate, and the access network they ride, the last mile you rent, keeps ACCESS_CUT of
+     it. On Australia's nbn it is up to four fifths; most ISPs own a part of theirs. In Korea the ISPs wired the apartment
+     blocks themselves: homes pay the usual rate and nothing is kept.
+   - A wave over land costs ECO_WAVE of the usual price: Frankfurt-London 100G about $1,150.
+   Without the challenge every port bills alone at the classic price. */
+const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
+  // Where a region makes transit dearer already (regionMult; China's carriers put it in their list prices, ECO_CN), both the
+  // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
+  // than homes there pay.
+  ECO_CN=2.25,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
+  txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
+// The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
+const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
 const DAY_MS=2500, ROUTER_COST=15000, ROUTER_MO=1500, GEN_COST=12000, GEN_MO=600, DIVERSE=1.4;
 const RU_BOX=40000, RU_BOX_MO=2000;
 const UAE_LIC=15000,KSA_LIC=25000;

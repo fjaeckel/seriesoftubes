@@ -3,7 +3,8 @@
    (cheaper a month the longer), a leased wave for a year, a dark fiber lease for five, a PNI's cross-connect, a fabric
    port and a virtual circuit for a month. Leaving before the term ends owes an early termination fee: the months left
    (rounded up, from the handover if it is still to come) × the monthly price × the product's share (TERM_P.x); for
-   transit the price is the committed bill. A smaller port or one LAG member less mid-term owes the difference. After its
+   transit the price is the committed bill; in Real economics what the carrier's whole contract commits you to now, less
+   what it would after the change, so cancelling its ports one by one owes what it still commits you to. A smaller port or one LAG member less mid-term owes the difference. After its
    term a service runs month to month and goes for free. IX ports are month to month from the start, and rented spectrum
    keeps its own term, renewal and hand-back (37-spectrum-rent.js).
    A challenge (Fine Print, S.rules.mods 'contracts'), so only a Normal game that starts with it signs terms.
@@ -17,7 +18,14 @@ const termEnd=(k,from=S.day,m=TERM_P[k].m)=>Math.round(from+m*MO_DAYS),termOf=(k
 const tmX=t=>TERM_TX[t.tm]||1;
 const termLeft=x=>x&&x.tEnd>S.day?Math.ceil((x.tEnd-Math.max(S.day,x.ready>S.day?x.ready:S.day))/MO_DAYS):0;
 // The fee for leaving now, for each kind of service; o: the same service changed (a smaller port, one member less).
-const etfT=(t,o)=>{const n=termLeft(t);return n?Math.round(n*transitMo({...t,...o,clean:false},0)*TERM_P.t.x):0;};
+const etfT=(t,o)=>{const n=termLeft(t);return !n?0:realEco()?etfTx([t]):Math.round(n*transitMo({...t,...o,clean:false},0)*TERM_P.t.x);};
+/* Real economics: the fee for giving up these transit ports, or (o) for changing one. Several go shortest term first, each
+   paid for its own months: what the contract would have billed had every term run out. */
+function etfTx(ts,o){let f=0;
+  for(const net of new Set(ts.map(t=>t.net))){let P=S.transit.filter(t=>t.net===net).map(t=>({...t,clean:false})),b=txBill(P),v=0;
+    for(const t of ts.filter(t=>t.net===net).sort((a,b)=>termLeft(a)-termLeft(b))){P=o?P.map(x=>x.id===t.id?{...x,...o}:x):P.filter(x=>x.id!==t.id);const c=txBill(P);v+=termLeft(t)*(b-c);b=c;}
+    f+=Math.max(0,Math.round(v*TERM_P.t.x));}
+  return f;}
 const pniPortMo=p=>(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1);
 const etfP=(p,o)=>{const n=termLeft(p);return n?Math.round(n*pniPortMo({...p,...o})*TERM_P.pni.x):0;};
 const etfN=(x,o)=>{const n=termLeft(x);return n?Math.round(n*nniMo({...x,...o})*TERM_P.nni.x):0;};
@@ -25,6 +33,12 @@ const etfKind=l=>l.kind==='vxc'?'vxc':l.kind==='wave'&&!l.fwv&&!l.fsw?'wave':l.k
 function etfL(l){if(!l)return 0;if(l.kind==='spec')return rsBreak(l);const k=etfKind(l),n=k?termLeft(l):0;return n?Math.round(n*(l.mo||0)*TERM_P[k].x):0;}
 // What leaving one change owes: the fee now less the fee after it.
 const etfDiff=(f,x,o)=>Math.max(0,f(x)-f(x,o));
+// The same for a transit port, and for its premium switch: free in the classic game, but in Real economics it moves the
+// port to another contract and can take the commit with it. etfTs(): several ports given up at once.
+const etfTo=(t,o)=>!termLeft(t)?0:realEco()?etfTx([t],o):etfDiff(etfT,t,o),etfPrem=t=>realEco()?etfTo(t,{premium:!t.premium}):0;
+// Real economics: the premium crossing's commit is in the term too, so say so before it is switched on.
+const premTermNote=t=>realEco()&&!t.premium&&termLeft(t)?`<p class="note">${tr('terms.premium_commits',{date:dateStr(t.tEnd)})}</p>`:'';
+const etfTs=ts=>realEco()?ts.some(termLeft)?etfTx(ts):0:ts.reduce((a,t)=>a+etfT(t),0);
 // Pays a fee before what it is for; false (with the bank's toast) when the cash is not there.
 function etfPay(c){if(!(c>0))return true;if(!spend(c))return false;toast(tr('terms.fee_paid',{price:fmt$(c)}),'');return true;}
 // A panel's line under a service in its term, the second tap's label, and the price on a downgrade button.

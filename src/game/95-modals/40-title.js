@@ -50,9 +50,9 @@ function whatsNew(returning,force){
   return true;}
 // Puzzles and Scenarios open their own lists; Build a network and Sandbox are steps of the title.
 const DOORS=[['puzzle','🧩',tr('title.puzzles'),tr('title.one_network_one_knot_no_clock')],['scn','🏆',tr('title.scenarios_amp_weekly'),tr('title.hand_built_crises_and_one_world')]];
-const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],contracts:[GAME_MOD_ICON.contracts,GAME_MOD_NAME.contracts,tr('title.ch_contracts_short')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.ch_geopolitics_short')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.ch_lifeline_short')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.ch_optics_short')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.ch_perseverance_short')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.ch_rivals_short')]};
-// The challenge switches; a Hyperscaler has no rival ISPs to switch on.
-const tModsOk=()=>GAME_MODS.filter(id=>id!=='rivals'||UI.tco!=='hyper');
+const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],contracts:[GAME_MOD_ICON.contracts,GAME_MOD_NAME.contracts,tr('title.ch_contracts_short')],economics:[GAME_MOD_ICON.economics,GAME_MOD_NAME.economics,tr('title.economics_mode_desc')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.ch_geopolitics_short')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.ch_lifeline_short')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.ch_optics_short')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.ch_perseverance_short')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.ch_rivals_short')]};
+// The challenge switches; a Hyperscaler does without some (HYPER_NO).
+const tModsOk=()=>GAME_MODS.filter(id=>modOk(id,UI.tco));
 function modeOptionsHtml(){return tModsOk().map(id=>{const [icon,name,desc]=MODE_OPTIONS[id],on=UI.mods.includes(id);
   return `<div class="add-opt${on?' on':''}"><i aria-hidden="true">${icon}</i><div class="add-opt-text"><b id="modeName-${id}">${name}</b><span id="modeDesc-${id}">${desc}</span></div><button class="fs-tog" data-act="modeToggle" data-args='{"id":"${id}"}' data-mode-id="${id}" role="switch" aria-checked="${on}" aria-labelledby="modeName-${id}" aria-describedby="modeDesc-${id}"><span aria-hidden="true"></span></button></div>`;}).join('');}
 // A switch turned on the title makes the game Custom (it keeps the pace of the level it came from).
@@ -68,7 +68,7 @@ function tDefaults(){const m=tMem();UI.mode='normal';if(UI.tco!=null)return;
 // Custom keeps the pace (preset) of the level picked before it; the level that pace stands for, for a remembered game.
 const TPACE_LV={soft:'relaxed',oncall:'normal',bgp:'extreme'};
 const tLvl=l=>{UI.tlv=l;UI.tbase=l;UI.preset=DIFF[l].p;UI.mods=diffMods(l,UI.tco);};
-const tCustom=()=>{UI.tlv='custom';if(!own(DIFF,UI.tbase))UI.tbase=TPACE_LV[UI.preset]||'normal';UI.preset=DIFF[UI.tbase].p;if(UI.tco==='hyper')UI.mods=UI.mods.filter(m=>m!=='rivals');};
+const tCustom=()=>{UI.tlv='custom';if(!own(DIFF,UI.tbase))UI.tbase=TPACE_LV[UI.preset]||'normal';UI.preset=DIFF[UI.tbase].p;UI.mods=UI.mods.filter(m=>modOk(m,UI.tco));};
 const tBack=s=>`<div class="thead"><button class="tback" data-act="titleStep" data-args='{"s":"${s}"}' aria-label="${tr('common.back')}">‹</button><span class="meta">${s==='home'&&UI.tstep==='sb'?'':tr('title.step_n_of_3',{n:UI.tstep==='co'?2:3})}</span></div>`;
 // Step 2: the company and the home city.
 const CO_ORDER=['global','boutique','broker','hyper'],CO_D={global:N_('title.company_global_d'),boutique:N_('title.company_boutique_d'),broker:N_('title.company_broker_d'),hyper:N_('title.company_hyper_d')};

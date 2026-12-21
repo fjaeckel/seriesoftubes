@@ -51,7 +51,7 @@ function fedNetsApply(list,h){
     for(const u of up){CONE[u]=CONE[u].concat(id);CONE_S[u].add(id);DOWN[u]=DOWN[u].concat(id);}
     add.push(id);}
   // Tables that hold one entry per network index: made again on first use.
-  LOC_SH.clear();LOC_PLAIN.clear();LOC_NET=null;PLACES=null;RC.xk=null;RC.x=null;
+  LOC_SH.clear();LOC_PLAIN.clear();LOC_NET=null;PLACES=null;RC.xk=null;RC.x=null;hoReset();
   FEDN.ids=add;FEDN.h=h;}
 
 /* ---------- the snapshot: from announces, quiet states, shuns, mutes and what servers say of newest stats ---------- */
