@@ -462,7 +462,8 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tlv[data-lv=extreme]').click();
   q('.tlv[data-lv=custom]').click();
   assert.equal(q('#tCust').hidden, false);
-  assert.match(q('#tCustIntro').textContent, new RegExp(ev("DIFF.extreme.n")+".*"+ev("PRESETS.bgp.n").replace(/\./g,"\\.")));
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(q('#tCustIntro').textContent, new RegExp(reEsc(ev('DIFF.extreme.n')) + '.*' + reEsc(ev('PRESETS.bgp.n'))));
   for (const m of ['perseverance', 'lifeline', 'autarky']) assert.equal(q(`[data-mode-id=${m}]`).getAttribute('aria-checked'), String(m !== 'autarky'), m);
   q('[data-mode-id=lifeline]').click();
   q('.tgo .b').click();
