@@ -8,7 +8,7 @@ const popMo=c=>Math.round(POP_MO*colo(c));
 function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(C.tape)return 1.5;const base=C.reg==='AS'?2.5:C.reg==='AF'?2:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
 // A network's own markup on top of that, where it is far from home (Glowball Sakura Lager in Asia and New Zealand).
 // What a home pays, against the usual bill.
-const arpuOf=c=>CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1);
+const arpuOf=c=>(CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1))*(realEco()&&!CITY[c].kr?ECO_ARPU:1);
 const netMult=(n,c)=>regionMult(c)*((n&&n.far&&CITY[c]&&n.far[CITY[c].reg])||1);
 // Pairs nobody sells a circuit between, whoever builds it: two cities, or two countries (codes in capitals).
 const NO_TALK=[['kyv','mos',N_('link_modal.nobody_sells_capacity_between_kyiv')],['KP','KR',N_('link_modal.no_circuit_crosses_between_north_and')]];
@@ -48,7 +48,7 @@ function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[
 function waveRoute(a,b,mult,border){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
   if(!via)return null;const bf=border?3*(UI.cnPrem&&(a==='hkg'||b==='hkg')?1.6:1):1;
-  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m;return {via,cabs,cab:null,km,sub:false,wm:stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,bf)):wm};}
+  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,cab:null,km,sub:false,wm:stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,bf)):wm};}
   const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
 // How many branching units a wave on cable cid between a and b passes (0 on a flat cable).
 const cabBuN=(cid,a,b)=>{const C=CAB[cid],p=C.segs&&C.bu?cablePair(cid,a,b):null;if(!p||!p.segs)return 0;const u=new Set();

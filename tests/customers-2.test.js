@@ -261,6 +261,24 @@ test('American eyeballs follow PeeringDB, and the ones with upstreams are reache
   assert.deepEqual(errors, []);
 });
 
+test('homes forgive a few bad days but not a bad month, and the panel names what cost their trust', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.rules.mods=['economics'];S.rules.chaos='none';S.cash=1e9;S.nextFail=S.nextEvent=1e9;S.day=100;ACT.buyTransit({city:'fra',net:'cog',tier:1});S.pops.fra.bb.t0=0;S.pops.fra.bb.rep=0.8;compute()");
+  const down = (n) => ev(`(()=>{const r=S.pops.fra.bb.rep;S.pops.fra.down=S.day+${n};addInc({type:'power',ref:'fra',until:S.pops.fra.down,msg:'',cost:0});compute();for(let i=0;i<${n};i++)dayTick();return r-S.pops.fra.bb.rep})()`);
+  const few = down(4);
+  assert.ok(few > 0.03 && few < 0.08, `four days cost ${few}`);
+  assert.equal(ev("repHit('fra').k"), 'power');
+  assert.ok(ev("cityPanel('fra')").includes(ev("repHitTxt(repHit('fra'))")));
+  ev("S.pops.fra.gen=true");
+  assert.equal(ev("repHit('fra').k"), 'other', 'no advice to buy what is there');
+  assert.ok(down(30) > few * 7.5, 'a month costs more a day than a few days do');
+  const h = JSON.parse(ev("JSON.stringify((s=>{s.pops.fra.bb.hit={k:'<b>',d:1,e:2,l:1};s.pops.fra.bb.bad='x';sanitize(s);return s.pops.fra.bb})(JSON.parse(JSON.stringify(S))))"));
+  assert.equal(h.hit, undefined);
+  assert.equal(h.bad, 0);
+  assert.deepEqual(errors, []);
+});
+
 test('closing a POP and opening it again does not clear a bad reputation', () => {
   const { ev, errors } = load();
   start(ev);

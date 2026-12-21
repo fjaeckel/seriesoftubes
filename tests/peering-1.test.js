@@ -720,7 +720,7 @@ test('the commit sits on the cheapest of the biggest ports whichever was bought 
   ev("for(const c of ['fra','sao']){ACT.launchBB({city:c});S.pops[c].bb.d=60;}compute()");
   assert.ok(ev('R.txc.cog.q>R.txc.cog.cm'), 'traffic past the commit');
   assert.ok(Math.abs(ev('opsMoNow()') - ops) < 1e-6, 'traffic does not hide the commit');
-  assert.equal(ev("apiNetwork('cog').transitPerGbps"), 15, 'and agents read the price of this game');
+  assert.equal(ev("apiNetwork('cog').transitPerGbps"), ev('TX_MUL*NET.cog.price'), 'and agents read the price of this game');
   assert.deepEqual(errors, []);
 });
 

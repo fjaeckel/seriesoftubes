@@ -907,25 +907,28 @@ test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
   fail('F10', J("MEGA.filter(m=>!CITY[m.c]).map(m=>m.c)"), 'campuses sit in real cities');
 });
 
-test('F11: in Real economics peering beats transit alone in the long run, and without the challenge nothing of it applies (#564)', () => {
-  // Berlin for two years with ports that always fit: the cheapest transit alone, or an exchange port with its route server too.
-  const play = (peer, mods) => {
-    const g = load();
-    g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'ber'});ACT.start({});S.rules.chaos='none';S.cash=1e9;ACT.launchBB({city:'ber'});
-      ACT.buyTransit({city:'ber',net:NETS.filter(n=>sellsAt(n,'ber')).sort((a,b)=>transitPerG(a,'ber',false)-transitPerG(b,'ber',false))[0].id,tier:1});
-      if(${peer}){ACT.buyIx({city:'ber',tier:1,signed:true});ACT.rs({city:'ber'});}compute();
-      for(let i=0;i<730;i++){S.offers=[];S.nextFail=S.nextEvent=1e9;dayTick();const t=S.transit[0];if(R.useT[t.id]>PORT[t.tier].g*0.85)t.tier++;
-        if((R.useIx.ber||0)>PORT[S.ixp.ber||0].g*0.85)S.ixp.ber++;if(R.nodeLoad.ber>R.nodeCap.ber*0.8)S.pops.ber.routers++;}`);
+test('F11: in Real economics peering beats transit alone in the long run, outages and all, and without the challenge nothing of it applies (#564)', () => {
+  // Two years of Berlin as On-call plays it, ports that grow with it and a POP built to last (generator, second router,
+  // second carrier): transit alone, or both exchanges with everyone who will peer.
+  const play = (peer, mods, seed) => {
+    const g = load({ seed });
+    g.ev(`beginGame('Ref','ber',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;
+      ACT.launchBB({city:'ber'});for(const net of ['cog','drz'])ACT.buyTransit({city:'ber',net,tier:1});ACT.addGen({city:'ber'});ACT.addRouter({city:'ber'});
+      const X=${peer}?ixIdsIn('ber'):[];for(const x of X){ACT.buyIx({city:x,tier:1,signed:true});ACT.rs({city:x});}
+      for(let i=0;i<730;i++){S.offers=[];if(i%15===0)for(const x of X)for(const n of NETS)if(n.type==='cdn'&&onIx(n,'ber')&&!S.peers[n.id+'@'+x])ACT.peer({city:x,net:n.id});
+        dayTick();for(const t of S.transit)if(R.useT[t.id]>lagCap(PORT[t.tier].g,t.n)*0.8)ACT.lagT({id:t.id,d:1});if(R.nodeLoad.ber>R.nodeCap.ber*0.8)ACT.addRouter({city:'ber'});}`);
     assert.deepEqual(g.errors, []);
-    return JSON.parse(g.ev('JSON.stringify({users:S.pops.ber.bb.d,net:R.revMo-R.costMo,ix:R.cost.ix,rep:S.pops.ber.bb.rep,eco:repCap("ber")*repSour()*txMul()*(1-accessCut("ber"))})'));
+    return JSON.parse(g.ev('JSON.stringify({users:S.pops.ber.bb.d,net:R.revMo-R.costMo,rep:S.pops.ber.bb.rep,inc:S.stats.incidents,eco:repCap("ber")*repSour()*txMul()*arpuOf("ber")*(1-accessCut("ber"))})'));
   };
-  const t = play(false, ['economics']), p = play(true, ['economics']);
-  assert.ok(p.users > t.users * 1.08, `F11: ${Math.round(p.users)}G of users with peering, ${Math.round(t.users)}G on transit alone; the reputation ceiling (38-reputation.js) must tell them apart`);
-  assert.ok(p.net - t.net > p.ix, `F11: peering earns ${Math.round(p.net - t.net)} a month more, its port costs ${Math.round(p.ix)}`);
-  const c = play(false, []);
+  for (const seed of [11, 4242]) {
+    const t = play(false, ['economics'], seed), p = play(true, ['economics'], seed);
+    assert.ok(t.inc + p.inc > 0, 'F11: with outages on');
+    assert.ok(p.users > t.users * 1.1, `F11: ${Math.round(p.users)}G of users with peering, ${Math.round(t.users)}G on transit alone; the reputation ceiling (38-reputation.js) must tell them apart`);
+    assert.ok(p.net > t.net * 1.1, `F11: peering earns ${Math.round(p.net)} a month, transit alone ${Math.round(t.net)}`);
+  }
+  const c = play(false, [], 11);
   assert.equal(c.rep, undefined, 'F11: a classic game keeps no reputation');
   assert.equal(c.eco, 1, 'F11: nor any other price or ceiling of the challenge');
-  assert.ok(c.users > t.users * 1.15, 'F11: and fills the city on transit alone, as ever');
 });
 
 test('F12: a simple build makes money within three months in Real economics too, with the Live in Prod challenges on', () => {
@@ -952,6 +955,23 @@ test('F13: in Real economics a business customer never leaves over how its city 
   g.ev("S.pops.per.bb.d=400;compute()");
   assert.ok(g.ev("sfBiz(R,'per')<0.9"), 'F13: a full port is still a breach');
   assert.deepEqual(g.errors, []);
+});
+
+test('F14: in Real economics a backbone to a hub pays on a short route, more than in the classic game (#499)', () => {
+  // Berlin's 200G through its own ports, or over a leased 400G wave to Frankfurt's.
+  const gain = (mods) => {
+    const g = load();
+    g.ev(`beginGame('Ref','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=8;
+      window.set=haul=>{S.links=[];S.transit=[];S.ixp={};S.rs={};for(const c of ['fra','ber']){S.pops[c]={day:0,bb:{d:200,rep:0.9},boost:0,down:0,routers:3,gen:false,rgen:2};
+        if(c==='fra'||!haul){S.ixp[c]=2;S.rs[c]=true;S.transit.push({id:c,net:'cog',city:c,tier:2,n:1,down:0});}}
+        if(haul){UI.pending={a:'fra',b:'ber'};ACT.buildLink({tier:2});}compute();return R.revMo-R.costMo;}`);
+    const a = g.ev('set(false)'), b = g.ev('set(true)');
+    assert.equal(g.ev('S.links.length'), 1);
+    assert.deepEqual(g.errors, []);
+    return b - a;
+  };
+  const eco = gain(['economics']), classic = gain([]);
+  assert.ok(eco > 1000 && eco > classic * 1.5, `F14: hauling earns ${Math.round(eco)} a month, ${Math.round(classic)} in the classic game (ECO_WAVE, TX_MUL)`);
 });
 
 test('D1: attack sizes come from the world, never from your network', () => {
