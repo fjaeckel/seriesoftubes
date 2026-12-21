@@ -147,3 +147,12 @@ test('sovereign orbit capacity lands only at home; state carriers take what you 
   assert.equal(ev("S.gov.c.tt.esn"), 1);
   assert.deepEqual(errors, []);
 });
+
+test('government contracts run 10 to 15 years', () => {
+  const { ev, errors } = load();
+  ev('ACT.start({})');
+  const yrs = js(ev, "['tdm','p25','e911','govfed','def','intel','school','tele','govsat'].map(t=>{const s=new Set();for(let i=0;i<40;i++)s.add(Math.round((clTerm({type:t,city:'nyc',city2:null,name:'n'+i},0))/365));return [...s].sort((a,b)=>a-b);})");
+  for (const y of yrs) assert.ok(y[0] >= 10 && y.at(-1) <= 15, JSON.stringify(y));
+  assert.equal(ev("clKind('elect')"), null, 'events have no term');
+  assert.deepEqual(errors, []);
+});
