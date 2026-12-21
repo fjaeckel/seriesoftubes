@@ -120,7 +120,7 @@ function apiNetwork(q){
   return {
     id,name:n.name,asn:n.asn,type:TYPE_L[n.type],policy:n.pol,
     requirements:{minIxGbps:n.minIx,minPniGbps:n.minPni,paidFeePerMonth:n.paidFee,freeFromLevel:n.freeLv},
-    trafficShare:apiR1(NSH[id]*100)+'%',transitPerGbps:n.price?apiR1(n.price*S.priceMul):null,
+    trafficShare:apiR1(NSH[id]*100)+'%',transitPerGbps:n.price?apiR1(txMul()*n.price*S.priceMul):null,
     homeMarkets:n.cc?[].concat(n.cc):[],pops:n.pops.map(apiCityName),
     exchanges:n.ix==='ALL'?'most exchanges where it has a PoP':(n.ix||[]).map(x=>ixName(x)),
     upstreams:(n.up||[]).map(u=>NET[u]?NET[u].name:u),customerCone:(DOWN[id]||[]).length,

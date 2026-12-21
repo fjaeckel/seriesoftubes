@@ -6,7 +6,7 @@ function decomImpact(cities){const set=new Set(cities),links=S.links.filter(l=>s
   const biz=S.biz.filter(b=>bCities(b).some(c=>set.has(c))||(b.link&&lids.has(b.link)));
   const pen=b=>Math.max(2000,Math.round(b.fee?b.fee*0.5:b.bw*b.rate*DECOM_MONTHS));
   // Rented spectrum's own break fee too, with Fine Print only: the classic game hands it back with the POP.
-  let sup=0;for(const l of links)if(l.kind!=='spec'||termsOn())sup+=etfL(l);for(const t of S.transit)if(set.has(t.city))sup+=etfT(t);for(const x of S.pni)if(set.has(x.city))sup+=etfP(x);for(const x of S.nni||[])if(set.has(x.city))sup+=etfN(x);
+  let sup=0;for(const l of links)if(l.kind!=='spec'||termsOn())sup+=etfL(l);sup+=etfTs(S.transit.filter(t=>set.has(t.city)));for(const x of S.pni)if(set.has(x.city))sup+=etfP(x);for(const x of S.nni||[])if(set.has(x.city))sup+=etfN(x);
   const cust=biz.reduce((a,b)=>a+pen(b),0);
   return {links,biz,pen,sup,cust,fee:cust+sup,eye:cities.reduce((a,c)=>a+(R.cityEye[c]||0),0),hs:decomUsers(set)};}
 /* A Hyperscaler's users belong to the country it launched, not to a POP (#448): closing their front door sends them to

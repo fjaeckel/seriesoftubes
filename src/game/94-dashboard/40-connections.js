@@ -35,7 +35,7 @@ function connUp(r){if(r.mine)return '';const nx=(t,T=PORT)=>T[t+1]&&portShown(t+
 // Shrink a connection from the list, or chase a PNI order: the same buttons and conditions as the POP panel (#336).
 function connDown(r){if(r.mine)return '';const dn=(port,price,act,args,fee)=>btn(tr('link_panels.downgrade_port_price',{port,price})+etfSfx(fee),act,args,'ghost sm'),less=(act,args,fee)=>btn(tr('common.member')+etfSfx(fee),act,{...args,d:-1},'ghost sm');let h='';
   if(r.k==='t'){const t=S.transit.find(x=>x.id===r.id);if(!t)return '';const n=t.n||1;
-    if(t.tier>0)h+=dn(PORT[t.tier-1].n,portMo(PORT[t.tier-1].tmo*n*tmX(t)),'downT',{id:t.id},etfDiff(etfT,t,{tier:t.tier-1}));if(n>1)h+=less('lagT',{id:t.id},etfDiff(etfT,t,{n:n-1}));}
+    if(t.tier>0)h+=dn(PORT[t.tier-1].n,portMo(PORT[t.tier-1].tmo*n*tmX(t)),'downT',{id:t.id},etfTo(t,{tier:t.tier-1}));if(n>1)h+=less('lagT',{id:t.id},etfTo(t,{n:n-1}));}
   else if(r.k==='p'){const p=S.pni.find(x=>x.id===r.id);if(!p)return '';const n=p.n||1,chase=btn(tr('common.chase_it'),'pniChase',{id:p.id},'ghost sm');
     if(!pniOn(p))return chase;
     if(p.up)h+=chase;else if(!p.g1&&p.tier>pniMin(p.net)&&!msfNope(p.net,p.city))h+=dn(PORT[p.tier-1].n,portMo(PORT[p.tier-1].pni*n),'downP',{id:p.id},etfDiff(etfP,p,{tier:p.tier-1}));

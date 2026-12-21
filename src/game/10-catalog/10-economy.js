@@ -5,11 +5,10 @@ const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CA
    with that carrier bill, its commit is a fifth of the biggest of them, and the price per Gbps falls as the volume grows,
    as on real price lists: a 10G commit pays about 1.4x the 100G price, 1T about 0.83x, and the discount stops at 0.75x
    (near 4T), so the biggest networks still find peering cheaper. TX_MUL keeps carriers' list prices (their `price`, the
-   price at 100G) in step with what exchange ports, waves and colo cost beside them. A Hyperscaler buys at the classic
-   prices with no volume steps: a cloud buys little transit, at the bottom of the market, and its balance was set around
-   that. Without the challenge every port bills alone at the classic price. */
-const TX_MUL=5,txMul=()=>realEco()&&!hyper()?TX_MUL:1,
-  txVol=g=>{if(!realEco()||hyper())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
+   price at 100G) in step with what exchange ports, waves and colo cost beside them. Without the challenge every
+   port bills alone at the classic price. */
+const TX_MUL=5,txMul=()=>realEco()?TX_MUL:1,
+  txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
 // Real economics: home broadband rides an access network you rent, the last mile to each home (a wholesale fiber or
 // copper line), which keeps this cut of every bill. Australia has its own in every game (AU_WHOLESALE, or AU_LEVY on your
 // own fibre), and Korea's broadband grew up facilities-based: the ISPs wired the apartment blocks themselves.

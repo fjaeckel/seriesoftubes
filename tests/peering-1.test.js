@@ -708,6 +708,48 @@ test('a small contract pays more per Gbps than a big one', () => {
   assert.deepEqual(errors, []);
 });
 
+test('the commit sits on the cheapest of the biggest ports whichever was bought first, and the bill before traffic counts it', () => {
+  const { ev, errors } = load({ agent: true });
+  ev(`UI.mods=['economics'];ACT.pickStart({city:'fra'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.buildPop({city:'sao'});
+    ACT.buyTransit({city:'sao',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()`);
+  const holds = () => ev('S.transit.find(t=>t.id===R.txc.cog.big).city'), bill = ev('R.cost.transit'), ops = ev('opsMoNow()');
+  assert.equal(holds(), 'fra');
+  ev('S.transit.reverse();compute()');
+  assert.equal(holds(), 'fra');
+  assert.equal(ev('R.cost.transit'), bill);
+  ev("for(const c of ['fra','sao']){ACT.launchBB({city:c});S.pops[c].bb.d=60;}compute()");
+  assert.ok(ev('R.txc.cog.q>R.txc.cog.cm'), 'traffic past the commit');
+  assert.ok(Math.abs(ev('opsMoNow()') - ops) < 1e-6, 'traffic does not hide the commit');
+  assert.equal(ev("apiNetwork('cog').transitPerGbps"), 15, 'and agents read the price of this game');
+  assert.deepEqual(errors, []);
+});
+
+test('moving traffic off transit saves what the re-priced contract says, for one port or several', () => {
+  const { ev, errors } = italy('cog');
+  ev('for(const c in S.pops)S.pops[c].bb.d=60;compute()');
+  const f = ev('R.cost.transit'), saved = ev("txSaved(S.transit.map(t=>[t,R.p95[t.id],20]))");
+  const q = "Object.fromEntries(S.transit.map(t=>[t.id,R.p95[t.id]-20]))";
+  assert.ok(Math.abs(saved - (f - ev(`(q=>{const K=txDeals(q);return S.transit.reduce((a,t)=>a+transitMo(t,q[t.id],K[txKey(t)]),0);})(${q})`))) < 1e-6);
+  assert.ok(saved < ev("S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id])-transitMo(t,R.p95[t.id]-20),0)"), 'the rest of the contract gets dearer');
+  assert.deepEqual(errors, []);
+});
+
+test('with Fine Print, giving up every port of a contract owes its whole commitment, one at a time or at once', () => {
+  const { ev, errors } = italy('cog', ['contracts', 'economics']);
+  const all = Math.round(12 * 0.6 * ev('txBill(S.transit)')), near = (a, b, m) => assert.ok(Math.abs(a - b) <= 2, `${m}: ${a}, not ${b}`);
+  assert.equal(ev("decomImpact(['mil','rom']).sup"), all, 'both POPs shut down');
+  // A bigger port carries a bigger commit, and a downgrade gives that up.
+  ev("S.transit[0].tier=2;compute()");
+  const down = ev('etfTo(S.transit[0],{tier:1})');
+  near(down, 12 * 0.6 * ev('txBill(S.transit)') - all, 'the downgrade');
+  ev('ACT.downT({id:S.transit[0].id})');
+  const cash = ev('S.cash');
+  ev('for(const t of S.transit.slice())ACT.cancelTransit({id:t.id,ok:1})');
+  assert.equal(ev('S.transit.length'), 0);
+  near(cash - ev('S.cash'), all, 'one after another');
+  assert.deepEqual(errors, []);
+});
+
 test('without Real economics every port bills alone at the classic price', () => {
   const { ev, errors } = italy('cog', []);
   assert.equal(ev('R.txc'), undefined, 'no contracts');

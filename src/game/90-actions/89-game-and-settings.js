@@ -4,7 +4,7 @@ Object.assign(ACT,{
    const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
    if(UI.mode==='sandbox'){beginGame(nm,home,{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}});return;}
    // Picked on the title (UI.tco): the company is signed at start and the level stored. Without it, the classic start.
-   const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',ch=own(CHARTERS,UI.tco)?UI.tco:undefined,mods=UI.mods.filter(m=>ch!=='hyper'||m!=='rivals'),level=ch?diffOf(pr,mods,ch):undefined;
+   const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',ch=own(CHARTERS,UI.tco)?UI.tco:undefined,mods=UI.mods.filter(m=>modOk(m,ch)),level=ch?diffOf(pr,mods,ch):undefined;
    if(ch)tMem({c:ch,l:level,h:home,p:pr,m:mods});
    beginGame(nm,home,{mode:'normal',preset:pr,rules:{mods,level},charter:ch,fed});},
  // The title's steps and their choices; choices toggle in place, so nothing typed or picked is lost.
