@@ -19,10 +19,12 @@ const GOV_DIS={AU:['fire','flood'],CL:['quake'],CN:['typhoon','flood'],GR:['fire
   MX:['quake','hurricane'],NZ:['quake'],PH:['typhoon'],PR:['hurricane'],TR:['quake'],TW:['typhoon','quake'],US:['hurricane','fire','flood']};
 const GOV_DIS_N={fire:N_('gov.dis_fire'),flood:N_('gov.dis_flood'),hurricane:N_('gov.dis_hurricane'),quake:N_('gov.dis_quake'),typhoon:N_('gov.dis_typhoon')};
 Object.assign(BIZ_T,{
- govsat:{l:tr('gov.sovereign_orbit_capacity'),opts:[20,50,100],rate:38000,orbit:true,home:true,share:0.1,lv:5,
-  names:['Sovereign Slice Command','Flag-Planted Uplink','Home Soil Satcom','National Crust Reserve','Border-Bound Broadband','Ground Station Zero']},
- relief:{l:tr('gov.disaster_relief_sites'),opts:[10,20,40],rate:0,event:true,lv:3,min:1,
-  names:['Cell on Wheels Brigade','Flyaway Kit Response','Sandbag Signal Corps','Emergency Mesh Unit','Tarp and Tower Relief','Rapid Deploy Packets']},
+ govsat:{l:tr('gov.sovereign_orbit_capacity'),opts:[20,50,100],rate:38000,orbit:true,home:true,share:0.1,lv:6,
+  names:['Sovereign Slice Command','Flag-Planted Uplink','Home Soil Satcom','National Crust Reserve','Border-Bound Broadband','Ground Station Zero',
+   'Space Farce Procurement','Low Earth Bureaucracy','One Small Step for Paperwork','Orbital Oversight Committee','Dish Best Served Classified']},
+ relief:{l:tr('gov.disaster_relief_sites'),opts:[10,20,40],rate:0,event:true,lv:4,min:1,
+  names:['Cell on Wheels Brigade','Flyaway Kit Response','Sandbag Signal Corps','Emergency Mesh Unit','Tarp and Tower Relief','Rapid Deploy Packets',
+   'Bring Your Own Generator Corps','Duct Tape Deployment Group','Hot Soup and Hotspots','Pop-Up Tent Telecom','Instant Internet, Just Add Water']},
 });
 // A TETRA backhaul customer (outside the P25 countries).
 const govTetra=b=>b.type==='p25'&&!GOV_P25.includes(govCc(b));
@@ -32,14 +34,14 @@ function govSatDay(d){if(!pieOn()||!R||!R.pie||!S.pie||lvl()<BIZ_T.govsat.lv||S.
   const ccs=Object.keys(S.gov.clr).filter(cc=>govClrOk(cc)&&S.pie.dishes.some(x=>S.pops[x.city]&&CITY[x.city].cc===cc)).sort();if(!ccs.length)return;
   const cc=govPick(ccs,'satc|'+d),c=CITIES.filter(x=>x.cc===cc&&!x.cn).sort((a,b)=>b.P-a.P||(a.id<b.id?-1:1)).find(x=>{const L=pieServe(x.id,'govsat');return !!L&&L.left>=min;});if(!c)return;
   const L=pieServe(c.id,'govsat'),bw=[...T.opts].reverse().find(g=>g<=Math.min(L.left,pieRoom('govsat')));if(!bw)return;
-  S.offers.push({id:uid(),city:c.id,city2:null,name:govName(T,d),type:'govsat',bw,rate:T.rate,reqs:[],exp:d+40});
+  S.offers.push({id:uid(),city:c.id,city2:null,name:govName(T,d),type:'govsat',bw,rate:T.rate,reqs:[],exp:d+40});mktPrice(S.offers.length-1);
   toast(tr('gov.sat_offer',{country:esc(ccName(cc))}),'goal');}
 // Disaster relief: a country where you have POPs is hit; its agency wants sites up from tomorrow, for one or two weeks.
 function govReliefDay(d){if(d<GOV_RELIEF_START||lvl()<BIZ_T.relief.lv||govR('rel|'+d)>=GOV_RELIEF*chaosMul())return;
   const by={};for(const c of Object.keys(S.pops).filter(bizCity).sort())(by[CITY[c].cc]=by[CITY[c].cc]||[]).push(c);const ccs=Object.keys(by).sort();if(!ccs.length)return;
   const cc=govPick(ccs,'relc|'+d),city=govPick(by[cc],'relp|'+d),k=govPick(GOV_DIS[cc]||['flood'],'relk|'+d),T=BIZ_T.relief,bw=govPick(T.opts,'relb|'+d),dur=7+Math.floor(govR('reld|'+d)*8);
   const o={id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:govName(T,d),city:CITY[city].name}),type:'relief',bw,rate:0,reqs:[],start:d+1,dur,fee:Math.round(bw*dur*400),exp:d+1};
-  S.offers.push(o);toast(tr('gov.relief_call',{what:tr(GOV_DIS_N[k]),city:esc(CITY[city].name),bw:fmtG(bw),dur,fee:fmt$(o.fee)}),'goal');sfx('alert');}
+  S.offers.push(o);mktPrice(S.offers.length-1);toast(tr('gov.relief_call',{what:tr(GOV_DIS_N[k]),city:esc(CITY[city].name),bw:fmtG(bw),dur,fee:fmt$(o.fee)}),'goal');sfx('alert');}
 // The replacement slips again: once a year of service, each TETRA customer pays GOV_ESN more.
 function govEsnDay(d){const G=S.gov;for(const b of S.biz){if(!govTetra(b))continue;const y=Math.floor((d-(b.since||0))/360);if(y<1)continue;const c=G.c[b.id]||(G.c[b.id]={});
   if((c.esn||0)>=y)continue;c.esn=y;b.rate=Math.round(b.rate*(1+GOV_ESN));toast(tr('gov.esn_slip',{name:esc(b.name),n:y,p:pct(GOV_ESN)}),'good');}}

@@ -513,7 +513,7 @@ const API_CMD={
  govEnc:{args:[['city','cityId']],watch:['gov'],quote:a=>({setup:GOV_ENC,monthly:GOV_ENC_MO}),
    doc:'Install encryptors at a POP: defence and intelligence circuits need them at every site.'},
  govClr:{args:[['cc','string']],watch:['gov'],quote:a=>(/^[A-Z]{2}$/.test(a.cc||'')?{setup:govClrCost(a.cc)}:{}),
-   doc:'Ask a country\'s defence ministry for security clearance (needs customer level 5 and 3 POPs there). The review takes 90 days. It refuses a carrier with a POP in a rival bloc\'s country or cleared by a rival bloc (blocs: the Western alliance, China, Russia and Belarus; everyone else vets anyone). Defence backbones and intelligence links are offered only where you are cleared.'},
+   doc:'Ask a country\'s defence ministry for security clearance (needs customer level 6 and 3 POPs there). The review takes 90 days. It refuses a carrier with a POP in a rival bloc\'s country or cleared by a rival bloc (blocs: the Western alliance, China, Russia and Belarus; everyone else vets anyone). Defence backbones and intelligence links are offered only where you are cleared.'},
  govSun:{args:[['cc','string'],['a','string']],watch:['gov','biz'],
    doc:'Answer a country\'s copper switch-off: a="mig" moves its legacy circuits to Ethernet (they pay half, a quarter leave), a="keep" keeps the emulation shelves there at three times the upkeep.'},
 /* ---------- the specialist's offers ---------- */

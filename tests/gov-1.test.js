@@ -12,7 +12,7 @@ const js = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 
 test('government offers come in one country, at your POPs, and leave the seeded offer stream alone', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e8;S.lvl=6;S.core.lv=S.core.run=1;${net(US)};compute()`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;S.lvl=6;S.core.lv=S.core.run=1;${net(US)};compute()`);
   const kinds = js(ev, `(()=>{const k=new Set();for(let d=0;d<400;d++){S.offers=S.offers.filter(o=>!BIZ_T[o.type].gov);govSpawn(d);for(const o of S.offers)if(BIZ_T[o.type].gov){k.add(o.type);
     const cs=bCities(o);if(!cs.every(c=>S.pops[c])||new Set(cs.map(c=>CITY[c].cc)).size!==1)throw new Error('sites in two countries or without a POP: '+cs);
     if(new Set(cs).size!==cs.length)throw new Error('a site twice');if(o.type==='tele'&&!(o.latMax<=5))throw new Error('a relay wants 5 ms');}}return [...k].sort();})()`);
@@ -24,7 +24,7 @@ test('government offers come in one country, at your POPs, and leave the seeded 
 
 test('a legacy circuit needs emulation shelves, reads as T1, never grows, and goes at the copper switch-off', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e8;${net(['nyc', 'chi'])};compute()`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;${net(['nyc', 'chi'])};compute()`);
   ev("S.offers.push({id:'t1',city:'nyc',city2:null,sites:['nyc','chi'],name:'Elevator Pitch Lift Phones',type:'tdm',bw:0.001544,rate:Math.round(550*2/0.001544),reqs:['cem'],exp:S.day+40})");
   assert.equal(ev("REQS.cem.ok(S.offers.find(o=>o.id==='t1'))"), false);
   assert.match(ev("bTerms(S.offers.find(o=>o.id==='t1'))"), /T1/);
@@ -47,7 +47,7 @@ test('a legacy circuit needs emulation shelves, reads as T1, never grows, and go
 
 test('an emergency call network that goes dark brings a fine and holds government offers', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e8;${net(['nyc', 'chi', 'den'])};compute()`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;${net(['nyc', 'chi', 'den'])};compute()`);
   ev("S.biz.push({id:'sos',city:'nyc',city2:null,sites:['nyc','chi','den'],name:'911 Lifeline Link',type:'e911',bw:1,rate:12000,reqs:['incountry'],mood:100,since:S.day});S.day=200;compute();govDay(S.day)");
   assert.equal(ev("S.gov.c.sos.ok"), 1, 'fully served first');
   assert.equal(ev("REQS.incountry.ok(S.biz.find(b=>b.id==='sos'))"), true);
@@ -63,7 +63,7 @@ test('an emergency call network that goes dark brings a fine and holds governmen
 
 test('saves keep government state, and an old save without it loads', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e8;${net(['nyc', 'chi'])};S.gov=govBlank();S.gov.cem.nyc=3;S.gov.cem.zzz=1;S.gov.sun.US={st:'keep',d:5};S.gov.sun.bad={st:'x'};S.gov.c.gone={ok:1}`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;${net(['nyc', 'chi'])};S.gov=govBlank();S.gov.cem.nyc=3;S.gov.cem.zzz=1;S.gov.sun.US={st:'keep',d:5};S.gov.sun.bad={st:'x'};S.gov.c.gone={ok:1}`);
   ev('S=migrate(JSON.parse(JSON.stringify(S)))');
   assert.deepEqual(js(ev, 'S.gov.cem'), { nyc: 3 });
   assert.deepEqual(js(ev, 'S.gov.sun'), { US: { st: 'keep', d: 5 } });
@@ -75,7 +75,7 @@ test('saves keep government state, and an old save without it loads', () => {
 
 test('a government network on Option B can crash core POPs with a bad update, unless the defence is bought', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e8;S.core.lv=S.core.run=1;${net(US)};compute()`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;S.core.lv=S.core.run=1;${net(US)};compute()`);
   ev("S.biz.push({id:'fed',city:'nyc',city2:null,sites:['nyc','chi','den','sea'],name:'Ministry of Packets',type:'govfed',bw:2,rate:5000,reqs:['incountry'],mood:100,since:S.day});S.day=GOV_BOMB_START;govDay(S.day)");
   assert.equal(ev('govIcOf(S.biz.find(b=>b.id==="fed"))'), 'b', 'Option B until answered');
   assert.ok(ev('govBombRisk()') > 0);
@@ -98,7 +98,7 @@ test('a government network on Option B can crash core POPs with a bad update, un
 
 test('security clearance: a POP in a rival bloc refuses it, a granted one opens defence offers, and a new rival POP takes it away', () => {
   const { ev, errors } = load();
-  ev(`ACT.start({});S.cash=1e9;S.lvl=8;${net(US)};S.pops.hkg={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};compute();S.gov=govBlank()`);
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e9;S.lvl=8;${net(US)};S.pops.hkg={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};compute();S.gov=govBlank()`);
   assert.ok(ev("govClrCands().includes('US')"));
   ev("ACT.govClr({cc:'US'})");
   assert.equal(ev("S.gov.clr.US"), undefined, 'refused at once, and free: a POP in Hong Kong');
@@ -120,7 +120,7 @@ test('security clearance: a POP in a rival bloc refuses it, a granted one opens 
 
 test('sovereign orbit capacity lands only at home; state carriers take what you do not sign; TETRA replacements slip; disasters call', () => {
   const { ev, errors } = load();
-  ev("beginGame('Sky','fra',{mode:'normal',preset:'oncall',rules:{gates:'open'}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;S.monkey&&(S.monkey.next=1e9)");
+  ev("beginGame('Sky','fra',{mode:'normal',preset:'oncall',rules:{gates:'open',mods:['gov']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;S.monkey&&(S.monkey.next=1e9)");
   ev("for(const c of ['sin','ams','bru','lon'])ACT.buildPop({city:c});ACT.pieFound();ACT.pieFactory();ACT.piePad({city:'sin'});for(const c of ['ams','bru','fra','sin'])ACT.pieDish({city:c});for(const cc of ['NL','BE','DE','SG'])ACT.pieLic({cc})");
   ev("pieCohort('short',1200,true);S.day=S.pie.born+120;compute();S.pie.stock=400;S.lvl=8;S.gov=govBlank();S.gov.clr.NL={st:'ok',d:0}");
   ev("for(let i=0;i<400&&!S.offers.some(o=>o.type==='govsat');i++){S.day++;govSatDay(S.day);}");
@@ -154,5 +154,55 @@ test('government contracts run 10 to 15 years', () => {
   const yrs = js(ev, "['tdm','p25','e911','govfed','def','intel','school','tele','govsat'].map(t=>{const s=new Set();for(let i=0;i<40;i++)s.add(Math.round((clTerm({type:t,city:'nyc',city2:null,name:'n'+i},0))/365));return [...s].sort((a,b)=>a-b);})");
   for (const y of yrs) assert.ok(y[0] >= 10 && y.at(-1) <= 15, JSON.stringify(y));
   assert.equal(ev("clKind('elect')"), null, 'events have no term');
+  assert.deepEqual(errors, []);
+});
+
+test('government money stays modest: small circuits first, market prices, and no ordinary offer crowded out', () => {
+  const { ev, errors } = load();
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;${net(['nyc', 'chi'])};compute()`);
+  const sizes = (lv) => js(ev, `(()=>{S.lvl=${lv};const k=new Set();for(let d=0;d<600;d++){S.offers=[];govSpawn(d);for(const o of S.offers)if(o.type==='tdm')k.add(govBw(o));}return [...k].sort();})()`);
+  assert.deepEqual(sizes(4), ['T1']);
+  assert.deepEqual(sizes(5), ['T1', 'T3']);
+  assert.deepEqual(sizes(6), ['OC-3', 'T1', 'T3']);
+  // Years in, an offer is priced at the day's market, like everyone else's.
+  ev("S.lvl=4;S.gov=govBlank();S.offers=[];S.day=1000;while(!S.offers.some(o=>o.type==='tdm'))govDay(++S.day)");
+  assert.ok(ev('mkt()') < 0.95);
+  assert.equal(ev("S.offers.find(o=>o.type==='tdm').mk"), ev('mkt()'));
+  assert.ok(ev("(o=>o.bw*o.rate<550*o.sites.length*0.95)(S.offers.find(o=>o.type==='tdm'))"));
+  // Four ordinary offers and two from the government still leave room for a fifth ordinary one.
+  ev("const O=(id,type)=>({id,city:'nyc',city2:null,sites:['nyc','chi'],name:id,type,bw:1,rate:1,reqs:[],exp:S.day+999});S.offers=[O('a','dia'),O('b','dia'),O('c','dia'),O('d','dia'),O('g','govloc'),O('h','govloc')];S.nextFail=S.nextEvent=1e9;for(let i=0;i<200&&S.offers.filter(o=>!govOffer(o)).length<5;i++)dayTick()");
+  assert.equal(ev("S.offers.filter(o=>!govOffer(o)).length"), 5);
+  assert.deepEqual(errors, []);
+});
+
+test('the public sector is a challenge: off unless picked, and never offered to a Hyperscaler', () => {
+  const { ev, errors } = load();
+  const calls = (mods) => ev(`beginGame('G','nyc',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();${net(['nyc', 'chi'])};S.lvl=4;compute();for(let d=120;d<900;d++){S.day=d;govDay(d);}S.offers.filter(govOffer).length`);
+  assert.equal(calls([]), 0);
+  assert.equal(ev('S.gov'), null);
+  assert.ok(calls(['gov']) > 0);
+  ev("UI.tco='hyper'");
+  assert.equal(ev("tModsOk().includes('gov')"), false);
+  assert.deepEqual(errors, []);
+});
+
+test('governments buy from big providers only, bill for outages, and leave at the third in a year', () => {
+  const { ev, errors } = load();
+  ev(`ACT.start({});S.rules.mods=['gov'];S.cash=1e8;${net(['nyc', 'chi', 'den'])};compute()`);
+  const offers = (lv) => ev(`(()=>{S.lvl=${lv};S.offers=[];for(let d=120;d<900;d++){S.day=d;govDay(d);}return S.offers.length;})()`);
+  assert.equal(offers(3), 0, 'too small');
+  assert.equal(ev('S.gov.big'), 1);
+  assert.ok(offers(4) > 0, 'big enough');
+  assert.equal(ev('S.gov.big'), 2);
+  ev("S.offers=[];S.biz=[{id:'gs',city:'nyc',city2:null,sites:['nyc','chi'],name:'Dog Ate My Packets District',type:'school',bw:1,rate:3000,reqs:[],mood:100,since:0}];compute();govSlaDay(S.day)");
+  // Dark for three days, back for a month, three times over.
+  const outage = () => ev("(()=>{const c=S.cash;S.pops.chi.down=S.day+99;compute();govSlaDay(S.day);govSlaDay(S.day+1);const paid=c-S.cash;S.pops.chi.down=0;compute();S.day+=30;govSlaDay(S.day);return paid;})()");
+  assert.equal(outage(), 3000, 'a month of credits, once per outage');
+  assert.equal(outage(), 6000, 'two months for the second');
+  assert.equal(ev('S.biz.length'), 1, 'still a customer');
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.equal(ev('S.gov.c.gs.st.length'), 2, 'the strikes are saved');
+  outage();
+  assert.equal(ev('S.biz.length'), 0, 'the third ends it');
   assert.deepEqual(errors, []);
 });

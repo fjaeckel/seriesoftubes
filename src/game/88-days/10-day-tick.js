@@ -88,6 +88,7 @@ function* dayPost(d){
     else{const dm=frr*(Math.max(0,0.95-sf)*45+(!reachOk?3:0)+(!scrubOk?4:0)+(!divOk?3:0)+lcX);b.mood-=BIZ_T[b.type].orbit?Math.min(dm,PIE_PATIENCE):dm;
       // An orbit customer served in full but promised more (the shark's full sky) grumbles, and never cancels over it.
       if(BIZ_T[b.type].orbit&&sf>=0.95&&reachOk)b.mood=Math.max(b.mood,Math.min(b.pm,PIE_GRUMBLE));
+      if(govHeld(b))b.mood=Math.max(b.mood,GOV_FLOOR);// they complain and bill first (govSlaDay)
       if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);rvLeave(b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
         toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(b.name),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
@@ -115,7 +116,7 @@ function* dayPost(d){
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)).length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
   // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
   catDo('deals',()=>rvDay(d));

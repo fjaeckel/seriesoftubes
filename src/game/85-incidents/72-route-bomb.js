@@ -9,8 +9,8 @@
    2022, Optus 2023) or a flowspec rule no router can install (2013). Each has a defence bought once in the backbone panel:
    RFC 7606 error handling (the bad route is withdrawn, the session stays up), max-prefix limits (the flood stops at
    their session: that customer goes dark for a day) and flowspec validation. Without it, core POPs crash for a day,
-   starting at their sites. Only with chaos on, from day GOV_BOMB_START, and on a backbone running MPLS (coreOn()). */
-const GOV_ICA=25000,GOV_ICC=0.1,GOV_BOMB_START=180,GOV_BOMB=1/900,GOV_BOMB_MOOD=20,
+   starting at their sites. Now and then (GOV_BOMB_SLIP) a new kind of bad gets past a defence and takes one POP. Only with chaos on, from day GOV_BOMB_START, and on a backbone running MPLS (coreOn()). */
+const GOV_ICA=25000,GOV_ICC=0.1,GOV_BOMB_START=180,GOV_BOMB=1/900,GOV_BOMB_MOOD=20,GOV_BOMB_SLIP=1/4,
   GOV_DEF={e:{n:N_('gov.def_errors'),d:N_('gov.def_errors_d'),cost:120000},m:{n:N_('gov.def_maxpfx'),d:N_('gov.def_maxpfx_d'),cost:60000},f:{n:N_('gov.def_flowspec'),d:N_('gov.def_flowspec_d'),cost:90000}},
   GOV_BOMBS={e:{msg:N_('gov.bomb_attr'),ok:N_('gov.bomb_attr_ok'),n:3},m:{msg:N_('gov.bomb_flood'),ok:N_('gov.bomb_flood_ok'),n:4},f:{msg:N_('gov.bomb_flowspec'),ok:N_('gov.bomb_flowspec_ok'),n:2}};
 // Customers whose routes reach your routers: state and federal networks on Option B or C.
@@ -22,13 +22,13 @@ function govIcAsk(){const G=S.gov;for(const b of S.biz){if(!govIcOn(b))continue;
 // Today's odds of a bad update: each customer on B, twice for C.
 function govBombRisk(){if(!coreOn()||S.core.run<1||!S.gov)return 0;let r=0;for(const b of S.biz)if(govIcOn(b)){const ic=govIcOf(b);r+=ic==='c'?2*GOV_BOMB:ic==='b'?GOV_BOMB:0;}return r*chaosMul();}
 function govBombDay(d){if(d<GOV_BOMB_START||govR('bomb|'+d)>=govBombRisk())return;
-  const bs=S.biz.filter(b=>govIcOn(b)&&govIcOf(b)!=='a'),b=govPick(bs,'bb|'+d),k=govPick(Object.keys(GOV_BOMBS),'bk|'+d),K=GOV_BOMBS[k],G=S.gov,name=esc(b.name);
-  if(G.def[k]){if(k==='m')b.mood=Math.max(0,(b.mood??100)-GOV_BOMB_MOOD);S.stats.survived++;toast(tr(K.ok,{name}),'good');sfx('alert');return;}
+  const bs=S.biz.filter(b=>govIcOn(b)&&govIcOf(b)!=='a'),b=govPick(bs,'bb|'+d),k=govPick(Object.keys(GOV_BOMBS),'bk|'+d),K=GOV_BOMBS[k],G=S.gov,name=esc(b.name),slip=!!G.def[k]&&govR('slip|'+d)<GOV_BOMB_SLIP;
+  if(G.def[k]&&!slip){if(k==='m')b.mood=Math.max(0,(b.mood??100)-GOV_BOMB_MOOD);S.stats.survived++;toast(tr(K.ok,{name}),'good');sfx('alert');return;}
   // Their sites first, then the core POPs nearest them: a bad route spreads hop by hop.
-  const n=K.n*(govIcOf(b)==='c'?2:1),hit=[];for(const c of b.sites)if(inCore(c)&&popUp(c)&&hit.length<n)hit.push(c);
+  const n=(slip?1:K.n)*(govIcOf(b)==='c'?2:1),hit=[];for(const c of b.sites)if(inCore(c)&&popUp(c)&&hit.length<n)hit.push(c);
   const rest=Object.keys(S.pops).filter(c=>inCore(c)&&popUp(c)&&!hit.includes(c)).sort((x,y)=>kmBetween(b.city,x)-kmBetween(b.city,y)||(x<y?-1:1));
   while(hit.length<n&&rest.length)hit.push(rest.shift());if(!hit.length)return;
-  const msg=tr(K.msg,{name,list:hit.map(c=>CITY[c].name).join(', ')});
+  const msg=tr(slip?N_('gov.bomb_slip'):K.msg,{name,list:hit.map(c=>CITY[c].name).join(', ')});
   for(const c of hit){S.pops[c].down=Math.max(S.pops[c].down||0,d+1);addInc({type:'crash',ref:c,until:d+1,msg,cost:2500,fix:tr('failures.turn_it_off_and_on_again')});}
   S.stats.govBombs=(S.stats.govBombs||0)+1;toast(msg,'bad',[{l:tr('gov.defences'),act:'routingOpen',args:{}}]);sfx('alert');}
 // The backbone panel's section (93-ui/45-core-panel.js): shown once a customer's routes can reach your routers.

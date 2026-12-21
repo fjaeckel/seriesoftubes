@@ -20,18 +20,24 @@ const GOV_RIVAL={w:['c','r'],c:['w'],r:['w']};
 const GOV_BLOC_N={w:N_('gov.bloc_w'),c:N_('gov.bloc_c'),r:N_('gov.bloc_r')};
 const govRivals=(a,b)=>!!a&&!!b&&(GOV_RIVAL[a]||[]).includes(b);
 Object.assign(BIZ_T,{
- school:{l:tr('gov.school_district_network'),opts:[1,2,5],pay:800,rate:0,l2:true,sdwan:true,gov:'wan',lv:2,n:[3,6],min:3,
-  names:['Gold Star School District','Detention Hall Data Net','Pop Quiz Public Schools','Hall Pass Network','Show and Tell Unified','Snow Day Schools WAN']},
- tele:{l:tr('gov.grid_teleprotection_link'),opts:[0.01,0.1],pay:3500,rate:0,l2:true,lat:true,gov:'tele',pair:true,lv:3,min:2,
-  names:['Watt Happens Grid Co.','Ohm Sweet Ohm Utilities','Current Affairs Power','Resistance Is Futile Electric','Live Wire Transmission','Grid Expectations Ltd']},
- rail:{l:tr('gov.railway_signalling_network'),opts:[0.5,1,2],pay:2200,rate:0,l2:true,sdwan:true,gov:'rail',lv:4,n:[3,5],min:3,
-  names:['Mind the Gap Signalling','Wrong Kind of Leaves Railways','Next Stop Networks','Delayed Departures Rail','Platform Nine Telecom','Sleeper Service Signals']},
- elect:{l:tr('gov.election_night_results'),opts:[100,200,400],rate:0,event:true,gov:'elect',lv:3,min:1,
-  names:['Count Every Packet','Exit Poll Express','Swingometer Streaming','Recount Ready Results','Hanging Chad Hosting','Too Close to Call Net']},
- def:{l:tr('gov.defence_backbone'),opts:[10,20,40],pay:6000,rate:0,l2:true,sdwan:true,gov:'def',clr:true,lv:5,n:[3,5],min:3,
-  names:['Joint Forces Fibre','Command and Control-Alt-Delete','Barracks Backbone','Operation Overlay','Fort Knox Networks','Mess Hall Mesh']},
+ school:{l:tr('gov.school_district_network'),opts:[1,2,5],pay:800,rate:0,l2:true,sdwan:true,gov:'wan',lv:4,n:[3,6],min:3,
+  names:['Gold Star School District','Detention Hall Data Net','Pop Quiz Public Schools','Hall Pass Network','Show and Tell Unified','Snow Day Schools WAN',
+   'Dog Ate My Packets District','Recess Routing Board','Chalk and Talk Academies','Permission Slip Networks','Substitute Teacher Subnet']},
+ tele:{l:tr('gov.grid_teleprotection_link'),opts:[0.01,0.1],pay:3500,rate:0,l2:true,lat:true,gov:'tele',pair:true,lv:5,min:2,
+  names:['Watt Happens Grid Co.','Ohm Sweet Ohm Utilities','Current Affairs Power','Resistance Is Futile Electric','Live Wire Transmission','Grid Expectations Ltd',
+   'Shock and Ohm Transmission','Fuse Your Imagination','Pylon the Pressure','Amp-le Supply Co.','Transformers, Not in Disguise']},
+ rail:{l:tr('gov.railway_signalling_network'),opts:[0.5,1,2],pay:2200,rate:0,l2:true,sdwan:true,gov:'rail',lv:5,n:[3,5],min:3,
+  names:['Mind the Gap Signalling','Wrong Kind of Leaves Railways','Next Stop Networks','Delayed Departures Rail','Platform Nine Telecom','Sleeper Service Signals',
+   'Signal Failure at Dave','Leaves on the LAN','Rail Replacement Bus Net','Ghost Train Telemetry','Choo Choo Choose Us']},
+ elect:{l:tr('gov.election_night_results'),opts:[100,200,400],rate:0,event:true,gov:'elect',lv:5,min:1,
+  names:['Count Every Packet','Exit Poll Express','Swingometer Streaming','Recount Ready Results','Hanging Chad Hosting','Too Close to Call Net',
+   'Landslide or Not Live','Margin of Error Media','Ballot Box Broadband','Still Counting Network','Pie Chart Productions']},
+ def:{l:tr('gov.defence_backbone'),opts:[10,20,40],pay:6000,rate:0,l2:true,sdwan:true,gov:'def',clr:true,lv:6,n:[3,5],min:3,
+  names:['Joint Forces Fibre','Command and Control-Alt-Delete','Barracks Backbone','Operation Overlay','Fort Knox Networks','Mess Hall Mesh',
+   'Lockheed Martini','Northrop Grumbling','Raytheoff and On Again','General Dynamite','BAE Watch Systems','Rheinmeddle','Thales of the Unexpected','Boeing Boeing Gone','Four Thousand Dollar Hammer Co.']},
  intel:{l:tr('gov.intelligence_link'),opts:[40,100],pay:15000,rate:0,l2:true,sdwan:true,gov:'intel',clr:true,lv:7,n:[2,2],min:2,
-  names:['Need-to-Know Networks','Redacted Redundancy','Eyes Only Express','Plausibly Deniable Data','The Agency You Never Heard Of','Burn After Routing']},
+  names:['Need-to-Know Networks','Redacted Redundancy','Eyes Only Express','Plausibly Deniable Data','The Agency You Never Heard Of','Burn After Routing',
+   'Palantired','Definitely a Bakery Ltd','Three Raccoons in a Trench Coat Agency','Unmarked Van Networks','No Comment Communications','Flower Delivery Van Outside']},
 });
 Object.assign(GOV_REQ,{school:['incountry'],tele:['lat','steady','incountry'],rail:['incountry','steady','sitesdiv'],elect:[],def:['incountry','sitesdiv','crypto','cleared'],intel:['incountry','sitesdiv','crypto','gens','cleared']});
 const govClrOk=cc=>{const x=S.gov&&S.gov.clr[cc];return !!x&&(x.st==='ok'||x.st==='warn');};
@@ -45,7 +51,7 @@ const govClrCost=cc=>Math.min(GOV_CLR_MAX,Math.round((GOV_CLR+govSize(cc)*GOV_CL
 function govClrWhy(cc){const B=GOV_BLOC[cc];if(!B)return null;
   const pop=Object.keys(S.pops).sort().find(c=>govRivals(B,GOV_BLOC[CITY[c].cc]));if(pop)return {k:'pop',c:pop};
   const G=S.gov;if(G)for(const k of Object.keys(G.clr).sort())if(k!==cc&&govRivals(B,GOV_BLOC[k]))return {k:'clr',cc:k};return null;}
-// Countries with enough POPs for a defence ministry to notice you (from level 5).
+// Countries with enough POPs for a defence ministry to notice you (from the level it buys at).
 const govClrCands=()=>lvl()<BIZ_T.def.lv?[]:[...new Set(Object.keys(S.pops).filter(bizCity).map(c=>CITY[c].cc))].filter(cc=>Object.keys(S.pops).filter(c=>CITY[c].cc===cc).length>=BIZ_T.def.min).sort();
 // Once a day: reviews finish, a POP in a rival bloc's country starts a review of a clearance, and a review not answered
 // in time ends it. First time a country could buy, it says so.
