@@ -344,6 +344,7 @@ test('city density: no small city crowds a bigger one, Brazil is slimmer than Eu
     return out;})())`));
   // Towns kept on purpose although Tallinn is near: sorted by id, each with its reason. One that no longer needs it fails.
   const DENSE_OK = {
+    hpa: 'Haparanda: the border crossing to Tornio, where the land route from Sweden into Finland runs',
     jhv: 'Jõhvi: the last stop on the land route from Tallinn towards Narva',
     trt: 'Tartu: Estonia\'s second city and its university and research network town',
   };

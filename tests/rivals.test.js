@@ -360,8 +360,9 @@ test('the map draws the rivals\' networks from rvNet(): lines, a pulse when one 
 
 test('a tap on a rival\'s line is answered at once, ahead of the notices that wait; several answers go under the message', (t) => {
   const { ev, errors } = game(t);
-  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1});const a=CITY.ams,b=CITY.fra;cam.x=(a.x+b.x)/2;cam.y=(a.y+b.y)/2;cam.z=3;draw(1000)");
-  // A point on the line that is no city and no link of yours, tapped as the map's own handler sees a tap.
+  ev("S.rv.r[0].l.push({a:'ams',b:'fra',k:'df',d:S.day-1,c:1});const a=CITY.ams,b=CITY.fra;cam.x=(a.x+b.x)/2;cam.y=(a.y+b.y)/2;cam.z=8;draw(1000)");
+  // A point on the line that is no city and no link of yours, tapped as the map's own handler sees a tap. Zoomed in,
+  // since every region's capital is a city: at a wider zoom each point of the line is within reach of one.
   const p = J(ev, "(()=>{const o=RVL.L.find(o=>o.w===0&&o.a==='ams'&&o.b==='fra');if(!o||!rvlProj(o.g,0))return null;" +
     "for(let i=1;i<o.g.pts.length-1;i++){const x=RX[i],y=RY[i];if(!pickCity(x,y)&&!hitLinkAt(x,y)&&rvlHit(x,y))return [x,y];}return null;})()");
   assert.ok(p, 'a point on the rival\'s line');
@@ -450,7 +451,9 @@ test('rivals expand at a human pace: builds announced first, paid for, capped; o
   // A build: paid for when it starts, announced (scoreboard, city panel), and not open until its day.
   ev("rvCeil=()=>99;S.rv.r.forEach(x=>{x.bd=[];x.sl=[];x.g=1e9;});RV_RX.pop=0");
   const w = ev('S.rv.r.findIndex(x=>!x.out&&RV_ROSTER[x.k].bust)');
-  const c = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c))&&CITY[c].reg==='EU').sort()[0]`);
+  // The free European city nearest Frankfurt (your link there is quick), not the first by id: new cities move that.
+  const near = "sort((a,b)=>kmBetween('fra',a)-kmBetween('fra',b)||(a<b?-1:1))[0]";
+  const c = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c))&&CITY[c].reg==='EU'&&CITY[c].land===CITY.fra.land).${near}`);
   ev(`S.rv.r[${w}].cash=1e8;window.__b=rvStart(S.day,${w},'${c}')`);
   assert.equal(ev(`S.rv.r[${w}].cash`), 1e8 - ev(`rvCost(S.rv.r[${w}],'${c}')`), 'it pays what you would');
   assert.ok(ev('__b.d') > ev('S.day') && ev(`!S.rv.r[${w}].cities.includes('${c}')`), 'announced before it opens');
@@ -466,7 +469,7 @@ test('rivals expand at a human pace: builds announced first, paid for, capped; o
   assert.equal(ev(`rvInc('${c}')`), -1);
   assert.ok(ev(`rvEdge(${w},'${c}')`) <= 0);
   // An unconnected POP loses the race: the rival opens first and stays the incumbent once you connect later.
-  const c2 = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c)||x.bd.some(b=>b.c===c))&&CITY[c].reg==='EU').sort()[0]`);
+  const c2 = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c)||x.bd.some(b=>b.c===c))&&CITY[c].reg==='EU'&&CITY[c].land===CITY.fra.land).${near}`);
   ev(`S.rv.r[${w}].cash=1e8;rvStart(S.day,${w},'${c2}');ACT.buildPop({city:'${c2}'});for(let i=0;i<120;i++)dayTick()`);
   assert.equal(ev(`rvInc('${c2}')`), w);
   ev(`UI.via=null;UI.route=null;openLinkModal('fra','${c2}');ACT.buildLink({tier:1});closeModal();for(let i=0;i<3;i++)dayTick()`);

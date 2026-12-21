@@ -87,8 +87,8 @@ function latPairs(f,g){const G=latGraph(g),o=[];for(let i=0;i<f.length-1;i++){co
 // design follows it at 0.9 or better). A sea route that no cable takes needs a survey, so it does not count.
 // Built from the map alone, so it is worked out once per city. Under Geopolitics a frozen border closes the cable
 // between too (#557): the floors of one kind of game are not the other's, so a change of game starts them afresh.
-const LATF=new Map();let LATC=null,LATF_GEO=false;
-const latGeoSync=()=>{if(LATF_GEO!==geoOn()){LATF_GEO=geoOn();LATF.clear();LATW=null;}};
+const LATF=new Map();let LATK=null,LATF_GEO=false;
+const latGeoSync=()=>{if(LATF_GEO!==geoOn()){LATF_GEO=geoOn();LATF.clear();LATW=null;LATK=null;}};
 function latFloor(a,b){latGeoSync();let D=LATF.get(a);if(!D){if(LATW&&LATW.a===a){for(;;){const s=LATW.g.next();if(s.done){D=s.value;break;}}LATW=null;}else D=latFloor0(a);LATF.set(a,D);}return D[CIDX[b]];}
 function latFloor0(a){const g=latFloorRun(a);for(;;){const s=g.next();if(s.done)return s.value;}}
 /* Each city's floor follows from the catalog alone, and costs a few milliseconds: idle frames work them out ahead, a
@@ -97,19 +97,26 @@ let LATW=null;const LAT_FIN=['nyc','chi','lon','fra','tok','sin','hkg','ams','as
 function latWarm(ms){if(!S||!S.pops)return;latGeoSync();const t=performance.now();
   for(;;){if(!LATW){const a=Object.keys(S.pops).concat(LAT_FIN).find(c=>CITY[c]&&!LATF.has(c));if(!a)return;LATW={a,g:latFloorRun(a)};}
     const s=LATW.g.next();if(s.done){if(!LATF.has(LATW.a))LATF.set(LATW.a,s.value);LATW=null;}if(performance.now()-t>ms)return;}}
-// What one hop costs follows from the map alone too, and every city's search asks about the same pairs: a city's row
-// (the km to each other city, Infinity where nothing can be built) is worked out the first time a search settles it
-// and kept. Worked out again for every search, the land, border and distance rules were nearly all of its time.
-// A hop costs the same both ways, so a row takes what the rows before it already hold: the first search of a session
-// works out each pair once, as it always did.
-let LATR=null,LATRD=null,LATR_GEO=false;
-function latRow(u){const n=CITIES.length;if(LATR&&LATR_GEO!==geoOn())LATR=null;if(!LATR){LATR_GEO=geoOn();LATR=new Float64Array(n*n);LATRD=new Uint8Array(n);}const o=u*n;
-  if(!LATRD[u]){const U=CITIES[u];for(let i=0;i<n;i++){if(i===u){LATR[o+i]=Infinity;continue;}if(LATRD[i]){LATR[o+i]=LATR[i*n+u];continue;}const V=CITIES[i],cw=LATC.get(Math.min(u,i)*4096+Math.max(u,i));
-    let w=overland(U,V)&&!noTalk(U.id,V.id)?landKm(U.id,V.id)*1.1:Infinity;if(cw<w&&!geoNoTalk(U.id,V.id))w=cw;LATR[o+i]=w;}LATRD[u]=1;}
-  return o;}
-// It pauses every 4 steps: a step may work out a whole row (latRow()), and latWarm() gives it a millisecond a frame.
-function* latFloorRun(a){const n=CITIES.length,D=new Float64Array(n).fill(Infinity),done=new Uint8Array(n);let k=0;
-  if(!LATC){LATC=new Map();for(const c of CABLE_PAIRS){const k=Math.min(CIDX[c.a],CIDX[c.b])*4096+Math.max(CIDX[c.a],CIDX[c.b]),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(!(LATC.get(k)<=w))LATC.set(k,w);}}
-  D[CIDX[a]]=0;for(;;){if((++k&3)===0)yield;let u=-1,ud=Infinity;for(let i=0;i<n;i++)if(!done[i]&&D[i]<ud){u=i;ud=D[i];}if(u<0)break;done[u]=1;const o=latRow(u),W=LATR;
-    for(let i=0;i<n;i++){if(done[i])continue;const w=W[o+i];if(w<Infinity){const d=ud+w/200+0.05;if(d<D[i])D[i]=d;}}}
-  return D;}
+// The cable hops: each pair a cable lands at both ends, at the fastest one's km (×0.9 at most), by city index as in
+// landGraph(). A frozen border closes them too.
+function latCables(){if(LATK)return LATK;const n=CITIES.length,best=new Map(),deg=new Int32Array(n);
+  for(const c of CABLE_PAIRS){const u=CIDX[c.a],v=CIDX[c.b],k=pairK(u,v),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(u!==v&&!geoNoTalk(c.a,c.b)&&!(best.get(k)<=w))best.set(k,w);}
+  for(const k of best.keys()){deg[Math.floor(k/n)]++;deg[k%n]++;}
+  const off=new Int32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+deg[i];const at=off.slice(0,n),nb=new Int32Array(off[n]),w=new Float64Array(off[n]);
+  for(const [k,x] of best){const u=Math.floor(k/n),v=k%n;nb[at[u]]=v;w[at[u]++]=x;nb[at[v]]=u;w[at[v]++]=x;}
+  return LATK={off,nb,w};}
+/* The search itself, over the land hops (landGraph(): your own fiber over land, ×1.1) and the cable hops, closest city
+   first from a binary heap: the hops are the pairs something can be built between, about 350 a city, not every pair on
+   the map. A hop's cost is worked out as it always was (km×1.1/200 + 0.05, the cheaper of land and cable), so the floors
+   are the same numbers to the last bit. It pauses every 32 cities, and while landStep() is still building the graph. */
+function* latFloorRun(a){while(!landStep())yield;const n=CITIES.length,H={D:new Float64Array(n).fill(Infinity),hp:new Int32Array(n),pos:new Int32Array(n).fill(-1),n:0};let k=0;
+  latPush(H,CIDX[a],0);while(H.n){if((++k&31)===0)yield;latSettle(H,LANDG,latCables());}
+  return H.D;}
+// A binary heap of the cities found so far, closest first (pos: a city's place in it, -1 not found yet, -2 settled).
+function latPush(H,v,d){const {D,hp,pos}=H;D[v]=d;let i=pos[v];if(i<0)i=H.n++;while(i>0){const p=(i-1)>>1,x=hp[p];if(D[x]<=d)break;hp[i]=x;pos[x]=i;i=p;}hp[i]=v;pos[v]=i;}
+// Settles the closest city and tries every hop out of it (a settled city is never closer by a hop from a farther one).
+function latSettle(H,G,C){const {D,hp,pos}=H,u=hp[0],x=hp[--H.n],hn=H.n;pos[u]=-2;
+  if(hn){const d=D[x];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&D[hp[c+1]]<D[hp[c]])c++;if(D[hp[c]]>=d)break;hp[i]=hp[c];pos[hp[i]]=i;i=c;}hp[i]=x;pos[x]=i;}
+  const ud=D[u],nb=G.nb,km=G.km;
+  for(let e=G.off[u],e1=G.off[u+1];e<e1;e++){const v=nb[e],d=ud+km[e]*1.1/200+0.05;if(d<D[v])latPush(H,v,d);}
+  for(let e=C.off[u],e1=C.off[u+1];e<e1;e++){const v=C.nb[e],d=ud+C.w[e]/200+0.05;if(d<D[v])latPush(H,v,d);}}

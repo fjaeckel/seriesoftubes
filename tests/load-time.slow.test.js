@@ -18,13 +18,14 @@ test('diversity map: the indexed graph answers like disjointRoutes() over every 
       for(const f of FABS)if(f.cities.includes(a)&&f.cities.includes(b))add(a,b,'fab:'+f.id);}return links;}`);
   const cp = ev('CABLE_PAIRS[0].cid+":"+CABLE_PAIRS[0].a+"-"+CABLE_PAIRS[0].b');
   for (const st of [{ won: false }, { won: true }, { won: false, scn: { rules: { banCities: ['jam', 'lon'], banPairs: [cp] } } }]) {
-    const r = JSON.parse(ev(`(()=>{const st=${lit(st)},L=plainLinks(st);diversityMap=null;diversityPossible('fra','nyc',st);
-      const ids=CITIES.map(c=>c.id),bad=[];let n=0;for(let i=0;i<ids.length;i+=18)for(let j=i+1;j<ids.length;j+=18){n++;const a=ids[i],b=ids[j];
-        const want=(st.scn&&st.scn.rules.banCities.some(x=>x===a||x===b))?diversityPossible(a,b,st):disjointRoutes(a,b,L);if(diversityPossible(a,b,st)!==want)bad.push(a+'-'+b);}
+    // disjointRoutes(a,b,L) is divOn(divGraph(L),a,b): the plain graph is built once, not once a pair.
+    const r = JSON.parse(ev(`(()=>{const st=${lit(st)},L=plainLinks(st),g=divGraph(L);diversityMap=null;diversityPossible('fra','nyc',st);
+      const ids=CITIES.map(c=>c.id),k=Math.ceil(ids.length/25),bad=[];let n=0;for(let i=0;i<ids.length;i+=k)for(let j=i+1;j<ids.length;j+=k){n++;const a=ids[i],b=ids[j];
+        const want=(st.scn&&st.scn.rules.banCities.some(x=>x===a||x===b))?diversityPossible(a,b,st):divOn(g,a,b);if(diversityPossible(a,b,st)!==want)bad.push(a+'-'+b);}
       return JSON.stringify({links:L.length,mine:diversityMap.links,n,bad})})()`));
     assert.equal(r.mine, r.links, 'the same possible links');
-    // Every 18th city against every 18th after it: over 200 pairs, near and far, in all regions (each pair walks every
-    // possible link the plain way, so all pairs took 90 s and every 9th still took 45 s).
+    // 25 cities spread over the list against those after them: 300 pairs, near and far, in all regions (each pair walks
+    // every possible link the plain way, so all pairs took 90 s with 439 cities).
     assert.ok(r.n > 200);
     assert.deepEqual(r.bad, [], JSON.stringify(st));
   }
@@ -43,7 +44,8 @@ test('link curves: skipping far-away cities gives the same bend around the ones 
     const cand=[1,1.5,2.1,2.9,3.8].map(k=>lim(sg*mag*k)).concat([1,1.5,2.1,2.9,3.8].map(k=>lim(-sg*Math.max(mag,base)*k)));let best=null,bs=-Infinity;
     for(const off of cand){const cx=mx+nx*off,cy=my+ny*off,c=clear(cx,cy);if(c>=need){best=[cx,cy];break;}const sc=Math.min(c,need)-Math.abs(off)*0.35;if(sc>bs){bs=sc;best=[cx,cy];}}
     return {ax:A.x,ay:A.y,bx,by,cx:best[0],cy:best[1],len};}`);
-  const bad = JSON.parse(ev(`(()=>{const ids=CITIES.map(c=>c.id),bad=[];for(let i=0;i<ids.length;i+=24)for(let j=i+1;j<ids.length;j+=20)for(const k of [0,1,4]){
+  // About 18 cities against 22 after each, spread over the list: the plain curve measures every city, so pairs stay few.
+  const bad = JSON.parse(ev(`(()=>{const ids=CITIES.map(c=>c.id),si=Math.ceil(ids.length/18),sj=Math.ceil(ids.length/22),bad=[];for(let i=0;i<ids.length;i+=si)for(let j=i+1;j<ids.length;j+=sj)for(const k of [0,1,4]){
     const l={id:'x'+i+'_'+j,a:ids[i],b:ids[j]};if(JSON.stringify(bezGeom(l,k))!==JSON.stringify(plainGeom(l,k)))bad.push(l.a+'-'+l.b+'#'+k);}return JSON.stringify(bad)})()`));
   assert.deepEqual(bad, []);
   assert.deepEqual(errors, []);

@@ -12,10 +12,12 @@
    A link keeps the km it was built with (l.km): only new quotes and new builds follow the land route. */
 const LAND_DETOUR=1.5,LAND_SLACK=300,STITCH_KM=1500,STITCH_FREE=['EU','AM'],STITCH_DF=WAVE_SUBX,LAND_NOTE=1.15;
 let LANDM=null;
+// One number for a pair of city indices, either way round, however many cities there are.
+const pairK=(i,j)=>i<j?i*CITIES.length+j:j*CITIES.length+i;
 // A pair's entry in LAND_KM, by city index: its km, 0 where land does not join them, undefined where it runs straight.
 function landRaw(i,j){if(!LANDM){LANDM=new Map();for(const id in LAND_KM){const u=CIDX[id];if(u===undefined)continue;
-    for(const e of LAND_KM[id].split(',')){const v=CIDX[e.slice(0,-3)];if(v!==undefined)LANDM.set(Math.min(u,v)*4096+Math.max(u,v),parseInt(e.slice(-3),36));}}}
-  return LANDM.get(i<j?i*4096+j:j*4096+i);}
+    for(const e of LAND_KM[id].split(',')){const v=CIDX[e.slice(0,-3)];if(v!==undefined)LANDM.set(pairK(u,v),parseInt(e.slice(-3),36));}}}
+  return LANDM.get(pairK(i,j));}
 /* Where land routes really run across borders. Inside Europe, and between the United States, Canada and Mexico
    (LAND_OPEN), dense networks reach everywhere. Elsewhere a carrier sells a cross-border land route only along a
    corridor someone built, so both countries must lie on one of these, named for the systems they stand for. Between corridors you build
@@ -53,12 +55,38 @@ const landNeedsCorr=(A,B)=>A.cc!==B.cc&&!(landOpen(A)&&landOpen(B)&&(A.reg==='EU
 const xCont=(A,B)=>A.reg!==B.reg&&A.cc!==B.cc;
 // Land joins two cities of one landmass: there is a route, not much longer than the straight line, and across borders
 // a corridor.
-function landOk(A,B){const k=landRaw(CIDX[A.id],CIDX[B.id]);if(k===0)return false;if(landNeedsCorr(A,B)&&!landCorr(A,B))return false;if(k===undefined)return true;
-  // Inside one country a carrier runs round a bay or a gulf (Palermo to Rome by Messina); the detour limit is for routes
-  // across borders, where nobody sells the long way round. The table already leaves out routes over twice as long.
-  if(A.cc===B.cc)return true;const s=kmBetween(A.id,B.id);return !(k>LAND_DETOUR*s&&k-s>LAND_SLACK);}
+function landOk(A,B){const k=landRaw(CIDX[A.id],CIDX[B.id]);if(k===0)return false;if(landNeedsCorr(A,B)&&!landCorr(A,B))return false;
+  return landFits(A,B,k,k===undefined||A.cc===B.cc?0:kmBetween(A.id,B.id));}
+// The pair's own part of landOk(), from its LAND_KM entry k and its straight line s (asked for across borders only).
+// Inside one country a carrier runs round a bay or a gulf (Palermo to Rome by Messina); the detour limit is for routes
+// across borders, where nobody sells the long way round. The table already leaves out routes over twice as long.
+const landFits=(A,B,k,s)=>k!==0&&(k===undefined||A.cc===B.cc||!(k>LAND_DETOUR*s&&k-s>LAND_SLACK));
 // The length of a land route between a and b.
 function landKm(a,b){const s=kmBetween(a,b),k=landRaw(CIDX[a],CIDX[b]);return k>s?k:s;}
+/* Every pair of cities fiber can join overland (overland(), and someone sells the circuit: noTalk()), by city index:
+   each city's neighbours in ascending order (nb, from off[i] to off[i+1]) and the land route's km to each (km: landKm(),
+   whole km, which a Uint16 holds: half way round the world is 20,000). The latency floors and the possible-diversity map walk it. With 2,700 cities it is about 470,000 pairs out
+   of 3.6 million, and the full n×n tables both kept were 100 MB. Whether land can join two cities at all follows from
+   their countries and landmasses, so that is asked once per kind of city (kind); the table and the distance once per
+   pair. Idle frames build it a few rows at a time (landStep()). A frozen border under Geopolitics closes pairs (noTalk()),
+   so each kind of game has its own. */
+let LANDG=null,LANDGW=null;
+function* landGraphRun(){const n=CITIES.length,kind=new Map(),gi=new Int32Array(n),Nb=n>65535?Uint32Array:Uint16Array;
+  for(let i=0;i<n;i++){const C=CITIES[i],k=C.cc+'|'+C.reg+'|'+lands(C).join('|');let g=kind.get(k);if(g===undefined)kind.set(k,g=kind.size);gi[i]=g;}
+  const G=kind.size,GP=new Int8Array(G*G).fill(-1),up=[],deg=new Int32Array(n),J=[],K=[];
+  // LAND_KM's entries by row (landRaw()), set out in R while their row is worked on: a Map lookup per pair was most of the time.
+  landRaw(0,0);const T=Array.from({length:n},()=>[]),R=new Int32Array(n).fill(-1);for(const [q,k] of LANDM)T[Math.floor(q/n)].push(q%n,k);
+  for(let i=0;i<n;i++){if(!(i&3))yield;const A=CITIES[i],gA=gi[i]*G,Ti=T[i];J.length=K.length=0;for(let t=0;t<Ti.length;t+=2)R[Ti[t]]=Ti[t+1];
+    for(let j=i+1;j<n;j++){const B=CITIES[j];let p=GP[gA+gi[j]];if(p<0)p=GP[gA+gi[j]]=landmass(A,B)&&!(landNeedsCorr(A,B)&&!landCorr(A,B))?1:0;if(!p)continue;
+      const k=R[j]<0?undefined:R[j],s=kmBetween(A.id,B.id);if(!landFits(A,B,k,s)||noTalk(A.id,B.id))continue;J.push(j);K.push(Math.min(65535,k>s?k:s));deg[i]++;deg[j]++;}
+    for(let t=0;t<Ti.length;t+=2)R[Ti[t]]=-1;up.push(Nb.from(J),Uint16Array.from(K));}
+  // Lists by city: a city's lower neighbours were placed by the rows before its own, so each list comes out in order.
+  const off=new Int32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+deg[i];const at=off.slice(0,n),nb=new Nb(off[n]),km=new Uint16Array(off[n]);
+  for(let i=0;i<n;i++){const J=up[2*i],K=up[2*i+1];for(let t=0;t<J.length;t++){const j=J[t];nb[at[i]]=j;km[at[i]++]=K[t];nb[at[j]]=i;km[at[j]++]=K[t];}}
+  return {off,nb,km};}
+// One step of building it; true once it is built for this kind of game.
+function landStep(){const geo=geoOn();if(LANDG&&LANDG.geo===geo)return true;if(!LANDGW||LANDGW.geo!==geo)LANDGW={geo,g:landGraphRun()};
+  const s=LANDGW.g.next();if(!s.done)return false;LANDG=s.value;LANDG.geo=geo;LANDGW=null;return true;}
 // What a new link between a and b runs without a cable: the land route where land joins them, else the straight line.
 const linkKm=(a,b)=>isSub(a,b)?kmBetween(a,b):landKm(a,b);
 // Why two cities of one landmass have no land route ('' when they have one, or are on two landmasses).
