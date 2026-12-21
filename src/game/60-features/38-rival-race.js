@@ -97,11 +97,12 @@ const RV_WIN=0.04,RV_KEEP=0.015,RV_INC=1.5,RV_BB_MIN=0.05,RV_BB_K=4.5,RV_BB_TOP=
 const rvPullBb=w=>{const D=rvD(w);return (D.bb||0.05)*(1+5*(D.bp||0));};
 // What the rivals in c hold where you sell no broadband: the strongest one's reach, split between them by pull.
 const rvBbAlone=ws=>ws.length?Math.min(RV_BB_TOP,Math.max(...ws.map(w=>RV_BB_K*(rvD(w).bb||0.05)))):0;
-// The market in c: {you (your share, 0 where you sell no broadband), r [{w, p}] each rival's}. Adds up to at most 1.
-function rvBbSplit(c){const ws=rvAt(c),you=S.pops[c]&&S.pops[c].bb?rvBbShare(c):0,left=S.pops[c]&&S.pops[c].bb?1-you:rvBbAlone(ws),t=ws.reduce((a,w)=>a+rvPullBb(w),0);
+// The market in c: {you (your share, 0 where you sell no broadband; homes that do not trust you are theirs), r [{w, p}] each rival's}. Adds up to at most 1.
+function rvBbSplit(c){const ws=rvAt(c),you=S.pops[c]&&S.pops[c].bb?rvBbShare(c)*repCap(c):0,left=S.pops[c]&&S.pops[c].bb?1-you:rvBbAlone(ws),t=ws.reduce((a,w)=>a+rvPullBb(w),0);
   return {you,r:ws.map(w=>({w,p:t>0?left*rvPullBb(w)/t:0}))};}
-// Your service in c, 0 to about 1.25: what is served (twice), latency, a price war you match or ignore.
-function rvBbQ(c){const sf=R&&R.cityDem?clamp(sfOf(R,c)*((R.bbF&&R.bbF[c])??1),0,1):1,W=rvWar(CITY[c].reg);return sf*sf*(latSlow(c)?0.8:1)*(W?W.m?1.25:0.8:1);}
+// Your service in c, 0 to about 1.25: what is served (twice), latency, a price war you match or ignore. With reputation
+// (38-reputation.js) service and latency count there instead, never twice.
+function rvBbQ(c){const rp=repOn(),sf=!rp&&R&&R.cityDem?clamp(sfOf(R,c)*((R.bbF&&R.bbF[c])??1),0,1):1,W=rvWar(CITY[c].reg);return sf*sf*(!rp&&latSlow(c)?0.8:1)*(W?W.m?1.25:0.8:1);}
 function rvBbAim(c){const ws=rvAt(c);if(!ws.length)return 1;const inc=rvInc(c);let them=0;
   for(const w of ws)them+=rvPullBb(w)*(w===inc?RV_INC:1);const you=Math.max(0.01,rvBbQ(c))*(inc===-1?RV_INC:1);return you/(you+them);}
 const rvBbShare=c=>{const s=S.rv&&S.rv.bs[c];return s===undefined?1:s;};
