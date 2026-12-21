@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The diverse-path check now falls back to a flow calculation when its quick search misses a second route, preventing false negatives when two independent paths exist.
 - On iPhone and iPad, the game now offers its free App Store app instead of only adding the web version to your Home Screen. The start screen card and the note before a new game lead with the App Store (the Home Screen steps are still there, folded away), Safari shows its own App Store banner, and everywhere else the start screen and the menu link to the iPhone and iPad app.
 - Tapping a rival's line, a cable ship or the chaos monkey on the map now answers at once. Before, the answer queued behind the day's other notices, so on a busy day the tap seemed to do nothing.
 - A notice with several answers, such as a rival's threat to depeer you, now shows its buttons under the message. Before, three buttons squeezed the text into a column one word wide.

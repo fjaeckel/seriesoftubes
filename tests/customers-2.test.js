@@ -817,13 +817,21 @@ test('diverse paths: a shortest path that borrows a hop from each of two routes 
   // New York to Querétaro, built as in the report: the shortest path runs Dallas – Phoenix, one hop from each of the
   // two independent routes, so no second path avoids it, yet the two routes share nothing.
   const L = (id, a, b, trench) => ({ id, a, b, kind: 'wave', cable: null, trench: trench || 't:' + id });
-  const hops = [['nyc', 'ash'], ['ash', 'atl'], ['atl', 'dal'], ['dal', 'phx'], ['phx', 'gdl'], ['gdl', 'qro'],
+  const hops = [['nyc', 'ash'], ['ash', 'atn'], ['atn', 'dal'], ['dal', 'phx'], ['phx', 'gdl'], ['gdl', 'qro'],
     ['nyc', 'chi'], ['chi', 'den'], ['den', 'lax'], ['lax', 'phx'], ['dal', 'aus'], ['aus', 'mty'], ['mty', 'qro']];
   const ls = hops.map(([a, b], i) => L('l' + i, a, b));
   const div = (x) => ev(`disjointRoutes('nyc','qro',${JSON.stringify(x)})`);
   assert.equal(div(ls), true, 'two independent routes, whatever order they were built in');
   // The same two routes through one shared trench are one risk again.
   assert.equal(div(ls.map((l) => l.id === 'l9' || l.id === 'l12' ? L(l.id, l.a, l.b, 'shared') : l)), false);
+  const links = hops.map(([a, b], i) => ({ id: 'l' + i, a, b, kind: 'df', own: true, sys: 'roadm',
+    ch: ['tp16', 'tp16', 'tp16', 'tp16'], km: 100, sub: false, cable: null, mo: 1, trench: 't:l' + i, cut: 0, day: 0, ready: 0 }));
+  ev(`(()=>{newGame('Test','nyc');const cs=['nyc','ash','atn','dal','phx','gdl','qro','chi','den','lax','aus','mty'];
+    S.pops=Object.fromEntries(cs.map(c=>[c,{day:0,bb:null,boost:0,down:0,routers:2,gen:true,rgen:RG.length-1}]));
+    S.links=${JSON.stringify(links)};S.biz=[{id:'dci',type:'hyper',city:'nyc',city2:'qro',bw:6400,reqs:['diverse'],route:'normal',rate:0}];compute();})()`);
+  assert.equal(ev('R.div.dci'), true, 'compute finds the pair instead of stopping after the first blocked route');
+  assert.equal(ev('reqOk(S.biz[0])'), true, 'the DCI meets its diversity requirement');
+  assert.equal(ev('R.l2.dci'), 6400, 'the DCI still gets its full bandwidth');
   assert.deepEqual(errors, []);
 });
 })();
