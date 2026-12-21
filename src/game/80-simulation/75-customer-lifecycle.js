@@ -12,10 +12,10 @@ function mktBase(d){if(d<=MK_FREE)return 1;const y=(d-MK_FREE)/365;
   return Math.max(MK_FLOOR,Math.pow(1-MK_YR,y)*Math.sqrt(hwTrend(d))*(1+0.06*Math.sin(2*Math.PI*y/3)));}
 function mkt(){if(!S||!rule('market'))return 1;const s=hwShock();return mktBase(S.day)*(s?MK_SHOCK[s.k]||1:1);}
 
-// Terms in months: enterprise and hosting 1–3 years, wholesale and circuits 2–5, IRUs and fiber pairs 10–20.
-const CL_TERMS={ip:[12,24,36],whole:[24,36,48,60],iru:[120,180,240]};
+// Terms in months: enterprise and hosting 1–3 years, wholesale and circuits 2–5, government 10–15 (61-gov.js), IRUs and fiber pairs 10–20.
+const CL_TERMS={ip:[12,24,36],whole:[24,36,48,60],gov:[120,144,180],iru:[120,180,240]};
 // Events, capacity deals and scripted scenario customers have their own endings.
-const clKind=t=>{const T=BIZ_T[t];if(!T||T.event||T.cap)return null;if(t==='dfpair'||t==='pairs')return 'iru';return T.l2||T.fiber||t==='isp'||t==='gpu'?'whole':'ip';};
+const clKind=t=>{const T=BIZ_T[t];if(!T||T.event||T.cap)return null;if(t==='dfpair'||t==='pairs')return 'iru';if(T.gov||t==='govsat')return 'gov';return T.l2||T.fiber||t==='isp'||t==='gpu'?'whole':'ip';};
 const clOn=b=>!!b&&!b.scripted&&!!clKind(b.type);
 // A stable roll in [0,1) for this customer, this term and this question.
 // Who the customer is (names are unique), not its id: ids come from the clock and would differ every time a game is replayed.
