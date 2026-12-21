@@ -20,7 +20,7 @@ const API_STATE_DOC={
  t1v:{type:'integer',doc:'Level at which Tier 1 transit was offered.'},
  auV:{type:'integer',doc:'Australia content level gate.'},
  seen:{type:'array',doc:'Network ids the deals panel has already shown. Vestigial: written by newGame, read nowhere.'},
- pops:{type:'map',doc:'Your POPs by city id: day opened, broadband (bb), ad boost, downtime, routers, generator, second site.'},
+ pops:{type:'map',doc:'Your POPs by city id: day opened, broadband (bb: users d in Gbps; in Real economics also rep, its reputation from 0.1 to 1, the share of homes that would sign with you, and t0, the day it launched), ad boost, downtime, routers, generator, second site.'},
  links:{type:'array',doc:'Your links: waves, dark fiber (df), own cables, fabric circuits (vxc) and, in Real optics games, spectrum rented on a carrier\'s line system (spec: host, the carrier by index; blocks of 75 GHz; term in years; ch, your optics; mo; ready; end, the last day of the term; mw, a maintenance window booked for that day; noisy, your optics a mode down until that day), each with an entity id. In Real optics games a joined fiber keeps the fibers it was made of in spans (each without optics).'},
  transit:{type:'array',doc:'Transit ports: city, net, tier, LAG members, port history for 95th-percentile billing.'},
  ixp:{type:'map',doc:'IX ports by exchange city; tier per port (may exceed 1 with LAG members in ixn).'},

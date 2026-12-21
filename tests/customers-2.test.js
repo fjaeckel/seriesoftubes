@@ -274,6 +274,69 @@ test('in Real economics home broadband pays the access network its share of the 
 });
 })();
 
+// ─── reputation ────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+// Berlin with broadband, transit and the exchange in a Real economics game where nothing breaks. days(n, f): n days, only f of it served.
+function berlin(mods = ['economics']) {
+  const g = load();
+  g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'ber'});ACT.start({});S.rules.chaos='none';S.cash=1e9;ACT.launchBB({city:'ber'});
+    ACT.buyTransit({city:'ber',net:'cog',tier:1});S.transit[0].tier=3;ACT.buyIx({city:'ber',tier:1,signed:true});ACT.rs({city:'ber'});S.pops.ber.routers=4;compute();
+    window.days=(n,f)=>{for(let i=0;i<n;i++){S.offers=[];S.nextFail=S.nextEvent=1e9;if(f!==undefined)R.citySrv.ber=R.cityDem.ber*f;dayTick();}}`);
+  return { ...g, bb: () => JSON.parse(g.ev('JSON.stringify(S.pops.ber.bb)')) };
+}
+
+test('in Real economics a bad quarter costs a city its trust for years, a bad day only a little, and users never just refill (#564)', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(20,0.5)');
+  assert.ok(bb().rep >= ev('REP_START'), 'a new city is forgiven its first month');
+  ev('days(700)');
+  const a = bb();
+  assert.ok(a.rep > 0.85 && a.d > 0.8 * ev("eyeP('ber')"));
+  ev('days(1,0.2)');
+  assert.ok(bb().rep > a.rep * 0.95, 'one bad day is a dent');
+  ev('days(90,0.7)');
+  const b = bb();
+  assert.ok(b.rep < a.rep * 0.6 && b.rep / a.rep <= b.d / a.d, `reputation falls at least as far as the users: ${b.rep}, ${b.d}`);
+  ev("UI.sel={type:'city',id:'ber'};UI.tab='cust';renderPanel()");
+  assert.ok(ev("document.getElementById('panelBody').textContent").includes(ev("tr('reputation.reputation')")));
+  ev('days(365)');
+  const c = bb();
+  assert.ok(c.rep > b.rep && c.rep < a.rep - 0.2, `a year of good service is not enough: ${c.rep}`);
+  assert.ok(c.d < a.d * 0.8, 'nor are the users back');
+  assert.deepEqual(errors, []);
+});
+
+test('a city whose port is too small loses users until they fit, and its reputation stops falling', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(500);S.ixp={};S.transit[0].tier=1;compute();days(120)');
+  const a = bb().rep;
+  ev('days(200)');
+  assert.ok(ev("sfOf(R,'ber')") > 0.89);
+  assert.ok(bb().rep >= a && a > ev('REP_MIN') * 1.5, `${a} then ${bb().rep}`);
+  assert.deepEqual(errors, []);
+});
+
+test('reputation survives a save, is repaired, and exists only in Real economics', () => {
+  const { ev, errors, bb } = berlin();
+  ev('days(60)');
+  const back = (js) => JSON.parse(ev(`(()=>{const s=JSON.parse(JSON.stringify(S));${js};return JSON.stringify(migrate(s).pops.ber.bb);})()`));
+  assert.deepEqual(back(''), bb());
+  for (const bad of ['delete s.pops.ber.bb.rep', 's.pops.ber.bb.rep=null', "s.pops.ber.bb.rep='x'"]) assert.equal(back(bad).rep, ev('REP_START'), bad);
+  assert.equal(back('s.pops.ber.bb.rep=7').rep, 1);
+  assert.equal(back("delete s.pops.ber.bb.rep;s.pops.ber.bb.d=eyeP('ber')").rep, 1, 'an older save loses no users to the new ceiling');
+  assert.equal(back('s.rules.mods=[]').rep, undefined);
+  const classic = berlin([]);
+  classic.ev("days(40,0.5);UI.sel={type:'city',id:'ber'};UI.tab='cust';renderPanel()");
+  assert.deepEqual(Object.keys(classic.bb()), ['d']);
+  assert.ok(!classic.ev("document.getElementById('panelBody').textContent").includes(ev("tr('reputation.reputation')")));
+  assert.deepEqual([...errors, ...classic.errors], []);
+});
+})();
+
 // ─── latency-budget-rounding ───────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');

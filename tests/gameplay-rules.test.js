@@ -907,6 +907,27 @@ test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
   fail('F10', J("MEGA.filter(m=>!CITY[m.c]).map(m=>m.c)"), 'campuses sit in real cities');
 });
 
+test('F11: in Real economics peering beats transit alone in the long run, and without the challenge nothing of it applies (#564)', () => {
+  // Berlin for two years with ports that always fit: the cheapest transit alone, or an exchange port with its route server too.
+  const play = (peer, mods) => {
+    const g = load();
+    g.ev(`UI.mods=${JSON.stringify(mods)};ACT.pickStart({city:'ber'});ACT.start({});S.rules.chaos='none';S.cash=1e9;ACT.launchBB({city:'ber'});
+      ACT.buyTransit({city:'ber',net:NETS.filter(n=>sellsAt(n,'ber')).sort((a,b)=>transitPerG(a,'ber',false)-transitPerG(b,'ber',false))[0].id,tier:1});
+      if(${peer}){ACT.buyIx({city:'ber',tier:1,signed:true});ACT.rs({city:'ber'});}compute();
+      for(let i=0;i<730;i++){S.offers=[];S.nextFail=S.nextEvent=1e9;dayTick();const t=S.transit[0];if(R.useT[t.id]>PORT[t.tier].g*0.85)t.tier++;
+        if((R.useIx.ber||0)>PORT[S.ixp.ber||0].g*0.85)S.ixp.ber++;if(R.nodeLoad.ber>R.nodeCap.ber*0.8)S.pops.ber.routers++;}`);
+    assert.deepEqual(g.errors, []);
+    return JSON.parse(g.ev('JSON.stringify({users:S.pops.ber.bb.d,net:R.revMo-R.costMo,ix:R.cost.ix,rep:S.pops.ber.bb.rep,eco:repCap("ber")*repSour()*txMul()*(1-accessCut("ber"))})'));
+  };
+  const t = play(false, ['economics']), p = play(true, ['economics']);
+  assert.ok(p.users > t.users * 1.08, `F11: ${Math.round(p.users)}G of users with peering, ${Math.round(t.users)}G on transit alone; the reputation ceiling (38-reputation.js) must tell them apart`);
+  assert.ok(p.net - t.net > p.ix, `F11: peering earns ${Math.round(p.net - t.net)} a month more, its port costs ${Math.round(p.ix)}`);
+  const c = play(false, []);
+  assert.equal(c.rep, undefined, 'F11: a classic game keeps no reputation');
+  assert.equal(c.eco, 1, 'F11: nor any other price or ceiling of the challenge');
+  assert.ok(c.users > t.users * 1.15, 'F11: and fills the city on transit alone, as ever');
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);
