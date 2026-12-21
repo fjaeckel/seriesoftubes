@@ -41,6 +41,7 @@ const CITY_PDB={
  aug:[0,0,33300], // est.
  auh:[4,1,231],
  aus:[9,55,33300], // est.
+ avl:[4,11,33300],
  bah:[8,8,28],
  baq:[2,8,598], // est.
  bas:[0,3,9], // est.
@@ -87,6 +88,7 @@ const CITY_PDB={
  bsb:[14,108,9693],
  btr:[2,6,33300], // est.
  bts:[4,97,199],
+ btv:[5,11,33300],
  bud:[6,146,369],
  bue:[28,372,1357],
  buf:[10,36,33300], // est.
@@ -112,6 +114,7 @@ const CITY_PDB={
  cgr:[4,4,9693],
  chc:[4,30,755], // est.
  chi:[64,809,33300],
+ cid:[5,9,33300],
  cix:[1,4,267], // est.
  cky:[1,5,20],
  cle:[11,40,33300],
@@ -150,6 +153,7 @@ const CITY_PDB={
  dkr:[2,4,23],
  dks:[0,0,6683], // est.
  dla:[3,14,34],
+ dlh:[3,11,33300],
  dod:[1,4,90],
  doh:[6,29,31],
  dom:[0,2,8], // est.
@@ -162,6 +166,7 @@ const CITY_PDB={
  dur:[4,137,879],
  dus:[13,350,3705], // 14 listed, one closed; Digital Realty DUS1-3 alone has 141 networks
  dut:[0,0,33300], // est.
+ dvn:[2,28,33300],
  dvo:[2,10,750], // est.
  dxb:[8,135,231],
  dyr:[0,0,6683], // est.
@@ -172,6 +177,7 @@ const CITY_PDB={
  elp:[1,28,33300], // est.
  ems:[1,3,1827], // est.
  esb:[8,24,1295],
+ eug:[3,15,33300],
  evn:[7,6,161],
  far:[4,21,33300], // est.
  fbm:[2,8,57], // est.
@@ -187,6 +193,7 @@ const CITY_PDB={
  for:[16,362,9693],
  fra:[56,2450,3705],
  fru:[2,3,78],
+ fsd:[5,12,33300],
  fuj:[1,49,231],
  fuk:[5,50,1330], // QTnet QD3 has 14 networks, BBIX Fukuoka is there; the rest est.
  fun:[1,0,3], // est.
@@ -314,6 +321,7 @@ const CITY_PDB={
  lpb:[1,2,71],
  lpg:[1,4,1357], // est.
  lpk:[1,13,6683], // est.
+ lrd:[2,24,33300],
  lsn:[4,32,1209],
  lun:[4,3,24],
  lvs:[7,86,33300], // est.
@@ -445,6 +453,7 @@ const CITY_PDB={
  pvd:[3,10,33300], // est.
  pvh:[3,4,9693],
  pvs:[0,0,6683], // est.
+ pwm:[3,13,33300],
  qaq:[0,0,2], // est.
  qcy:[3,6,33300], // est.
  qmn:[0,0,13], // est.
@@ -462,6 +471,7 @@ const CITY_PDB={
  rio:[33,577,9693],
  rix:[8,60,330], // 8 listed, Perses 2 has 19 networks; presences est.
  rlp:[1,2,33300], // est.
+ rno:[5,22,33300],
  rns:[1,3,2249], // est.
  rob:[1,2,18],
  rom:[12,213,1534],
@@ -485,6 +495,7 @@ const CITY_PDB={
  sez:[1,4,20], // est.
  sfn:[1,4,1357], // est.
  sfo:[14,100,33300], // est.
+ sgf:[1,6,33300],
  sgh:[1,3,443], // est.
  sgn:[6,36,1068],
  sha:[11,27,6717],
