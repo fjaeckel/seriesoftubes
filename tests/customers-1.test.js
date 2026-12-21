@@ -921,3 +921,44 @@ test('#187 old saves load as Global backbone; scenarios ignore charters', () => 
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── ai-boom ───────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The AI boom (38-ai-boom.js): AI circuits call more often and bigger as the years go by, and campuses open on their year.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (cs) => `ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e10;S.lvl=4;S.nextFail=1e9;S.nextEvent=1e9;for(const c of ${JSON.stringify(cs)})ACT.buildPop({city:c});compute()`;
+const spawn = (ev, day, n) => JSON.parse(ev(`(()=>{S.day=${day};const out=[];for(let i=0;i<${n};i++){S.offers=[];spawnOffer();out.push(...S.offers);}S.offers=[];return JSON.stringify(out);})()`));
+const AI = ['gpu', 'ai', 'hyper', 'aiwan', 'mtrain', 'ingest'];
+
+test('AI boom: a year-4 game gets clearly more and bigger AI offers than year 1', () => {
+  const { ev, errors } = load();
+  ev(start(['nyc', 'ash', 'chi', 'dal', 'sea', 'atn']));
+  const y4 = ev('dayOf(4,0,10)');
+  assert.equal(ev(`cal(${y4}).y`), 4);
+  const ai = (os) => os.filter((o) => AI.includes(o.type));
+  const early = ai(spawn(ev, 10, 600)), late = ai(spawn(ev, y4, 600));
+  assert.ok(late.length > early.length * 1.8, `more AI offers: ${early.length} in year 1, ${late.length} in year 4`);
+  const big = (os, t) => Math.max(0, ...os.filter((o) => o.type === t).map((o) => o.bw));
+  for (const t of ['gpu', 'ai', 'hyper']) assert.ok(big(late, t) > big(early, t), `bigger ${t}: ${big(early, t)} then ${big(late, t)}`);
+  assert.ok(big(late, 'hyper') >= 12800, 'DCIs in the tens of terabits');
+  // The biggest pay less per Gbps than the smallest on the same kind (a volume price, never a money machine).
+  assert.ok(ev('aiVol(25600)') < ev('aiVol(1600)') && ev('aiVol(1600)') === 1);
+  assert.deepEqual(errors, []);
+});
+
+test('AI boom: a campus that opens in year 3 calls for nothing before it', () => {
+  const { ev, errors } = load();
+  // A campus of year 3 alone in its city, next to an open campus so AI WANs have somewhere to go.
+  const c = ev("MEGA.find(m=>m.on===3&&MEGA.filter(x=>x.c===m.c).length===1).c");
+  ev(start([c, 'nyc', 'ash', 'chi']));
+  const mega = JSON.parse(ev('JSON.stringify(Object.keys(BIZ_T).filter(t=>BIZ_T[t].mega))'));
+  const at = (os) => os.filter((o) => mega.includes(o.type) && (o.sites || [o.city, o.city2]).includes(c));
+  assert.equal(at(spawn(ev, ev('dayOf(2,11,20)'), 800)).length, 0, 'not in year 2');
+  assert.equal(ev(`megaAt('${c}')`), false);
+  assert.ok(at(spawn(ev, ev('dayOf(3,0,5)'), 800)).length > 0, 'it calls from year 3');
+  assert.deepEqual(errors, []);
+});
+})();

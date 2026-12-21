@@ -142,16 +142,17 @@ function hsTrafficDay(d){const H=S.hs,o=R.hs;if(!H)return;
   else if(H.boost.f>0&&H.boost.until-d===HS_BOOST_FADE)toast(tr('hyper_traffic.boost_fading',{date:dateStr(H.boost.until)}),'bad');
   H.jo=H.jo.filter(x=>x.exp>d);const rs=hsRgs();
   // AI labs call from their level on (38-hyper-director.js), or once one is a tenant; never while the desk is full of offers.
-  if(rs.length>=2&&H.jo.length<2){const labs=hsTen().filter(b=>b.ck==='lab');if((hsDirOn('ai')||labs.length)&&Math.random()<HS_JOB_ODDS*(labs.length?2:1)&&hsDirAsk('job'))hsJobOffer(d,rs,labs);
+  if(rs.length>=2&&H.jo.length<2){const labs=hsTen().filter(b=>b.ck==='lab');if((hsDirOn('ai')||labs.length)&&Math.random()<HS_JOB_ODDS*aiBoom()*(labs.length?2:1)&&hsDirAsk('job'))hsJobOffer(d,rs,labs);
     // From level HS_CL.lv, now and then a supercluster run across three regions and two continents.
-    else if(lvl()>=HS_CL.lv&&H.jo.length<2&&!H.cl.some(G=>G.k==='job')&&Math.random()<HS_CL.odds&&hsDirAsk('job'))hsClOffer(d,rs,labs);}}
+    else if(lvl()>=HS_CL.lv&&H.jo.length<2&&!H.cl.some(G=>G.k==='job')&&Math.random()<HS_CL.odds*aiBoom()&&hsDirAsk('job'))hsClOffer(d,rs,labs);}}
 // A model finishes (fed: the share of its terabytes delivered by its deadline): it ships, or it flops in public.
 function hsShip(m,d){const H=S.hs,fed=clamp(m.done/m.tb,0,1),name=HS_MODELS[m.n],flop=hsFlopRoll(m)<hsFlopP(fed);H.own.splice(H.own.indexOf(m),1);
   if(flop){S.stats.hsFlop=(S.stats.hsFlop||0)+1;if(!(hsBoostF()>0))H.boost={until:d+30,f:-0.05};toast(`🦜 ${tr(HS_FLOPS[hstr(name+'|'+m.start)%HS_FLOPS.length],{name})}<br>${tr('hyper_traffic.flop_fed',{p:pct(fed)})}`,'bad');sfx('err');return;}
   const f=HS_OWN[m.k].f*(0.5+0.5*fed);H.boost={until:d+HS_BOOST_D,f:Math.max(f,hsBoostF())};H.ai=(H.ai|0)+1;
   toast(tr('hyper_traffic.model_shipped',{name,p:pct(f),date:dateStr(H.boost.until)}),'goal');sfx('coin');}
 // An AI lab asks for a run between two of your live regions (each pair alike).
-function hsJobOffer(d,rs,labs){const H=S.hs,g=pick(HS_JOB_G),wk=4+Math.floor(Math.random()*5),tb=Math.round(g*TB_DAY*wk*7),fee=Math.round(tb*HS_TB_FEE/1000)*1000;
+// The AI boom (38-ai-boom.js) brings labs more often and, from year 3, bigger runs (saves clamp g at 30T).
+function hsJobOffer(d,rs,labs){const H=S.hs,ab=aiBoom(),g=pick(HS_JOB_G.concat(ab>=3.5?[19200]:[],ab>=5?[25600]:[])),wk=4+Math.floor(Math.random()*5),tb=Math.round(g*TB_DAY*wk*7),fee=Math.round(tb*HS_TB_FEE/1000)*1000;
   const ps=[];for(let i=0;i<rs.length;i++)for(let k=i+1;k<rs.length;k++)ps.push([rs[i],rs[k]]);const [a,b]=pick(ps),n=labs.length?pick(labs).name:pick(CLOUD_TENANTS.lab.names);
   H.jo.push({id:uid(),n,a,b,g,wk,tb,fee,exp:d+20});const ra=CITY[a].reg,rb=CITY[b].reg;
   toast(ra!==rb&&[ra,rb].includes('EU')&&[ra,rb].includes('AM')?tr('hyper_traffic.offer_atlantic',{lab:esc(n),n:wk}):tr('hyper_traffic.offer',{lab:esc(n),g:fmtG(g),a:CITY[a].name,b:CITY[b].name,n:wk}),'');}
