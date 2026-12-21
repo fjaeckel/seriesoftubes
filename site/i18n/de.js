@@ -990,6 +990,7 @@
 "cities.karst_hills_cool_air_and_cheap":"Karsthügel, kühle Luft und billige Wasserkraft: Hier lagern Chinas Handyhersteller ihre Clouds.",
 "cities.landing_point_for_cables_from_the":"Landepunkt für Kabel aus den USA, Island und dem Baltikum.",
 "cities.latvia_s_capital_its_cables_to":"Lettlands Hauptstadt. Ihre Kabel nach Schweden queren die Ostsee, wo ständig Anker schleifen.",
+"cities.long_haul_fiber_between_chicago_and":"Die Langstrecken-Glasfaser zwischen Chicago und New York läuft hier am Eriesee entlang, mit einem Abzweig nach Buffalo und Toronto. Rock 'n' Roll, aber vor allem Pakete.",
 "cities.louisiana_farmland_now_a_city_sized":"Ackerland in Louisiana, jetzt ein KI-Campus so groß wie eine Stadt, mehrere Gigawatt stark.",
 "cities.lowcountry_pines_cheap_power_and_a":"Kiefern im Lowcountry, billiger Strom und ein großer Cloud-Campus für die Ostküste.",
 "cities.luxembourg_s_data_centers_are_not":"Luxemburgs Rechenzentren stehen nicht in Luxemburg-Stadt. Sie stehen hier, Tier IV, gekühlt von einem Kraftwerk, das Altholz verbrennt.",

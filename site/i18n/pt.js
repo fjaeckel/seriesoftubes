@@ -988,6 +988,7 @@
 "cities.karst_hills_cool_air_and_cheap":"Colinas cársticas, ar fresco e hidrelétrica barata: é aqui que os fabricantes chineses de celulares guardam suas nuvens.",
 "cities.landing_point_for_cables_from_the":"Ponto de chegada de cabos dos EUA, da Islândia e do Báltico.",
 "cities.latvia_s_capital_its_cables_to":"A capital da Letônia. Os cabos dela até a Suécia cruzam o Báltico, onde as âncoras vivem sendo arrastadas.",
+"cities.long_haul_fiber_between_chicago_and":"A fibra de longa distância entre Chicago e Nova York passa por aqui, à beira do lago Erie, com um ramal para Buffalo e Toronto. Rock and roll, mas sobretudo pacotes.",
 "cities.louisiana_farmland_now_a_city_sized":"Terras agrícolas da Louisiana, agora um campus de IA do tamanho de uma cidade, com vários gigawatts.",
 "cities.lowcountry_pines_cheap_power_and_a":"Pinheiros do Lowcountry, energia barata e um grande campus de nuvem para a Costa Leste.",
 "cities.luxembourg_s_data_centers_are_not":"Os data centers de Luxemburgo não ficam na Cidade de Luxemburgo. Ficam aqui, Tier IV, refrigerados por uma usina que queima resíduos de madeira.",

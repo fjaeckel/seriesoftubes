@@ -989,6 +989,7 @@
 "cities.karst_hills_cool_air_and_cheap":"Karst hills, cool air and cheap hydro: where China’s phone makers keep their clouds.",
 "cities.landing_point_for_cables_from_the":"Landing point for cables from the US, Iceland and the Baltic.",
 "cities.latvia_s_capital_its_cables_to":"Latvia’s capital. Its cables to Sweden cross the Baltic, where anchors keep dragging.",
+"cities.long_haul_fiber_between_chicago_and":"Long-haul fiber between Chicago and New York runs through here along Lake Erie, with a branch up to Buffalo and Toronto. Rock and roll, but mostly packets.",
 "cities.louisiana_farmland_now_a_city_sized":"Louisiana farmland, now a city-sized AI campus of several gigawatts.",
 "cities.lowcountry_pines_cheap_power_and_a":"Lowcountry pines, cheap power and a big cloud campus for the East Coast.",
 "cities.luxembourg_s_data_centers_are_not":"Luxembourg’s data centers are not in Luxembourg City. They are here, Tier IV, and cooled by a power plant that burns waste wood.",
