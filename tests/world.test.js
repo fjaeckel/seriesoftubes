@@ -530,6 +530,18 @@ test('who sells transit in the new cities', () => {
   assert.deepEqual(sellers('yfb'), []);
   assert.equal(J("CITY.yfb.beach"), true);
 });
+
+test('the big US markets beyond the capitals are cities with transit, drawn apart from the towns beside them', () => {
+  const metros = ['abq', 'bwi', 'crl', 'dtw', 'jax', 'lvs', 'mke', 'oma', 'orf', 'pdx', 'pit', 'sdo', 'sfo', 'stl', 'tpa'];
+  for (const c of metros) {
+    assert.equal(J(`CITY.${c}&&CITY.${c}.cc`), 'US', c);
+    assert.ok(J(`NETS.filter(n=>sellsAt(n,'${c}')).map(n=>n.id)`).includes('lvl'), `${c}: Level Tree`);
+  }
+  // Omaha sits 7 km from Council Bluffs, Milwaukee and Baltimore by Mount Pleasant and Annapolis, Reno by Carson City
+  // and Portland (Maine) below Augusta: links must not overlap.
+  for (const [a, b] of [['oma', 'cbf'], ['mke', 'mtp'], ['bwi', 'anp'], ['rno', 'csn'], ['pwm', 'aug']]) assert.ok(J(`Math.hypot(CITY.${a}.x-CITY.${b}.x,CITY.${a}.y-CITY.${b}.y)`) > 5, `${a} apart from ${b}`);
+  for (const c of ['jax', 'orf', 'bct']) assert.equal(J(`CITY.${c}.beach`), true, `${c} lands cables`);
+});
 })();
 
 // ─── philippines ───────────────────────────────────────────────────────────────────────────────────────────────────

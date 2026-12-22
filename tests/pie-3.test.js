@@ -675,3 +675,20 @@ test('local terminals fill the dish first: the circuit they leave too little roo
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── pie-callers ───────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// Terminals are bought by people: a town's chance of an orbit caller follows its people (P), not one draw per town,
+// so a country split into many small provinces does not get more callers than its people would bring.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('orbit callers come from towns by their people, not one draw per town', () => {
+  const { ev, errors } = load({ seed: 3 });
+  const n = JSON.parse(ev("(()=>{const a=[{id:'big',P:90},{id:'s1',P:5},{id:'s2',P:5}],n={big:0,s1:0,s2:0};for(let i=0;i<4000;i++)n[piePickP(a).id]++;return JSON.stringify(n)})()"));
+  assert.ok(n.big > 3300 && n.big < 3900, `the big town about 90%: ${n.big}`);
+  assert.ok(n.s1 > 100 && n.s2 > 100, 'small towns still get some');
+  assert.deepEqual(errors, []);
+});
+})();

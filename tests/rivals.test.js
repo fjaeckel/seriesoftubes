@@ -450,7 +450,9 @@ test('rivals expand at a human pace: builds announced first, paid for, capped; o
   // A build: paid for when it starts, announced (scoreboard, city panel), and not open until its day.
   ev("rvCeil=()=>99;S.rv.r.forEach(x=>{x.bd=[];x.sl=[];x.g=1e9;});RV_RX.pop=0");
   const w = ev('S.rv.r.findIndex(x=>!x.out&&RV_ROSTER[x.k].bust)');
-  const c = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c))&&CITY[c].reg==='EU').sort()[0]`);
+  // The free European city nearest Frankfurt (your link there is quick), not the first by id: new cities move that.
+  const near = "sort((a,b)=>kmBetween('fra',a)-kmBetween('fra',b)||(a<b?-1:1))[0]";
+  const c = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c))&&CITY[c].reg==='EU'&&CITY[c].land===CITY.fra.land).${near}`);
   ev(`S.rv.r[${w}].cash=1e8;window.__b=rvStart(S.day,${w},'${c}')`);
   assert.equal(ev(`S.rv.r[${w}].cash`), 1e8 - ev(`rvCost(S.rv.r[${w}],'${c}')`), 'it pays what you would');
   assert.ok(ev('__b.d') > ev('S.day') && ev(`!S.rv.r[${w}].cities.includes('${c}')`), 'announced before it opens');
@@ -466,7 +468,7 @@ test('rivals expand at a human pace: builds announced first, paid for, capped; o
   assert.equal(ev(`rvInc('${c}')`), -1);
   assert.ok(ev(`rvEdge(${w},'${c}')`) <= 0);
   // An unconnected POP loses the race: the rival opens first and stays the incumbent once you connect later.
-  const c2 = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c)||x.bd.some(b=>b.c===c))&&CITY[c].reg==='EU').sort()[0]`);
+  const c2 = ev(`OFFC.filter(c=>!S.pops[c]&&!S.rv.r.some(x=>x.cities.includes(c)||x.bd.some(b=>b.c===c))&&CITY[c].reg==='EU'&&CITY[c].land===CITY.fra.land).${near}`);
   ev(`S.rv.r[${w}].cash=1e8;rvStart(S.day,${w},'${c2}');ACT.buildPop({city:'${c2}'});for(let i=0;i<120;i++)dayTick()`);
   assert.equal(ev(`rvInc('${c2}')`), w);
   ev(`UI.via=null;UI.route=null;openLinkModal('fra','${c2}');ACT.buildLink({tier:1});closeModal();for(let i=0;i<3;i++)dayTick()`);

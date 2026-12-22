@@ -65,31 +65,41 @@ function diversityPossible(a,b,state=S){
   if(!diversityMap||diversityMap.key!==key){if(!DIVW||DIVW.key!==key)DIVW={key,g:diversityBuild(key,rules,!!state.won)};
     for(;;){const s=DIVW.g.next();if(s.done){diversityMap=s.value;DIVW=null;break;}}}
   const pair=[a,b].sort().join(':'),M=diversityMap;
-  return M.answers[pair]??(M.answers[pair]=M.ix.has(a)&&M.ix.has(b)&&disjointOn(M.adj,M.ix.get(a),M.ix.get(b),M.mu));
+  return M.answers[pair]??(M.answers[pair]=M.ix.has(a)&&M.ix.has(b)&&disjointOn(M.adj,M.ix.get(a),M.ix.get(b),M.mu,(u,seen)=>divRow(M,u,seen)));
 }
-/* Built once per ruleset, over every city pair, so it runs on the first load of every save: on city indices, with
-   the cables between each pair from a table. A link is the number of its risk: each land trench and your own cable
-   on its own, a cable's pair by the cut units it runs over (65-cut-units.js: the whole cable, or the segments of a
-   branched one), one fabric the same everywhere; adj[i] lists [neighbour, risk] in the order the
-   links were added, as a graph built from a list of them would. It only follows from the catalog and the key, so idle
-   frames build it a few rows at a time (diversityWarm()) before the first offer asks; one that asks first finishes it. */
+/* Built once per ruleset, over every city pair, so it runs on the first load of every save. Nodes are city indices
+   (CIDX). Each pair fiber can join overland has two trenches, each a risk of its own: those are landGraph()'s pairs,
+   about 350 a city, so they are not copied here (divRow() reads them). adj[i] lists every other link [neighbour, risk]:
+   a cable's pair by the cut units it runs over (65-cut-units.js: the whole cable, or the segments of a branched one),
+   your own cable on its own, one fabric the same everywhere, in order of the pair and then as they were added. It only
+   follows from the catalog and the key, so idle frames build it (diversityWarm()) before the first offer asks; one that
+   asks first finishes it. */
 let DIVW=null;
 function* diversityBuild(key,rules,won){
-    const cities=CITIES.filter(c=>!(rules.banCities||[]).includes(c.id)).map(c=>c.id),N=cities.length,ix=new Map(cities.map((c,i)=>[c,i]));
-    const cab=new Map();for(const c of CABLE_PAIRS){const k=c.a<c.b?c.a+'|'+c.b:c.b+'|'+c.a;let L=cab.get(k);if(!L)cab.set(k,L=[]);L.push(c);}
-    const land=cities.map(landing),cn=cities.map(cnCity),fab=cities.map(c=>FABS.filter(f=>f.cities.includes(c))),ban=rules.banPairs||[];
-    const adj=cities.map(()=>[]),rs=riskIds();let n=0;const add=(i,j,g)=>{const r=g===undefined?rs.n++:rs.of(g);adj[i].push(j,r);adj[j].push(i,r);n++;};
-    // A pause after the setup and every row: a row checks the land route to every other city, so eight of them at once
-    // ran 100 ms into the frame after "Start building" instead of the millisecond diversityWarm() gives it.
-    yield;for(let i=0;i<N;i++){if(i)yield;for(let j=i+1;j<N;j++){
-      const a=cities[i],b=cities[j],cs=cab.get(a<b?a+'|'+b:b+'|'+a),sub=!overland(CITY[a],CITY[b]);
-      if(noTalk(a,b))continue;
-      if(!sub){add(i,j);add(i,j);}
-      if(cs)for(const c of cs)if(!ban.some(p=>p===c.cid+':'+a+'-'+b||p===c.cid+':'+b+'-'+a))add(i,j,c.units);
-      if(won&&land[i]&&land[j]&&(sub||cs||seaBetween(a,b))&&!cn[i]&&!cn[j])add(i,j);
-      if(fab[i].length&&fab[j].length)for(const f of FABS)if(fab[i].includes(f)&&fab[j].includes(f))add(i,j,['fab:'+f.id]);
-    }}
-    return {key,ix,adj,mu:rs.mu,links:n,answers:{}};}
+    while(!landStep())yield;const G=LANDG,n=CITIES.length,ban=rules.banPairs||[],no=new Uint8Array(n);for(const c of rules.banCities||[])if(CIDX[c]!==undefined)no[CIDX[c]]=1;
+    const ix=new Map();for(let i=0;i<n;i++)if(!no[i])ix.set(CITIES[i].id,i);
+    // The other links by pair (pairK()), then in pair order: cables, your own cable, fabrics.
+    const by=new Map(),at=(i,j)=>{const k=pairK(i,j);let x=by.get(k);if(!x)by.set(k,x={cs:null,own:false,fab:[]});return x;},ok=(i,j)=>i>=0&&j>=0&&i!==j&&!no[i]&&!no[j]&&!noTalk(CITIES[i].id,CITIES[j].id);
+    for(const c of CABLE_PAIRS){const i=CIDX[c.a],j=CIDX[c.b];if(!ok(i,j))continue;const x=at(i,j);(x.cs||(x.cs=[])).push(c);}
+    yield;if(won){const L=[];for(let i=0;i<n;i++)if(!no[i]&&landing(CITIES[i].id)&&!cnCity(CITIES[i].id))L.push(i);
+      for(let p=0;p<L.length;p++){if(!(p&15))yield;for(let q=p+1;q<L.length;q++){const i=L[p],j=L[q],a=CITIES[i].id,b=CITIES[j].id;if(!ok(i,j))continue;
+        const x=by.get(pairK(i,j));if(x&&x.cs||!overland(CITY[a],CITY[b])||seaBetween(a,b))at(i,j).own=true;}}}
+    for(const f of FABS){const I=f.cities.map(c=>CIDX[c]).filter(i=>i!==undefined);for(let p=0;p<I.length;p++)for(let q=p+1;q<I.length;q++)if(ok(I[p],I[q]))at(I[p],I[q]).fab.push(f);}
+    yield;const adj=Array.from({length:n},()=>[]),rs=riskIds();let links=0;const add=(i,j,g)=>{const r=g===undefined?rs.n++:rs.of(g);adj[i].push(j,r);adj[j].push(i,r);links++;};
+    let t=0;for(const k of [...by.keys()].sort((x,y)=>x-y)){if(!(++t&255))yield;const x=by.get(k),i=Math.floor(k/n),j=k%n,a=CITIES[i].id,b=CITIES[j].id;
+      if(x.cs)for(const c of x.cs)if(!ban.some(p=>p===c.cid+':'+a+'-'+b||p===c.cid+':'+b+'-'+a))add(i,j,c.units);
+      if(x.own)add(i,j);for(const f of x.fab)add(i,j,['fab:'+f.id]);}
+    for(let i=0;i<n;i++){if(!(i&511))yield;if(!no[i])for(let e=G.off[i];e<G.off[i+1];e++){const j=G.nb[e];if(j>i&&!no[j])links+=2;}}
+    return {key,ix,adj,land:G,no,mu:rs.mu,links,answers:{}};}
+// A city's links in the catalog graph, [neighbour, risk…] as a list of every possible link would give them: by
+// neighbour, a pair's two trenches first (from landGraph(), each its own risk: negative numbers, apart from riskIds()'),
+// then adj's. Written into one scratch list, read before the next city's. The searches skip a city they have already
+// reached (seen[v]>=0), so its links are left out: late in a search nearly all of them.
+let DIVROW=new Float64Array(0);
+function divRow(M,u,seen){const G=M.land,X=M.adj[u],e1=G.off[u+1],need=(e1-G.off[u])*4+X.length;if(DIVROW.length<need)DIVROW=new Float64Array(need*2);
+  const B=DIVROW;let o=0,x=0;
+  for(let e=G.off[u];e<e1;e++){const v=G.nb[e];if(M.no[v]||seen[v]>=0)continue;while(x<X.length&&X[x]<v){B[o++]=X[x++];B[o++]=X[x++];}const r=-2*pairK(u,v)-1;B[o++]=v;B[o++]=r;B[o++]=v;B[o++]=r-1;}
+  while(x<X.length){B[o++]=X[x++];B[o++]=X[x++];}return B.subarray(0,o);}
 // A frame's spare time on it: at most ms, until it is built for the game's current rules.
 function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules||{},key=JSON.stringify([!!S.won,rules]);
   if(diversityMap&&diversityMap.key===key)return;if(!DIVW||DIVW.key!==key)DIVW={key,g:diversityBuild(key,rules,!!S.won)};
@@ -97,17 +107,17 @@ function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules|
 // disjointRoutes() on such a graph: a shortest path by hops, then another one that shares none of its risks (mu: the
 // risks behind a number that stands for several, from riskIds()). When the shortest path blocks every second one (it
 // borrows a hop from each of two routes that would do, #588), two units of flow find the pair it hid.
-function disjointOn(adj,a,b,mu){const N=adj.length,hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
-  bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
-    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
+function disjointOn(adj,a,b,mu,row){const N=adj.length,at=row||(u=>adj[u]),hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
+  bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Float64Array(N),q=[a];prev[a]=a;
+    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
     if(prev[b]<0)return null;const used=new Set();for(let v=b;v!==a;v=prev[v]){const r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);}return used;};
-  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu));}
+  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu,row));}
 /* Two edge-disjoint paths by unit flow: a hop (its two cities and its risk, so parallel links in one trench are one hop)
    carries one path either way, and a second path may run a hop of the first backwards to hand it back. Risk-disjoint
    paths are edge-disjoint, so no second unit means no pair; the paths the flow takes still must not share a risk. */
-function disjointFlow(adj,a,b,mu){const N=adj.length,F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
-  aug=()=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
-    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h],L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
+function disjointFlow(adj,a,b,mu,row){const N=adj.length,at=row||(u=>adj[u]),F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
+  aug=()=>{const prev=new Int32Array(N).fill(-1),pl=new Float64Array(N),q=[a];prev[a]=a;
+    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h],L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
     if(prev[b]<0)return false;for(let v=b;v!==a;v=prev[v]){const u=prev[v],k=key(u,v,pl[v]),f=(F.get(k)||0)+dir(u,v);if(f)F.set(k,f);else F.delete(k);}return true;};
   if(!aug()||!aug())return false;
   const out=new Map();for(const [k,f] of F){const [x,y,r]=k.split(',').map(Number),[u,v]=f>0?[x,y]:[y,x];(out.get(u)||out.set(u,[]).get(u)).push(v,r);}

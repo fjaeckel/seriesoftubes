@@ -172,6 +172,8 @@ function hsFlows(R2,flow,DEMTO,X){const H=S.hs;if(!H||!hyper())return null;
     // stack serves its static share at that door; a zone's latency is from its own city.
     // Zones that share a door travel as one flow (x.zs: its zones and their shares), each keeping its own latency.
     const g=new Map();for(const [z,f] of hsZones(cc)){const v=hsDoorNear(z,doors);let x=g.get(v);if(!x)g.set(v,x={v,f:0,zs:[]});x.f+=f;x.zs.push([z,f]);}
+    // One door takes every zone: its share is all of them, without the float noise of adding the shares up.
+    if(g.size===1)g.values().next().value.f=1;
     const zs=[...g.values()].sort((a,b)=>b.f-a.f||(a.v<b.v?-1:1));o.v=zs[0].v;o.vs=zs.map(x=>[x.v,x.f]);let ok=false;
     for(const x of zs){const v=x.v;x.st=0;x.acc=x.zs.reduce((a,[z,f])=>a+hsAcc(v,z)*f,0)/x.f;
       if(H.edge[v]){x.st=(D-xu)*x.f*ES+Math.max(0,xu*x.f*ES-xs*x.f);o.st+=x.st;for(const [j,w] of nets)add(v,j,x.st*w,false);for(const [z,f] of x.zs)o.parts.push([v,x.st*f/x.f,hsAcc(v,z),null]);}
