@@ -905,6 +905,29 @@ test('a command sends the screen back only when it changed since the agent last 
   assert.deepEqual(s.errors(), []);
 });
 
+test('the settings of the staff answer with their value, one after another, without a window in the way', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  assert.equal(act(T, 'opsHire', { id: 'annie' }).outcome, 'applied');
+  assert.equal(T('screen').question, false, 'the sheet of a new hire is there to read');
+  assert.ok(act(T, 'opsToggle', { k: 'transit' }).screen.changed, 'open before, so open still');
+  ev('closeModal()');
+  const cap = act(T, 'opsCap', { k: 'transit', v: '2' });
+  assert.deepEqual([cap.outcome, cap.now], ['applied', { budget: ev('OPS_CAPS[2]') }]);
+  assert.deepEqual(act(T, 'opsParam', { k: 'transit', p: 'prov', v: '1' }).now, { prov: ev("opsP('transit','prov')") });
+  assert.equal(act(T, 'opsToggle', { k: 'transit' }).now.on, false);
+  assert.ok(ev("$('modal').hidden"), 'no sheet left open');
+  assert.equal(act(T, 'launchBB', { city: 'ams' }, true).outcome, 'quote', 'and nothing waits for an answer');
+  // Every other setting of the staff's sheets, the same way.
+  act(T, 'salesHire', { id: ev("Object.keys(SALES).find(k=>k!=='ceo')") }); ev('closeModal()');
+  assert.equal(act(T, 'salesAuto').now.signs, ev('S.slAuto.on'));
+  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['opsFire']]) {
+    const r = act(T, n, a);
+    assert.ok(r.outcome === 'applied' && r.now && ev("$('modal').hidden"), n);
+  }
+  assert.deepEqual(s.errors(), []);
+});
+
 test('a dry run prices every command that has a price, and changes nothing', () => {
   const { s, T, ev } = sandbox({ pops: ['ams'] });
   act(T, 'orderDf', { a: 'fra', b: 'par', source: 'lease', system: 'lite' });

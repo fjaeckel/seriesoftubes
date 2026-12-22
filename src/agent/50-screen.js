@@ -3,6 +3,7 @@
    (goals, deals, noc, nets). */
 const API_ROOT={modal:'modal',bank:'bankBox',dash:'dash',panel:'panel',left:'leftBody',puzzle:'pzBox'};
 const apiShown=w=>{const el=$(API_ROOT[w]);return !!el&&!el.hidden;};
+const apiOpen=()=>Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
 const apiModalOpen=()=>apiShown('modal');
 // A window the player opened by hand (API_MODAL.hand, 75-mode.js) is theirs: a tool reads it but never answers,
 // closes or replaces it, and it is never a question the game is waiting on.
@@ -24,7 +25,7 @@ function apiControls(root,player){
 function apiScreen(where,offset=0){
   if(where===null)where=undefined;
   if(where!==undefined&&!API_ROOT[where])apiFail(`where is one of ${Object.keys(API_ROOT).join(', ')}.`);
-  const open=Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
+  const open=apiOpen();
   const w=where||['modal','bank','dash','panel','puzzle'].find(apiShown)||'panel';
   const root=$(API_ROOT[w]),player=w==='modal'&&apiPlayerWin();
   API_LAST=root?apiControls(root,player):[];

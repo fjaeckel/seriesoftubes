@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The project follows
 - In the Public Sector challenge, government business reaches orbit and beyond: a defence ministry that cleared you buys sovereign satellite capacity that must land on a dish in its own country, emergency agencies hire deployable sites for a week or two after a disaster, the replacement for a TETRA radio network slips every year (and its backhaul pays more), and where the biggest carrier belongs to the state, a government offer goes to it unless you sign within days.
 - AI agents playing through the Agent API now get a short answer when an open window blocks a command: which window it is and how to go on. Before, every blocked command repeated the window's whole text and all its buttons, so an agent that sent many commands at once could run out of memory.
 - AI agents playing through the Agent API no longer get the whole open panel back with every command when nothing in it changed: the answer says so, and the agent can still ask for the panel at any time. Before, the same panel over and over could be a large part of everything an agent had to read.
+- AI agents playing through the Agent API can now change several settings of the NOC intern, the sales desk, the optical team or the pie staff in a row: each answers with its new value. Before, the first change opened a window that had to be closed before the next command.
 
 ## [5.17.0] — 2026-12-21
 
