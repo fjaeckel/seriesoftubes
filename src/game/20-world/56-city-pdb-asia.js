@@ -6,7 +6,7 @@ Object.assign(CITY_PDB,{
  bdj:[2,6,4108], // est.
  bdo:[10,30,4108], // est.
  bth:[9,25,4108], // est.
- can:[1,2,6717], // est.
+ gzh:[1,2,6717], // est.
  ccu:[6,40,6412], // est.
  cgo:[1,2,6717], // est.
  cgq:[1,2,6717], // est.
@@ -18,7 +18,6 @@ Object.assign(CITY_PDB,{
  djb:[2,6,4108], // est.
  dps:[7,18,4108], // est.
  foc:[1,2,6717], // est.
- gau:[2,8,6412], // est.
  hak:[1,2,6717], // est.
  het:[1,2,6717], // est.
  hfe:[1,2,6717], // est.
@@ -34,7 +33,6 @@ Object.assign(CITY_PDB,{
  kwe:[1,2,6717], // est.
  lhe:[3,15,488], // est.
  lhw:[1,2,6717], // est.
- lko:[2,8,6412], // est.
  mal:[1,6,173], // est.
  mea:[9,25,4108], // est.
  ngo:[3,15,1330], // est.

@@ -494,6 +494,9 @@ test('RouteScript: parses safely, reports errors helpfully, and changes routing'
   p = JSON.parse(ev("JSON.stringify(teParse('avoid transit for zzzzqqq').errors)"));
   assert.match(p[0], /unknown network/);
   assert.match(ev("teParse('drain pariss').errors[0]"), /Did you mean Paris/);
+  // A short name several cities share means the one where you have a POP (Mexico City, Medan and Medellín).
+  assert.match(ev("teParse('drain med').errors[0]"), /unknown city/);
+  assert.deepEqual(JSON.parse(ev("(()=>{S.pops.mde=S.pops.fra;const d=[...teParse('drain med').drain];delete S.pops.mde;return JSON.stringify(d)})()")), ['mde']);
   assert.equal(ev("teParse('alert(1)').n"), 0, 'nothing is ever evaluated');
   const cog = "R.useT[S.transit.find(t=>t.net==='cog').id]||0";
   const before = ev(cog);

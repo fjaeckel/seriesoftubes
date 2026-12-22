@@ -8,10 +8,11 @@ All notable changes to this project are documented here. The project follows
 
 - Hyperscalers can now meet the Ministry of Tubes' loan condition: it asks you to serve cloud users somewhere underserved (Asia, Africa, Oceania or South America) instead of running home broadband, which a cloud cannot sell (#627). Loans you already have follow the new condition too.
 - A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
-- Every state, province and region of the world is now part of the game, and every city knows which one it is in: about 2,500 of them, from the 50 US states and Mexico's 32 states to Russia's federal subjects and China's provinces. Their capitals are cities in the US, Canada, Australia, Brazil and the US territories; in Mexico, Russia and China when the capital is a big market; and elsewhere when it is a sizeable market with an internet exchange: about 200 new cities. The US Virgin Islands and the Northern Mariana Islands join too, with two new cables, A-Tease-A and Tam O'Shanter.
-- 32 more US cities join the map, the country's big interconnection markets beyond its state capitals: Detroit, San Francisco, Portland, St. Louis, Pittsburgh, Charlotte, Baltimore, Las Vegas, San Diego, Tampa, Orlando and more, with their exchanges and data centers.
-- 11 smaller US towns with their own internet exchange or data center join the map too: Portland in Maine, Reno, Springfield, Asheville, Eugene, Davenport, Sioux Falls, Duluth, Cedar Rapids, Laredo and Burlington. A small town close to a big city makes the map only when it is a real interconnection market.
-- Cleveland is on the map, with its exchange and the long-haul fiber that runs through it between Chicago and the East Coast.
+- 73 more big cities join the map, and 28 more in mainland China. In the US: San Francisco, Detroit, San Diego, Tampa, St. Louis, Las Vegas and 14 more. In Russia: Saint Petersburg, Novosibirsk, Kazan and 14 more. Across Asia: 32 cities from Kolkata, Lahore and Nagoya to Surabaya and Yangon. And Naples, Turin, Valencia and Puebla. Your old saves load as before (#623).
+- The new Chinese cities, from Guangzhou and Chengdu to Urumqi, are open in every game. The rules for mainland China stay: you need a licence, links come in through Hong Kong or Seoul, and the fiber belongs to the state carriers (#623).
+- Seven new cables connect the new island cities, such as Medan, Makassar, Sapporo and Naha, to the rest of the world (#623).
+- Big cities keep their names on the map when many small ones crowd around them. Before, a few dots nearby were enough to leave Moscow or Los Angeles without a name.
+- In RouteScript, a short city name that fits several cities now means the one where you have a POP.
 
 ## [5.18.0] — 2026-12-22
 
