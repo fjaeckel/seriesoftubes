@@ -24,6 +24,7 @@ function dayTick(){dayGo(dayRun());}
 function dayPre(){const g=dayPreRun();for(;;){const s=g.next();if(s.done)return s.value;}}
 function* dayPreRun(){
   if(!S||S.lost||!rule('clock'))return false; // no clock (puzzles): no days, no bills, nothing fires
+  wrHandAll(); // a day forced past an open War Room: the night shift takes over first
   S.day++;
   const d=S.day;
   // Each part of the day says what its notices are about (NCAT, 30-settings.js): the settings decide what pops up.
@@ -172,6 +173,8 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   // What your network can already serve calls too, at a lower weight and the smallest size (#187).
   const sp=spots(),spT=[...new Set(sp.map(s=>s.t))],bq=charter()==='boutique';for(const x of spT){types.push(x);if(x==='hft'&&bq)types.push(x,x);}if(bq&&lv>=2)types.push('hft','hft');
   types.push(...coreProducts(mine));
+  // Scrub Shift: the customers floods love call more often (gamers three times, hosting and scrubbing twice), always at your level.
+  if(wrOn())for(const x of types.slice())if(DD_W[x])types.push(...Array(DD_W[x]>=5?2:1).fill(x));
   const t=pick(types),T=BIZ_T[t];
   if(T.lv>lv&&spT.includes(t)){spawnSpot(t,pick(sp.filter(s=>s.t===t)));return;}
   if(T.event||T.sdwan||T.fiber||T.mega){spawnSpecial(t);return;}

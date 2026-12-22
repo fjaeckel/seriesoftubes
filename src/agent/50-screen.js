@@ -33,6 +33,7 @@ function apiScreen(where,offset=0){
   const out={where:w,open,selected:UI.sel,tab:UI.tab};
   if(w==='left')out.leftTab=UI.left||'goals';
   if(w==='modal'){out.question=!!apiDecision();if(player)out.playerWindow='the player opened this window: read it, but its buttons are theirs to press';}
+  if(apiWrOpen())out.warRoom=apiWrOpen().note;
   out.text=all.slice(from,from+API_MAX_TEXT);
   if(from)out.textFrom=from;
   if(more>0)out.textMore=`${more} more characters: call screen with where "${w}" and offset ${from+API_MAX_TEXT}`;

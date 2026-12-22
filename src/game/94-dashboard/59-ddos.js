@@ -18,7 +18,7 @@ function ddosTab(){const live=ddosLive(),L=S.ddosLog||[],F=DDOS_O.includes(UI.dd
   const set=`<div class="btns">${btn(`⚙️ ${tr('routing.routing_and_ddos')}`,'routingOpen',{},'ghost sm')}</div>`;
   let h=`<div class="panel2 ddlive" id="ddosLive" style="margin-top:12px"><h3>${tr('progress.under_attack_now')}</h3>`;
   h+=live.length?live.map(a=>ddosOne(a,true)).join(''):`<p class="empty">${tr('ddos_dash.none_live')}</p>`;
-  h+=set+`</div>`+ddosTiles();
+  h+=set+`</div>`+ddosTiles()+wrDashHtml();
   h+=`<div class="panel2" id="ddosSec" style="margin-top:12px"><h3>${tr('ddos_dash.past_attacks')}${L.length?` <span class="meta">${rows.length} / ${L.length}</span>`:''}</h3>`;
   if(!L.length)return h+`<p class="empty">${(S.stats.ddosHeld||S.stats.ddosOk||S.stats.ddosSac||S.stats.ddosLost)?tr('ddos_dash.history_starts'):tr('ddos_dash.never')}</p></div>`;
   const cnt=o=>L.filter(e=>e.o===o).length;

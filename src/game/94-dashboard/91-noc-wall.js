@@ -74,8 +74,11 @@ function nwBuild(){const w=$('nocWall');NOCW.box=nwMapBox();
   w.innerHTML=`<div class="nw-tiles" id="nwTiles"></div><div id="nwDeck">`
   +nwWin('map',L[0],`<section class="nw-panel nw-map"><div class="nw-h"><h3>${esc(L[0])}</h3><div class="nw-legend"><span><i style="background:${NW_COL.ok}"></i>${esc(tr('noc.legend_ok'))}</span><span><i style="background:${NW_COL.warn}"></i>${esc(tr('noc.legend_warm'))}</span><span><i style="background:${NW_COL.bad}"></i>${esc(tr('noc.legend_hot'))}</span></div></div>
     <div class="nw-world" style="aspect-ratio:${NOCW.box[2]}/${NOCW.box[3]}"><svg class="nw-land" viewBox="${NOCW.box.join(' ')}" aria-hidden="true"><path d="${nwLand()}"/></svg><div id="nwOver"></div></div></section>`)
+  // Where the windows stack (a narrow window), the War Room comes right after the map.
+  +(wrOn()?nwWin('war',tr('wr.war_room'),'<section class="nw-panel nw-war" id="nwWar"></section>'):'')
   +nwWin('traffic',L[1],'<section class="nw-panel" id="nwTraffic"></section>')+nwWin('alarms',L[2],'<section class="nw-panel nw-alarms" id="nwAlarms"></section>')+nwWin('ports',L[3],'<section class="nw-panel" id="nwPorts"></section>')
-  +nwWin('routers',L[4],'<section class="nw-panel" id="nwRouters"></section>')+nwWin('links',L[5],'<section class="nw-panel" id="nwLinks"></section>')+nwWin('money',L[6],'<section class="nw-panel" id="nwMoney"></section>')+'</div>';
+  +nwWin('routers',L[4],'<section class="nw-panel" id="nwRouters"></section>')+nwWin('links',L[5],'<section class="nw-panel" id="nwLinks"></section>')+nwWin('money',L[6],'<section class="nw-panel" id="nwMoney"></section>')
++'</div>';
   NOCW.built=true;NOCW.fit=true;NOCW.lay=nwRead();nwPlace();}
 function nocWall(){if(!NOCW.built)nwBuild();const rows=(S.hist||[]).slice(-90),A=nwAlarms();
   NOCW.sum={bad:A.filter(a=>a.k==='bad').length,warn:A.filter(a=>a.k==='warn').length};
@@ -85,6 +88,7 @@ function nocWall(){if(!NOCW.built)nwBuild();const rows=(S.hist||[]).slice(-90),A
   put('nwPorts',nwPorts());
   put('nwRouters',nwBars(tr('common.router_load'),Object.keys(S.pops).map(c=>[CITY[c].name,`${S.pops[c].routers||1} × ${RG[S.pops[c].rgen||0].n}`,(R.nodeLoad[c]||0)/(R.nodeCap[c]||1)]).sort((a,b)=>b[2]-a[2]).slice(0,6)));
   put('nwLinks',nwBars(tr('common.busiest_links'),S.links.filter(l=>capOf(l)>0).map(l=>[`${CITY[l.a].name} ⇄ ${CITY[l.b].name}`,capName(l),(R.load[l.id]||0)/capOf(l)]).sort((a,b)=>b[2]-a[2]).slice(0,6)));
+  nwWarDraw();
   put('nwMoney',`<div class="nw-h"><h3>${esc(tr('dashboard.money_per_month'))}</h3><div class="nw-legend"><span><i style="background:${NW_COL.ok}"></i>${esc(tr('common.revenue'))}</span><span><i style="background:${NW_COL.bad}"></i>${esc(tr('common.costs'))}</span></div></div>${nwChart(rows,[],[{k:'rev',col:NW_COL.ok},{k:'cost',col:NW_COL.bad}],fmt$,...(nwSize('nwMoney')||[520,220]),74,'money')}`);
   // The charts are sized from their title bars, which only exist now: once more, the first time.
   if(NOCW.fit){NOCW.fit=false;nocWall();}}

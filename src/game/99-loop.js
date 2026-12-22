@@ -12,7 +12,7 @@ function frame(now){
   if(ANALYTICS.host&&S&&!S.lost&&UI.speed&&document.visibilityState==='visible'){UI.playMs=(UI.playMs||0)+dt;const m=UI.playMs/60000;for(const k of PLAY_MARKS)if(m>=k)track('play_'+k+'m',true);}
   if(S&&UI.started&&!S.lost&&now-(UI.lastSave||0)>5000)save();
   // The panels catch up on the frame after a day, so one frame does not carry both the day's simulation and them.
-  if(UI.panelsDue){NOC.dirty=true;UI.panelsDue=false;if(!pressing){renderPanel();renderLeft();if(!$('dash').hidden)renderDash();renderBank();if(!$('modal').hidden&&$('modal').className==='pie')pieModal(true);}renderHint();if(S&&S.rv)rvAsk();}
+  if(UI.panelsDue){NOC.dirty=true;UI.panelsDue=false;if(!pressing){renderPanel();renderLeft();if(!$('dash').hidden)renderDash();renderBank();if(!$('modal').hidden&&$('modal').className==='pie')pieModal(true);}renderHint();wrRender();if(S&&S.rv)rvAsk();}
   if(NOC.peer)nocPump(now);
   if(S&&!S.lost&&!modalStops()&&UI.speed&&!pzOn())runClock(dt);
   if((UI.speed||pzOn())&&!(S&&S.lost))animT+=dt; /* paused = frozen dots, waves and clouds */
@@ -26,13 +26,19 @@ function frame(now){
 }
 // dt of real time at UI.speed: the days it adds up to. The frame calls it; so may a clock that also runs where frames
 // do not (src/agent/, a hidden tab), under the frame's own conditions otherwise.
-function runClock(dt){acc+=dt*UI.speed;let n=0;
+function runClock(dt){let n=0;
   // One day in flight at a time (its routing in the worker, or resting between steps): time does not pile up behind it.
   // The clock waits for the day, never the other way round: a machine that cannot keep up plays slower, it does not
   // freeze to catch up. (Diagnostic info shows how fast days really come: 15-day-pace.js.)
-  if(RW.job){acc=Math.min(acc,DAY_MS);return;}
+  if(RW.job){acc=Math.min(acc+dt*UI.speed,DAY_MS);return;}
+  // Scrub Shift: while a fight is open the day clock holds and the War Room's clock runs instead. The held time is not
+  // owed: afterwards the days come at their pace, not in a burst that would hand the next fight over unseen.
+  if(wrHold()){acc=0;wrClock(dt);return;}
+  acc+=dt*UI.speed;
   if(rwOn()){if(!RW.w)rwStart();if(acc>=DAY_MS){acc=Math.min(acc-DAY_MS,DAY_MS);paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}}}
-  else{while(acc>=DAY_MS&&n<4&&UI.speed){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
+  // A day that opens a fight is the last of the frame: the next one's morning (dayPreRun's wrHandAll) is only for days
+  // forced past the War Room (the agent's advance, tests), never for the clock.
+  else{while(acc>=DAY_MS&&n<4&&UI.speed&&!wrActive()){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
   if(n){UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;}}}
 /* On a phone the NOC dashboard (or the bank), scrolled past its top edge, covers the whole map. Drawing the map
    under it is work nobody sees, so it waits until the map shows again (and no payday money piles up meanwhile). */
@@ -47,7 +53,7 @@ function mapHidden(){for(const id of ['dashCard','bankCard']){const c=$(id);if(c
    selection) gets every frame again at once. */
 const FRAME=[],MAP_MOVING=0,MAP_AMBIENT=1,MAP_STILL=2,AMB_MS=29;
 function mapStill(t,now){const sl=UI.sel,dr=UI.drag;
-  const v=[t,cam.x,cam.y,cam.z,CW,CH,DPR,S,R,S&&S.day,S&&S.links.length,S&&S.offers.length,S&&S.inc.length,sl&&sl.type,sl&&sl.id,UI.hover,UI.snap&&UI.snap.id,dr&&dr.mode,dr&&dr.cx,dr&&dr.cy,FLOATS.length,UI.mk?UI.mk.tx:0,UI.mk?UI.mk.mood:0,zoomMoving()];
+  const v=[t,cam.x,cam.y,cam.z,CW,CH,DPR,S,R,S&&S.day,S&&S.wr?S.wr.clk:-1,UI.wrTab,S&&S.links.length,S&&S.offers.length,S&&S.inc.length,sl&&sl.type,sl&&sl.id,UI.hover,UI.snap&&UI.snap.id,dr&&dr.mode,dr&&dr.cx,dr&&dr.cy,FLOATS.length,UI.mk?UI.mk.tx:0,UI.mk?UI.mk.mood:0,zoomMoving()];
   let same=v.length===FRAME.length,clock=same&&FRAME[0]!==v[0];for(let i=0;i<v.length;i++)if(FRAME[i]!==v[i]){if(i)clock=false;same=false;FRAME[i]=v[i];}
   if(!(glOn()||WL.cv&&WL.key===wlKey(cam.z)&&wlCovers(cam.z)))return MAP_MOVING;
   return same?(now-(UI.drawnAt||0)<1000?MAP_STILL:MAP_MOVING):clock?MAP_AMBIENT:MAP_MOVING;}

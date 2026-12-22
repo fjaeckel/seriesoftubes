@@ -161,6 +161,16 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 
 `advance` with a running clock and `wait` with the agent's are errors that say which one to use.
 
+**The War Room** (Scrub Shift games, [scrub-shift.md](scrub-shift.md)) has a clock of its own: while a DDoS fight is
+open the day clock holds and the fight runs in war-room seconds. `status`, `clock` and `screen` say when one is open,
+and `advance` stops when one opens. With the agent's clock the fight moves only with `war_room_run {seconds}` (a whole
+number from 1; at most 120 a call, more is cut to 120 and the answer says so in `capped`; seeded like the rest). With a
+running clock it runs on its own in real time, a war-room second per second times the War Room's speed, whatever the
+pace of the days (headless, the server runs it on a timer of its own), nobody can pause it (`wrPause` and `wrSpeed` are
+denied to tools), `war_room_run` is an error, and `wait` returns early with `stoppedBecause` when a fight opens.
+`advance` past an open fight hands it to the night shift: the rest is played out at once with the rules left, and
+`warRoom.handedOver` gives the grade.
+
 ## Tools
 
 | Tool | What it does |
@@ -169,6 +179,7 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 | `load_save`, `export_save` | Headless only. Load an exported save (a path or JSON text, migrated as the game does) or write one the real game can import |
 | `status` | Date, cash, revenue and costs by kind, level, tier and why it is not Tier 1, the goal, traffic, reach, POPs, incidents |
 | `advance`, `wait` | Move time with the agent's clock, or let it pass with a running one. They return the log, new incidents and cash; `advance` also the time each day took |
+| `war_room`, `war_room_run` | Scrub Shift: the open fight (served share, collateral, grade so far, the attacker's mood), top values of a traffic field at a point with the match each makes, a packet sample, places, budgets, rules with their hits and false positives, the chat; and the War Room clock, in seconds. Rules go in with `act wrAddRule` or `wrCmd` |
 | `network`, `city`, `find` | The world: policies and what a network asks for, its PoPs, cone and price; a city's exchanges, transit sellers, cables; search by name, id or ASN |
 | `traceroute` | The looking glass: which exit wins to a network and why, with the AS path |
 | `peering_check` | Would this network peer with you over a PNI or at an exchange, and the game's reason if not |
@@ -257,7 +268,7 @@ The browser mode plays by the player's rules on top of the headless ones:
 - `scripts/agent/relay.js`: the relay, hosted by `scripts/dev.js` on its own port.
 - `src/agent/`: the facade in the page, in the development page only: every action's class, arguments, domains,
   price and description (`20-commands.js`), the `state`/`results` field reference and what is withheld
-  (`30-docs.js`), the reads, the screens, dispatch and the clocks (`70-time.js`); agent mode's switch, clock and
+  (`30-docs.js`), the reads, the screens, dispatch and the clocks (`70-time.js`), the War Room's reads and clock (`72-war-room.js`); agent mode's switch, clock and
   Settings (`75-mode.js`), the page's side of the relay (`80-relay.js`) and the clock where frames do not run
   (`85-ticker.js`). The game itself only offers `HOOKS` and `UI.clockLocked` (`src/game/50-state.js`).
 - `tests/tooling.test.js`: the protocol over stdio, a game played through the tools, determinism, saves, both clocks, and

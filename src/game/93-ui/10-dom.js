@@ -28,7 +28,7 @@ function morphKids(a,b){let x=a.firstChild,y=b.firstChild;
     else if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;
     x=x&&x.nextSibling;y=ny;}
   while(x){const nx=x.nextSibling;a.removeChild(x);x=nx;}}
-function renderAll(){if(isTablet()&&!isPhone()&&!UI.sel)UI.leftOpen=false;renderHUD();renderLeft();renderPanel();renderHint();renderMega();renderCoach();pzRender();routingRefresh();if(S){charterAsk();rvAsk();}}
+function renderAll(){if(isTablet()&&!isPhone()&&!UI.sel)UI.leftOpen=false;renderHUD();renderLeft();renderPanel();renderHint();renderMega();renderCoach();pzRender();wrRender();routingRefresh();if(S){charterAsk();rvAsk();}}
 function renderMega(){const el=$('mega');if(!el)return;const on=!!(S&&S.ev&&S.ev.php>S.day);if(el.hidden===!on)return;el.hidden=!on;}
 
 // A different tab of the left panel starts at its top; the daily re-render of the same tab keeps its place.

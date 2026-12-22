@@ -434,6 +434,18 @@ const API_CMD={
    doc:'Sandbox only: send yourself a test flood, to try the tools on.'},
  hackback:{args:[['id','entityId',false]],watch:['ev'],quote:a=>({setup:20000}),
    doc:'Fire the Hackback 3000(tm) at the botnet. 35% it ends the attack; otherwise a fine and a story.'},
+ /* ---------- Scrub Shift (the scrubshift mod): the War Room ---------- */
+ wrClose:{args:[['id','entityId',false],['handover','boolean',false]],watch:['wr','ev'],
+   doc:'Scrub Shift: with handover, hand a fight (or all) over to the night shift: the rest is simulated at once with the rules you left, then the day clock resumes. Without, only closes the War Room.'},
+ wrAddRule:{args:[['where','string'],['act','string'],['conds','string',false],['val','integer',false],['id','entityId',false]],watch:['wrRules','cash'],
+   doc:'Scrub Shift: add a filter rule. where: edge:CITY (your POP router ACL, after the port), fs:EXIT (Flowspec at a transit that offers it, before the port, $500), tk:EXIT (a ticket to a Tier 1, live after 75 s), scrub (the scrubbing center, only what is diverted), host (the customer box). act drop or limit (val Mbps). conds like "proto=udp sport=53 len>1000 dst=ip" (fields proto sport dport len flags frag dst src geo fp path ua rate; ops = != > < ~), or "all". EXIT: a short name from wrPoints (fra-t1) or a transit id.'},
+ wrDelRule:{args:[['id','integer']],watch:['wrRules'],doc:'Scrub Shift: delete a rule by its number. Rules stay after a fight and keep matching real traffic until deleted.'},
+ wrDelAll:{args:[],watch:['wrRules'],doc:'Scrub Shift: delete every filter rule, in a fight or between fights.'},
+ wrRtbh:{args:[['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: blackhole the target upstream (live after 10 s). Kills the target, saves everyone else; a carpet flood over the /24 ignores it.'},
+ wrDivert:{args:[['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: divert the target prefix to your nearest scrubbing center (15 s for BGP to converge). It cleans only what scrub rules and knobs match, up to its tier.'},
+ wrKnob:{args:[['k','string'],['on','boolean'],['id','entityId',false]],watch:['wr'],doc:'Scrub Shift: a knob: syncookies (the target answers SYN floods), synauth and challenge (scrubber: SYN authentication, HTTP challenge; need diversion), dnsonly (your resolvers refuse random names).'},
+ wrDeploy:{args:[['where','string',false],['act','string',false],['val','integer',false],['conds','string',false],['id','entityId',false]],watch:['wrRules','cash'],doc:'Scrub Shift: deploy the rule drafted in the War Room\'s builder (wrPlace, wrActSet, wrTap/wrMatchAdd) at every place picked, one rule each. With where (places, comma-separated), act, val and conds it deploys that rule instead of the builder\'s. wrAddRule does the same for one place.'},
+ wrCmd:{args:[['line','string'],['id','entityId',false]],watch:['wr','wrRules','cash'],doc:'Scrub Shift: one War Room console line (help lists them): acl, fs, ticket, scrub, host, rtbh, divert, set, top, dump, rules, del, points, status.'},
  applyCn:{args:[],watch:['cnLic'],quote:a=>({setup:CN_LIC,days:45}),
   doc:'File for a mainland China licence through a local partner. Required before a POP in mainland China. 45 days.'},
  fixInc:{args:[['id','entityId']],watch:['inc'],
@@ -737,6 +749,16 @@ const API_CMD={
 };
 
 const API_VIEW={
+ wrOpen:{args:[['id','entityId',false]],doc:'Scrub Shift: open the War Room, on a fight if given.'},
+ wrFocus:{args:[['id','entityId']],doc:'Scrub Shift: show another open fight in the War Room.'},
+ wrPane:{args:[['p','string']],doc:'Scrub Shift: War Room pane: traffic, rules, con (the console) or chat.'},
+ wrField:{args:[['f','string']],doc:'Scrub Shift: the field the Traffic pane breaks traffic down by (proto, sport, dport, len, flags, frag, dst, src, geo, fp, path, ua).'},
+ wrPoint:{args:[['p','string']],doc:'Scrub Shift: where the Traffic pane looks: net, an exit key, a city, scrub or target (wrPoints lists them).'},
+ wrUnit:{args:[['u','string']],doc:'Scrub Shift: Traffic pane in bps or pps.'},
+ wrArm:{args:[['on','boolean']],doc:'Scrub Shift: ask (or stop asking) to hand the fight over to the night shift; wrClose with handover does it.'},
+ wrSheet:{args:[],doc:'Scrub Shift, phones: drop the War Room sheet to its header so the map shows, or bring it back up.'},
+ wrTutOff:{args:[],doc:'Scrub Shift: hide the first fight\'s lesson strip.'},
+ wrPost:{args:[['i','integer']],doc:'Scrub Shift: open the postmortem of a recent fight (0 the newest, up to 4).'},
  modeToggle:{args:[['id','string']],doc:'Toggle an additional Normal-game option on the title screen.'},
  lpPlan:{args:[['a','cityId']],doc:'Open the express-wave planner from a POP: pick the far end (lpTo) and the optic (lpOpt); it offers up to three paths, and a via POP tapped (lpAvoid) is routed around.'},
  selLp:{args:[['id','string']],doc:'Select an express wave (an id from lps) and open its panel: its path span by span, rate, load and latency.'},
@@ -926,6 +948,13 @@ const API_VIEW={
 };
 
 const API_BOUND={
+ wrTap:{command:'wrAddRule',arg:'conds',note:'adds a tapped traffic value to the War Room builder\'s matches'},
+ wrMatchAdd:{command:'wrAddRule',arg:'conds',note:'adds a typed match to the War Room builder'},
+ wrMatchDel:{command:'wrAddRule',arg:'conds',note:'removes a match from the War Room builder'},
+ wrPlace:{command:'wrAddRule',arg:'where',note:'picks a place in the War Room builder; wrDeploy deploys at every place picked'},
+ wrActSet:{command:'wrAddRule',arg:'act',note:'drop or limit (val 10, 100 or 1000 Mbps) in the War Room builder'},
+ wrClear:{command:'wrAddRule',note:'empties the War Room builder'},
+ wrSend:{command:'wrCmd',arg:'line',note:'the typed console line'},
  lpTo:{command:'lpBuild',arg:'b'},
  lpOpt:{command:'lpBuild',arg:'o'},
  lpAvoid:{command:'lpBuild',note:'routes the planner around a POP; lpBuild takes the shortest paths'},
@@ -1006,13 +1035,13 @@ const API_PLAYER_OWNS={apiFedJoin:1,startScn:1,startWeekly:1,pzStart:1,pzWeekly:
 /* Actions no tool runs, by reason: files, storage slots, settings and the title screen are not the game's, and time
    moves only through advance (or the page's own clock). */
 const API_WHY={
-  time:'use advance to move time, or wait when the clock runs on its own',start:'use new_game',files:'use load_save or export_save',
+  time:'use advance to move time, or wait when the clock runs on its own',wrclock:'the War Room clock moves with war_room_run on the agent\'s clock; a running clock runs it at one war-room second per second, and no one pauses it',start:'use new_game',files:'use load_save or export_save',
   slots:'saved networks in browser storage are not part of this game',prefs:'device and player settings are not part of the game',
   browser:'it needs the browser itself (a share sheet, the clipboard, an install prompt or a reload)',
   fed:'joining relay servers and Multimode settings are the player\'s choice (an agent only declares itself, with apiFedDeclare)',
 };
 const API_DENY={
-  speed:'time',phonePlay:'time',phoneSpeed:'time',
+  speed:'time',phonePlay:'time',phoneSpeed:'time',wrPause:'wrclock',wrSpeed:'wrclock',
   start:'start',newgame:'start',cont:'start',toTitle:'start',resetAsk:'start',
   exportSave:'files',importGo:'files',importPick:'files',slotExport:'files',xfer:'files',xferFile:'files',xferPaste:'files',xferRecv:'files',
   slotBack:'slots',slotDel:'slots',slotDelGo:'slots',slotMenu:'slots',slotRetry:'slots',slotSpace:'slots',slotSwitch:'slots',slotTake:'slots',

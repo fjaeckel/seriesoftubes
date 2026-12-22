@@ -7,8 +7,10 @@
    what you unfolded and read once, validated: nothing here touches S or a save. Mouse, touch and keys all end in nwSettle(). */
 const NW_KEY='sot-noc-win',NW_NCOL=24,NW_ROW=20,NW_GAP=10,NW_MINW=7,NW_MINH=8,NW_MAXH=120,NW_FREE=1000;
 const NW_DEF=[['map',0,0,14,20],['traffic',0,20,14,15],['alarms',14,0,10,12],['ports',14,12,10,23],['routers',0,35,8,12],['links',8,35,8,12],['money',16,35,8,12]];
+// A Scrub Shift game has the War Room too (94-noc-war-room.js), tall on the right where the eye goes first.
+const NW_DEF_WR=[['map',0,0,14,20],['war',14,0,10,34],['traffic',0,20,14,15],['alarms',14,34,10,10],['ports',14,44,10,19],['routers',0,35,7,12],['links',7,35,7,12],['money',0,47,14,12]];
 const NW_RZ=['n','s','e','w','ne','nw','se','sw'];
-const nwDef=()=>NW_DEF.map(([id,x,y,w,h])=>({id,x,y,w,h}));
+const nwDef=()=>(S&&wrOn()?NW_DEF_WR:NW_DEF).map(([id,x,y,w,h])=>({id,x,y,w,h}));
 const nwClone=L=>L.map(i=>({...i}));
 const nwFree=()=>innerWidth>NW_FREE;
 const nwHit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;

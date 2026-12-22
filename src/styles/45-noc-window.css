@@ -81,6 +81,15 @@ body.noc-window [data-act="dashClose"]{display:none}
 .nw-row{display:flex;align-items:center;gap:8px;padding:4px 0}
 .nw-row .nw-pm{flex:1}
 
+/* The War Room's window (94-noc-war-room.js): the game's own War Room card, light as in the game, its body scrolling under its header. */
+.nw-wr{display:flex;flex-direction:column;min-height:0;max-height:82vh;background:var(--paper);color:var(--ink);border:2.5px solid var(--edge);border-radius:12px;overflow:hidden}
+.nw-wr .mono,.nw-wr code{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}
+.nw-wr input.t::placeholder{color:var(--ink2);opacity:.55}
+.nw-wr .wrhead{border-radius:9px 9px 0 0}
+.nw-calm{padding:4px 10px 10px;overflow:auto}
+.nw-calm .dgrid{margin-top:6px}
+.nw-calm .btns{margin:6px 0 10px}.nw-calm h4{margin:10px 0 4px}
+
 @media (max-width:1000px){
   .nw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
   .nb-lay{display:none}
@@ -101,6 +110,8 @@ body.noc-window [data-act="dashClose"]{display:none}
   .nw-win{position:absolute;left:calc(var(--x)*(100% + 10px)/24);top:calc(var(--y)*20px);width:calc(var(--w)*(100% + 10px)/24 - 10px);height:calc(var(--h)*20px - 10px)}
   .nw-win>.nw-panel{box-sizing:border-box;height:100%;overflow:auto}
   .nw-win>.nw-panel.nw-alarms{max-height:none}
+  .nw-win>.nw-panel.nw-war{display:flex;flex-direction:column;overflow:hidden}
+  .nw-war>.nw-wr{flex:1 1 0;max-height:none}
   #nwTraffic,#nwMoney{overflow:hidden}
   .nw-map{display:flex;flex-direction:column}
   .nw-map .nw-world{aspect-ratio:auto !important;flex:1 1 0;min-height:0}

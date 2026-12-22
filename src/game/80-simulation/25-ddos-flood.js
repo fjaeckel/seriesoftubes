@@ -20,7 +20,7 @@ function ddosSpread(g,E,okBy,out,on){if(g<=0)return;let tot=0;const pick=[],ok=e
   for(let k=0;k<pick.length;k+=5){const s=pick[k],L=pick[k+1],best=pick[k+2],sac=pick[k+3],cap=pick[k+4],w=g*s/tot;
     for(const e of L)if(ddRank(e)===best&&(!sac||e.sac)&&ok(e))out.set(e,(out.get(e)||0)+w*e.cap/cap);}}
 // How much of a scrubbing center is engaged for this attack: 0, half on the first day of on-demand diversion, or all.
-function scrubEng(a){if(!hasScrub()||a.bh)return 0;if(S.scrubMode!=='ondemand')return 1;
+function scrubEng(a){if(!hasScrub()||a.bh||wrOn())return 0;if(S.scrubMode!=='ondemand')return 1;
   const from=S.ddosAuto&&S.ddosAuto.scrub===false?a.eng:(a.eng??a.start);if(from===undefined||from===null)return 0;return S.day<=from?0.5:1;}
 // One POP's Flowspec rule budget: its routers' TCAM.
 const fsCap=c=>{const p=S.pops[c];return p?(RG[p.rgen||0].fsN||0):0;};
@@ -29,11 +29,13 @@ function ddosTb(a,R2){if(a.tgt&&a.tgt.startsWith('bb:'))return Math.max(1,(R2.ci
 /* Before routing: spread each live attack, clip it at the ports, filter it on the routers and load what is left onto
    the backbone ahead of everyone's traffic. X.haul(A,B,g,ek) moves up to g from city A to city B and returns what fit. */
 function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF={};R2.fsUse={};R2.ddosHot={};
-  const live=ddosAll().slice().sort((a,b)=>(a.start||0)-(b.start||0));// ties keep array order (sort is stable): ids come from the clockif(!live.length)return null;
-  const recs=[],room={};
+  const live=ddosAll().slice().sort((a,b)=>(a.start||0)-(b.start||0));if(!live.length)return null;// ties keep array order (sort is stable): ids come from the clock
+  const recs=[],room={},W=wrOn();
   for(const a of live){const c=a.city,m={attack:a,tgt:a.tgt,g:a.gbps,bh:!!(a.bh||X.autoBh),ports:new Map(),up:0,fs:0,fsAt:[],fsFull:[],fsNone:[],deliv:0,pulled:0,cleaned:0,over:0,parts:[],tf:1,col:0,slowed:0,eng:0};
     recs.push(m);R2.ddos.push(m);if(!popUp(c)||!S.pops[c]){m.offline=true;continue;}
     m.eng=m.bh?0:scrubEng(a);const pull=a.gbps*m.eng,sp=new Map();const T=X.spd&&X.spd[c];ddosSpread(a.gbps-pull,E,okBy,sp,T&&(e=>T[e.ci]<Infinity));
+    // Scrub Shift: nothing is filtered unless you wrote the rule; the fight's outcome sets what reaches each POP.
+    if(W)wrSpread(a,m,sp,X);
     for(const [e,g] of sp){let left=g;
       if(m.bh)left*=e.k==='p'?(pniHonours(e.net)?0:1):RTBH_LEFT[e.k]??1;else if(e.clean)left*=0.1;
       m.up+=g-left;if(left>1e-9){m.ports.set(e,{off:left,in:0});e.J+=left;}}
@@ -48,11 +50,12 @@ function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF
   for(const m of recs)for(const [e,p] of m.ports)p.in=p.off*Math.min(1,e.cap/e.J);
   // Flowspec, oldest attack first, within each router's rule budget; what is left heads for the target.
   const fsLeft={};
-  for(const m of recs){if(m.offline)continue;const a=m.attack,V=DDOS_VEC[a.vec],need=V&&V.fs?(a.carpet?FS_CARPET:1):0,byCity=new Map();
+  for(const m of recs){if(m.offline)continue;const a=m.attack,V=DDOS_VEC[a.vec],need=V&&V.fs&&!W?(a.carpet?FS_CARPET:1):0,byCity=new Map(),wF=W&&a.wrF&&!a.wrF.gone?a.wrF:null;
     for(const [e,p] of m.ports)byCity.set(e.city,(byCity.get(e.city)||0)+p.in);
     for(const [city,g] of byCity){let rest=g;
       if(need&&S.pops[city]){const cap=fsCap(city),left=fsLeft[city]??cap;
         if(!cap)m.fsNone.push(city);else if(left>=need){fsLeft[city]=left-need;rest=g*(1-FS_DROP);m.fs+=g-rest;m.fsAt.push(city);}else{fsLeft[city]=left;m.fsFull.push(city);}}
+      if(wF&&wF.e[city]!==undefined)rest*=wF.e[city];
       m.deliv+=X.haul(city,a.city,rest,'ddos:'+city,city);}
     // Clean traffic comes back from each center to the target, the long way round if the center is far.
     const tb=ddosTb(a,R2);
@@ -60,7 +63,7 @@ function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF
       R2.haul.push({city:a.city,to:x.city,tier:x.tier,a:x.a,h:v>0?h/v:1,ms:x.city===a.city?0:X.ms(a.city,x.city)*2,attack:a.id});}
     // The target: blackholed, or what its own port and the scrubbing centers let through.
     const fa=Math.min(1,2*tb/(m.deliv+tb)),fsc=m.pulled>0?m.cleaned/m.pulled:1;
-    m.tf=m.bh?0:fa*((1-m.eng)+m.eng*fsc);
+    m.tf=m.bh?0:fa*((1-m.eng)+m.eng*fsc);if(W)m.tf=m.bh?0:a.wrF&&!a.wrF.gone?Math.min(m.tf,a.wrF.tf):1;
     if(a.tgt&&a.tgt.startsWith('bb:'))R2.bbF[a.city]=Math.min(R2.bbF[a.city]??1,m.tf);else if(a.tgt)R2.tgtF[a.tgt]=Math.min(R2.tgtF[a.tgt]??1,m.tf);}
   for(const c in S.pops){const cap=fsCap(c);if(fsLeft[c]!==undefined)R2.fsUse[c]={used:cap-fsLeft[c],cap};}
   if(X.autoBh)R2.teBlack=recs.reduce((n,m)=>n+m.up,0);
@@ -68,6 +71,7 @@ function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF
 /* After routing: a port offered more than it carries drops the same share of everyone's traffic on it. Then what the
    attacks cost everyone else (collateral) and the target. X.lost(ci,g,bz,e) takes served traffic away again. */
 function ddosAfter(recs,X){const {E,R2}=X;if(!recs)return;const lostC={};let lost=0;
+  for(const m of recs)if(m.wx)wrSnapAfter(m);
   for(const e of E){if(!(e.J>0))continue;const L=e.used,fac=Math.min(1,e.cap/(e.J+L));
     if(fac<1&&e.byC)for(const [ci,v] of e.byC){const x=v[0]*(1-fac),y=v[1]*(1-fac);X.lost(ci,x,y,e);lostC[ci]=(lostC[ci]||0)+x;lost+=x;}
     if(fac<0.97){R2.ddosHot[e.city]=1;}

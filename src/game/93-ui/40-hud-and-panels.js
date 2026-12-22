@@ -10,6 +10,8 @@ function renderHUD(){
   // No clock (puzzles): there is no time to speed up, so the speed buttons go.
   // A locked clock has no buttons: whoever locked it shows what it runs at (HOOKS.hud).
   {const ck=!S||rule('clock'),lk=UI.clockLocked;for(const v of [0,0.5,1,2,4,8]){const b=$('sp'+v);if(b){b.classList.toggle('on',!lk&&UI.speed===v);b.hidden=lk||!ck;}}HOOKS.hud?.();}
+  // Scrub Shift: a fight stands still with the game's clock, and the War Room says so at once (nothing else redraws it then).
+  {const fz=S&&UI.started&&S.wr&&wrActive()?String(wrFrozen())+UI.clockLocked:'';if(fz!==UI._wrFz){UI._wrFz=fz;if(fz)wrRender();}}
   $('muteBtn').style.opacity=UI.muted?.4:1;
   if(!S)return;
   if(pzOn()){$('hName').textContent=pzName(pzDef(S.pz.id)||S.pz);$('hAsn').textContent=tr('puzzles.puzzle');renderTabbar();return;}

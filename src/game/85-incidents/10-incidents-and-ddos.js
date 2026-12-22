@@ -76,12 +76,12 @@ function ddosTick(){if(scnRule('ddos')){if(S.mode==='sandbox')return;let next=+S
     // Unless spicy, floods take turns: the next one waits until the last is over.
     if(!ddosSpicy()&&ddosAll().length)return;
     while(S.day>=next&&n++<2){ddosAttack(false);next+=floodGap();}S.scn.nextDdos=next<S.day?S.day+floodGap():next;return;}
-  if(ddosOff()||S.day<=40)return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate()&&hsDirAsk('ddos',0.5))ddosAttack(false);}
+  if(ddosOff()||S.day<=(wrOn()?20:40))return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate()&&hsDirAsk('ddos',0.5))ddosAttack(false);}
 // A new attack. With recompute, its outcome is worked out and announced now; otherwise after the day's routing.
 function ddosAttack(recompute=true){const fl=scnRule('ddos');ddosExpire();
   S.ddosStarts=(S.ddosStarts||[]).filter(d=>d>S.day-7&&d<=S.day);if(S.ddosStarts.length>=14||!Object.keys(S.pops).length)return null;S.ddosStarts.push(S.day);
   const [tgt,c]=ddosPickTgt(),vec=pick(ddosVectors(ddGame(tgt))),r=Math.random(),dur=r<0.7?1:r<0.95?2:3;
-  const a={id:uid(),city:c,tgt,vec,gbps:0,until:S.day+dur,bh:false,start:S.day,carpet:Math.random()<0.2,fresh:1};a.gbps=ddosSize(a);
+  const a={id:uid(),city:c,tgt,vec,gbps:0,until:S.day+dur,bh:false,start:S.day,carpet:Math.random()<0.2,fresh:1};a.gbps=ddosSize(a);if(wrOn())wrNewAttack(a);
   if(fl)a.who=pick(FLOOD_WHO);
   if(!S.ev.ddos)S.ev.ddos=a;else(S.ev.ddosMore||(S.ev.ddosMore=[])).push(a);
   addInc({type:'ddos',ref:c,atk:a.id,until:a.until,msg:tr('ddos.started',{g:fmtG(a.gbps),vec:DDOS_VEC[vec].n,who:ddosWho(a)}),cost:0});
@@ -95,7 +95,7 @@ function ddosSay(pop,html,kind,open){if(pop)toast(html,kind,[{l:tr('ddos.btn_das
    teach each lesson once. */
 function ddosNews(){runNow(ddosNewsRun());}
 // The same as a step of the day: its yield is the routing after Auto-RTBH pulled a plug.
-function* ddosNewsRun(){let again=false;const auto=S.ddosAuto&&S.ddosAuto.rtbh;
+function* ddosNewsRun(){if(wrOn()){wrNews();return;}let again=false;const auto=S.ddosAuto&&S.ddosAuto.rtbh;
   for(const a of ddosAll()){const m=ddosReport(a);if(!m)continue;
     if(auto&&!a.bh&&m.full>0&&ddosCol(a)>=0.01){a.bh=true;a.sac=1;a.au=1;S.stats.rtbh=(S.stats.rtbh||0)+1;ddosRtbhMood(a);again=true;
       ddosSay(DDOS_POP.auto,tr('ddos.auto_rtbh',{who:esc(ddosWho(a))}),'bad',{a:'city',v:a.city});}}
@@ -138,15 +138,17 @@ const ddCities=l=>{const u=[...new Set(l)];return u.slice(0,3).map(c=>CITY[c].na
 function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosReport(a),row=(ok,t)=>`<div class="meta">${ok===true?'✓':ok===false?'~':'—'} ${t}</div>`;
   let h=`<div class="inc ddos" style="background:#FFE2E6;border:1px solid #FF8A9A"><div class="nm">🚨 ${tr('ddos.card_title',{g:fmtG(a.gbps),vec:esc(V.n)})}</div>
     <div class="meta"><b>${esc(ddosWho(a))}</b> · ${tr('ui.n_d_left',{n:Math.max(1,a.until-S.day)})}${a.carpet?' · '+tr('ddos.carpet'):''}</div>`;
-  if(!m)return h+'</div>';
-  const engIdle=hasScrub()&&!a.bh&&m.eng<1&&S.scrubMode==='ondemand'&&S.ddosAuto&&S.ddosAuto.scrub===false&&a.eng===undefined;
+  if(wrOn()&&wrFight(a.id))h+=`<div class="btns">${btn('🚨 '+tr('wr.btn_open'),'wrOpen',{id:a.id},'pink sm')}</div>`;
+  // While its fight is open the attack has done nothing to the routing yet: the War Room is the whole story.
+  if(!m||wrOn()&&wrFight(a.id))return h+'</div>';
+  const engIdle=!wrOn()&&hasScrub()&&!a.bh&&m.eng<1&&S.scrubMode==='ondemand'&&S.ddosAuto&&S.ddosAuto.scrub===false&&a.eng===undefined;
   // 1. Upstream and the ports.
   if(a.bh)h+=(a.au?row(null,tr('ddos.row_auto_rtbh')):'')+row(true,tr('ddos.row_rtbh',{g:fmtG(m.up)}));
   if(m.portList&&m.portList.length){const full=m.portList.filter(p=>p.fac<0.97);
     h+=row(full.length?false:true,full.length?trn('ddos.row_ports_full',m.portList.length,{k:full.length,labs:esc(full.slice(0,2).map(p=>p.lab+' ('+CITY[p.city].name+')').join(', '))+(full.length>2?' +'+(full.length-2):'')}):trn('ddos.row_ports_ok',m.portList.length));
     if(m.slowed)h+=row(false,trn('ddos.row_slowed',m.slowed));}
-  // 2. Inside: Flowspec and scrubbing.
-  if(!a.bh){if(!V.fs)h+=row(null,tr('ddos.row_fs_none',{vec:esc(V.n)}));
+  // 2. Inside: Flowspec and scrubbing (in Scrub Shift neither acts by itself: the War Room's rules do).
+  if(!a.bh&&!wrOn()){if(!V.fs)h+=row(null,tr('ddos.row_fs_none',{vec:esc(V.n)}));
     else if(m.fs>1e-6)h+=row(true,tr('ddos.row_fs',{g:fmtG(m.fs),n:m.fsAt.length}))+(m.fsFull.length?row(false,tr('ddos.row_fs_full',{cities:esc(ddCities(m.fsFull))})):'');
     else if(m.fsFull.length)h+=row(false,tr('ddos.row_fs_full',{cities:esc(ddCities(m.fsFull))}));
     else if(m.portList&&m.portList.length)h+=row(null,tr('ddos.row_fs_no_router'));
@@ -169,5 +171,6 @@ function ddosSettings(){if(!S)return '';const pops=Object.keys(S.pops),fs=pops.f
   h+=`<div class="kv"><span>${tr('ddos.fs_pops')}</span><b>${fs.length}/${pops.length}</b></div>`;
   if(fs.length<pops.length)h+=`<p class="meta" style="margin:2px 0 6px">${tr('ddos.fs_help')}</p>`;
   const A=S.ddosAuto||{};
-  h+=`<div class="btns">${btn(A.rtbh?tr('ddos.auto_rtbh_on'):tr('ddos.auto_rtbh_off'),'ddosAuto',{k:'rtbh'},A.rtbh?'green sm':'sm')}${hasScrub()&&S.scrubMode==='ondemand'?btn(A.scrub===false?tr('ddos.auto_scrub_off'):tr('ddos.auto_scrub_on'),'ddosAuto',{k:'scrub'},A.scrub===false?'sm':'green sm'):''}${S.mode==='sandbox'?btn(tr('ddos.test_flood'),'ddosTest',{},'sm'):''}</div>`;
+  // Scrub Shift: no automation, the War Room instead.
+  if(!wrOn())h+=`<div class="btns">${btn(A.rtbh?tr('ddos.auto_rtbh_on'):tr('ddos.auto_rtbh_off'),'ddosAuto',{k:'rtbh'},A.rtbh?'green sm':'sm')}${hasScrub()&&S.scrubMode==='ondemand'?btn(A.scrub===false?tr('ddos.auto_scrub_off'):tr('ddos.auto_scrub_on'),'ddosAuto',{k:'scrub'},A.scrub===false?'sm':'green sm'):''}${S.mode==='sandbox'?btn(tr('ddos.test_flood'),'ddosTest',{},'sm'):''}</div>`;
   return h;}

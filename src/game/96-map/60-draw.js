@@ -129,6 +129,8 @@ function drawFrame(now){
     v.ly=ly;}
   // a Hyperscaler's users under the cities, its regions and troubled metros over them (87-hyper-layer.js)
   if(S.hs)hsMapRings(ks,now);
+  // Scrub Shift: the POPs a flood enters at pulse under their cities (86-war-room-glow.js)
+  if(S.wr)wrMapGlow(ks,now);
   if(pzOn()){for(let i=vis.length-1;i>=0;i--)pzDrawCity(vis[i],csc,now);pzDrawMarks(ks,now);}else for(let i=vis.length-1;i>=0;i--){const v=vis[i];drawCity(v.C,v.sx,v.sy,csc,now,v.ly,v.dem);}
   if(S.hs)hsMapBadges(ks,csc,farL);
   if(S.roadm)lpDrawSites(ks);

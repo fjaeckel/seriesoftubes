@@ -113,6 +113,7 @@ function apiStatus(){
     pops:Object.keys(S.pops).map(apiCityName),
     incidents:S.inc.map(i=>({id:i.id,type:i.type,what:apiIncText(i),until:i.until!==undefined?dateStr(i.until):undefined,rushRepairCost:i.cost||undefined})),
     lost:!!S.lost,won:!!S.won,
+    ...(apiWrOpen()?{warRoom:apiWrOpen()}:{}),
   };}
 
 function apiNetwork(q){
