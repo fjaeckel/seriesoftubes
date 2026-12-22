@@ -28,6 +28,7 @@ const apiRelayUrl=()=>`ws://${API_RELAY_HOST||location.host}${API_RELAY_PATH}`;
    runs again the moment one arrives. A missing relay (dial failed, retry backoff) holds it too. */
 function apiRelayPresence(tools){
   API_RELAY.tools=tools|0;
+  API_SEEN='';                              // a tool that just connected has seen no screen yet
   if(!UI.clockLocked||!API_RELAY.on)return;
   const run=apiAgentSpeed();
   if(run!==UI.speed){UI.speed=run;renderHUD();}}

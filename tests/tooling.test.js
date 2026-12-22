@@ -871,6 +871,11 @@ test('the outcome says what happened', () => {
   const wait = act(T, 'buildPop', { city: 'par' });
   assert.equal(wait.outcome, 'decision', 'blocked behind the question');
   assert.ok(!ev('S.pops.par'));
+  // Each blocked command names the window and no more, so a batch of them stays short.
+  const quote = act(T, 'buildPop', { city: 'par' }, true);
+  assert.ok(quote.window && quote.reason.includes(quote.window), 'which window is in the way');
+  assert.ok(JSON.stringify(quote).length < 500, 'without its text and buttons');
+  assert.ok(T('screen').buttons.some((b) => b.act === 'dkAccept'), 'which screen still reads');
   assert.equal(act(T, 'dkAccept').outcome, 'applied', 'an option answers it');
   assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied');
   // A sheet the agent opened itself is not a question, even with game commands on it.
@@ -879,6 +884,70 @@ test('the outcome says what happened', () => {
   assert.equal(act(T, 'buildPop', { city: 'lon' }).outcome, 'applied');
   ev('closeModal();S.lost=true');
   assert.equal(act(T, 'buildPop', { city: 'nyc' }).outcome, 'stopped');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('a command sends the screen back only when it changed since the agent last got it', () => {
+  const { s, T } = sandbox({ pops: [] });
+  const p = T('panel', { city: 'fra' });
+  const far = act(T, 'buildPop', { city: 'ams' });
+  assert.equal(far.outcome, 'applied');
+  assert.equal(far.screen.unchanged, true, 'a POP elsewhere leaves Frankfurt\'s panel as it was');
+  assert.ok(!far.screen.text && !far.screen.buttons);
+  assert.ok(T('screen').text.length > 100, 'the screen tool always answers in full');
+  // The numbers of the last full screen still work after an unchanged one.
+  act(T, 'buildPop', { city: 'par' });
+  const b = p.buttons.find((x) => x.act && !x.disabled && x.act !== 'closePanel');
+  assert.equal(T('click', { button: b.n }).clicked, b.label);
+  T('panel', { city: 'fra' });
+  const here = act(T, 'launchBB', { city: 'fra' });
+  assert.ok(!here.screen.unchanged && here.screen.text && here.screen.buttons.length, 'a change on it comes back whole');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('the settings of the staff answer with their value, one after another, without a window in the way', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  assert.equal(act(T, 'opsHire', { id: 'annie' }).outcome, 'applied');
+  assert.equal(T('screen').question, false, 'the sheet of a new hire is there to read');
+  assert.ok(act(T, 'opsToggle', { k: 'transit' }).screen.changed, 'open before, so open still');
+  ev('closeModal()');
+  const cap = act(T, 'opsCap', { k: 'transit', v: '2' });
+  assert.deepEqual([cap.outcome, cap.now], ['applied', { budget: ev('OPS_CAPS[2]') }]);
+  assert.deepEqual(act(T, 'opsParam', { k: 'transit', p: 'prov', v: '1' }).now, { prov: ev("opsP('transit','prov')") });
+  assert.equal(act(T, 'opsToggle', { k: 'transit' }).now.on, false);
+  assert.ok(ev("$('modal').hidden"), 'no sheet left open');
+  assert.equal(act(T, 'launchBB', { city: 'ams' }, true).outcome, 'quote', 'and nothing waits for an answer');
+  // Every other setting of the staff's sheets, the same way.
+  act(T, 'salesHire', { id: ev("Object.keys(SALES).find(k=>k!=='ceo')") }); ev('closeModal()');
+  assert.equal(act(T, 'salesAuto').now.signs, ev('S.slAuto.on'));
+  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['opsFire']]) {
+    const r = act(T, n, a);
+    assert.ok(r.outcome === 'applied' && r.now && ev("$('modal').hidden"), n);
+  }
+  assert.deepEqual(s.errors(), []);
+});
+
+test('an order for the whole network says what was done in one line, and leaves no window open', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev("S.ixp.fra=1;S.ixp.ams=1;compute();closeModal()");
+  const rs = act(T, 'utilityRouteServers');
+  assert.equal(rs.outcome, 'applied');
+  assert.match(rs.report, /Joined 2 route servers/);
+  assert.ok(ev("$('modal').hidden") && JSON.stringify(rs).length < 4000);
+  assert.equal(act(T, 'utilityRouteServers').outcome, 'no_effect', 'nothing left to join');
+  assert.equal(act(T, 'utilityKitAll').outcome, 'applied');
+  assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied', 'nothing waits for an answer');
+  // An exchange that answers with a quote is still a question.
+  ev('delete S.ixp.fra;compute()');
+  const q = act(T, 'pmJoin', { x: 'fra', tier: 1 });
+  assert.equal(q.outcome, 'decision');
+  assert.ok(q.decision.options.some((o) => o.command === 'dkAccept'));
+  // A sheet the agent opened stays open.
+  act(T, 'closeModal');
+  T('act', { action: 'utilities' });
+  const kit = act(T, 'utilityPeers');
+  assert.ok(kit.report && !ev("$('modal').hidden") && !kit.screen.text);
   assert.deepEqual(s.errors(), []);
 });
 

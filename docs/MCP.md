@@ -193,9 +193,17 @@ what happened:
 | `rejected` | The game said no; `toasts` has its words |
 | `no_effect` | Nothing changed and nothing was said: usually a wrong id or a precondition |
 | `shown` | A view or a draft: only the screen changed |
-| `decision` | A window asks a question (a De-Kicks quote, a retention offer). Answer with one of `decision.options` or `closeModal`; other game commands wait until then |
+| `decision` | A window asks a question (a De-Kicks quote, a retention offer). Answer with one of `decision.options` or `closeModal`; other game commands wait until then, and their reply only names the `window` in the way (`screen` reads it again) |
 | `quote` | With `dryRun`: `{setup, monthly, days, blocked}`, priced with the game's own helpers. Nothing happens, and no dice are rolled |
 | `stopped` | The network is bankrupt |
+
+`screen` in the result is what the player would see afterwards. When a game command left it exactly as you last got it,
+it is only `{where, open, unchanged: true}`: the button numbers still hold, and the `screen` tool shows it again.
+
+The settings of your staff (the NOC intern's standing orders, the sales desk, the optical team, the pie staff) answer
+with `now`, the values they have after the change, and do not open the staff's window. Bulk orders (every route server, every eligible
+peer, the kit at every POP, every cache box…) answer with `report`, what was done in one line, in the same way. A window
+you opened yourself (`opsOpen`, `utilities`…) stays open, and `{changed: true}` says to read it again with `screen`.
 
 `click` presses a button as a player's click does, with the button's own arguments, so a confirmation arms first
 and windows step on as they do in the game. Lists the game acts on when they change are listed with their options
