@@ -871,6 +871,11 @@ test('the outcome says what happened', () => {
   const wait = act(T, 'buildPop', { city: 'par' });
   assert.equal(wait.outcome, 'decision', 'blocked behind the question');
   assert.ok(!ev('S.pops.par'));
+  // Each blocked command names the window and no more, so a batch of them stays short.
+  const quote = act(T, 'buildPop', { city: 'par' }, true);
+  assert.ok(quote.window && quote.reason.includes(quote.window), 'which window is in the way');
+  assert.ok(JSON.stringify(quote).length < 500, 'without its text and buttons');
+  assert.ok(T('screen').buttons.some((b) => b.act === 'dkAccept'), 'which screen still reads');
   assert.equal(act(T, 'dkAccept').outcome, 'applied', 'an option answers it');
   assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied');
   // A sheet the agent opened itself is not a question, even with game commands on it.

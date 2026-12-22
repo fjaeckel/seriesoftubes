@@ -68,11 +68,13 @@ function apiDispatch(name,kind,spec,args,typed){
     :said.some(t=>t.kind==='bad')?'rejected':kind==='view'||kind==='draft'?'shown':'no_effect';
   return {action:name,outcome,toasts:apiToastLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
     ...(report!==undefined?{report}:{}),...(d?{decision:d}:{}),screen:held&&held.shot||apiScreen()};}
-// While the game waits for an answer, game commands other than its options report the question instead.
+// While the game waits for an answer, game commands other than its options report the question instead. Only its name:
+// the reply that opened the window had its text and buttons, and a batch of blocked commands would repeat them each time.
 function apiWaiting(name){
   const d=apiDecision();
-  return d&&name!=='closeModal'&&!d.options.some(o=>o.command===name)
-    ?{action:name,outcome:'decision',reason:'A window is waiting for an answer: run one of its options, or closeModal.',decision:d,screen:apiScreen()}:null;}
+  if(!d||name==='closeModal'||d.options.some(o=>o.command===name))return null;
+  const h=$('modal').querySelector('h2'),title=apiText(h||$('modal'),80).replace(/\n/g,' ');
+  return {action:name,outcome:'decision',window:title,reason:`Not run: the window "${title}" is waiting for an answer. Run one of its options (screen lists them), or closeModal.`};}
 function apiQuote(name,spec,args){
   const ui0={};
   for(const k of spec.bindsUI||[])ui0[k]=UI[k];

@@ -193,7 +193,7 @@ what happened:
 | `rejected` | The game said no; `toasts` has its words |
 | `no_effect` | Nothing changed and nothing was said: usually a wrong id or a precondition |
 | `shown` | A view or a draft: only the screen changed |
-| `decision` | A window asks a question (a De-Kicks quote, a retention offer). Answer with one of `decision.options` or `closeModal`; other game commands wait until then |
+| `decision` | A window asks a question (a De-Kicks quote, a retention offer). Answer with one of `decision.options` or `closeModal`; other game commands wait until then, and their reply only names the `window` in the way (`screen` reads it again) |
 | `quote` | With `dryRun`: `{setup, monthly, days, blocked}`, priced with the game's own helpers. Nothing happens, and no dice are rolled |
 | `stopped` | The network is bankrupt |
 
