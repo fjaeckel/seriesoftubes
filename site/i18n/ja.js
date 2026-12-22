@@ -384,6 +384,7 @@
 "banks.reach_99_of_the_internet_at":"常にインターネットの99%に到達すること。ネットワークの存在意義を調べておきました。",
 "banks.run_home_broadband_somewhere":"サービスが行き届いていない地域（アジア、アフリカ、オセアニア、南米）で家庭用ブロードバンドを提供すること。",
 "banks.send_us_your_monthly_report_by":"月次報告はFAXでお送りください。",
+"banks.serve_cloud_users_somewhere":"サービスが行き届いていない地域（アジア、アフリカ、オセアニア、南米）でクラウドのユーザーにサービスを提供すること。",
 "banks.stay_out_of_mainland_china":"中国本土には進出しないこと。コンプライアンス部の指示です。",
 "banks.stay_tier_3_number_go_up":"Tier 3のままでいること。数字は上がっても、ランクは下のままで。",
 "banks.terms_apply_several_terms":"条件があります。けっこうたくさん。",

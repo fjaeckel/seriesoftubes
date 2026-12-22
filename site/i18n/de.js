@@ -383,6 +383,7 @@
 "banks.reach_99_of_the_internet_at":"Erreiche jederzeit 99 % des Internets. Wir haben nachgeschlagen, wofür ein Netz da ist.",
 "banks.run_home_broadband_somewhere":"Biete irgendwo in einer unterversorgten Gegend Heim-Breitband an (Asien, Afrika, Ozeanien oder Südamerika).",
 "banks.send_us_your_monthly_report_by":"Schick uns deinen Monatsbericht per Fax.",
+"banks.serve_cloud_users_somewhere":"Versorge Cloud-Nutzer in einer unterversorgten Gegend (Asien, Afrika, Ozeanien oder Südamerika).",
 "banks.stay_out_of_mainland_china":"Halte dich aus Festlandchina raus. Hat Compliance gesagt.",
 "banks.stay_tier_3_number_go_up":"Bleib Tier 3. Zahl geht hoch, Rang bleibt unten.",
 "banks.terms_apply_several_terms":"Es gelten Bedingungen. Mehrere Bedingungen.",

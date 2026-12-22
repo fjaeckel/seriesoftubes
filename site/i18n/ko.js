@@ -383,6 +383,7 @@
 "banks.reach_99_of_the_internet_at":"항상 인터넷의 99%에 도달하세요. 네트워크가 뭐 하는 건지 저희가 찾아봤거든요.",
 "banks.run_home_broadband_somewhere":"인터넷이 부족한 지역(아시아, 아프리카, 오세아니아, 남아메리카)에서 가정용 브로드밴드를 운영하세요.",
 "banks.send_us_your_monthly_report_by":"월간 보고서는 팩스로 보내 주세요.",
+"banks.serve_cloud_users_somewhere":"인터넷이 부족한 지역(아시아, 아프리카, 오세아니아, 남아메리카)에서 클라우드 사용자에게 서비스하세요.",
 "banks.stay_out_of_mainland_china":"중국 본토에는 들어가지 마세요. 컴플라이언스 팀 지시예요.",
 "banks.stay_tier_3_number_go_up":"Tier 3에 머무르세요. 숫자는 위로, 등급은 아래로.",
 "banks.terms_apply_several_terms":"약관이 적용돼요. 여러 개요.",

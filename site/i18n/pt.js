@@ -381,6 +381,7 @@
 "banks.reach_99_of_the_internet_at":"Alcance 99% da internet o tempo todo. Pesquisamos para que serve uma rede.",
 "banks.run_home_broadband_somewhere":"Ofereça banda larga residencial em algum lugar mal atendido (Ásia, África, Oceania ou América do Sul).",
 "banks.send_us_your_monthly_report_by":"Mande seu relatório mensal por fax.",
+"banks.serve_cloud_users_somewhere":"Atenda usuários da sua nuvem em algum lugar mal atendido (Ásia, África, Oceania ou América do Sul).",
 "banks.stay_out_of_mainland_china":"Fique fora da China continental. O compliance mandou.",
 "banks.stay_tier_3_number_go_up":"Continue Tier 3. Número sobe, ranking fica embaixo.",
 "banks.terms_apply_several_terms":"Sujeito a condições. Várias condições.",

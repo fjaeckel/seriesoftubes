@@ -381,6 +381,7 @@
 "banks.reach_99_of_the_internet_at":"Llega al 99 % de internet en todo momento. Averiguamos para qué sirve una red.",
 "banks.run_home_broadband_somewhere":"Opera banda ancha doméstica en alguna zona desatendida (Asia, África, Oceanía o Sudamérica).",
 "banks.send_us_your_monthly_report_by":"Envíanos tu informe mensual por fax.",
+"banks.serve_cloud_users_somewhere":"Da servicio a usuarios de tu nube en alguna zona desatendida (Asia, África, Oceanía o Sudamérica).",
 "banks.stay_out_of_mainland_china":"Mantente fuera de China continental. Lo dijo Cumplimiento.",
 "banks.stay_tier_3_number_go_up":"Sigue en Tier 3. Número sube, rango se queda abajo.",
 "banks.terms_apply_several_terms":"Se aplican condiciones. Varias condiciones.",

@@ -494,6 +494,46 @@ test('#486 a cloud sees the share of traffic it really sends to each network', (
 
 })();
 
+// ─── hyper-possible-asks ───────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// What banks and customers ask of a Hyperscaler is something a Hyperscaler can do (#627, #628).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const cloud = () => {
+  const g = load({ seed: 5 });
+  g.ev("ACT.start({});ACT.charter({k:'hyper'});S.cash=1e9;S.nextFail=S.nextEvent=1e9;ACT.hsLaunch({cc:'DE'});ACT.buyTransit({city:S.home,net:'cog',tier:1});compute()");
+  return g;
+};
+
+test('#627 the Ministry of Tubes asks a cloud for users somewhere underserved, not for home broadband', () => {
+  const { ev, errors } = cloud();
+  ev("S.loans=[{id:'m',bank:'gov',start:S.day-20,amount:1e5,got:1e5,bal:1e5,apr:.02,apr0:.02,pay:2000,left:48,term:48,share:0,covs:['rural','forms'],base:{sub:0}}]");
+  assert.equal(ev("covLabel('rural')"), ev("tr('banks.serve_cloud_users_somewhere')"));
+  ev('loanTick(S.day)');
+  assert.equal(ev('S.loans[0].breach'), 1, 'users in Germany only: broken');
+  ev("ACT.hsLaunch({cc:'IN'});compute();loanTick(S.day)");
+  assert.equal(ev('S.loans[0].breach'), 2, 'launched in India, but its data law lets no region abroad serve it');
+  ev("ACT.hsLaunch({cc:'BR'});compute();loanTick(S.day)");
+  assert.equal(ev('S.loans[0].breach'), 0, 'users served in Brazil: kept');
+  assert.deepEqual(errors, []);
+});
+
+test('#628 no salesperson promises a cloud tenant NetChill on-net, and saves drop the promise', () => {
+  const { ev, errors } = cloud();
+  const promised = () => JSON.parse(ev("JSON.stringify([...new Set(Array.from({length:300},(_,i)=>salesPromise({id:'t'+i,name:'T'+i,city:S.home,city2:null,type:'cloud',bw:20,rate:100,reqs:[],p:['vm']})))])"));
+  const asks = promised();
+  assert.ok(asks.includes('gen'), 'what a cloud can do is still promised');
+  assert.equal(asks.includes('netchill'), false);
+  ev("S.biz.push({...offerCustomer(hsOffer('ent',S.home,20)),reqs:['netchill','gen']})");
+  const reqs = () => JSON.parse(ev("JSON.stringify(migrate(JSON.parse(JSON.stringify(S))).biz.find(b=>b.type==='cloud').reqs)"));
+  assert.deepEqual(reqs(), ['gen']);
+  assert.deepEqual(errors, []);
+});
+
+})();
+
 // ─── hyper-pull ────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // The demand gauge (38-hyper-pull.js) and late-game region prices (HS_LATE, 37-hyper.js).

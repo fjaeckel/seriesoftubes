@@ -382,6 +382,7 @@
 "banks.reach_99_of_the_internet_at":"Reach 99% of the internet at all times. We looked up what a network is for.",
 "banks.run_home_broadband_somewhere":"Run home broadband somewhere underserved (Asia, Africa, Oceania or South America).",
 "banks.send_us_your_monthly_report_by":"Send us your monthly report by fax.",
+"banks.serve_cloud_users_somewhere":"Serve cloud users somewhere underserved (Asia, Africa, Oceania or South America).",
 "banks.stay_out_of_mainland_china":"Stay out of mainland China. Compliance said so.",
 "banks.stay_tier_3_number_go_up":"Stay Tier 3. Number go up, rank stay down.",
 "banks.terms_apply_several_terms":"Terms apply. Several terms.",
