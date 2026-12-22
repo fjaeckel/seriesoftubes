@@ -7,6 +7,9 @@ knows every signature. In Scrub Shift the magic is gone. When a flood hits, your
 at the right place in your network, before your customers and your bank account notice. The attacker watches
 what you do and changes tactics.
 
+It is part of the Dumpster Fire level (`DIFF.extreme`) and a switch under Mad Scientist for any level. Games started
+as Dumpster Fire before it joined keep that name and their locked rules (`DIFF.extreme.was`, `diffWas()` on load).
+
 It must be **hard**. A good player loses some fights. The skill is reading traffic, placing rules where they
 help (and not where they only feel good), not hurting real users, and not running out of TCAM.
 
