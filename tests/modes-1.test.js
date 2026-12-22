@@ -497,6 +497,8 @@ test('RouteScript: parses safely, reports errors helpfully, and changes routing'
   // A short name several cities share means the one where you have a POP (Mexico City, Medan and Medellín).
   assert.match(ev("teParse('drain med').errors[0]"), /unknown city/);
   assert.deepEqual(JSON.parse(ev("(()=>{S.pops.mde=S.pops.fra;const d=[...teParse('drain med').drain];delete S.pops.mde;return JSON.stringify(d)})()")), ['mde']);
+  // Running, such a script outlives a second POP that fits the name, and one that is gone: its other lines go on.
+  assert.deepEqual(JSON.parse(ev("(()=>{const te=S.te;S.te={on:true,script:'drain med\\nspill at 85%'};const o=[],r=()=>{const p=teRules();o.push(p?[[...p.drain],p.spill]:null);};S.pops.mde=S.pops.fra;r();S.pops.mea=S.pops.fra;r();delete S.pops.mde;delete S.pops.mea;r();S.te=te;return JSON.stringify(o)})()")), [[['mde'], .85], [['mde'], .85], [[], .85]]);
   assert.equal(ev("teParse('alert(1)').n"), 0, 'nothing is ever evaluated');
   const cog = "R.useT[S.transit.find(t=>t.net==='cog').id]||0";
   const before = ev(cog);

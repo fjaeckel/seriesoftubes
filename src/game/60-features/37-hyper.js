@@ -275,7 +275,7 @@ function hsSanitize(s){if(s.charter!=='hyper'){delete s.hs;s.biz=s.biz.filter(b=
   o.rg={};if(obj(h0.rg))for(const k of Object.keys(h0.rg).slice(0,HS_RG_SAVE)){const x=h0.rg[k];if(isCity(k)&&s.pops[k]&&obj(x)&&(k===s.home||hsMetro(k,s)||hsWasSite(k))){o.rg[k]=siteFix(x,+x.t===HS_CAGE?HS_T.length:HS_CAGE);o.rg[k].mw=HS_T[o.rg[k].t].mw;if(hsPf(x)>1)o.rg[k].pf=hsPf(x);if(o.rg[k].up&&hsPf(x.up)>1)o.rg[k].up.pf=hsPf(x.up);}}
   if(s.pops[s.home]&&!o.rg[s.home]&&!Object.keys(o.rg).length)o.rg[s.home]={t:0,ready:0,mw:HS_T[0].mw};
   o.cc={};if(obj(h0.cc))for(const k of Object.keys(h0.cc).slice(0,250)){const x=h0.cc[k];if(ccInfo(k)&&!hsWhy(k,s)&&obj(x)){o.cc[k]={d:clamp(n(x.d,1),0,1e6),since:Math.round(n(x.since,0))};if(isCity(x.home))o.cc[k].home=x.home;}}
-  o.edge={};if(obj(h0.edge))for(const k of Object.keys(h0.edge).slice(0,500))if(isCity(k)&&s.pops[k]&&h0.edge[k])o.edge[k]=1;
+  o.edge={};if(obj(h0.edge))for(const k of Object.keys(h0.edge).slice(0,CITIES.length))if(isCity(k)&&s.pops[k]&&h0.edge[k])o.edge[k]=1;
   o.t1=Math.max(0,Math.round(n(h0.t1,0)));o.won=Math.max(0,Math.round(n(h0.won,0)));
   for(const b of s.biz.concat(s.offers)){if(b.type!=='cloud')continue;if(!own(CLOUD_TENANTS,b.ck))b.ck='startup';if(!Array.isArray(b.p)||!b.p.length)b.p=CLOUD_TENANTS[b.ck].p.slice();if(b.rg!==undefined&&!o.rg[b.rg])delete b.rg;}
   cxSan(h0,o,s);s.hs=o;}

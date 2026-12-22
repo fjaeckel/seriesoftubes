@@ -10,9 +10,10 @@ All notable changes to this project are documented here. The project follows
 - A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
 - 73 more big cities join the map, and 28 more in mainland China. In the US: San Francisco, Detroit, San Diego, Tampa, St. Louis, Las Vegas and 14 more. In Russia: Saint Petersburg, Novosibirsk, Kazan and 14 more. Across Asia: 32 cities from Kolkata, Lahore and Nagoya to Surabaya and Yangon. And Naples, Turin, Valencia and Puebla. Your old saves load as before (#623).
 - The new Chinese cities, from Guangzhou and Chengdu to Urumqi, are open in every game. The rules for mainland China stay: you need a licence, links come in through Hong Kong or Seoul, and the fiber belongs to the state carriers (#623).
+- Hyperscalers find more users where new cities joined, above all in China, Russia and Indonesia: launching there costs more and needs more capacity as you grow (#623).
 - Seven new cables connect the new island cities, such as Medan, Makassar, Sapporo and Naha, to the rest of the world (#623).
 - Big cities keep their names on the map when many small ones crowd around them. Before, a few dots nearby were enough to leave Moscow or Los Angeles without a name.
-- In RouteScript, a short city name that fits several cities now means the one where you have a POP.
+- In RouteScript, a short city name that fits several cities now means the one where you have a POP. A script whose city is gone keeps its other lines working.
 
 ## [5.18.0] — 2026-12-22
 

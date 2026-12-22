@@ -25,14 +25,15 @@ spill at 85%
 # Under DDoS: blackhole the target upstream (saves everyone else)
 # blackhole ddos`;
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
-function teFind(word,list,label){const w=slug(word);if(!w)return {err:tr('routescript.missing_what',{what:label})};
+function teFind(word,list,label,live){const w=slug(word);if(!w)return {err:tr('routescript.missing_what',{what:label})};
   for(const x of list)if(x.id===w||slug(x.name)===w)return {v:x.id};
   let pre=list.filter(x=>w.length>=3&&slug(x.name).startsWith(w));
-  // Several cities start like that: the one where you have a POP is meant (new cities on the map must not break a script).
-  if(pre.length>1&&list===CITIES&&S)pre=pre.filter(x=>S.pops[x.id]);if(pre.length===1)return {v:pre[0].id};
+  // Several cities start like that: the one where you have a POP is meant. A script already running (live) stays with the
+  // POP that was there first (S.pops is in that order), so a new POP or a new city on the map never breaks it.
+  if(pre.length>1&&list===CITIES&&S){pre=pre.filter(x=>S.pops[x.id]);if(live&&pre.length>1){const k=Object.keys(S.pops).find(c=>pre.some(x=>x.id===c));pre=pre.filter(x=>x.id===k);}}if(pre.length===1)return {v:pre[0].id};
   const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
   return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.name}):'')};}
-function teParse(src){const out={spill:null,tiers:[],cap:{},net:{},up:{},prep:{},protect:false,drain:new Set(),avoid:new Set(),blackhole:false,errors:[],n:0};
+function teParse(src,live){const out={spill:null,tiers:[],cap:{},net:{},up:{},prep:{},protect:false,drain:new Set(),avoid:new Set(),blackhole:false,errors:[],n:0};
   const lines=String(src||'').split('\n').slice(0,60);
   lines.forEach((raw,i)=>{const line=raw.replace(/#.*/,'').trim().toLowerCase();if(!line)return;const L=i+1;let m;
     // A spill tier (#136): from this load on, detours that add at most this many milliseconds.
@@ -43,8 +44,8 @@ function teParse(src){const out={spill:null,tiers:[],cap:{},net:{},up:{},prep:{}
     if(m=line.match(/^(prefer|avoid)\s+transit\s+(?!for\s)(.+)$/)){const r=teFind(m[2],NETS.filter(n=>n.price),tr('common.transit_provider'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.up[r.v]=m[1];out.n++;return;}
     if(m=line.match(/^prepend\s+transit\s+(.+?)\s+(\d+)$/)){const v=+m[2];if(v<1||v>3){out.errors.push(tr('routescript.line_n_prepend_1_to_3',{n:L}));return;}const r=teFind(m[1],NETS.filter(n=>n.price),tr('common.transit_provider'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.prep[r.v]=v;out.n++;return;}
     if(line==='protect customers'){out.protect=true;out.n++;return;}
-    if(m=line.match(/^drain\s+(.+)$/)){const r=teFind(m[1],CITIES,tr('common.city'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.drain.add(r.v);out.n++;return;}
-    if(m=line.match(/^avoid\s+link\s+(.+?)\s*(?:-|\bto\b|→)\s*(.+)$/)){const a=teFind(m[1],CITIES,tr('common.city')),b=teFind(m[2],CITIES,tr('common.city'));if(a.err||b.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:a.err||b.err}));return;}out.avoid.add(a.v<b.v?a.v+'|'+b.v:b.v+'|'+a.v);out.n++;return;}
+    if(m=line.match(/^drain\s+(.+)$/)){const r=teFind(m[1],CITIES,tr('common.city'),live);if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.drain.add(r.v);out.n++;return;}
+    if(m=line.match(/^avoid\s+link\s+(.+?)\s*(?:-|\bto\b|→)\s*(.+)$/)){const a=teFind(m[1],CITIES,tr('common.city'),live),b=teFind(m[2],CITIES,tr('common.city'),live);if(a.err||b.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:a.err||b.err}));return;}out.avoid.add(a.v<b.v?a.v+'|'+b.v:b.v+'|'+a.v);out.n++;return;}
     if(line==='blackhole ddos'){out.blackhole=true;out.n++;return;}
     out.errors.push(tr('routescript.line_n_i_don_t_understand',{n:L,text:raw.trim().slice(0,40)}));});
   return out;}
@@ -124,7 +125,8 @@ function teHelpModal(){const rule=(code,what)=>`<dt><code>${code}</code></dt><dd
   ${TE_RECIPES.map(r=>`<div class="terec"><div><b>${tr(r.n)}</b><div class="meta">${tr(r.d)}</div></div>${btn(tr('common.load'),'teRecipe',{id:r.id},'sm')}</div>`).join('')}</div>
   <div class="btns" style="margin-top:12px">${btn(tr('routescript.back_to_the_editor'),'teBack',{},'big')}</div>`);}
 let TE_CACHE={src:null,p:null};
-function teRules(){if(!S||!S.te||!S.te.on||!S.te.script||!coreTE())return null;const k=S.te.script+'\n'+Object.keys(S.pops).join();if(TE_CACHE.src!==k)TE_CACHE={src:k,p:teParse(S.te.script)};return TE_CACHE.p.errors.length?null:TE_CACHE.p;}
+// A line that no longer means anything (its city has no POP any more, say) is left out; the others keep working.
+function teRules(){if(!S||!S.te||!S.te.on||!S.te.script||!coreTE())return null;const k=S.te.script+'\n'+Object.keys(S.pops).join();if(TE_CACHE.src!==k)TE_CACHE={src:k,p:teParse(S.te.script,true)};return TE_CACHE.p.n?TE_CACHE.p:null;}
 function teModal(msg){const src=UI.teDraft!==undefined?UI.teDraft:(S.te.script||TE_EXAMPLE);
   openModal(`<div style="display:flex;align-items:center"><div><div class="eyebrow">${tr('routescript.auto_te_controller')}</div><h2 style="font-size:26px">RouteScript</h2></div><button class="x" data-act="teClose" aria-label="${tr('common.close')}">×</button></div>
   <p class="tagline">${tr('routescript.write_rules_check_them_against_live')}</p>
