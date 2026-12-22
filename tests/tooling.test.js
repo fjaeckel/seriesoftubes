@@ -703,6 +703,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createSession, TOOLS, actArgs } = require('../scripts/lib/mcp-game');
+const { load } = require('./harness');
 
 const tools = (s) => (name, args = {}) => TOOLS.find((t) => t.name === name).run(s, args);
 const BIG = path.join(__dirname, 'fixtures', 'big-network.json');
@@ -949,6 +950,56 @@ test('an order for the whole network says what was done in one line, and leaves 
   const kit = act(T, 'utilityPeers');
   assert.ok(kit.report && !ev("$('modal').hidden") && !kit.screen.text);
   assert.deepEqual(s.errors(), []);
+});
+
+test('a sheet that stays open never answers with what an earlier command left on it', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  T('act', { action: 'utilities' });
+  assert.match(act(T, 'utilityKitAll').report, /installed/);
+  for (const [n, a] of [['utilityKitAll'], ['ptAll', { k: 'hub' }]]) {
+    const r = act(T, n, a);
+    assert.deepEqual([r.outcome, r.report], ['no_effect', undefined], `${n}: nothing to do, nothing reported`);
+  }
+  ev('closeModal()');
+  // The optical team's proposals shift up when one is dropped: the numbers read before must not press the next one's.
+  act(T, 'optxHire', { size: 's' });
+  ev("S.optx.prop=[['fra','par'],['fra','lon'],['ams','par']].map(([a,b])=>({k:a+'|'+b,a,b,cost:1e6,mo:1e4,days:30,pay:12,gain:1e5,gbps:100,km:500}))");
+  T('act', { action: 'optxOpen' });
+  const drop = T('screen').buttons.filter((b) => b.act === 'optxDrop')[1];
+  const r = act(T, 'optxDrop', { i: 0 });
+  assert.deepEqual([r.now, r.screen.changed], [{ proposals: 2 }, true]);
+  assert.throws(() => T('click', { button: drop.n }), /Call screen first/);
+  assert.equal(ev('S.optx.prop.map(p=>p.k).join()'), 'fra|lon,ams|par', 'neither proposal was touched');
+  assert.equal(T('click', { button: T('screen').buttons.find((b) => b.act === 'optxDrop').n }).outcome, 'applied', 'read again, they work');
+  assert.equal(act(T, 'optxPay', { v: '0' }).now.paybackMonths, ev('S.optx.pay'));
+  ev("closeModal();pieGet().co='Probe Pies';S.pst=Object.assign(pstNew(),{who:'dir'})");
+  assert.deepEqual(act(T, 'pstSwap', { who: 'reg' }).now, { specialist: 'reg' });
+  // Custom only shows the categories, so there the sheet is the answer.
+  act(T, 'salesHire', { id: 'eng' }); ev('closeModal()');
+  const custom = act(T, 'salesKinds', { m: 'custom' });
+  assert.equal(custom.outcome, 'shown');
+  assert.ok(custom.screen.buttons.some((b) => b.act === 'salesCat'));
+  assert.equal(act(T, 'salesCat', { c: 'net' }).outcome, 'applied', 'and nothing waits for an answer');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('in the player\'s tab, a setting leaves their Pie Control turning, and several tools each get the screen whole', () => {
+  const { ev, errors } = load({ agent: true });
+  const T = (action, args) => ev(`TUBES.call('act',${JSON.stringify({ action, args })},{relay:true})`);
+  ev('ACT.start({});S.lvl=9;S.cash=1e12;compute()');
+  T('opsHire', { id: 'annie' });
+  ev(`closeModal();var globe=document.createElement('canvas');globe.className='pgcv';globe.getContext=()=>new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});
+    openModal('<h2>Pie</h2>','pie');$('modalCard').appendChild(globe);API_MODAL.hand=true;pieGlobeOpen(globe,pieGlobeData)`);
+  assert.equal(T('opsToggle', { k: 'transit' }).outcome, 'applied');
+  assert.equal(ev("$('modal').className"), 'pie', 'their window is back');
+  assert.equal(ev('globe.isConnected&&PG.cv===globe&&!!PG.on'), true, 'and its globe still runs');
+  ev('closeModal()');
+  T('launchBB', { city: 'fra' });
+  assert.equal(T('opsFloor', { v: '1' }).screen.unchanged, true);
+  ev('API_RELAY.tools=2');
+  assert.ok(T('opsFloor', { v: '2' }).screen.text, 'another tool may have read the last one');
+  assert.deepEqual(errors, []);
 });
 
 test('a dry run prices every command that has a price, and changes nothing', () => {

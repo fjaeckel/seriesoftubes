@@ -42,7 +42,8 @@ function apiScreen(where,offset=0){
 // The screen after a game command: whole when it changed, else only that it did not (its button numbers still hold).
 function apiScreenAfter(){
   const was=API_SEEN,s=apiScreen();
-  return API_SEEN===was?{where:s.where,open:s.open,unchanged:true}:s;}
+  // Of several tools on the relay, only one got the last screen: they all get it whole.
+  return API_SEEN===was&&!(API_CTX.relay&&API_RELAY.tools>1)?{where:s.where,open:s.open,unchanged:true}:s;}
 
 /* ---------- windows: the tool's own sheets, and the game's questions ----------
    A window the tool opened itself (a view, a draft, the link window, a sheet it clicked inside) is something to read
@@ -67,7 +68,9 @@ function apiHold(){const m=$('modal'),c=$('modalCard');
 function apiRestore(h){const m=$('modal'),c=$('modalCard');
   if(!m.hidden&&m.className===h.cls&&c.childNodes.length===h.nodes.length&&h.nodes.every((n,i)=>c.childNodes[i]===n)){API_MODAL.hand=true;return;}
   m.className=h.cls;if(h.aria!==null)c.setAttribute('aria-modal',h.aria);c.replaceChildren(...h.nodes);
-  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;}
+  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;
+  // Closing the tool's own window stopped the globe of the player's Pie Control: it turns again on its canvas.
+  const cv=c.querySelector('.pgcv');if(cv)pieGlobeOpen(cv,pieGlobeData);}
 
 function apiPanel({city:c,link,network:q,tab,left}={}){
   if(left!==undefined){if(!['goals','deals','noc','nets'].includes(left))apiFail('left is one of goals, deals, noc, nets.');ACT.leftTab({t:left});return apiScreen('left');}

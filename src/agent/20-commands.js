@@ -8,7 +8,7 @@
    for the action (confirmations); confirm 'arg' (passed through) or 'double' (the game arms a button first); decides
    (may end in a question); reads 'modal' (the window's text is the report) or 'status' (only what the sheet it opens says was done); sheet (the window it opens is one to read,
    never a question); now(args) (a setting on such a sheet: the result says the value it has now, and the sheet stays shut
-   unless it was open); watch (extra fingerprint paths, #name
+   unless it was open; undefined: the sheet itself is the answer); watch (extra fingerprint paths, #name
    filled from args); quote (the dry run, priced with the game's own helpers); doc. */
 const apiOptxNow=()=>({size:S.optx.size,mode:S.optx.mode,budget:S.optx.bud||'no limit',paybackMonths:S.optx.pay});
 const apiDeskNow=()=>{const a=S.slAuto||{};return {signs:!!a.on,renews:!!a.ren,min:a.min,notKinds:a.no||[]};};
@@ -354,7 +354,7 @@ const API_CMD={
   doc:'With the CEO running sales: pay for a board meeting that brings a VP of Sales, who frees the desk a month later.'},
  salesAuto:{args:[],watch:['slAuto'],now:()=>apiDeskNow(),
   doc:'With someone at the sales desk: switch automatic signing on or off. Once a game day they sign the offers that fit, in their own style: eng and ceo after a routing trial (one a day; an offer that did not fit waits a week), shark every offer whose POPs are up, promises and all, while the cash covers the commission. Orbit offers sign only where the sky can deliver them today: a crust over the city, a dish to land them, room for all of their bandwidth (the shark only needs the crust and the dish, and oversells the bandwidth). Nobody at the desk: nothing is signed for you.'},
- salesKinds:{args:[['m','salesKindsMode']],watch:['slAuto'],now:()=>apiDeskNow(),
+ salesKinds:{args:[['m','salesKindsMode']],watch:['slAuto'],sheet:true,now:a=>a.m==='custom'?undefined:apiDeskNow(),
   doc:'With someone at the sales desk: all (the desk may sign every kind of deal again; clears slAuto.no) or custom (show the categories, to switch kinds off with salesCat or salesKind).'},
  salesCat:{args:[['c','salesCat']],watch:['slAuto'],now:()=>apiDeskNow(),
   doc:'With someone at the sales desk: switch a whole category of deals off for the desk, or back on if every kind in it is off. Categories: net (internet access: DIA, hosting, ISPs, transit-like), circ (private circuits: L2VPN, DCI, SD-WAN, latency routes), game (game servers, cloud gaming), event (events and elephant flows), cap (fibre, waves and capacity), orbit (orbit customers). Off covers kinds the level brings later too.'},

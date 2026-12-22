@@ -199,11 +199,14 @@ what happened:
 
 `screen` in the result is what the player would see afterwards. When a game command left it exactly as you last got it,
 it is only `{where, open, unchanged: true}`: the button numbers still hold, and the `screen` tool shows it again.
+Several clients of one `--http` server share the game and its last screen, so one of them can get `unchanged` for a
+screen another client read: call `screen`. Several tools on the relay always get it whole.
 
 The settings of your staff (the NOC intern's standing orders, the sales desk, the optical team, the pie staff) answer
 with `now`, the values they have after the change, and do not open the staff's window. Bulk orders (every route server, every eligible
 peer, the kit at every POP, every cache box…) answer with `report`, what was done in one line, in the same way. A window
-you opened yourself (`opsOpen`, `utilities`…) stays open, and `{changed: true}` says to read it again with `screen`.
+you opened yourself (`opsOpen`, `utilities`…) stays open, and `{changed: true}` says to read it again with `screen`:
+the button numbers from before no longer work.
 
 `click` presses a button as a player's click does, with the button's own arguments, so a confirmation arms first
 and windows step on as they do in the game. Lists the game acts on when they change are listed with their options
