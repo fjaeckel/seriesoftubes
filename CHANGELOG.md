@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The project follows
 - AI agents playing through the Agent API now get a short answer when an open window blocks a command: which window it is and how to go on. Before, every blocked command repeated the window's whole text and all its buttons, so an agent that sent many commands at once could run out of memory.
 - AI agents playing through the Agent API no longer get the whole open panel back with every command when nothing in it changed: the answer says so, and the agent can still ask for the panel at any time. Before, the same panel over and over could be a large part of everything an agent had to read.
 - AI agents playing through the Agent API can now change several settings of the NOC intern, the sales desk, the optical team or the pie staff in a row: each answers with its new value. Before, the first change opened a window that had to be closed before the next command.
+- For AI agents playing through the Agent API, orders for the whole network (join every route server, peer with everyone, upgrade every cache, the redundancy kit everywhere) now answer with one line saying what was done. Before, they left a long window open that blocked the next command.
 
 ## [5.17.0] — 2026-12-21
 

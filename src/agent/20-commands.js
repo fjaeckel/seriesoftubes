@@ -6,7 +6,7 @@
    required]; bind(args) writes the UI a panel would set (bindsUI: the UI keys it touches, restored after a dry run);
    open/dom: the window an input lives in and the fields that must exist before dispatch; pass(args) reshapes the args
    for the action (confirmations); confirm 'arg' (passed through) or 'double' (the game arms a button first); decides
-   (may end in a question); reads 'modal' (the window's text is the report); sheet (the window it opens is one to read,
+   (may end in a question); reads 'modal' (the window's text is the report) or 'status' (only what the sheet it opens says was done); sheet (the window it opens is one to read,
    never a question); now(args) (a setting on such a sheet: the result says the value it has now, and the sheet stays shut
    unless it was open); watch (extra fingerprint paths, #name
    filled from args); quote (the dry run, priced with the game's own helpers); doc. */
@@ -158,7 +158,7 @@ const API_CMD={
  cacheUp:{args:[['city','cityId'],['net','netId']],watch:['caches'],
   quote:a=>{if(!S||!S.pops[a.city])return {};const xs=cacheUpFit(a.city,cachesAt(a.city).filter(x=>x.net===a.net&&cacheSmall(x)));return {monthly:cacheUpMo(xs)};},
   doc:'Upgrade that CDN\'s undersized boxes at one POP in place to the size a new box gets there (400G behind 400G or faster router ports), as many as the free router ports take. Each keeps its building; the rent rises to the bigger box\'s.'},
- cacheUpAll:{args:[['quote','string',false],['ok','boolean',false],['city','cityId',false]],watch:['caches'],
+ cacheUpAll:{args:[['quote','string',false],['ok','boolean',false],['city','cityId',false]],watch:['caches'],reads:'status',
   quote:a=>{const q=S?cacheUpAll():null;return q?{monthly:q.mo,key:q.key}:{};},
   pass:a=>({city:a.city,ok:true,quote:a.quote??((S&&cacheUpAll())||{}).key}),
   doc:'Upgrade every undersized cache box on the network in place, POP by POP as far as free router ports allow. Without ok the Utilities sheet lists them first; pass the quote\'s key back and the game checks the list has not changed.'},
@@ -647,21 +647,21 @@ const API_CMD={
  popStdClear:{args:[],watch:['popStd'],
    doc:'Stop setting a standard; new POPs go back to one basic router.'},
 /* ---------- utilities ---------- */
- utilityRouteServers:{args:[],watch:['rs'],
+ utilityRouteServers:{args:[],watch:['rs'],reads:'status',
    doc:'Join the route server at every IX you have a port at. One call does what the button does.'},
  utilityKit:{args:[['city','cityId'],['cost','integer',false]],watch:['pops.#city','caches'],
    quote:a=>{const q=S?utilityKit(a.city):null;return q?{setup:q.cost,monthly:q.mo}:{};},
    pass:a=>({city:a.city,cost:a.cost??((utilityKit(a.city)||{}).cost)}),
    doc:'Install the POP redundancy kit in one go: generator, second building, a second router, and the cache boxes balanced between sites. Pass the quoted setup as cost; the game checks it still matches. Nothing to do reads as no_effect.'},
- utilityKitAll:{args:[['cost','integer',false],['city','cityId',false]],watch:['pops','caches'],
+ utilityKitAll:{args:[['cost','integer',false],['city','cityId',false]],watch:['pops','caches'],reads:'status',
    quote:a=>{const q=S?utilityKitAll():null;return q?{setup:q.cost,monthly:q.mo}:{setup:0};},
    pass:a=>({city:a.city,cost:a.cost??((utilityKitAll()||{}).cost)}),
    doc:'Install the redundancy kit at every POP still missing part of it, at one quoted price. From customer level 2. Pass the quoted setup as cost.'},
- utilityLagSplit:{args:[['add','boolean',false],['cost','integer',false],['city','cityId',false]],watch:['transit','pni','ixSite','ixn'],
+ utilityLagSplit:{args:[['add','boolean',false],['cost','integer',false],['city','cityId',false]],watch:['transit','pni','ixSite','ixn'],reads:'status',
    quote:a=>{const q=S?lagSplitAll():null;return q&&a.add?{setup:q.cost,monthly:q.mo}:{setup:0};},
    pass:a=>({city:a.city,add:!!a.add,cost:a.cost??((S&&lagSplitAll())||{}).cost}),
    doc:'Split every transit, PNI and IX LAG at POPs with a second site across both buildings, in one batch. Bundles of two or more move for free; with add, single ports first get a second member at the quoted price (PNI members land when the network delivers them). Pass the quoted setup as cost when add is set. From customer level 2.'},
- utilityKitNew:{args:[['city','cityId',false]],watch:['ops'],
+ utilityKitNew:{args:[['city','cityId',false]],watch:['ops'],now:()=>({template:S.ops.tpl}),
    doc:'Put the redundancy kit in the intern\'s new-POP template, or take it out (the same switch as in the Ops sheet).'},
  ptSave:{args:[['city','cityId'],['k','popTier']],watch:['popTiers'],
    doc:'Save a POP\'s routers (model and count) as one of three POP standards: micro, medium or hub. The POP is marked as that kind. From customer level 2.'},
@@ -669,7 +669,7 @@ const API_CMD={
    quote:a=>{const q=S?ptPlan(a.city,a.k):null;return q?{setup:q.cost,monthly:q.mo,blocked:q.why?[q.why]:[]}:{setup:0};},
    pass:a=>({city:a.city,k:a.k,cost:a.cost??((S&&ptPlan(a.city,a.k))||{cost:0}).cost}),
    doc:'Mark a POP as one kind and bring its routers up to that standard: add routers, swap to the standard\'s model if it is bigger. Never a step down. Pass the quoted setup as cost.'},
- ptAll:{args:[['k','popTier'],['cost','integer',false],['city','cityId',false]],watch:['pops','popTiers'],
+ ptAll:{args:[['k','popTier'],['cost','integer',false],['city','cityId',false]],watch:['pops','popTiers'],reads:'status',
    quote:a=>{const A=S?ptAll(a.k):null;return A?{setup:A.cost}:{setup:0};},
    pass:a=>({k:a.k,city:a.city,cost:a.cost??(ptAll(a.k)||{}).cost}),
    doc:'Bring every POP marked as one kind up to that standard, at one quoted price. Pass the quoted setup as cost.'},
@@ -677,12 +677,12 @@ const API_CMD={
    quote:a=>{const q=S?utilityCaches(a.city):null;return q?{key:q.key}:{};},
    pass:a=>({city:a.city,quote:a.quote??((utilityCaches(a.city)||{}).key)}),
    doc:'Request a cache from each eligible provider at each site of the city, as many as demand asks for. Pass the quote\'s key back; the game checks the list has not moved under it.'},
- utilityPeers:{args:[],watch:['peers'],
+ utilityPeers:{args:[],watch:['peers'],reads:'status',
    doc:'Request peering with every eligible peer across every IX you have joined.'},
 /* ---------- the peering manager ---------- */
- pmReq:{args:[['id','netId']],watch:['peers'],
+ pmReq:{args:[['id','netId']],watch:['peers'],reads:'status',
    doc:'Request peering with one network at every exchange where it would say yes today (the peering manager\'s Request).'},
- pmJoin:{args:[['x','ixId'],['tier','portTier']],watch:['ixp'],
+ pmJoin:{args:[['x','ixId'],['tier','portTier']],watch:['ixp'],reads:'status',
    doc:'Join an exchange the peering manager suggests, with a port of that size; the same as buyIx, then back to the manager.'},
 /* ---------- renaming ---------- */
  renameGo:{args:[['name','string']],open:'rename',dom:['rnIn'],watch:['name'],

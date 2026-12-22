@@ -928,6 +928,29 @@ test('the settings of the staff answer with their value, one after another, with
   assert.deepEqual(s.errors(), []);
 });
 
+test('an order for the whole network says what was done in one line, and leaves no window open', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev("S.ixp.fra=1;S.ixp.ams=1;compute();closeModal()");
+  const rs = act(T, 'utilityRouteServers');
+  assert.equal(rs.outcome, 'applied');
+  assert.match(rs.report, /Joined 2 route servers/);
+  assert.ok(ev("$('modal').hidden") && JSON.stringify(rs).length < 4000);
+  assert.equal(act(T, 'utilityRouteServers').outcome, 'no_effect', 'nothing left to join');
+  assert.equal(act(T, 'utilityKitAll').outcome, 'applied');
+  assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied', 'nothing waits for an answer');
+  // An exchange that answers with a quote is still a question.
+  ev('delete S.ixp.fra;compute()');
+  const q = act(T, 'pmJoin', { x: 'fra', tier: 1 });
+  assert.equal(q.outcome, 'decision');
+  assert.ok(q.decision.options.some((o) => o.command === 'dkAccept'));
+  // A sheet the agent opened stays open.
+  act(T, 'closeModal');
+  T('act', { action: 'utilities' });
+  const kit = act(T, 'utilityPeers');
+  assert.ok(kit.report && !ev("$('modal').hidden") && !kit.screen.text);
+  assert.deepEqual(s.errors(), []);
+});
+
 test('a dry run prices every command that has a price, and changes nothing', () => {
   const { s, T, ev } = sandbox({ pops: ['ams'] });
   act(T, 'orderDf', { a: 'fra', b: 'par', source: 'lease', system: 'lite' });

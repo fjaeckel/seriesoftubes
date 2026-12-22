@@ -37,7 +37,7 @@ function apiDispatch(name,kind,spec,args,typed){
   const mine=apiIsSheet()||(typed&&kind==='game'&&!!spec.open),held=apiPlayerWin()?apiHold():null,wasOpen=apiModalOpen()&&!held;
   apiTake();
   const ref=S,cash=S?S.cash:0,f0=apiFp(spec&&spec.watch,args),paid=apiMeter();
-  let threw=null,report,now;
+  let threw=null,report,now,brief=typed&&!!(spec&&spec.now);
   try{
     if(typed&&kind==='game'){
       if(spec.open){ACT[spec.open](spec.openArgs?spec.openArgs(args):{});apiMarkSheet();}
@@ -50,9 +50,13 @@ function apiDispatch(name,kind,spec,args,typed){
       ACT[name](a);
       if(spec.confirm==='double')ACT[name](a);
       if(spec.reads==='modal'&&apiModalOpen()&&!apiPlayerWin()){report=apiText($('modal'));closeModal();}
+      // A bulk order ends on the Utilities sheet or the peering manager, whose status line says what was done. Without
+      // that line the window is another one (the quote of an exchange), and stays.
+      if(spec.reads==='status'&&apiModalOpen()&&!apiPlayerWin()){const p=$('modal').querySelector('[role="status"]');if(p){report=apiText(p);brief=true;}}
       // A staff sheet's setting: its new value is the answer, not the whole sheet the game draws again.
-      if(spec.now){now=spec.now(args);if(!wasOpen&&apiModalOpen()&&!apiPlayerWin())closeModal();}
-      if((spec.now||spec.sheet)&&apiModalOpen()&&!apiPlayerWin())apiMarkSheet();
+      if(spec.now)now=spec.now(args);
+      if(brief&&!wasOpen&&apiModalOpen()&&!apiPlayerWin())closeModal();
+      if((brief||spec.sheet)&&apiModalOpen()&&!apiPlayerWin())apiMarkSheet();
     }else ACT[name](args);
   }catch(e){threw=e;}
   const charged=paid();
@@ -64,15 +68,15 @@ function apiDispatch(name,kind,spec,args,typed){
     held.shot=shot;}
   if(threw){apiTake();apiFail(`${name} failed: ${threw&&threw.message||threw}`);}
   if(!apiModalOpen()||apiPlayerWin())API_SHEET=null;
-  else if(mine||kind!=='game'||typed&&(spec.now||spec.sheet))apiMarkSheet();
+  else if(mine||kind!=='game'||typed&&(brief||spec.sheet))apiMarkSheet();
   else API_SHEET=null;
   const said=apiTake(),d=apiDecision();
-  const outcome=d?'decision':S!==ref||apiFp(spec&&spec.watch,args)!==f0||report!==undefined?'applied'
+  const outcome=d?'decision':S!==ref||apiFp(spec&&spec.watch,args)!==f0||report!==undefined&&!brief?'applied'
     :said.some(t=>t.kind==='bad')?'rejected':kind==='view'||kind==='draft'?'shown':'no_effect';
   return {action:name,outcome,toasts:apiToastLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
     ...(report!==undefined?{report}:{}),...(now!==undefined?{now}:{}),...(d?{decision:d}:{}),
     // The sheet stayed open behind a setting: said, not sent. The buttons last read keep their numbers.
-    screen:held&&held.shot||(typed&&spec&&spec.now&&wasOpen&&apiModalOpen()?{where:'modal',open:apiOpen(),changed:outcome==='applied'}:kind==='game'?apiScreenAfter():apiScreen())};}
+    screen:held&&held.shot||(brief&&wasOpen&&apiModalOpen()?{where:'modal',open:apiOpen(),changed:outcome==='applied'}:kind==='game'?apiScreenAfter():apiScreen())};}
 // While the game waits for an answer, game commands other than its options report the question instead. Only its name:
 // the reply that opened the window had its text and buttons, and a batch of blocked commands would repeat them each time.
 function apiWaiting(name){

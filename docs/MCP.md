@@ -201,8 +201,9 @@ what happened:
 it is only `{where, open, unchanged: true}`: the button numbers still hold, and the `screen` tool shows it again.
 
 The settings of your staff (the NOC intern's standing orders, the sales desk, the optical team, the pie staff) answer
-with `now`, the values they have after the change, and do not open the staff's window. A window you opened yourself
-(`opsOpen`, `salesOpen`…) stays open, and `{changed: true}` says to read it again with `screen`.
+with `now`, the values they have after the change, and do not open the staff's window. Bulk orders (every route server, every eligible
+peer, the kit at every POP, every cache box…) answer with `report`, what was done in one line, in the same way. A window
+you opened yourself (`opsOpen`, `utilities`…) stays open, and `{changed: true}` says to read it again with `screen`.
 
 `click` presses a button as a player's click does, with the button's own arguments, so a confirmation arms first
 and windows step on as they do in the game. Lists the game acts on when they change are listed with their options
