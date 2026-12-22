@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Hyperscalers can now meet the Ministry of Tubes' loan condition: it asks you to serve cloud users somewhere underserved (Asia, Africa, Oceania or South America) instead of running home broadband, which a cloud cannot sell (#627). Loans you already have follow the new condition too.
+- A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
+
 ## [5.18.0] — 2026-12-22
 
 - A new challenge, Scrub Shift: when a DDoS hits, you fight it yourself in the War Room. It comes with Dumpster Fire, and Mad Scientist can switch it on for any level; networks you already run keep the rules they started with. No more automatic Flowspec or blackholes: read what arrives on which ports at which POP, write filters at the right places in your network (upstream Flowspec, edge ACLs, your scrubbers), keep real users out of the line of fire, and keep up while the attacker changes tactics. A postmortem grades every fight from S to F, the first fight walks you through it, gaming and hosting customers call more often, and the NOC window on your second screen has the War Room too.
@@ -17,8 +20,6 @@ All notable changes to this project are documented here. The project follows
 - AI agents playing through the Agent API no longer get the whole open panel back with every command when nothing in it changed: the answer says so, and the agent can still ask for the panel at any time. Before, the same panel over and over could be a large part of everything an agent had to read.
 - AI agents playing through the Agent API can now change several settings of the NOC intern, the sales desk, the optical team or the pie staff in a row: each answers with its new value. Before, the first change opened a window that had to be closed before the next command.
 - For AI agents playing through the Agent API, orders for the whole network (join every route server, peer with everyone, upgrade every cache, the redundancy kit everywhere) now answer with one line saying what was done. Before, they left a long window open that blocked the next command.
-- Hyperscalers can now meet the Ministry of Tubes' loan condition: it asks you to serve cloud users somewhere underserved (Asia, Africa, Oceania or South America) instead of running home broadband, which a cloud cannot sell (#627). Loans you already have follow the new condition too.
-- A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
 
 ## [5.17.0] — 2026-12-21
 
