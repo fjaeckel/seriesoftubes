@@ -23,6 +23,7 @@ const BANKS={
  shark:{name:'Loan Shark Telecom Finance',col:'#37474F',min:'C',apr:[.6,.9],amt:[1,2],term:[4,8],covs:[],shark:true,blurb:tr('banks.always_open_ask_no_questions_do')},
 };
 const RATINGS=['C','CCC','B','BB','BBB','A','AA','AAA'];
+const RURAL_REG=['AS','AF','OC','SA'];
 const COVS={
  peer30:{l:tr('banks.keep_your_peering_ratio_above_30'),ok:()=>(R.peerShare||0)>=0.3},
  continents2:{l:tr('banks.keep_pops_on_at_least_2'),ok:()=>regionsCount()>=2},
@@ -38,7 +39,8 @@ const COVS={
  spaetzle:{l:tr('banks.peer_at_the_spatzle_ix_in'),ok:()=>S.ixp.stg!==undefined,no:()=>modeOn('outcast')},
  kehrwoche:{l:tr('banks.do_the_kehrwoche_keep_your_noc'),ok:()=>!S.inc.some(i=>S.day-i.start>7)},
  app:{l:tr('banks.download_our_app_and_enable_all'),ok:()=>true},
- rural:{l:tr('banks.run_home_broadband_somewhere'),ok:()=>Object.keys(S.pops).some(c=>S.pops[c].bb&&['AS','AF','OC','SA'].includes(CITY[c].reg))},
+ // A Hyperscaler sells no home broadband (M7): it serves users in such a country instead (#627).
+ rural:{l:()=>hyper()?tr('banks.serve_cloud_users_somewhere'):tr('banks.run_home_broadband_somewhere'),ok:()=>hyper()?Object.keys(S.hs.cc).some(cc=>RURAL_REG.includes(ccInfo(cc)?.reg)&&hsQ(R,cc)>0):Object.keys(S.pops).some(c=>S.pops[c].bb&&RURAL_REG.includes(CITY[c].reg))},
  forms:{l:tr('banks.fill_in_form_t_17b_in'),ok:()=>true},
  hodl:{l:tr('banks.never_sell_your_tubecoin_diamond'),ok:()=>true},
  oddpops:{l:tr('banks.always_run_an_odd_number_of'),ok:()=>Object.keys(S.pops).length%2===1},

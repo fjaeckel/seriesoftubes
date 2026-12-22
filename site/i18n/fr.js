@@ -381,6 +381,7 @@
 "banks.reach_99_of_the_internet_at":"Atteins 99 % d’Internet en permanence. On a cherché à quoi sert un réseau.",
 "banks.run_home_broadband_somewhere":"Propose du haut débit résidentiel dans une zone mal desservie (Asie, Afrique, Océanie ou Amérique du Sud).",
 "banks.send_us_your_monthly_report_by":"Envoie-nous ton rapport mensuel par fax.",
+"banks.serve_cloud_users_somewhere":"Sers des utilisateurs de ton cloud dans une zone mal desservie (Asie, Afrique, Océanie ou Amérique du Sud).",
 "banks.stay_out_of_mainland_china":"Reste hors de Chine continentale. Ordre de la conformité.",
 "banks.stay_tier_3_number_go_up":"Reste Tier 3. Chiffre monter, rang rester en bas.",
 "banks.terms_apply_several_terms":"Des conditions s’appliquent. Plusieurs conditions.",

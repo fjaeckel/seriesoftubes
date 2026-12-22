@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Hyperscalers can now meet the Ministry of Tubes' loan condition: it asks you to serve cloud users somewhere underserved (Asia, Africa, Oceania or South America) instead of running home broadband, which a cloud cannot sell (#627). Loans you already have follow the new condition too.
+- A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
+
 ## [5.18.0] — 2026-12-22
 
 - A new challenge, Scrub Shift: when a DDoS hits, you fight it yourself in the War Room. It comes with Dumpster Fire, and Mad Scientist can switch it on for any level; networks you already run keep the rules they started with. No more automatic Flowspec or blackholes: read what arrives on which ports at which POP, write filters at the right places in your network (upstream Flowspec, edge ACLs, your scrubbers), keep real users out of the line of fire, and keep up while the attacker changes tactics. A postmortem grades every fight from S to F, the first fight walks you through it, gaming and hosting customers call more often, and the NOC window on your second screen has the War Room too.
