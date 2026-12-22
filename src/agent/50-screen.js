@@ -3,12 +3,15 @@
    (goals, deals, noc, nets). */
 const API_ROOT={modal:'modal',bank:'bankBox',dash:'dash',panel:'panel',left:'leftBody',puzzle:'pzBox'};
 const apiShown=w=>{const el=$(API_ROOT[w]);return !!el&&!el.hidden;};
+const apiOpen=()=>Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
 const apiModalOpen=()=>apiShown('modal');
 // A window the player opened by hand (API_MODAL.hand, 75-mode.js) is theirs: a tool reads it but never answers,
 // closes or replaces it, and it is never a question the game is waiting on.
 const apiPlayerWin=()=>apiModalOpen()&&API_MODAL.hand;
 // The buttons of the last screen a tool read, for click. Set by apiScreen.
 let API_LAST=[];
+// That screen itself, its cut-off text included: a command that left it as it was does not send it again (apiScreenAfter).
+let API_SEEN='';
 function apiControls(root,player){
   const out=[];
   for(const b of root.querySelectorAll('[data-act],select[data-chg]')){
@@ -22,7 +25,7 @@ function apiControls(root,player){
 function apiScreen(where,offset=0){
   if(where===null)where=undefined;
   if(where!==undefined&&!API_ROOT[where])apiFail(`where is one of ${Object.keys(API_ROOT).join(', ')}.`);
-  const open=Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
+  const open=apiOpen();
   const w=where||['modal','bank','dash','panel','puzzle'].find(apiShown)||'panel';
   const root=$(API_ROOT[w]),player=w==='modal'&&apiPlayerWin();
   API_LAST=root?apiControls(root,player):[];
@@ -35,7 +38,13 @@ function apiScreen(where,offset=0){
   if(from)out.textFrom=from;
   if(more>0)out.textMore=`${more} more characters: call screen with where "${w}" and offset ${from+API_MAX_TEXT}`;
   out.buttons=API_LAST.map((b,i)=>({n:i,...b}));
+  API_SEEN=JSON.stringify([out,all]);
   return out;}
+// The screen after a game command: whole when it changed, else only that it did not (its button numbers still hold).
+function apiScreenAfter(){
+  const was=API_SEEN,s=apiScreen();
+  // Of several tools on the relay, only one got the last screen: they all get it whole.
+  return API_SEEN===was&&!(API_CTX.relay&&API_RELAY.tools>1)?{where:s.where,open:s.open,unchanged:true}:s;}
 
 /* ---------- windows: the tool's own sheets, and the game's questions ----------
    A window the tool opened itself (a view, a draft, the link window, a sheet it clicked inside) is something to read
@@ -60,7 +69,9 @@ function apiHold(){const m=$('modal'),c=$('modalCard');
 function apiRestore(h){const m=$('modal'),c=$('modalCard');
   if(!m.hidden&&m.className===h.cls&&c.childNodes.length===h.nodes.length&&h.nodes.every((n,i)=>c.childNodes[i]===n)){API_MODAL.hand=true;return;}
   m.className=h.cls;if(h.aria!==null)c.setAttribute('aria-modal',h.aria);c.replaceChildren(...h.nodes);
-  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;}
+  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;
+  // Closing the tool's own window stopped the globe of the player's Pie Control: it turns again on its canvas.
+  const cv=c.querySelector('.pgcv');if(cv)pieGlobeOpen(cv,pieGlobeData);}
 
 function apiPanel({city:c,link,network:q,tab,left}={}){
   if(left!==undefined){if(!['goals','deals','noc','nets'].includes(left))apiFail('left is one of goals, deals, noc, nets.');ACT.leftTab({t:left});return apiScreen('left');}

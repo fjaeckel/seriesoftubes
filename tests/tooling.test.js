@@ -744,6 +744,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createSession, TOOLS, actArgs } = require('../scripts/lib/mcp-game');
+const { load } = require('./harness');
 
 const tools = (s) => (name, args = {}) => TOOLS.find((t) => t.name === name).run(s, args);
 const BIG = path.join(__dirname, 'fixtures', 'big-network.json');
@@ -912,6 +913,11 @@ test('the outcome says what happened', () => {
   const wait = act(T, 'buildPop', { city: 'par' });
   assert.equal(wait.outcome, 'decision', 'blocked behind the question');
   assert.ok(!ev('S.pops.par'));
+  // Each blocked command names the window and no more, so a batch of them stays short.
+  const quote = act(T, 'buildPop', { city: 'par' }, true);
+  assert.ok(quote.window && quote.reason.includes(quote.window), 'which window is in the way');
+  assert.ok(JSON.stringify(quote).length < 500, 'without its text and buttons');
+  assert.ok(T('screen').buttons.some((b) => b.act === 'dkAccept'), 'which screen still reads');
   assert.equal(act(T, 'dkAccept').outcome, 'applied', 'an option answers it');
   assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied');
   // A sheet the agent opened itself is not a question, even with game commands on it.
@@ -921,6 +927,120 @@ test('the outcome says what happened', () => {
   ev('closeModal();S.lost=true');
   assert.equal(act(T, 'buildPop', { city: 'nyc' }).outcome, 'stopped');
   assert.deepEqual(s.errors(), []);
+});
+
+test('a command sends the screen back only when it changed since the agent last got it', () => {
+  const { s, T } = sandbox({ pops: [] });
+  const p = T('panel', { city: 'fra' });
+  const far = act(T, 'buildPop', { city: 'ams' });
+  assert.equal(far.outcome, 'applied');
+  assert.equal(far.screen.unchanged, true, 'a POP elsewhere leaves Frankfurt\'s panel as it was');
+  assert.ok(!far.screen.text && !far.screen.buttons);
+  assert.ok(T('screen').text.length > 100, 'the screen tool always answers in full');
+  // The numbers of the last full screen still work after an unchanged one.
+  act(T, 'buildPop', { city: 'par' });
+  const b = p.buttons.find((x) => x.act && !x.disabled && x.act !== 'closePanel');
+  assert.equal(T('click', { button: b.n }).clicked, b.label);
+  T('panel', { city: 'fra' });
+  const here = act(T, 'launchBB', { city: 'fra' });
+  assert.ok(!here.screen.unchanged && here.screen.text && here.screen.buttons.length, 'a change on it comes back whole');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('the settings of the staff answer with their value, one after another, without a window in the way', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  assert.equal(act(T, 'opsHire', { id: 'annie' }).outcome, 'applied');
+  assert.equal(T('screen').question, false, 'the sheet of a new hire is there to read');
+  assert.ok(act(T, 'opsToggle', { k: 'transit' }).screen.changed, 'open before, so open still');
+  ev('closeModal()');
+  const cap = act(T, 'opsCap', { k: 'transit', v: '2' });
+  assert.deepEqual([cap.outcome, cap.now], ['applied', { budget: ev('OPS_CAPS[2]') }]);
+  assert.deepEqual(act(T, 'opsParam', { k: 'transit', p: 'prov', v: '1' }).now, { prov: ev("opsP('transit','prov')") });
+  assert.equal(act(T, 'opsToggle', { k: 'transit' }).now.on, false);
+  assert.ok(ev("$('modal').hidden"), 'no sheet left open');
+  assert.equal(act(T, 'launchBB', { city: 'ams' }, true).outcome, 'quote', 'and nothing waits for an answer');
+  // Every other setting of the staff's sheets, the same way.
+  act(T, 'salesHire', { id: ev("Object.keys(SALES).find(k=>k!=='ceo')") }); ev('closeModal()');
+  assert.equal(act(T, 'salesAuto').now.signs, ev('S.slAuto.on'));
+  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['opsFire']]) {
+    const r = act(T, n, a);
+    assert.ok(r.outcome === 'applied' && r.now && ev("$('modal').hidden"), n);
+  }
+  assert.deepEqual(s.errors(), []);
+});
+
+test('an order for the whole network says what was done in one line, and leaves no window open', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev("S.ixp.fra=1;S.ixp.ams=1;compute();closeModal()");
+  const rs = act(T, 'utilityRouteServers');
+  assert.equal(rs.outcome, 'applied');
+  assert.match(rs.report, /Joined 2 route servers/);
+  assert.ok(ev("$('modal').hidden") && JSON.stringify(rs).length < 4000);
+  assert.equal(act(T, 'utilityRouteServers').outcome, 'no_effect', 'nothing left to join');
+  assert.equal(act(T, 'utilityKitAll').outcome, 'applied');
+  assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied', 'nothing waits for an answer');
+  // An exchange that answers with a quote is still a question.
+  ev('delete S.ixp.fra;compute()');
+  const q = act(T, 'pmJoin', { x: 'fra', tier: 1 });
+  assert.equal(q.outcome, 'decision');
+  assert.ok(q.decision.options.some((o) => o.command === 'dkAccept'));
+  // A sheet the agent opened stays open.
+  act(T, 'closeModal');
+  T('act', { action: 'utilities' });
+  const kit = act(T, 'utilityPeers');
+  assert.ok(kit.report && !ev("$('modal').hidden") && !kit.screen.text);
+  assert.deepEqual(s.errors(), []);
+});
+
+test('a sheet that stays open never answers with what an earlier command left on it', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  T('act', { action: 'utilities' });
+  assert.match(act(T, 'utilityKitAll').report, /installed/);
+  for (const [n, a] of [['utilityKitAll'], ['ptAll', { k: 'hub' }]]) {
+    const r = act(T, n, a);
+    assert.deepEqual([r.outcome, r.report], ['no_effect', undefined], `${n}: nothing to do, nothing reported`);
+  }
+  ev('closeModal()');
+  // The optical team's proposals shift up when one is dropped: the numbers read before must not press the next one's.
+  act(T, 'optxHire', { size: 's' });
+  ev("S.optx.prop=[['fra','par'],['fra','lon'],['ams','par']].map(([a,b])=>({k:a+'|'+b,a,b,cost:1e6,mo:1e4,days:30,pay:12,gain:1e5,gbps:100,km:500}))");
+  T('act', { action: 'optxOpen' });
+  const drop = T('screen').buttons.filter((b) => b.act === 'optxDrop')[1];
+  const r = act(T, 'optxDrop', { i: 0 });
+  assert.deepEqual([r.now, r.screen.changed], [{ proposals: 2 }, true]);
+  assert.throws(() => T('click', { button: drop.n }), /Call screen first/);
+  assert.equal(ev('S.optx.prop.map(p=>p.k).join()'), 'fra|lon,ams|par', 'neither proposal was touched');
+  assert.equal(T('click', { button: T('screen').buttons.find((b) => b.act === 'optxDrop').n }).outcome, 'applied', 'read again, they work');
+  assert.equal(act(T, 'optxPay', { v: '0' }).now.paybackMonths, ev('S.optx.pay'));
+  ev("closeModal();pieGet().co='Probe Pies';S.pst=Object.assign(pstNew(),{who:'dir'})");
+  assert.deepEqual(act(T, 'pstSwap', { who: 'reg' }).now, { specialist: 'reg' });
+  // Custom only shows the categories, so there the sheet is the answer.
+  act(T, 'salesHire', { id: 'eng' }); ev('closeModal()');
+  const custom = act(T, 'salesKinds', { m: 'custom' });
+  assert.equal(custom.outcome, 'shown');
+  assert.ok(custom.screen.buttons.some((b) => b.act === 'salesCat'));
+  assert.equal(act(T, 'salesCat', { c: 'net' }).outcome, 'applied', 'and nothing waits for an answer');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('in the player\'s tab, a setting leaves their Pie Control turning, and several tools each get the screen whole', () => {
+  const { ev, errors } = load({ agent: true });
+  const T = (action, args) => ev(`TUBES.call('act',${JSON.stringify({ action, args })},{relay:true})`);
+  ev('ACT.start({});S.lvl=9;S.cash=1e12;compute()');
+  T('opsHire', { id: 'annie' });
+  ev(`closeModal();var globe=document.createElement('canvas');globe.className='pgcv';globe.getContext=()=>new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});
+    openModal('<h2>Pie</h2>','pie');$('modalCard').appendChild(globe);API_MODAL.hand=true;pieGlobeOpen(globe,pieGlobeData)`);
+  assert.equal(T('opsToggle', { k: 'transit' }).outcome, 'applied');
+  assert.equal(ev("$('modal').className"), 'pie', 'their window is back');
+  assert.equal(ev('globe.isConnected&&PG.cv===globe&&!!PG.on'), true, 'and its globe still runs');
+  ev('closeModal()');
+  T('launchBB', { city: 'fra' });
+  assert.equal(T('opsFloor', { v: '1' }).screen.unchanged, true);
+  ev('API_RELAY.tools=2');
+  assert.ok(T('opsFloor', { v: '2' }).screen.text, 'another tool may have read the last one');
+  assert.deepEqual(errors, []);
 });
 
 test('a dry run prices every command that has a price, and changes nothing', () => {

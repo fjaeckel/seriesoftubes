@@ -34,10 +34,10 @@ function apiMeter(){const real=window.spend;let paid=0;window.spend=c=>{const ok
 /* typed: through the command table (bind the UI, type into fields, pass the confirmation); otherwise as a button click
    does it, with the button's own arguments. */
 function apiDispatch(name,kind,spec,args,typed){
-  const mine=apiIsSheet()||(typed&&kind==='game'&&!!spec.open),held=apiPlayerWin()?apiHold():null;
+  const mine=apiIsSheet()||(typed&&kind==='game'&&!!spec.open),held=apiPlayerWin()?apiHold():null,wasOpen=apiModalOpen()&&!held,card0=apiCard();
   apiTake();
   const ref=S,cash=S?S.cash:0,f0=apiFp(spec&&spec.watch,args),paid=apiMeter();
-  let threw=null,report;
+  let threw=null,report,now,drew=false,brief=false;
   try{
     if(typed&&kind==='game'){
       if(spec.open){ACT[spec.open](spec.openArgs?spec.openArgs(args):{});apiMarkSheet();}
@@ -50,6 +50,15 @@ function apiDispatch(name,kind,spec,args,typed){
       ACT[name](a);
       if(spec.confirm==='double')ACT[name](a);
       if(spec.reads==='modal'&&apiModalOpen()&&!apiPlayerWin()){report=apiText($('modal'));closeModal();}
+      // Every redraw replaces the card: the one from before says nothing about this command.
+      drew=apiModalOpen()&&!apiPlayerWin()&&apiCard()!==card0;
+      // A bulk order ends on the Utilities sheet or the peering manager, whose status line says what was done. Without
+      // that line the window is another one (the quote of an exchange), and stays.
+      if(spec.reads==='status'&&drew){const p=$('modal').querySelector('[role="status"]');if(p){report=apiText(p);brief=true;}}
+      // A staff sheet's setting: its new value is the answer, not the whole sheet the game draws again.
+      if(spec.now){now=spec.now(args);brief=now!==undefined;}
+      if(brief&&!wasOpen&&apiModalOpen()&&!apiPlayerWin())closeModal();
+      if((brief||spec.sheet)&&apiModalOpen()&&!apiPlayerWin())apiMarkSheet();
     }else ACT[name](args);
   }catch(e){threw=e;}
   const charged=paid();
@@ -61,18 +70,25 @@ function apiDispatch(name,kind,spec,args,typed){
     held.shot=shot;}
   if(threw){apiTake();apiFail(`${name} failed: ${threw&&threw.message||threw}`);}
   if(!apiModalOpen()||apiPlayerWin())API_SHEET=null;
-  else if(mine||kind!=='game')apiMarkSheet();
+  else if(mine||kind!=='game'||typed&&(brief||spec.sheet))apiMarkSheet();
   else API_SHEET=null;
   const said=apiTake(),d=apiDecision();
-  const outcome=d?'decision':S!==ref||apiFp(spec&&spec.watch,args)!==f0||report!==undefined?'applied'
-    :said.some(t=>t.kind==='bad')?'rejected':kind==='view'||kind==='draft'?'shown':'no_effect';
+  const outcome=d?'decision':S!==ref||apiFp(spec&&spec.watch,args)!==f0||report!==undefined&&!brief?'applied'
+    :said.some(t=>t.kind==='bad')?'rejected':kind==='view'||kind==='draft'||drew&&!brief&&spec.sheet?'shown':'no_effect';
+  const behind=brief&&wasOpen&&apiModalOpen();
+  // Redrawn but not sent: a number from before could press another button now (the next proposal's Build), so none hold.
+  if(behind&&drew)API_LAST=[];
   return {action:name,outcome,toasts:apiToastLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
-    ...(report!==undefined?{report}:{}),...(d?{decision:d}:{}),screen:held&&held.shot||apiScreen()};}
-// While the game waits for an answer, game commands other than its options report the question instead.
+    ...(report!==undefined?{report}:{}),...(now!==undefined?{now}:{}),...(d?{decision:d}:{}),
+    // The sheet stayed open behind a setting: said, not sent.
+    screen:held&&held.shot||(behind?{where:'modal',open:apiOpen(),changed:drew}:kind==='game'?apiScreenAfter():apiScreen())};}
+// While the game waits for an answer, game commands other than its options report the question instead. Only its name:
+// the reply that opened the window had its text and buttons, and a batch of blocked commands would repeat them each time.
 function apiWaiting(name){
   const d=apiDecision();
-  return d&&name!=='closeModal'&&!d.options.some(o=>o.command===name)
-    ?{action:name,outcome:'decision',reason:'A window is waiting for an answer: run one of its options, or closeModal.',decision:d,screen:apiScreen()}:null;}
+  if(!d||name==='closeModal'||d.options.some(o=>o.command===name))return null;
+  const h=$('modal').querySelector('h2'),title=apiText(h||$('modal'),80).replace(/\n/g,' ');
+  return {action:name,outcome:'decision',window:title,reason:`Not run: the window "${title}" is waiting for an answer. Run one of its options (screen lists them), or closeModal.`};}
 function apiQuote(name,spec,args){
   const ui0={};
   for(const k of spec.bindsUI||[])ui0[k]=UI[k];
@@ -112,7 +128,7 @@ function apiRun(name,args,opts={}){
   return apiDispatch(name,kind,spec,args,true);}
 function apiClick(n,value){
   const b=API_LAST[n];
-  if(!b)apiFail(`No button ${n} on the last screen. Call screen first.`);
+  if(!b)apiFail(`No button ${n} on the last screen, or it changed since. Call screen first.`);
   if(b.disabled)apiFail(`"${b.label}" is greyed out.`);
   if(b.player&&apiPlayerWin())apiFail(`"${b.label}" is in a window the player opened: it is theirs to press.`);
   const name=b.select||b.act,args=b.select?{v:value===undefined?undefined:String(value)}:b.args;
