@@ -887,6 +887,24 @@ test('the outcome says what happened', () => {
   assert.deepEqual(s.errors(), []);
 });
 
+test('a command sends the screen back only when it changed since the agent last got it', () => {
+  const { s, T } = sandbox({ pops: [] });
+  const p = T('panel', { city: 'fra' });
+  const far = act(T, 'buildPop', { city: 'ams' });
+  assert.equal(far.outcome, 'applied');
+  assert.equal(far.screen.unchanged, true, 'a POP elsewhere leaves Frankfurt\'s panel as it was');
+  assert.ok(!far.screen.text && !far.screen.buttons);
+  assert.ok(T('screen').text.length > 100, 'the screen tool always answers in full');
+  // The numbers of the last full screen still work after an unchanged one.
+  act(T, 'buildPop', { city: 'par' });
+  const b = p.buttons.find((x) => x.act && !x.disabled && x.act !== 'closePanel');
+  assert.equal(T('click', { button: b.n }).clicked, b.label);
+  T('panel', { city: 'fra' });
+  const here = act(T, 'launchBB', { city: 'fra' });
+  assert.ok(!here.screen.unchanged && here.screen.text && here.screen.buttons.length, 'a change on it comes back whole');
+  assert.deepEqual(s.errors(), []);
+});
+
 test('a dry run prices every command that has a price, and changes nothing', () => {
   const { s, T, ev } = sandbox({ pops: ['ams'] });
   act(T, 'orderDf', { a: 'fra', b: 'par', source: 'lease', system: 'lite' });

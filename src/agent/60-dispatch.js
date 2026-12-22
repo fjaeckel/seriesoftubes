@@ -67,7 +67,7 @@ function apiDispatch(name,kind,spec,args,typed){
   const outcome=d?'decision':S!==ref||apiFp(spec&&spec.watch,args)!==f0||report!==undefined?'applied'
     :said.some(t=>t.kind==='bad')?'rejected':kind==='view'||kind==='draft'?'shown':'no_effect';
   return {action:name,outcome,toasts:apiToastLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
-    ...(report!==undefined?{report}:{}),...(d?{decision:d}:{}),screen:held&&held.shot||apiScreen()};}
+    ...(report!==undefined?{report}:{}),...(d?{decision:d}:{}),screen:held&&held.shot||(kind==='game'?apiScreenAfter():apiScreen())};}
 // While the game waits for an answer, game commands other than its options report the question instead. Only its name:
 // the reply that opened the window had its text and buttons, and a batch of blocked commands would repeat them each time.
 function apiWaiting(name){

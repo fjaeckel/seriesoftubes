@@ -197,6 +197,9 @@ what happened:
 | `quote` | With `dryRun`: `{setup, monthly, days, blocked}`, priced with the game's own helpers. Nothing happens, and no dice are rolled |
 | `stopped` | The network is bankrupt |
 
+`screen` in the result is what the player would see afterwards. When a game command left it exactly as you last got it,
+it is only `{where, open, unchanged: true}`: the button numbers still hold, and the `screen` tool shows it again.
+
 `click` presses a button as a player's click does, with the button's own arguments, so a confirmation arms first
 and windows step on as they do in the game. Lists the game acts on when they change are listed with their options
 and clicked with a value. Neither tool reaches files, save slots, settings, the title screen or the game speed.
