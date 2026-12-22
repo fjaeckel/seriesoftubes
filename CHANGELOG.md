@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The project follows
 - Hyperscalers find more users where new cities joined, above all in China, Russia and Indonesia: launching there costs more and needs more capacity as you grow (#623).
 - Seven new cables connect the new island cities, such as Medan, Makassar, Sapporo and Naha, to the rest of the world (#623).
 - Big cities keep their names on the map when many small ones crowd around them. Before, a few dots nearby were enough to leave Moscow or Los Angeles without a name.
-- In RouteScript, a short city name that fits several cities now means the one where you have a POP. A script whose city is gone keeps its other lines working.
+- In RouteScript, a short city name that fits several cities now means the one where you have a POP. Once deployed, a script keeps meaning the same cities, whatever you open or close later.
 
 ## [5.18.0] — 2026-12-22
 

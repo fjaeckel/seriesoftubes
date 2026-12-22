@@ -497,8 +497,9 @@ test('RouteScript: parses safely, reports errors helpfully, and changes routing'
   // A short name several cities share means the one where you have a POP (Mexico City, Medan and Medellín).
   assert.match(ev("teParse('drain med').errors[0]"), /unknown city/);
   assert.deepEqual(JSON.parse(ev("(()=>{S.pops.mde=S.pops.fra;const d=[...teParse('drain med').drain];delete S.pops.mde;return JSON.stringify(d)})()")), ['mde']);
-  // Running, such a script outlives a second POP that fits the name, and one that is gone: its other lines go on.
-  assert.deepEqual(JSON.parse(ev("(()=>{const te=S.te;S.te={on:true,script:'drain med\\nspill at 85%'};const o=[],r=()=>{const p=teRules();o.push(p?[[...p.drain],p.spill]:null);};S.pops.mde=S.pops.fra;r();S.pops.mea=S.pops.fra;r();delete S.pops.mde;delete S.pops.mea;r();S.te=te;return JSON.stringify(o)})()")), [[['mde'], .85], [['mde'], .85], [[], .85]]);
+  // Deployed, a name keeps its city whatever POPs come and go, and a script from before Charlotte was on the map still means Charlottetown.
+  assert.deepEqual(JSON.parse(ev("(()=>{const te=S.te;S.te={on:true};const o=[],r=()=>o.push([...teRules().drain]);S.pops.mea=S.pops.fra;teSet('drain med');r();S.pops.mde=S.pops.fra;r();delete S.pops.mea;r();delete S.pops.mde;S.te=te;return JSON.stringify(o)})()")), [['mea'], ['mea'], ['mea']]);
+  assert.deepEqual(JSON.parse(ev("(()=>{const s=JSON.parse(JSON.stringify(S));s.te={on:true,script:'drain charlotte\\navoid link med-paris'};sanitize(s);const a=s.te.at;s.te.at={med:'mea',x:'nowhere'};sanitize(s);return JSON.stringify([a,s.te.at])})()")), [{ charlotte: 'yyg', med: 'mde', paris: 'par' }, { med: 'mea' }]);
   assert.equal(ev("teParse('alert(1)').n"), 0, 'nothing is ever evaluated');
   const cog = "R.useT[S.transit.find(t=>t.net==='cog').id]||0";
   const before = ev(cog);
