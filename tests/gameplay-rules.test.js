@@ -281,6 +281,12 @@ test('W10: a land route follows the land: never shorter than the straight line, 
 test('W11: no city is cut off: every city reaches another over land, or has a cable or a beach to land one (#602)', () => {
   const bad = J(`CITIES.filter(c=>!c.off&&!landing(c.id)&&!CITIES.some(o=>o!==c&&!o.off&&overland(c,o))).map(c=>c.id)`);
   fail('W11', bad, 'put its country on a real corridor (LAND_CORR in 12-land-routes.js, then node scripts/land-routes.js), or land a cable there');
+  // A neighbour is not enough: Sumatra's cities reached each other and nobody else (#623). Only land and the cables
+  // anyone can lease count here, as your own cable comes many levels later.
+  const cut = J(`(()=>{const L=CITIES.filter(c=>!c.off),seen=new Set(['fra']),q=['fra'];while(q.length){const a=q.pop();
+    for(const c of L)if(!seen.has(c.id)&&!noTalk(a,c.id)&&cnGateOk(a,c.id)&&(overland(CITY[a],c)||cablesFor(a,c.id).length)){seen.add(c.id);q.push(c.id);}}
+    return L.filter(c=>!seen.has(c.id)&&(homeOk(c.id)||!c.beach)).map(c=>c.id);})()`);
+  fail('W11', cut, 'nothing leads from there to the rest of the world: give its island or its group of cities a cable in 60-cables.js');
 });
 
 // ---------- Networks ----------

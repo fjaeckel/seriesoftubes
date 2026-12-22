@@ -19,12 +19,15 @@ function pieOfferTypes(){if(!pieOn()||!R||!R.pie||!R.pie.hubs.length||!pieDishes
   const t=['pizza','pizza','pizza','boat','boat'];if(R.pie.hubs.some(pieLased))t.push('flywifi','flywifi','flywifi');
   // The Mars mission's orbital option exists only in saves of this version (S.pieV), at the top level.
   if(S.pieV>=1&&lvl()>=13)t.push('marsorb');return t.filter(x=>pieRoom(x)>=BIZ_T[x].opts[0]);}
+// Terminals are bought by people, not by towns: a city drawn by its people (P), one roll like pick(). With every
+// region's capital a city, one draw per town would make a country's callers follow how finely it is divided.
+const piePickP=a=>{let t=0;for(const c of a)t+=c.P;let r=Math.random()*t;for(const c of a)if((r-=c.P)<0)return c;return a[a.length-1];};
 // Cities a terminal could sit in: cruise ships call at the coast, airlines at big airports, homes anywhere.
 function pieCands(t){if(t==='boat')return CITIES.filter(c=>c.beach||pieCoast(c.id));if(t==='flywifi')return CITIES.filter(c=>c.P>=250);return CITIES;}
 // The size fits the market left and the room on the dish it would land on (offers on the table count as taken).
 // Whoever runs sales has a say (99-pie-sales.js): the room they will sell, the size they ask for, how they dress it up.
 function pieSpawn(t){const T=BIZ_T[t],min=T.opts[0],ok=pieCands(t).filter(c=>{if(c.cn)return false;const L=pieServe(c.id,t);return !!L&&pieSlRoom(L)>=min;});if(!ok.length)return;
-  const far=ok.filter(c=>!S.pops[c.id]&&c.P<=60),city=(far.length&&Math.random()<PIE_REMOTE?pick(far):pick(ok)).id;
+  const far=ok.filter(c=>!S.pops[c.id]&&c.P<=60),city=(far.length&&Math.random()<PIE_REMOTE?piePickP(far):piePickP(ok)).id;
   const left=Math.min(pieRoom(t),pieSlRoom(pieServe(city,t))-S.offers.reduce((a,o)=>a+(BIZ_T[o.type].orbit?o.bw:0),0)),opts=T.opts.filter(g=>g<=left),bw=opts.length?pieSlSize(opts):0;if(!bw)return;
   const list=T.names.filter(n=>!S.usedNames.includes(n)),name=list.length?pick(list):pick(T.names);useName(name);
   const o={id:uid(),city,city2:null,name,type:t,bw,rate:T.rate,reqs:[],exp:S.day+40};pieSlShape(o);S.offers.push(o);}

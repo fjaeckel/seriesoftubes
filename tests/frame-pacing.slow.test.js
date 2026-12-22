@@ -93,21 +93,26 @@ test('idle frames work the latency floors out ahead, the same numbers as when as
   assert.deepEqual(errors, []);
 });
 
-// A hop's cost (land, borders, distance, the cables that land at both ends) is kept per city once a search has settled
-// it (latRow()), so the next city's search reads it instead of working it out again: the floors must be exactly the ones
-// the rules give when every hop is worked out on the spot, for every city on the map.
-test('the latency floors read kept hop costs, the same numbers as working every hop out', () => {
+// The floors search only the pairs something can be built between (landGraph(), the cables), from a heap: they must be
+// exactly the ones the rules give when every pair of cities is a hop worked out on the spot (land: overland() and not
+// noTalk(), landKm()×1.1; a cable's pair unless a border is frozen), by a plain search over all of them. A plain search
+// is n² a city, so it runs from 25 cities (a seeded sample and a few that matter), against every city on the map.
+test('the latency floors over the buildable hops, the same numbers as a plain search over every pair', () => {
   const { ev, errors } = load();
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();UI.speed=0;");
-  const diff = ev(`(()=>{const n=CITIES.length,plain=a=>{const D=new Float64Array(n).fill(Infinity),done=new Uint8Array(n);D[CIDX[a]]=0;
-      for(;;){let u=-1,ud=Infinity;for(let i=0;i<n;i++)if(!done[i]&&D[i]<ud){u=i;ud=D[i];}if(u<0)break;done[u]=1;const U=CITIES[u];
-        for(let i=0;i<n;i++){if(done[i])continue;const V=CITIES[i],cw=LATC.get(Math.min(u,i)*4096+Math.max(u,i));
-          let w=overland(U,V)&&!noTalk(U.id,V.id)?kmBetween(U.id,V.id)*1.1:Infinity;if(cw<w)w=cw;if(w<Infinity){const d=ud+w/200+0.05;if(d<D[i])D[i]=d;}}}
-      return D;};
-    latFloor0('fra');let bad=0,fin=0;for(const c of CITIES){const A=latFloor0(c.id),B=plain(c.id);for(let i=0;i<n;i++){if(!Object.is(A[i],B[i]))bad++;if(A[i]<Infinity)fin++;}}
-    return {bad,fin,n};})()`);
+  const diff = ev(`(()=>{const n=CITIES.length,W=new Float64Array(n*n).fill(Infinity),cab=new Map();
+      for(const c of CABLE_PAIRS){const k=Math.min(CIDX[c.a],CIDX[c.b])*n+Math.max(CIDX[c.a],CIDX[c.b]),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(!(cab.get(k)<=w))cab.set(k,w);}
+      for(let u=0;u<n;u++)for(let i=u+1;i<n;i++){const U=CITIES[u],V=CITIES[i],cw=cab.get(u*n+i);
+        let w=overland(U,V)&&!noTalk(U.id,V.id)?landKm(U.id,V.id)*1.1:Infinity;if(cw<w&&!geoNoTalk(U.id,V.id))w=cw;W[u*n+i]=W[i*n+u]=w;}
+      const plain=a=>{const D=new Float64Array(n).fill(Infinity),done=new Uint8Array(n);D[CIDX[a]]=0;
+        for(;;){let u=-1,ud=Infinity;for(let i=0;i<n;i++)if(!done[i]&&D[i]<ud){u=i;ud=D[i];}if(u<0)break;done[u]=1;
+          for(let i=0;i<n;i++){if(done[i])continue;const w=W[u*n+i];if(w<Infinity){const d=ud+w/200+0.05;if(d<D[i])D[i]=d;}}}
+        return D;};
+      let seed=7;const pick=()=>(seed=(seed*16807)%2147483647)%n,src=['fra','lon','nyc','kyv','mos'];while(src.length<25){const c=CITIES[pick()].id;if(!src.includes(c))src.push(c);}
+      let bad=0,fin=0;for(const c of src){const A=latFloor0(c),B=plain(c);for(let i=0;i<n;i++){if(!Object.is(A[i],B[i]))bad++;if(A[i]<Infinity)fin++;}}
+      return {bad,fin,n,src:src.length};})()`);
   assert.equal(diff.bad, 0, 'every floor the same, to the last bit');
-  assert.ok(diff.fin > diff.n * diff.n / 2, 'and most cities can be reached at all');
+  assert.ok(diff.fin > diff.src * diff.n / 2, 'and most cities can be reached at all');
   assert.equal(ev("latFloor('lon','nyc')===latFloor0('lon')[CIDX.nyc]&&latFloor('kyv','mos')>0"), true);
   assert.deepEqual(errors, []);
 });

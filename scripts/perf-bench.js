@@ -53,14 +53,14 @@ const METRICS = [
 ];
 
 function open(file) {
-  const { ev, errors } = load({ file, seed: 777 });
+  const { ev, errors, dom } = load({ file, seed: 777 });
   ev(`S=migrate(JSON.parse(${lit(SAVE)}));UI.started=true;UI.pitched=true;UI.speed=0;closeModal();compute();renderAll();`);
   const time = (body) => ev(`(()=>{const t=performance.now();${body};return performance.now()-t;})()`);
   // What the network carries, to tell a pure speed-up from a change in how traffic is routed.
   const outcome = () => ev(`(()=>{compute();const r=[R.served,R.demand,R.reach,R.peered,JSON.stringify(R.egT),...Object.keys(R.citySrv).sort().map(c=>R.citySrv[c]),...S.links.map(l=>R.load[l.id]||0)];
     return r.map(x=>typeof x==='number'?x.toFixed(6):x).join('|');})()`);
   const size = JSON.parse(ev("JSON.stringify({pops:Object.keys(S.pops).length,links:S.links.length,pni:S.pni.length,caches:S.caches.length,customers:S.biz.length,ix:Object.keys(S.ixp).length})"));
-  return { ev, errors, time, outcome, size };
+  return { ev, errors, time, outcome, size, dom };
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
@@ -130,4 +130,6 @@ console.log(md);
 const out = opt('--md', null); if (out) fs.writeFileSync(out, md);
 const sum = opt('--summary', null); if (sum) fs.appendFileSync(sum, md + '\n');
 const js = opt('--json', null); if (js) fs.writeFileSync(js, JSON.stringify({ size: s, runs: RUNS, results: res, sameOutcome, errors: errs, browser, webkit }, null, 2));
+// Close the pages: a page's own timers (some wait a day) would otherwise keep the process, and whoever waits on it, running.
+for (const v of [head, base]) if (v) v.dom.window.close();
 })().catch((e) => { console.error(e); process.exit(1); });

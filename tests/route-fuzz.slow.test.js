@@ -33,7 +33,7 @@ test('random games route the same as main, with and without the routing cache, m
   // The map on this checkout's page only, its clock set by hand so nothing depends on how fast the test runs.
   P.head.ev(`window.__T=100000;Object.defineProperty(performance,'now',{value:()=>__T,configurable:true});mapGl(false);${KIT}`);
   // Seeds that start a normal game, a sandbox, a scenario and a puzzle, with transit, exchanges, PNIs and RouteScript.
-  for (const seed of [20, 23, 27, 26]) {
+  for (const seed of [20, 23, 27, 7]) {
     const r = rng(seed * 7919), found = [];
     let checks = 0;
     const g = playGame(P, seed, { moves: 35, onMove: () => {

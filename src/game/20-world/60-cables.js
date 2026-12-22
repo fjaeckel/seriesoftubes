@@ -200,6 +200,13 @@ const CABLES=[
  {"id":"gond2","name":"Gondwanna-Be Too","price":1,"age":"new","blurb":tr('cables.noumea_to_suva_so_new_caledonia'),"pairs":[["nou","suv",[[166.75,-22.6],[167.8,-23.05],[170,-22.2],[174,-20.4],[177.5,-18.75],[178.35,-18.3]]]]},
  {"id":"juno","name":"Juno What I Mean","price":0.8,"age":"new","blurb":tr('cables.tokyo_and_osaka_to_california_and'),"bu":{"j1":[141.2,33.6],"u1":[-128.5,40.5]},"segs":[["tok","j1",[[139.9,34.85]]],["osa","j1",[[136.9,34.1],[138.5,33.4]]],["j1","u1",[[150,36],[165,39],[180,41],[200,42],[220,41.5]]],["u1","sjc",[[-122.6,35.3],[-120.9,35.1]]],["u1","sea",[[-125.4,46.5],[-126,48.25],[-124.25,48.5],[-124,48.25],[-122.75,48.25],[-122.45,47.95]]]],"pairs":[["tok","sjc"],["osa","sjc"],["tok","sea"],["osa","sea"]]},
  {"id":"pc1","name":"PC Load Letter","price":0.9,"age":"old","blurb":tr('cables.japan_to_seattle_and_california_since'),"pairs":[["sea","tok",[[-122.5,48.05],[-123.4,48.25],[-124.9,48.45],[-126.5,48.6],[-135,50.1],[-150,51.8],[-165,51.9],[-180,49.8],[-195,45.8],[-210,40.2],[-219.2,36.5]]],["sjc","osa",[[-121.1,35.1],[-122.5,34.55],[-140,33.4],[-160,32.8],[-180,32.8],[-200,33.3],[-215,33],[-223,34.05]]]]},
+ {"id":"strait","name":"Strait to the Point","price":0.9,"age":"mid","blurb":tr('cables.medan_across_the_strait_to_penang'),"pairs":[["mea","pen",[[98.9,3.95],[99.6,4.9]]],["mea","sin",[[98.95,3.9],[100.3,3.1],[101.3,2.3],[102.6,1.6],[103.45,1.1]]]]},
+ {"id":"jakabare","name":"Jak-a-Bear Hug","price":0.95,"age":"mid","blurb":tr('cables.jakarta_to_singapore_by_way_of_pontianak'),"pairs":[["jkt","ptk",[[106.95,-5.7],[107.6,-3.5],[108.4,-1.2],[108.85,-0.1]]],["ptk","bth",[[108.75,0.05],[107.2,0.6],[105.4,1.1]]],["bth","sin",[[103.95,1.22]]]]},
+ {"id":"jakala","name":"Ja-Ka-La-De-Da","price":1,"age":"mid","blurb":tr('cables.java_to_borneo_sulawesi_and_bali_in'),"pairs":[["sub","bdj",[[112.95,-6.6],[113.9,-5.3],[114.4,-4.4]]],["bdj","upg",[[114.55,-4.5],[116.5,-5],[118.9,-5.2]]],["upg","dps",[[119,-5.5],[117,-7.4],[115.95,-8.6]]]]},
+ {"id":"sunda","name":"Sunda Best","price":0.9,"age":"old","blurb":tr('cables.across_the_sunda_strait_between_sumatra'),"pairs":[["tkg","sng",[[105.45,-5.75],[105.9,-6]]]]},
+ {"id":"basics","name":"Back to BaSICS","price":1.05,"age":"new","blurb":tr('cables.kuching_to_batam_so_sarawak_stops'),"pairs":[["kch","bth",[[110.2,2],[108.6,2.1],[106,1.6],[104.6,1.35]]]]},
+ {"id":"jih","name":"Ramen Information Highway","price":0.9,"age":"old","blurb":tr('cables.round_japan_by_sea_hokkaido_to_the'),"pairs":[["cts","sdi",[[141.6,42.4],[142.3,41.2],[142.3,39],[141.4,38.2]]],["cts","kij",[[140.9,43.4],[139.5,42.6],[138.9,40],[138.9,38.2]]],["oka","fuk",[[127.5,26.6],[128.5,29],[129.1,31.5],[129.3,33.4]]]]},
+ {"id":"hainan","name":"Hainan to Meet You","price":0.9,"age":"mid","blurb":tr('cables.hainan_to_guangzhou_and_hong_kong'),"pairs":[["hak","gzh",[[110.8,20.3],[112.3,21.2],[113.5,21.9]]],["hak","hkg",[[110.9,20.25],[112.5,20.9],[113.9,21.9]]]]},
  {"id":"tgnp","name":"Tata’s Got Network Too","price":0.95,"age":"old","blurb":tr('cables.japan_to_oregon_and_los_angeles'),"pairs":[["sea","tok",[[-123.9,45.65],[-124.6,45.6],[-128,47.2],[-140,51.3],[-160,52.3],[-180,50.6],[-195,46.6],[-210,40.8],[-219.6,35]]],["lax","osa",[[-118.55,33.8],[-121,32.9],[-140,31.8],[-160,30.9],[-180,31.4],[-200,32.4],[-215,33.4],[-222.5,34.35]]],["osa","gum",[[137.4,34.1],[140,28],[143,18],[144.5,13.6]]]]}
 ];
 const CAB=Object.fromEntries(CABLES.map(c=>[c.id,c]));
@@ -263,9 +270,10 @@ const ruCity=c=>!!CITY[c].ru;
 const cnCity=c=>!!CITY[c].cn;
 /* Mainland China meets the world only at its gateways: Chinese carriers hand circuits over at the border, and they
    meet foreign networks in Hong Kong and Seoul, so a new link into it starts there (links a save already has stay).
-   Inside it only the state carriers own fiber (dfAllowed), and a foreign carrier's POPs stand in Beijing and Shanghai:
-   the campus towns' data center parks are for the clouds' licensed partners (cnPark), so only a Hyperscaler builds there. */
-const CN_GATE=['hkg','icn'],cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||CN_GATE.includes(cnCity(a)?b:a),cnPark=C=>!!C.cn&&!!C.campus;
+   Inside it only the state carriers own fiber (dfAllowed), and a foreign carrier's POPs stand in the big cities (Beijing,
+   Shanghai, the provincial capitals): the campus towns' data center parks are for the clouds' licensed partners (cnPark),
+   so only a Hyperscaler builds there. cnOpen: where a licensed carrier's customers may call from. */
+const CN_GATE=['hkg','icn'],cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||CN_GATE.includes(cnCity(a)?b:a),cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
 // What crossing into mainland China loses, as a day's average: a premium route little; the regular border a tenth (bad at
 // the evening peak, clean overnight), more while it is stricter (S.ev.gfw). Routing and every panel that names it read it here.
 const gfwLoss=(prem,strict)=>prem?0.03:strict?0.3:0.1;

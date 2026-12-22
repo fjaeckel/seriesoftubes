@@ -27,10 +27,16 @@ spill at 85%
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
 function teFind(word,list,label){const w=slug(word);if(!w)return {err:tr('routescript.missing_what',{what:label})};
   for(const x of list)if(x.id===w||slug(x.name)===w)return {v:x.id};
-  const pre=list.filter(x=>w.length>=3&&slug(x.name).startsWith(w));if(pre.length===1)return {v:pre[0].id};
+  let pre=list.filter(x=>w.length>=3&&slug(x.name).startsWith(w));
+  // Several cities start like that: the one where you have a POP is meant.
+  if(pre.length>1&&list===CITIES&&S)pre=pre.filter(x=>S.pops[x.id]);if(pre.length===1)return {v:pre[0].id};
   const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
   return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.name}):'')};}
-function teParse(src){const out={spill:null,tiers:[],cap:{},net:{},up:{},prep:{},protect:false,drain:new Set(),avoid:new Set(),blackhole:false,errors:[],n:0};
+// City names in scripts deployed before the map grew to 521 cities (saves without te.at): what each of these meant then.
+const TE_WAS={bat:'btr',banj:'bjl',campi:'cpq',campin:'cpq',campina:'cpq',charlo:'yyg',charlot:'yyg',charlott:'yyg',charlotte:'yyg',chen:'maa',geor:'geo',georg:'geo',george:'geo',gui:'gya',jac:'jan',jack:'jan',jacks:'jan',jackso:'jan',kha:'krt',mac:'mcp',mar:'mrs',med:'mde',nan:'nte',pale:'pmo',pon:'pdl',pont:'pdl',ros:'dom','saint-p':'stp',santa:'saf',tai:'tpe',val:'mla'};
+// at: the city each name in a deployed script stands for (S.te.at), so a new POP or a new city never changes a running script.
+function teParse(src,at){const out={at:{},spill:null,tiers:[],cap:{},net:{},up:{},prep:{},protect:false,drain:new Set(),avoid:new Set(),blackhole:false,errors:[],n:0};
+  const city=w=>{const k=slug(w),r=at&&own(at,k)&&CITY[at[k]]?{v:at[k]}:teFind(w,CITIES,tr('common.city'));if(r.v)out.at[k]=r.v;return r;};
   const lines=String(src||'').split('\n').slice(0,60);
   lines.forEach((raw,i)=>{const line=raw.replace(/#.*/,'').trim().toLowerCase();if(!line)return;const L=i+1;let m;
     // A spill tier (#136): from this load on, detours that add at most this many milliseconds.
@@ -41,11 +47,13 @@ function teParse(src){const out={spill:null,tiers:[],cap:{},net:{},up:{},prep:{}
     if(m=line.match(/^(prefer|avoid)\s+transit\s+(?!for\s)(.+)$/)){const r=teFind(m[2],NETS.filter(n=>n.price),tr('common.transit_provider'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.up[r.v]=m[1];out.n++;return;}
     if(m=line.match(/^prepend\s+transit\s+(.+?)\s+(\d+)$/)){const v=+m[2];if(v<1||v>3){out.errors.push(tr('routescript.line_n_prepend_1_to_3',{n:L}));return;}const r=teFind(m[1],NETS.filter(n=>n.price),tr('common.transit_provider'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.prep[r.v]=v;out.n++;return;}
     if(line==='protect customers'){out.protect=true;out.n++;return;}
-    if(m=line.match(/^drain\s+(.+)$/)){const r=teFind(m[1],CITIES,tr('common.city'));if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.drain.add(r.v);out.n++;return;}
-    if(m=line.match(/^avoid\s+link\s+(.+?)\s*(?:-|\bto\b|→)\s*(.+)$/)){const a=teFind(m[1],CITIES,tr('common.city')),b=teFind(m[2],CITIES,tr('common.city'));if(a.err||b.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:a.err||b.err}));return;}out.avoid.add(a.v<b.v?a.v+'|'+b.v:b.v+'|'+a.v);out.n++;return;}
+    if(m=line.match(/^drain\s+(.+)$/)){const r=city(m[1]);if(r.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:r.err}));return;}out.drain.add(r.v);out.n++;return;}
+    if(m=line.match(/^avoid\s+link\s+(.+?)\s*(?:-|\bto\b|→)\s*(.+)$/)){const a=city(m[1]),b=city(m[2]);if(a.err||b.err){out.errors.push(tr('routescript.line_n_err',{n:L,err:a.err||b.err}));return;}out.avoid.add(a.v<b.v?a.v+'|'+b.v:b.v+'|'+a.v);out.n++;return;}
     if(line==='blackhole ddos'){out.blackhole=true;out.n++;return;}
     out.errors.push(tr('routescript.line_n_i_don_t_understand',{n:L,text:raw.trim().slice(0,40)}));});
-  return out;}
+  out.key=src+'\n'+JSON.stringify(out.at);return out;}
+// Edited and deployed again, the names a script already had keep their cities.
+const teSet=(src,at=S.te.at)=>{S.te.script=src;S.te.at=teParse(src,at).at;};
 // Share of an upstream's traffic that moves away for each prepend: prepending is a hint, not an order.
 const PREPEND_F=[0,0.35,0.6,0.75];
 function teOptimize(){const L=[tr('routescript.suggested_by_the_optimizer_from_live'),'spill at 85%'];
@@ -91,9 +99,9 @@ function aiSlop(bad){const ai=pick(AI_NAMES),fits=TE_RECIPES.map(r=>({r,f:r.fit(
   // It really does dry-run its three favourite ideas (and one merge) against live traffic, and keeps the best.
   const merge=rs=>{const L=[],seen=new Set();for(const r of rs)for(const x of r.src()){const k=/^spill/.test(x)?'spill':x;if(!seen.has(k)){seen.add(k);L.push(x);}}return L;};
   const cands=fits.slice(0,3).map(r=>merge([r])).concat([merge(fits.slice(0,2))]),val=x=>x.served*EYE_RATE-x.tc;
-  const keep=S.te&&S.te.script,on=S.te&&S.te.on;if(!S.te)S.te={on:false,day:S.day,tmp:1};let best=null,bv=-Infinity;
-  for(const L of cands){if(teParse(L.join('\n')).errors.length)continue;S.te.script=L.join('\n');S.te.on=true;compute();const v=val({served:R.served,tc:R.cost.transit||0});if(v>bv){bv=v;best=L;}}
-  if(S.te.tmp)delete S.te;else{S.te.script=keep;S.te.on=on;}compute();
+  const keep=S.te&&S.te.script,on=S.te&&S.te.on,at=S.te&&S.te.at;if(!S.te)S.te={on:false,day:S.day,tmp:1};let best=null,bv=-Infinity;
+  for(const L of cands){if(teParse(L.join('\n'),at).errors.length)continue;teSet(L.join('\n'),at);S.te.on=true;compute();const v=val({served:R.served,tc:R.cost.transit||0});if(v>bv){bv=v;best=L;}}
+  if(S.te.tmp)delete S.te;else{S.te.script=keep;S.te.at=at;S.te.on=on;}compute();
   const L=[tr('routescript.written_by_ai_prompt_make_my',{ai})].concat(best||merge([TE_RECIPES.find(r=>r.id==='calm')]));
   // Very occasionally it is just as sure of itself and completely wrong. Nothing says so.
   const u=teUps();if(bad&&u.length)L.splice(2,0,tr('routescript.a_cap_of_0_gbps_means'),...u.map(x=>'cap transit '+teNm(x.n)+' at 0 gbps'));
@@ -122,7 +130,7 @@ function teHelpModal(){const rule=(code,what)=>`<dt><code>${code}</code></dt><dd
   ${TE_RECIPES.map(r=>`<div class="terec"><div><b>${tr(r.n)}</b><div class="meta">${tr(r.d)}</div></div>${btn(tr('common.load'),'teRecipe',{id:r.id},'sm')}</div>`).join('')}</div>
   <div class="btns" style="margin-top:12px">${btn(tr('routescript.back_to_the_editor'),'teBack',{},'big')}</div>`);}
 let TE_CACHE={src:null,p:null};
-function teRules(){if(!S||!S.te||!S.te.on||!S.te.script||!coreTE())return null;if(TE_CACHE.src!==S.te.script)TE_CACHE={src:S.te.script,p:teParse(S.te.script)};return TE_CACHE.p.errors.length?null:TE_CACHE.p;}
+function teRules(){if(!S||!S.te||!S.te.on||!S.te.script||!coreTE())return null;if(TE_CACHE.src!==S.te.script||TE_CACHE.at!==S.te.at)TE_CACHE={src:S.te.script,at:S.te.at,p:teParse(S.te.script,S.te.at)};return TE_CACHE.p.errors.length?null:TE_CACHE.p;}
 function teModal(msg){const src=UI.teDraft!==undefined?UI.teDraft:(S.te.script||TE_EXAMPLE);
   openModal(`<div style="display:flex;align-items:center"><div><div class="eyebrow">${tr('routescript.auto_te_controller')}</div><h2 style="font-size:26px">RouteScript</h2></div><button class="x" data-act="teClose" aria-label="${tr('common.close')}">×</button></div>
   <p class="tagline">${tr('routescript.write_rules_check_them_against_live')}</p>
@@ -130,6 +138,6 @@ function teModal(msg){const src=UI.teDraft!==undefined?UI.teDraft:(S.te.script||
   ${msg||''}<div class="btns" style="margin-top:8px">${btn(tr('routescript.check_dry_run'),'teCheck',{},'')}${btn(tr('common.deploy'),'teDeploy',{},'pink')}${S.te.script?btn(tr('common.remove_script'),'teClear',{},'ghost sm'):''}${btn(tr('common.optimize'),'teOpt',{},'ghost sm')}${btn(tr('routescript.reset_to_example'),'teExample',{},'ghost sm')}</div><div class="btns" style="margin-top:6px">${btn('✨ '+tr('routescript.slop_it_with_ai'),'teSlop',{},'aibtn')}${btn(tr('routescript.help_and_ready_made_scripts'),'teHelp',{},'ghost sm')}</div>
   <p class="meta" style="margin-top:8px"><b>${tr('common.rules_7b18')}</b> <code>spill at 80%</code> · <code>spill at 80% within 10 ms</code> · <code>prefer pni|ix|transit for NETWORK</code> · <code>avoid pni|ix|transit for NETWORK</code> · <code>cap transit PROVIDER at 20 gbps</code> · <code>prefer|avoid transit PROVIDER</code> · <code>prepend transit PROVIDER 1-3</code> · <code>protect customers</code> · <code>drain CITY</code> · <code>avoid link CITY-CITY</code> · <code>blackhole ddos</code></p>
   ${S.te.script?`<p class="meta">${tr('routescript.live_state_rules',{state:S.te.on?tr('common.deployed'):tr('routescript.controller_is_off'),rules:teRules()?tr('routescript.n_rules_active',{n:teRules().n}):tr('common.not_active')})}</p>`:''}`);}
-function teTrial(src){const keep=S.te.script,on=S.te.on,before={served:R.served,tc:R.cost.transit||0,moved:R.teMoved||0};
-  S.te.script=src;S.te.on=true;compute();const after={served:R.served,tc:R.cost.transit||0,moved:R.teMoved||0,bh:R.teBlack||0};
-  S.te.script=keep;S.te.on=on;compute();return {before,after};}
+function teTrial(src){const keep=S.te.script,at=S.te.at,on=S.te.on,before={served:R.served,tc:R.cost.transit||0,moved:R.teMoved||0};
+  teSet(src);S.te.on=true;compute();const after={served:R.served,tc:R.cost.transit||0,moved:R.teMoved||0,bh:R.teBlack||0};
+  S.te.script=keep;S.te.at=at;S.te.on=on;compute();return {before,after};}

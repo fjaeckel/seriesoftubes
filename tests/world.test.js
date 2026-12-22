@@ -291,7 +291,7 @@ test('capitals are flagged, so the density rule lets small ones sit near a big c
 // ─── china-gateways ────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // Mainland China, closer to how it works: a new link into it starts at a gateway (CN_GATE: Hong Kong or Seoul); only
-// the state carriers own fiber there, so foreign networks lease waves; a carrier's POPs stand in Beijing and Shanghai,
+// the state carriers own fiber there, so foreign networks lease waves; a carrier's POPs stand in the big cities, licensed,
 // the campus towns being for the Hyperscaler's partners; the licence is a real joint venture's price and wait; the
 // regular border loses a tenth on average. Links a save already has into China keep loading and carrying traffic.
 const test = require('node:test');
@@ -328,6 +328,24 @@ test('a wave into mainland China is leased only from Hong Kong or Seoul', (t) =>
   wave(ev, 'pek', 'sha');
   assert.equal(links(ev, 'pek', 'sha'), 1);
   assert.equal(ev("hsOpsWaveQuote('fra','pek',10)"), null, "the Hyperscaler's wave order never quotes one either");
+  assert.deepEqual(errors, []);
+});
+
+test('the big cities of mainland China open in every game, with the licence and through the gateways like Beijing', (t) => {
+  const { ev, errors } = game(t);
+  assert.equal(ev("hyper()"), false);
+  assert.equal(ev("['gzh','ctu','wuh'].every(cityOn)&&!cityOn('zhy')"), true, 'on the map, and the campus towns are not');
+  ev("S.cnLic={state:'none'};ACT.buildPop({city:'gzh'})");
+  assert.equal(ev("!!S.pops.gzh"), false, 'no POP without a licence');
+  ev("S.cnLic={state:'ok'};ACT.buildPop({city:'gzh'});ACT.buildPop({city:'hak'})");
+  assert.equal(ev("!!S.pops.gzh&&!!S.pops.hak"), true);
+  wave(ev, 'sin', 'gzh');
+  assert.equal(links(ev, 'sin', 'gzh'), 0, 'Singapore is no gateway');
+  wave(ev, 'hkg', 'gzh');
+  assert.equal(links(ev, 'hkg', 'gzh'), 1);
+  wave(ev, 'gzh', 'hak');
+  assert.equal(links(ev, 'gzh', 'hak'), 1, 'Hainan is one cable hop away');
+  assert.equal(ev("dfAllowed('gzh','ctu')||homeOk('gzh')"), false, 'no fiber of your own, and nobody starts there');
   assert.deepEqual(errors, []);
 });
 
@@ -387,6 +405,16 @@ test('a city above another needs less room than one beside it: Tallinn keeps its
   // And on the map, where the city finder lands (zoom 7): both capitals drawn, Tallinn at its real spot.
   const f = frame(ev, 7, ev('CITY.tll.x'), ev('CITY.tll.y'));
   assert.deepEqual(['hel', 'tll'].map(id => f.find(v => v.id === id).dem), [false, false]);
+  assert.deepEqual(errors, []);
+});
+
+test('a big city keeps its name among the dots of small ones, and never over another name', t => {
+  const { ev, errors } = game(t);
+  // Moscow with a ring of dots right where its name goes: covered, not a reason to leave it nameless.
+  ev("for(let i=0;i<24;i++){const c={...CITY.dks,id:'q'+i,x:CITY.mos.x-40+(i%12)*7,y:CITY.mos.y+(i<12?14:-26),P:1};CITIES.push(c);CITY[c.id]=c;CIDX[c.id]=CITIES.length-1;}");
+  const f = frame(ev, 1.7, ev('CITY.mos.x'), ev('CITY.mos.y')), mos = f.find(v => v.id === 'mos');
+  assert.ok(f.some(v => v.id[0] === 'q' && v.dem), 'dots around it');
+  assert.notEqual(mos.ly, null);
   assert.deepEqual(errors, []);
 });
 
@@ -529,6 +557,17 @@ test('who sells transit in the new cities', () => {
   // Iqaluit has only satellites: nobody sells, but a beach takes your own cable.
   assert.deepEqual(sellers('yfb'), []);
   assert.equal(J("CITY.yfb.beach"), true);
+});
+
+test('the big US markets beyond the capitals are cities with transit, drawn apart from the towns beside them', () => {
+  const metros = ['bwi', 'crl', 'dtw', 'jax', 'lvs', 'mke', 'orf', 'pdx', 'pit', 'sdo', 'sfo', 'stl', 'tpa'];
+  for (const c of metros) {
+    assert.equal(J(`CITY.${c}&&CITY.${c}.cc`), 'US', c);
+    assert.ok(J(`NETS.filter(n=>sellsAt(n,'${c}')).map(n=>n.id)`).includes('lvl'), `${c}: Level Tree`);
+  }
+  // Milwaukee sits by Mount Pleasant and Baltimore by Annapolis: links must not overlap.
+  for (const [a, b] of [['mke', 'mtp'], ['bwi', 'anp']]) assert.ok(J(`Math.hypot(CITY.${a}.x-CITY.${b}.x,CITY.${a}.y-CITY.${b}.y)`) > 5, `${a} apart from ${b}`);
+  for (const c of ['jax', 'orf']) assert.equal(J(`CITY.${c}.beach`), true, `${c} lands cables`);
 });
 })();
 

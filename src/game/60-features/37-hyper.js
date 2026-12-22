@@ -172,6 +172,8 @@ function hsFlows(R2,flow,DEMTO,X){const H=S.hs;if(!H||!hyper())return null;
     // stack serves its static share at that door; a zone's latency is from its own city.
     // Zones that share a door travel as one flow (x.zs: its zones and their shares), each keeping its own latency.
     const g=new Map();for(const [z,f] of hsZones(cc)){const v=hsDoorNear(z,doors);let x=g.get(v);if(!x)g.set(v,x={v,f:0,zs:[]});x.f+=f;x.zs.push([z,f]);}
+    // One door takes every zone: its share is all of them, without the float noise of adding the shares up.
+    if(g.size===1)g.values().next().value.f=1;
     const zs=[...g.values()].sort((a,b)=>b.f-a.f||(a.v<b.v?-1:1));o.v=zs[0].v;o.vs=zs.map(x=>[x.v,x.f]);let ok=false;
     for(const x of zs){const v=x.v;x.st=0;x.acc=x.zs.reduce((a,[z,f])=>a+hsAcc(v,z)*f,0)/x.f;
       if(H.edge[v]){x.st=(D-xu)*x.f*ES+Math.max(0,xu*x.f*ES-xs*x.f);o.st+=x.st;for(const [j,w] of nets)add(v,j,x.st*w,false);for(const [z,f] of x.zs)o.parts.push([v,x.st*f/x.f,hsAcc(v,z),null]);}
@@ -273,7 +275,7 @@ function hsSanitize(s){if(s.charter!=='hyper'){delete s.hs;s.biz=s.biz.filter(b=
   o.rg={};if(obj(h0.rg))for(const k of Object.keys(h0.rg).slice(0,HS_RG_SAVE)){const x=h0.rg[k];if(isCity(k)&&s.pops[k]&&obj(x)&&(k===s.home||hsMetro(k,s)||hsWasSite(k))){o.rg[k]=siteFix(x,+x.t===HS_CAGE?HS_T.length:HS_CAGE);o.rg[k].mw=HS_T[o.rg[k].t].mw;if(hsPf(x)>1)o.rg[k].pf=hsPf(x);if(o.rg[k].up&&hsPf(x.up)>1)o.rg[k].up.pf=hsPf(x.up);}}
   if(s.pops[s.home]&&!o.rg[s.home]&&!Object.keys(o.rg).length)o.rg[s.home]={t:0,ready:0,mw:HS_T[0].mw};
   o.cc={};if(obj(h0.cc))for(const k of Object.keys(h0.cc).slice(0,250)){const x=h0.cc[k];if(ccInfo(k)&&!hsWhy(k,s)&&obj(x)){o.cc[k]={d:clamp(n(x.d,1),0,1e6),since:Math.round(n(x.since,0))};if(isCity(x.home))o.cc[k].home=x.home;}}
-  o.edge={};if(obj(h0.edge))for(const k of Object.keys(h0.edge).slice(0,500))if(isCity(k)&&s.pops[k]&&h0.edge[k])o.edge[k]=1;
+  o.edge={};if(obj(h0.edge))for(const k of Object.keys(h0.edge).slice(0,CITIES.length))if(isCity(k)&&s.pops[k]&&h0.edge[k])o.edge[k]=1;
   o.t1=Math.max(0,Math.round(n(h0.t1,0)));o.won=Math.max(0,Math.round(n(h0.won,0)));
   for(const b of s.biz.concat(s.offers)){if(b.type!=='cloud')continue;if(!own(CLOUD_TENANTS,b.ck))b.ck='startup';if(!Array.isArray(b.p)||!b.p.length)b.p=CLOUD_TENANTS[b.ck].p.slice();if(b.rg!==undefined&&!o.rg[b.rg])delete b.rg;}
   cxSan(h0,o,s);s.hs=o;}

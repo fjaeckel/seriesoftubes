@@ -104,7 +104,7 @@ function fedQueue(r,f=S&&S.fed){if(!f||!r)return false;
     if(others.length>=FED_OUT_MAX||others.reduce((a,x)=>a+fedSize(fedCanon(x)),0)+n>FED_OUT_BYTES)return false;}
   f.out.push(r);fedFlushSoon();return true;}
 // What the boards rank about this game now (§5.2). The gameplay may replace parts through FED.hooks.stats(body).
-function fedStatsBody(s=S){const pops={};for(const c of Object.keys(s.pops)){const p=s.pops[c];if(p&&!(p.down>s.day))pops[c]=1;}
+function fedStatsBody(s=S){const pops={};for(const c of Object.keys(s.pops).slice(0,512)){const p=s.pops[c];if(p&&!(p.down>s.day))pops[c]=1;}
   const b={mode:fedMode(s),pops,traffic:[],tier1:(()=>{try{return tierLabel()==='Tier 1';}catch(e){return false;}})(),shareCountry:s.fed.share!==false};
   if(s.pie)try{b.pies=Math.max(0,Math.min(1e7,Math.round(pieLiveAll())));}catch(e){}
   if(s.fed.ai)b.ai={model:s.fed.ai.model,harness:s.fed.ai.harness};

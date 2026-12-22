@@ -172,7 +172,7 @@ function seaReference(a,b,express){
 // Routing asks for link latency often; the cables on a route never change, so the express factor is worked out once.
 const SEA_XF=new Map();
 function seaLatencyFactor(l){if(l.seaDesign==='optimized')return 1;if(l.seaDesign!=='express')return 1.1;
-  const k=CIDX[l.a]*4096+CIDX[l.b];let f=SEA_XF.get(k);if(f===undefined){const c=seaReference(l.a,l.b,true);SEA_XF.set(k,f=Math.min(0.9,c?(CAB[c.cid].lat||1):0.9));}return f;}
+  const k=CIDX[l.a]*CITIES.length+CIDX[l.b];let f=SEA_XF.get(k);if(f===undefined){const c=seaReference(l.a,l.b,true);SEA_XF.set(k,f=Math.min(0.9,c?(CAB[c.cid].lat||1):0.9));}return f;}
 // The low-latency survey may also follow the corridor of the fastest cable already on this route, where that is shorter
 // (only a cable that is in service: one cut by a crisis proves nothing):
 // that cable proves the path, and it keeps the fastest design as fast as the fastest cable on the map.
