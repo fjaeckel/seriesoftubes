@@ -52,7 +52,8 @@ function teParse(src,at){const out={at:{},spill:null,tiers:[],cap:{},net:{},up:{
     if(line==='blackhole ddos'){out.blackhole=true;out.n++;return;}
     out.errors.push(tr('routescript.line_n_i_don_t_understand',{n:L,text:raw.trim().slice(0,40)}));});
   out.key=src+'\n'+JSON.stringify(out.at);return out;}
-const teSet=src=>{S.te.script=src;S.te.at=teParse(src).at;};
+// Edited and deployed again, the names a script already had keep their cities.
+const teSet=(src,at=S.te.at)=>{S.te.script=src;S.te.at=teParse(src,at).at;};
 // Share of an upstream's traffic that moves away for each prepend: prepending is a hint, not an order.
 const PREPEND_F=[0,0.35,0.6,0.75];
 function teOptimize(){const L=[tr('routescript.suggested_by_the_optimizer_from_live'),'spill at 85%'];
@@ -99,7 +100,7 @@ function aiSlop(bad){const ai=pick(AI_NAMES),fits=TE_RECIPES.map(r=>({r,f:r.fit(
   const merge=rs=>{const L=[],seen=new Set();for(const r of rs)for(const x of r.src()){const k=/^spill/.test(x)?'spill':x;if(!seen.has(k)){seen.add(k);L.push(x);}}return L;};
   const cands=fits.slice(0,3).map(r=>merge([r])).concat([merge(fits.slice(0,2))]),val=x=>x.served*EYE_RATE-x.tc;
   const keep=S.te&&S.te.script,on=S.te&&S.te.on,at=S.te&&S.te.at;if(!S.te)S.te={on:false,day:S.day,tmp:1};let best=null,bv=-Infinity;
-  for(const L of cands){if(teParse(L.join('\n')).errors.length)continue;teSet(L.join('\n'));S.te.on=true;compute();const v=val({served:R.served,tc:R.cost.transit||0});if(v>bv){bv=v;best=L;}}
+  for(const L of cands){if(teParse(L.join('\n'),at).errors.length)continue;teSet(L.join('\n'),at);S.te.on=true;compute();const v=val({served:R.served,tc:R.cost.transit||0});if(v>bv){bv=v;best=L;}}
   if(S.te.tmp)delete S.te;else{S.te.script=keep;S.te.at=at;S.te.on=on;}compute();
   const L=[tr('routescript.written_by_ai_prompt_make_my',{ai})].concat(best||merge([TE_RECIPES.find(r=>r.id==='calm')]));
   // Very occasionally it is just as sure of itself and completely wrong. Nothing says so.
