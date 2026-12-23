@@ -146,6 +146,16 @@ another rule.
   switches, console lines, clock, hand-over) runs in the game tab. The copy carries the console (`UI.wrCon`) only while a
   fight is open. Between fights the window shows the shift's grades and standing rules.
 
+- Clues (`85-incidents/18-scrub-shift-clues.js`), so that a fight is hard but never vague. They name a field or a place,
+  never the value to filter on:
+  - every value in *Traffic* says what its match catches on an ordinary day (`wrUsual()`: the snapshot without flood and
+    rules); five percent of the traffic and three times the usual is marked. It asks the match, not the label:
+    `sport>1023` is where real clients live too;
+  - a note over *Traffic* and *Rules* (after the lesson) says what the flood that hurts most is like, which field shows it
+    and where a filter would help or why the ones there do not (`wrClue()`);
+  - the builder previews the rule: shares of the flood, the customer's real traffic and everyone else's (`wrPreview()`);
+  - the header names the flood of the moment (`wrNowNm()`), not the one the fight opened with.
+
 ## Code layout (follow `edit-the-game`)
 
 - `src/game/10-catalog/` or the mode file: signatures, legit profiles, constants.

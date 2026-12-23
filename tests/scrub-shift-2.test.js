@@ -83,3 +83,77 @@ test('a paused game shows the fight paused, with a way to play on; an agent\'s c
     assert.deepEqual(errors, []);
   }
 });
+
+test('clues follow the fight: the flood of the moment, what is unusual, where a filter is missing, and what a rule would hit', () => {
+  const { ev, errors } = load();
+  ev(SETUP); ev("{const f=wrFight();f.tut=0;f.at.nx=1e9;for(const e of f.x.ex)e.cap=1e6;wrTick(1);ACT.wrOpen({})}");
+  const clue = () => ev('wrClue(wrFight())');
+  const rule = (where, conds) => ev(`wrRuleAdd(wrFight(),{where:'${where}',act:'drop',conds:'${conds}'})`);
+  // The reflector's port stands out against an ordinary day; the high ports real clients use do not.
+  const top = ev("wrTop(wrFight(),'sport')");
+  const ntp = top.find((x) => x.v === '123'), eph = top.find((x) => x.v === 'eph');
+  assert.ok(ntp.amount > 100 * ntp.usual && Math.abs(eph.amount / eph.usual - 1) < 0.01);
+  assert.equal(clue().fld, 'sport');
+  assert.ok(ev("!!document.querySelector('#wrBox .wrclue [data-act=\"wrField\"]')"), 'a tap goes to the field');
+  // One POP covered: the clue names the ones left open, and only those. All covered: it holds.
+  rule('edge:fra', 'sport=123 dst=pfx'); ev('wrTick(5)');
+  assert.match(clue().where, /Amsterdam, London|London, Amsterdam/); assert.doesNotMatch(clue().where, /Frankfurt/);
+  for (const c of ['ams', 'lon']) rule('edge:' + c, 'sport=123 dst=pfx');
+  ev('wrTick(5)');
+  assert.equal(clue().ok, true);
+  // New tactics: the name and the field follow. GRE has no ports, so its row makes no match of them.
+  ev("{const f=wrFight();f.cs=wrVecComps(f,'gre',f.g0);wrTick(1);renderAll()}");
+  assert.equal(clue().fld, 'proto');
+  assert.match(ev("document.querySelector('#wrBox .wrhead .eyebrow').textContent"), /GRE/);
+  assert.equal(ev("wrTop(wrFight(),'sport').find(x=>x.v==='-').insert"), null);
+  // The preview: precise, scoped, and sloppy.
+  const pv = (m) => ev(`wrPreview(wrFight(),{w:['edge:fra'],m:'${m}'.split(' ')})`);
+  assert.equal(pv('proto=gre').a, 1); assert.equal(pv('proto=gre').u, 0);
+  assert.ok(pv('proto=udp').u > 0.5 && pv('proto=udp').o > 0.2); assert.equal(pv('proto=udp dst=pfx').o, 0);
+  // A full port comes before any edge filter: upstream where the carrier sells it (Amsterdam's does).
+  ev("{const f=wrFight();S.wrRules=[];for(const e of f.x.ex)if(e.c==='ams')e.cap=e.lg+1;wrTick(1)}");
+  assert.equal(clue().where, ev("tr('wr.clue_port_fs',{x:'ams-t1'})"));
+  // Rules at the scrubber see nothing until the traffic is diverted there.
+  ev("S.scrubs=[{city:'fra',tier:0}];wrFight().x.sc={c:'fra',g:1e5}"); rule('scrub', 'proto=gre'); ev('wrTick(3)');
+  assert.equal(clue().where, ev("tr('wr.clue_divert')"));
+  assert.deepEqual(errors, []);
+});
+
+test('a rule deployed after a wrong one was deleted does its own job, under its own number', () => {
+  const { ev, errors } = load();
+  ev(SETUP); ev('wrFight().at.nx=1e9');
+  const add = (m) => ev(`['fra','ams','lon'].map(c=>wrRuleAdd(wrFight(),{where:'edge:'+c,act:'drop',conds:'${m}'}).id)`);
+  const wrong = add('sport=53'); ev('wrTick(5)');
+  ev(`for(const id of ${JSON.stringify(wrong)})wrRuleDel(id)`);ev('delete S.wr.rid');ev("S.wrRules=[{id:9,w:'edge:fra',a:'drop',v:0,c:[{f:'sport',op:'=',v:19}],on:0}];wrRuleDel(9)");
+  assert.ok(add('sport=123').every((id) => !wrong.includes(id) && id !== 9), 'a number is not reused, not even a standing rule\'s');
+  ev('wrTick(5)');
+  assert.ok(ev('wrStatus(wrFight()).tf') > 0.9, 'the right rule filters');
+  assert.deepEqual(errors, []);
+});
+
+test('clues hold up in the awkward cases: a carpet under RTBH, one sloppy rule at every POP, SYN volume, half a match, no scrubber', () => {
+  const { ev, errors } = load();
+  ev(SETUP); ev("{const f=wrFight();f.tut=0;f.at.nx=1e9;for(const e of f.x.ex)e.cap=1e6;wrTick(1)}");
+  const where = () => ev('wrClue(wrFight()).where'), t = (l, v = {}) => ev(`tr('${l}',${JSON.stringify(v)})`);
+  const all = (m) => ev(`['fra','ams','lon'].map(c=>wrRuleAdd(wrFight(),{where:'edge:'+c,act:'drop',conds:'${m}'}).id)`);
+  const flood = (v, x = 1) => ev(`{const f=wrFight();S.wrRules=[];f.cs=wrVecComps(f,'${v}',f.g0*${x});wrTick(1)}`);
+  // The blackhole keeps the customer dark whatever the flood does.
+  ev("wrMut(wrFight(),'carpet');wrSet(wrFight(),'rtbh',true);wrTick(11)");
+  assert.equal(where(), t('wr.clue_rtbh'));
+  ev("wrSet(wrFight(),'rtbh',false)");
+  // Copies of a sloppy rule share the damage; one of them is still named.
+  const ids = all('sport=443'); all('sport=123'); ev('wrTick(5)');
+  assert.ok(ids.some((id) => where() === t('wr.clue_fp', { id })));
+  // Half of a random source port is the answer the ACK clue hints at.
+  flood('ack'); all('proto=tcp sport<32768 dst=pfx'); ev('wrTick(5)');
+  assert.equal(where(), '');
+  // SYN cookies on, what is left is volume: a place to filter again.
+  flood('syn'); ev("wrSet(wrFight(),'syncookies',true);wrTick(4)");
+  assert.equal(ev('wrClue(wrFight()).what'), t('wr.clue_syn_volume')); assert.match(where(), /Frankfurt/);
+  // A scrub rule left from another day, and no scrubber now: no advice to divert. A peer that ignores RTBH: none to blackhole.
+  flood('ntp'); ev("S.wrRules=[{id:90,w:'scrub',a:'drop',v:0,c:[{f:'sport',op:'=',v:123}],on:0}]");
+  assert.match(where(), /Frankfurt/);
+  ev("for(const e of wrFight().x.ex)Object.assign(e,{cap:e.lg+1,fs:0,t1:0,rl:1})");
+  assert.match(where(), /RTBH/); assert.equal(where(), t('wr.clue_port_lost', { x: /\w+-t\d/.exec(where())[0] }));
+  assert.deepEqual(errors, []);
+});

@@ -752,7 +752,7 @@ const API_VIEW={
  wrOpen:{args:[['id','entityId',false]],doc:'Scrub Shift: open the War Room, on a fight if given.'},
  wrFocus:{args:[['id','entityId']],doc:'Scrub Shift: show another open fight in the War Room.'},
  wrPane:{args:[['p','string']],doc:'Scrub Shift: War Room pane: traffic, rules, con (the console) or chat.'},
- wrField:{args:[['f','string']],doc:'Scrub Shift: the field the Traffic pane breaks traffic down by (proto, sport, dport, len, flags, frag, dst, src, geo, fp, path, ua).'},
+ wrField:{args:[['f','string']],doc:'Scrub Shift: the field the Traffic pane breaks traffic down by (proto, sport, dport, len, flags, frag, dst, src, geo, fp, and in a web flood path, ua, rate).'},
  wrPoint:{args:[['p','string']],doc:'Scrub Shift: where the Traffic pane looks: net, an exit key, a city, scrub or target (wrPoints lists them).'},
  wrUnit:{args:[['u','string']],doc:'Scrub Shift: Traffic pane in bps or pps.'},
  wrArm:{args:[['on','boolean']],doc:'Scrub Shift: ask (or stop asking) to hand the fight over to the night shift; wrClose with handover does it.'},
