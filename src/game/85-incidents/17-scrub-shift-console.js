@@ -39,7 +39,7 @@ function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=S
   const cost=k==='fs'?WR_FS_COST:0;if(cost){if(S.cash<cost)return {err:tr('wr.con_cash')};S.cash-=cost;f.sc.sp+=cost;}
   // A deleted rule's number is not used again in the same War Room (S.wr.rid): the postmortem counts by number.
   const id=wrRules().reduce((n,r)=>Math.max(n,r.id),S.wr&&S.wr.rid||0)+1;if(S.wr)S.wr.rid=id;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
-function wrRuleDel(id){const L=wrRules(),i=L.findIndex(r=>r.id===+id);if(i<0)return false;L.splice(i,1);return true;}
+function wrRuleDel(id){const L=wrRules(),i=L.findIndex(r=>r.id===+id);if(i<0)return false;if(S.wr)S.wr.rid=Math.max(S.wr.rid||0,+id);L.splice(i,1);return true;}
 // Upstream blackhole, diversion to the scrubbing center, and the knobs: on is the war-room time they were asked for.
 function wrSet(f,k,on){const clk=S.wr?S.wr.clk:0;if(k==='rtbh'){f.rt=on?clk:-1;return true;}if(k==='divert'){if(on&&!f.x.sc)return false;f.dv=on?(f.dv>=0?f.dv:clk):-1;return true;}
   if(!WR_KNOBS.includes(k))return false;if((k==='synauth'||k==='challenge')&&!f.x.sc)return false;if(k==='dnsonly'&&f.tk!=='bb'&&f.tk!=='isp')return false;

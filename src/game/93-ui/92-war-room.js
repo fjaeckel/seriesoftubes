@@ -119,7 +119,7 @@ function wrTrafficPane(f){const P=wrPoints(f),pt=P.some(p=>p.id===UI.wrPt&&(p.k!
     h+=`<button class="wrrow${on?' on':''}${odd?' odd':''}" data-act="wrTap" data-args="${esc(JSON.stringify({ins:x.insert||''}))}"${x.insert?'':' disabled'}><span class="wrv"><b class="mono">${esc(x.v)}</b>${dl?`<small>${tr(dl)}</small>`:''}${x.usual===null?'':`<small class="wrus">${odd?'▲ ':''}${tr('wr.usual',{g:wrAmt(x.usual,u)})}</small>`}</span>`
       +`<span class="wrbar"><i style="width:${(x.share*100).toFixed(1)}%"></i></span><span class="wra num">${wrAmt(x.amount,u)}<small>${(x.share*100).toFixed(1)}%</small></span><span class="wradd" aria-hidden="true">${on?'✓':'+'}</span></button>`;}
   h+=`</div>`;
-  if(!WR_SEE[seeAt].includes(fld))h+=`<p class="wrnote">${tr('wr.field_scrub_only',{f:fld})}</p>`;
+  if(!WR_SEE[seeAt].includes(fld))h+=`<p class="wrnote">${WR_SEE.scrub.includes(fld)?tr('wr.field_scrub_only',{f:fld}):tr('wr.field_host_only',{f:fld})}</p>`;
   h+=`<p class="wrnote">${tr('wr.tap_hint')}</p>`;
   if(B.m.length)h+=`<div class="wrmini"><div class="wrmatch mono">${B.m.map(m=>esc(m)).join(' ')}</div>${btn(tr('wr.build_rule')+' →','wrPane',{p:'rules'},'pink sm')}</div>`;
   h+=wrChart(f);

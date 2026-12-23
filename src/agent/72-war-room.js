@@ -21,7 +21,7 @@ function apiWrLog(f,all){const L=f.log,m=API_WR_SEEN.get(f.id);let from=0;
   if(L.length)API_WR_SEEN.set(f.id,{ref:L[L.length-1],t:L[L.length-1].t});
   return L.slice(from).map(apiWrLine);}
 function apiWrStatus(f){const s=wrStatus(f);
-  return apiWrNum({target:apiWrTarget(f),vector:f.vec,elapsed:s.t,length:s.T,secondsLeft:s.left,served:s.tf,collateral:s.col,floodGbps:s.g,
+  return apiWrNum({target:apiWrTarget(f),vector:f.vec,now:wrNowNm(f),elapsed:s.t,length:s.T,secondsLeft:s.left,served:s.tf,collateral:s.col,floodGbps:s.g,
     soFar:{availability:s.avail,collateral:s.colAvg,grade:s.grade},attacker:{mood:s.mood,patience:s.p},rtbh:!!s.rt,diverted:s.d,knobs:s.kn});}
 const apiWrRule=x=>apiWrNum({id:x.id,rule:x.txt,place:x.w,live:x.live,liveIn:x.live?undefined:x.in,attackDroppedGbps:x.hit,targetUsersDroppedGbps:x.fp,othersDroppedGbps:x.fpo});
 const apiWrRules=f=>wrRuleStats(f).map(apiWrRule);
@@ -41,7 +41,7 @@ function apiWarRoom({fight,at,field,unit,dump}={}){
   const n=dump===undefined||dump===null?8:Math.max(0,Math.min(30,Math.floor(+dump)||0));
   return {open:true,
     clock:{warRoomSeconds:S.wr.clk,...(clk.mode==='agent'?{note:'The War Room clock moves only with war_room_run.'}:{note:'The War Room clock runs on its own here, one war-room second per second of real time (times its speed), and cannot be paused.',speed:S.wr.spd})},
-    fights:S.wr.f.map(x=>({id:x.id,target:wrTgtNm(x.tgt),vector:wrNowNm(x),secondsLeft:Math.max(0,x.T-x.t),shown:x===f})),
+    fights:S.wr.f.map(x=>({id:x.id,target:wrTgtNm(x.tgt),vector:x.vec,now:wrNowNm(x),secondsLeft:Math.max(0,x.T-x.t),shown:x===f})),
     fight:{id:f.id,...apiWrStatus(f),
       top:{at:pt,unit:u,fields:Object.fromEntries(fl.map(x=>[x,wrTop(f,x,pt,u).map(r=>apiWrNum({value:r.v,share:r.share,amount:r.amount,match:r.insert||undefined,usual:r.usual===null?undefined:r.usual}))]))},
       clue:wrClue(f)||undefined,
@@ -50,7 +50,7 @@ function apiWarRoom({fight,at,field,unit,dump}={}){
       budgets:wrBudgets(f),rules,falsePositives:rules.filter(r=>(r.targetUsersDroppedGbps||0)+(r.othersDroppedGbps||0)>1e-6).map(r=>r.id),
       log:apiWrLog(f,true)},
     recent:past,
-    how:'top amount is in Gbps (or packets a second with unit pps); match is the condition to add for that value, usual what that match catches on an ordinary day. Add rules with act wrAddRule or wrCmd, then war_room_run to let them work.'};}
+    how:'top amount is in Gbps (or packets a second with unit pps); vector is what the fight opened with, now what attacks at the moment; match is the condition to add for that value, usual what that match catches on an ordinary day. Add rules with act wrAddRule or wrCmd, then war_room_run to let them work.'};}
 /* war_room_run: the agent's clock for the War Room. Runs every open fight by `seconds` war-room seconds (1 to 120) with the
    game's own seeded dice, stopping early when a fight ends; returns where the fight stands after. */
 function apiWarRoomRun({seconds,fight}={}){
@@ -83,5 +83,5 @@ function apiWarRoomRun({seconds,fight}={}){
 function apiWrPmClose(){if(!apiModalOpen()||apiPlayerWin()||$('modal').className!=='wrpm')return undefined;const t=apiText($('modal'),2000);closeModal();return t;}
 // What reads say while a fight is open: the day clock holds, and advance would hand it to the night shift.
 function apiWrOpen(){if(!wrOn()||!wrActive())return null;
-  return {fights:S.wr.f.map(f=>({id:f.id,target:wrTgtNm(f.tgt),vector:f.vec,secondsLeft:Math.max(0,f.T-f.t)})),
+  return {fights:S.wr.f.map(f=>({id:f.id,target:wrTgtNm(f.tgt),vector:f.vec,now:wrNowNm(f),secondsLeft:Math.max(0,f.T-f.t)})),
     note:'A DDoS fight is open in the War Room and the day clock holds. Read it with war_room, fight with act wrAddRule / wrCmd / wrRtbh / wrDivert / wrKnob, and run its clock with war_room_run. advance (days) hands every open fight to the night shift: the rest is played out at once with the rules you left.'};}

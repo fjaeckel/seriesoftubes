@@ -23,19 +23,21 @@ function wrWorst(f,r){const t=r.tg,fd=0.2+0.8*t.fdn,vol=r.tf/Math.max(1e-9,t.fl7
   const k=lo===vol?null:lo===t.fl7?'l7':lo===t.fst?'st':'in';if(k)return big(A.filter(c=>c[k]),c=>c.g);
   const o=big(r.pts.filter(o=>wrAtk(o.c)&&!o.c.l7),o=>o.x);return o&&o.x>0.05*f.x.tb?o.c:big(A.filter(c=>!c.in&&!c.l7),c=>c.g)||big(A,c=>c.g);}
 // What to look at: [text, field]. No field: a switch, not a match.
-function wrWhat(c){const s=c.s;if(c.in)return [tr('wr.clue_inside'),null];if(c.l7)return [tr('wr.clue_http'),'rate'];if(c.st)return [tr('wr.clue_syn'),'flags'];if(s.frag==='yes')return [tr('wr.clue_frag'),'frag'];
+function wrWhat(f,c){const s=c.s;if(c.in)return [tr('wr.clue_inside'),null];if(c.l7)return [tr('wr.clue_http'),'rate'];if(c.st)return [wrLive(f,f.kn.syncookies)?tr('wr.clue_syn_volume'):tr('wr.clue_syn'),'flags'];if(s.frag==='yes')return [tr('wr.clue_frag'),'frag'];
   if(s.src==='refl')return [tr('wr.clue_refl'),'sport'];if(s.proto==='gre')return [tr('wr.clue_gre'),'proto'];if(s.proto==='tcp')return [tr('wr.clue_ack'),'sport'];return [tr('wr.clue_game'),'fp'];}
 // Where it helps, or what is wrong with where the rules are now; '' when the place is not the question.
-function wrWhereClue(f,r,c){const R2=wrRules(),names=l=>l.map(wrCityNm).join(', '),hits=x=>wrM(f,x,c)>0.5,at=w=>R2.filter(x=>x.w===w&&hits(x));
-  const bad=Object.entries(r.rules).sort((a,b)=>b[1].fpo-a[1].fpo)[0];if(bad&&r.colS>0.004&&bad[1].fpo>r.col/2)return tr('wr.clue_fp',{id:bad[0]});
+function wrWhereClue(f,r,c){const R2=wrRules(),names=l=>l.map(wrCityNm).join(', '),// Ports below the ones real clients use are just under half of a random source port: that rule counts as an answer.
+  hits=x=>wrM(f,x,c)>0.4,at=w=>R2.filter(x=>x.w===w&&hits(x));
+  // One rule at every POP shares the damage: their sum decides, the worst is named.
+  const bad=Object.entries(r.rules).sort((a,b)=>b[1].fpo-a[1].fpo)[0],fpo=Object.values(r.rules).reduce((n,s)=>n+s.fpo,0);if(bad&&r.colS>0.004&&fpo>r.col/2)return tr('wr.clue_fp',{id:bad[0]});
   if(!c||r.tf>=0.9)return '';
-  if(r.rt&&wrBhShare(f,c)>0.5)return tr('wr.clue_rtbh');
-  if(c.in||c.l7||c.st)return '';
-  if(f.dv>=0)return R2.some(x=>x.w==='scrub'&&hits(x))||f.kn.synauth>=0?'':tr('wr.clue_at_scrub');
-  if(R2.some(x=>x.w==='scrub'&&hits(x)))return tr('wr.clue_divert');
+  const L=wrLegit(f).t;if(r.rt&&L.reduce((n,o)=>n+o.g*wrBhShare(f,o),0)>0.5*r.lgO)return tr('wr.clue_rtbh');
+  if(c.in||c.l7||c.st&&!wrLive(f,f.kn.syncookies))return '';
+  if(f.dv>=0)return R2.some(x=>x.w==='scrub'&&hits(x))||f.kn.synauth>=0&&c.s.proto==='tcp'?'':tr('wr.clue_at_scrub');
+  if(f.x.sc&&R2.some(x=>x.w==='scrub'&&hits(x)))return tr('wr.clue_divert');
   // A full port loses real users before any edge filter sees them.
   const full=f.x.ex.filter(e=>{const q=r.ex[e.k];return q&&q.fac<0.9&&q.up>0&&!at('fs:'+e.k).length&&!at('tk:'+e.k).length;}).sort((a,b)=>r.ex[a.k].fac-r.ex[b.k].fac),e=full[0];
-  if(e)return e.fs?tr('wr.clue_port_fs',{x:e.nm}):e.t1?tr('wr.clue_port_ticket',{x:e.nm}):f.x.sc?tr('wr.clue_port_divert',{x:e.nm}):tr('wr.clue_port_none',{x:e.nm});
+  if(e)return e.fs?tr('wr.clue_port_fs',{x:e.nm}):e.t1?tr('wr.clue_port_ticket',{x:e.nm}):f.x.sc?tr('wr.clue_port_divert',{x:e.nm}):e.rl<0.5?tr('wr.clue_port_none',{x:e.nm}):tr('wr.clue_port_lost',{x:e.nm});
   if(c.s.src!=='refl'&&c.s.proto==='udp'&&c.s.frag!=='yes')return '';// looks like players: no edge rule tells them apart
   const cs=Object.keys(r.city).filter(x=>r.city[x].out>0.05*f.x.tb),miss=cs.filter(x=>!at('edge:'+x).length);
   if(!cs.length)return '';if(!miss.length)return at('edge:'+cs[0]).some(x=>x.on>wrNow(f))?tr('wr.clue_wait'):'';
@@ -44,4 +46,4 @@ function wrWhereClue(f,r,c){const R2=wrRules(),names=l=>l.map(wrCityNm).join(', 
 function wrClue(f){const r=wrEval(f,'target');
   if(f.at.pu&&Math.floor(f.t/10)%2)return {ok:false,what:tr('wr.clue_pulse'),fld:null,where:wrWhereClue(f,r,null)};
   if(r.tf>=0.9)return {ok:true,what:tr('wr.clue_hold'),fld:null,where:wrWhereClue(f,r,null)};
-  const c=wrWorst(f,r);if(!c)return null;const [what,fld]=wrWhat(c);return {ok:false,what,fld,where:wrWhereClue(f,r,c)};}
+  const c=wrWorst(f,r);if(!c)return null;const [what,fld]=wrWhat(f,c);return {ok:false,what,fld,where:wrWhereClue(f,r,c)};}
