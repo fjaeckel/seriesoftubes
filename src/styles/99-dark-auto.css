@@ -515,6 +515,10 @@
 :where(:root.dark) .wra small{color:var(--ink2)}
 :where(:root.dark) .wradd{background:var(--sun);color:var(--on)}
 :where(:root.dark) .wrrow.on .wradd{background:var(--me);color:#fff}
+:where(:root.dark) .wrrow.odd .wrus{color:var(--bad)}
+:where(:root.dark) .wrclue{background:#403B23;color:var(--ink)}
+:where(:root.dark) .wrclue.ok{background:#293B30;color:var(--ink)}
+:where(:root.dark) .wrpv.warn{color:var(--bad)}
 :where(:root.dark) .wrnote{color:var(--ink2)}
 :where(:root.dark) .wrmini{background:var(--on);color:#fff}
 :where(:root.dark) .wrmatch{color:#7CFFB2}

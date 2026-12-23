@@ -56,6 +56,10 @@
 .wra{font-size:12px;font-weight:800;text-align:right;white-space:nowrap;display:flex;flex-direction:column}.wra small{font-weight:700;color:var(--ink2);font-size:10.5px}
 .wradd{width:22px;height:22px;border-radius:50%;background:var(--sun);border:2px solid var(--edge);display:grid;place-items:center;font-weight:900;font-size:14px;line-height:1}
 .wrrow.on .wradd{background:var(--me);color:#fff}
+.wrrow.odd{border-color:var(--bad)}.wrrow.odd .wrus{color:var(--bad);font-weight:800}
+.wrclue{background:#FFF8D6;border:2px solid var(--edge);border-radius:12px;padding:6px 10px;margin:0 0 10px;font-size:13px;line-height:1.35}
+.wrclue.ok{background:#DDF7E7}.wrclue p{margin:0;display:flex;gap:6px}.wrclue p+p{margin-top:4px}.wrclue p>span:first-child{flex:none}.wrclue .b{vertical-align:1px}
+.wrpv{margin:8px 0 0;font-size:12.5px;font-weight:800;line-height:1.35}.wrpv.warn{color:var(--bad)}
 .wrnote{font-size:12px;color:var(--ink2);margin:4px 0;line-height:1.35}
 .wrmini{position:sticky;bottom:-14px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:12px;padding:6px 8px 6px 10px;margin:6px 0 10px;z-index:1}
 .wrmatch{flex:1 1 auto;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7CFFB2}

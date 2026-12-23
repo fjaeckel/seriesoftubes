@@ -83,3 +83,50 @@ test('a paused game shows the fight paused, with a way to play on; an agent\'s c
     assert.deepEqual(errors, []);
   }
 });
+
+test('clues follow the fight: the flood of the moment, what is unusual, where a filter is missing, and what a rule would hit', () => {
+  const { ev, errors } = load();
+  ev(SETUP); ev("{const f=wrFight();f.tut=0;f.at.nx=1e9;for(const e of f.x.ex)e.cap=1e6;wrTick(1);ACT.wrOpen({})}");
+  const clue = () => ev('wrClue(wrFight())');
+  const rule = (where, conds) => ev(`wrRuleAdd(wrFight(),{where:'${where}',act:'drop',conds:'${conds}'})`);
+  // The reflector's port stands out against an ordinary day; the high ports real clients use do not.
+  const top = ev("wrTop(wrFight(),'sport')");
+  const ntp = top.find((x) => x.v === '123'), eph = top.find((x) => x.v === 'eph');
+  assert.ok(ntp.amount > 100 * ntp.usual && Math.abs(eph.amount / eph.usual - 1) < 0.01);
+  assert.equal(clue().fld, 'sport');
+  assert.ok(ev("!!document.querySelector('#wrBox .wrclue [data-act=\"wrField\"]')"), 'a tap goes to the field');
+  // One POP covered: the clue names the ones left open, and only those. All covered: it holds.
+  rule('edge:fra', 'sport=123 dst=pfx'); ev('wrTick(5)');
+  assert.match(clue().where, /Amsterdam, London|London, Amsterdam/); assert.doesNotMatch(clue().where, /Frankfurt/);
+  for (const c of ['ams', 'lon']) rule('edge:' + c, 'sport=123 dst=pfx');
+  ev('wrTick(5)');
+  assert.equal(clue().ok, true);
+  // New tactics: the name and the field follow. GRE has no ports, so its row makes no match of them.
+  ev("{const f=wrFight();f.cs=wrVecComps(f,'gre',f.g0);wrTick(1);renderAll()}");
+  assert.equal(clue().fld, 'proto');
+  assert.match(ev("document.querySelector('#wrBox .wrhead .eyebrow').textContent"), /GRE/);
+  assert.equal(ev("wrTop(wrFight(),'sport').find(x=>x.v==='-').insert"), null);
+  // The preview: precise, scoped, and sloppy.
+  const pv = (m) => ev(`wrPreview(wrFight(),{w:['edge:fra'],m:'${m}'.split(' ')})`);
+  assert.equal(pv('proto=gre').a, 1); assert.equal(pv('proto=gre').u, 0);
+  assert.ok(pv('proto=udp').u > 0.5 && pv('proto=udp').o > 0.2); assert.equal(pv('proto=udp dst=pfx').o, 0);
+  // A full port comes before any edge filter: upstream where the carrier sells it (Amsterdam's does).
+  ev("{const f=wrFight();S.wrRules=[];for(const e of f.x.ex)if(e.c==='ams')e.cap=e.lg+1;wrTick(1)}");
+  assert.equal(clue().where, ev("tr('wr.clue_port_fs',{x:'ams-t1'})"));
+  // Rules at the scrubber see nothing until the traffic is diverted there.
+  ev("S.scrubs=[{city:'fra',tier:0}];wrFight().x.sc={c:'fra',g:1e5}"); rule('scrub', 'proto=gre'); ev('wrTick(3)');
+  assert.equal(clue().where, ev("tr('wr.clue_divert')"));
+  assert.deepEqual(errors, []);
+});
+
+test('a rule deployed after a wrong one was deleted does its own job, under its own number', () => {
+  const { ev, errors } = load();
+  ev(SETUP); ev('wrFight().at.nx=1e9');
+  const add = (m) => ev(`['fra','ams','lon'].map(c=>wrRuleAdd(wrFight(),{where:'edge:'+c,act:'drop',conds:'${m}'}).id)`);
+  const wrong = add('sport=53'); ev('wrTick(5)');
+  ev(`for(const id of ${JSON.stringify(wrong)})wrRuleDel(id)`);
+  assert.ok(add('sport=123').every((id) => !wrong.includes(id)));
+  ev('wrTick(5)');
+  assert.ok(ev('wrStatus(wrFight()).tf') > 0.9, 'the right rule filters');
+  assert.deepEqual(errors, []);
+});

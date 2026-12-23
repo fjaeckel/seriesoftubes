@@ -26,7 +26,7 @@ Object.assign(ACT,{
  /* ---------- the War Room's own screen: panes, the traffic view and the rule builder (93-ui/92-93-war-room*.js) ---------- */
  wrFocus:({id}={})=>{if(!wrFight(id))return;UI.wrTab=id;UI.wrArm=false;renderAll();},
  wrPane:({p}={})=>{if(!WR_PANES.includes(p))return;UI.wrPane=p;UI.wrPeek=false;wrRender();},
- wrField:({f}={})=>{if(!WR_FIELDS.includes(f))return;UI.wrFld=f;wrRender();},
+ wrField:({f}={})=>{if(!WR_FIELDS.includes(f))return;UI.wrFld=f;UI.wrPane='traffic';wrRender();},
  wrPoint:({p}={})=>{UI.wrPt=String(p||'target');UI.wrPane='traffic';wrRender();},
  wrUnit:({u}={})=>{UI.wrUnit=u==='pps'?'pps':'bps';wrRender();},
  // A tapped value becomes a match; the same value again takes it out. Another value of a field replaces the first (a

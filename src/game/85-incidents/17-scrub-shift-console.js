@@ -37,7 +37,8 @@ function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=S
   const used=wrUsed(w),cap=wrCapOf(w);if(used>=cap)return {err:tr('wr.con_full',{used,cap,w:wrWhereTxt(w,f)})};
   if(wrRules().length>=WR_RULES_MAX)return {err:tr('wr.con_full',{used:WR_RULES_MAX,cap:WR_RULES_MAX,w:'*'})};
   const cost=k==='fs'?WR_FS_COST:0;if(cost){if(S.cash<cost)return {err:tr('wr.con_cash')};S.cash-=cost;f.sc.sp+=cost;}
-  const id=wrRules().reduce((n,r)=>Math.max(n,r.id),0)+1;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
+  // A deleted rule's number is not used again in the same War Room (S.wr.rid): the postmortem counts by number.
+  const id=wrRules().reduce((n,r)=>Math.max(n,r.id),S.wr&&S.wr.rid||0)+1;if(S.wr)S.wr.rid=id;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
 function wrRuleDel(id){const L=wrRules(),i=L.findIndex(r=>r.id===+id);if(i<0)return false;L.splice(i,1);return true;}
 // Upstream blackhole, diversion to the scrubbing center, and the knobs: on is the war-room time they were asked for.
 function wrSet(f,k,on){const clk=S.wr?S.wr.clk:0;if(k==='rtbh'){f.rt=on?clk:-1;return true;}if(k==='divert'){if(on&&!f.x.sc)return false;f.dv=on?(f.dv>=0?f.dv:clk):-1;return true;}
@@ -55,12 +56,14 @@ const wrLenMean=v=>{if(typeof v==='number')return v;const r=wrRng(v);if(r)return
 // What to add as a match when the player taps a value.
 function wrInsert(fld,v){if(v==='-')return fld==='sport'||fld==='dport'?'frag=yes':null;const r=WR_NUM.has(fld)?wrRng(v):null;
   if(r)return r[1]>=65535?`${fld}>${r[0]-1}`:`${fld}>${r[0]-1} ${fld}<${r[1]+1}`;return `${fld}=${v}`;}
-// Top values of a field at a point, in Gbps (bps) or packets a second (pps): [{v, share, amount, insert}].
-function wrTop(f,fld,point='target',unit='bps'){if(!WR_FIELDS.includes(fld))return [];const r=wrEval(f,point||'target'),m=new Map();let tot=0;
-  for(const {c,x} of r.pts||[]){if(!(x>0))continue;const u=unit==='pps'?x*1e9/8/Math.max(40,wrLenMean(c.s.len)):x,val=fld==='geo'&&!c.s.geo?'-':c.s[fld];
+// Top values of a field at a point, in Gbps (bps) or packets a second (pps): [{v, share, amount, insert, usual}];
+// usual is what that match catches on an ordinary day.
+function wrTop(f,fld,point='target',unit='bps'){if(!WR_FIELDS.includes(fld))return [];const r=wrEval(f,point||'target'),m=new Map(),port=fld==='sport'||fld==='dport',amt=(c,x)=>unit==='pps'?x*1e9/8/Math.max(40,wrLenMean(c.s.len)):x;let tot=0,np=0;
+  for(const {c,x} of r.pts||[]){if(!(x>0))continue;const u=amt(c,x),val=fld==='geo'&&!c.s.geo?'-':c.s[fld];if(port&&(val==null||val==='-'))np+=c.s.frag==='yes'?u:-u;
     const add=(k,a)=>{k=k==null?'-':String(k);m.set(k,(m.get(k)||0)+a);tot+=a;};
     if(val&&typeof val==='object')for(const k in val)add(k,u*val[k]);else add(val,u);}
-  return [...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([v,a])=>({v,share:tot>0?a/tot:0,amount:a,insert:wrInsert(fld,v)}));}
+  return [...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([v,a])=>{const insert=v==='-'&&np<=0?null:wrInsert(fld,v);// no ports: fragments, or a protocol without any (GRE), which frag=yes never catches
+    return {v,share:tot>0?a/tot:0,amount:a,insert,usual:insert?wrUsual(f,insert,point||'target',amt):null};});}
 // A packet sample, as tcpdump would print it. Its own random numbers: looking never changes the game.
 function wrDump(f,n=8){const r=wrEval(f,'net'),L=(r.pts||[]).filter(o=>o.x>0);let seed=(f.t*7919+f.q*104729+n)%2147483647||1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const tot=L.reduce((a,o)=>a+o.x,0),pk=v=>{if(v&&typeof v==='object'){let t=rnd(),last=null;for(const k in v){last=k;t-=v[k];if(t<=0)break;}return /^\d+$/.test(last)?+last:last;}const R2=wrRng(v);return R2?R2[0]+Math.floor(rnd()*(R2[1]-R2[0]+1)):v;};
@@ -104,7 +107,7 @@ function wrCmd(f,line){const out=[{k:'in',t:String(line||'').slice(0,200)}],say=
   else if(cmd==='top'){if(need()){const fld=(T[1]||'sport').toLowerCase(),i=T.findIndex(x=>x.toLowerCase()==='at'),pt0=i>0?T[i+1]||'target':'target',unit=T.some(x=>x.toLowerCase()==='pps')?'pps':'bps';
     const pt=['net','scrub','target'].includes(pt0.toLowerCase())?pt0.toLowerCase():(wrExitOf(f,pt0)||{}).k||wrCityOf(pt0);
     if(!WR_FIELDS.includes(fld)||!pt)say(tr('wr.con_bad_where',{w:!WR_FIELDS.includes(fld)?fld:pt0}),'err');
-    else{const rows=wrTop(f,fld,pt,unit);if(!rows.length)say(tr('wr.con_nothing'));for(const x of rows)say(`${String(x.v).padEnd(16)} ${(x.share*100).toFixed(1).padStart(5)}%  ${unit==='pps'?(x.amount/1e6).toFixed(2)+' Mpps':fmtG(x.amount)}`);}}}
+    else{const rows=wrTop(f,fld,pt,unit);if(!rows.length)say(tr('wr.con_nothing'));for(const x of rows)say(`${String(x.v).padEnd(16)} ${(x.share*100).toFixed(1).padStart(5)}%  ${wrAmt(x.amount,unit)}${x.usual===null?'':'  · '+tr('wr.usual',{g:wrAmt(x.usual,unit)})}`);}}}
   else if(cmd==='dump'){if(need())for(const p of wrDump(f,clamp(Math.round(+T[1]||8),1,30)))say(p.line);}
   else if(cmd==='rules'){const L=wrRuleStats(f);if(!L.length)say(tr('wr.con_no_rules'));for(const x of L)say(`#${x.id} ${x.txt} · ${x.live?fmtG(x.hit)+(x.fp+x.fpo>1e-6?' / '+fmtG(x.fp+x.fpo)+' ⚠':''):tr('wr.con_live_in',{s:x.in})}`);}
   else if(cmd==='del'){const id=+String(T[1]||'').replace('#','');if(wrRuleDel(id))say(tr('wr.con_deleted',{id}));else say(tr('wr.con_no_rule',{id:T[1]||''}),'err');}

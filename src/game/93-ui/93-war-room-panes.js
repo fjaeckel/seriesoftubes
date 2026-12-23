@@ -9,13 +9,16 @@ function wrPlaces(f){const B=wrBudgets(f),o=[],seen=new Set(),full=b=>b&&b.used>
   o.push(f.x.sc?{w:'scrub',l:tr('wr.pl_scrub',{city:esc(wrCityNm(f.x.sc.c))}),b:B.scrub,s:WR_LIVE.scrub,dis:full(B.scrub),note:f.dv<0?tr('wr.needs_divert'):''}:{w:'scrub',l:tr('wr.pl_scrub_none'),dis:tr('wr.why_no_scrub')});
   o.push({w:'host',l:tr('wr.pl_host'),b:B.host,s:WR_LIVE.host,dis:full(B.host)});
   return o;}
-function wrRulesPane(f){const B=wrB(),P=wrPlaces(f),clk=S.wr.clk;
+// A share for the preview: a sliver of real users still reads as one.
+const wrPc=v=>v>0&&v<0.001?'<0.1%':(v*100).toFixed(v>0&&v<0.1?1:0)+'%';
+function wrRulesPane(f){const B=wrB(),pv=wrPreview(f,B),P=wrPlaces(f),clk=S.wr.clk;
   let h=`<div class="wrsec wrbuild"><h4>🛠️ ${tr('wr.builder')}</h4><div class="wrlbl">${tr('wr.where')}</div><div class="wrchips">`
     +P.map(p=>{const on=B.w.includes(p.w);return `<button class="wrchip${on?' on':''}${p.dis?' dis':''}" data-act="wrPlace" data-args="${esc(JSON.stringify({w:p.w}))}" aria-pressed="${on}"${p.dis&&!on?' disabled':''}>${p.l}<small>${p.dis?esc(p.dis):`${p.b.used}/${p.b.cap} · ${tr('wr.live_s',{s:p.s})}${p.cost?' · '+fmt$(p.cost):''}${p.note?' · '+p.note:''}`}</small></button>`;}).join('')
     +`</div><div class="wrlbl">${tr('wr.action')}</div><div class="wrchips">${segB(tr('wr.act_drop'),'wrActSet',{a:'drop'},B.a==='drop')}${segB(tr('wr.act_limit'),'wrActSet',{a:'limit'},B.a==='limit')}`
     +(B.a==='limit'?[10,100,1000].map(v=>segB(v+' Mbps','wrActSet',{a:'limit',v},B.v===v)).join(''):'')+`</div>`
     +`<div class="wrlbl">${tr('wr.matches')}</div><div class="wrchips mono">${B.m.length?B.m.map(m=>`<button class="wrchip wrm on" data-act="wrMatchDel" data-args="${esc(JSON.stringify({m}))}" aria-label="${esc(tr('wr.remove_x',{x:m}))}">${esc(m)} <span aria-hidden="true">×</span></button>`).join(''):`<span class="wrnote">${tr('wr.no_matches')}</span>`}</div>`
     +`<div class="wrtype"><input id="wrMatchIn" class="t mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sport=53 len&gt;1000" aria-label="${esc(tr('wr.type_match'))}">${btn('+','wrMatchAdd',{},'ghost sm',false,tr('wr.type_match'),` aria-label="${esc(tr('wr.type_match'))}"`)}</div>`
+    +(pv?`<p class="wrpv${pv.a<0.01||pv.u>0.1||pv.o>0.02?' warn':''}">${esc(tr('wr.preview',{a:wrPc(pv.a),u:wrPc(pv.u),o:wrPc(pv.o)}))}</p>`:'')
     +`<div class="btns">${btn('🚀 '+(B.w.length>1?tr('wr.deploy_n',{n:B.w.length}):tr('wr.deploy')),'wrDeploy',{},'pink',!B.w.length||!B.m.length)}${B.m.length||B.w.length?btn(tr('wr.clear'),'wrClear',{},'ghost sm'):''}</div>`
     +(UI.wrMsg?`<p class="wrmsg ${UI.wrMsg.k==='ok'?'ok':'err'}">${esc(UI.wrMsg.t)}</p>`:'')+`</div>`;
   // The big switches: a blackhole, the scrubber, the knobs.

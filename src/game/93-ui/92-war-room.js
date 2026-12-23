@@ -14,10 +14,12 @@ const WR_MOOD={angry:['😤',N_('wr.mood_angry')],smug:['😏',N_('wr.mood_smug'
 const WR_WHO={atk:'🦹',boss:'👔',sales:'📈',intern:'🐣'};
 const WR_WHO_L={boss:N_('wr.who_boss'),sales:N_('wr.who_sales'),intern:N_('wr.who_intern')};
 // What some values of a field mean, under the value in the traffic breakdown.
-const WR_VAL_L={src:{refl:N_('wr.src_refl'),spoof:N_('wr.src_spoof'),home:N_('wr.src_home'),host:N_('wr.src_host'),subs:N_('wr.src_subs'),resolv:N_('wr.src_resolv'),ntp:N_('wr.src_ntp'),cdn:N_('wr.src_cdn'),gamers:N_('wr.src_gamers')},
+const WR_PORT_L={'-':N_('wr.val_no_port'),eph:N_('wr.val_eph'),rand:N_('wr.val_rand')};
+const WR_VAL_L={sport:WR_PORT_L,dport:WR_PORT_L,src:{refl:N_('wr.src_refl'),spoof:N_('wr.src_spoof'),home:N_('wr.src_home'),host:N_('wr.src_host'),subs:N_('wr.src_subs'),resolv:N_('wr.src_resolv'),ntp:N_('wr.src_ntp'),cdn:N_('wr.src_cdn'),gamers:N_('wr.src_gamers')},
   geo:{eu:N_('wr.geo_eu'),am:N_('wr.geo_am'),ap:N_('wr.geo_ap')}};
 // Small amounts read in Mbps: a rule hitting 4 Mbps of real DNS answers matters, and "0.0 Gbps" would hide it.
 const wrG=g=>!(g>1e-6)?'0':g>0&&g<0.995?(g*1000>=9.95?Math.round(g*1000):(g*1000).toFixed(g*1000>=0.995?1:2))+' Mbps':fmtG(Math.max(0,g));
+const wrAmt=(x,unit)=>unit==='pps'?(x/1e6).toFixed(x>=1e7?0:2)+' Mpps':wrG(x);
 const wrMS=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const wrB=()=>UI.wrB||(UI.wrB={w:[],a:'drop',v:100,m:[]});
 const wrCityNm=c=>CITY[c]?CITY[c].name:c;
@@ -51,12 +53,12 @@ function wrPan(f,el){const cs=[...new Set(f.x.ex.map(e=>e.c).concat([f.tc]))].fi
   const l=side?Math.max(lft('left'),lft('tabbar')):0,r=side?box.left:innerWidth,t=side?(isPhone()?20:80):70,b=side?innerHeight:box.top,vw=r-l-40,vh=b-t-40;if(vw<120||vh<100)return;
   cam.z=clamp(Math.min(vw/Math.max(60,x1-x0+120),vh/Math.max(60,y1-y0+120)),0.6,3);cam.x=(x0+x1)/2-((l+r)/2-innerWidth/2)/cam.z;cam.y=(y0+y1)/2-((t+b)/2-innerHeight/2)/cam.z;}
 // noc: drawn in the NOC window (94-dashboard/94-noc-war-room.js), which has nothing to hide it to.
-function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.wrPane:'traffic',W=S.wr,vec=DDOS_VEC[f.vec]?DDOS_VEC[f.vec].n:f.vec,mood=WR_MOOD[f.at.e===0&&!f.at.gone&&f.t<f.at.nx?'busy':s.mood]||WR_MOOD.busy;
+function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?UI.wrPane:'traffic',W=S.wr,vec=wrNowNm(f),mood=WR_MOOD[f.at.e===0&&!f.at.gone&&f.t<f.at.nx?'busy':s.mood]||WR_MOOD.busy;
   const a=ddosAll().find(x=>x.id===f.id),who=a?ddosWho(a):f.tgt,bad=v=>v<0.6?'bad':v<0.9?'warn':'ok';
   let h=ph?`<button class="wrgrab" data-act="wrSheet" data-args="{}" aria-label="${esc(UI.wrPeek?tr('wr.sheet_up'):tr('wr.sheet_down'))}"><i aria-hidden="true"></i></button>`:'';
   // Several fights at once: one tab each. The strip is always there (empty with one fight), so a second fight starting or
   // ending does not shift what follows it and morph() keeps the console's input, its text and its focus.
-  h+=`<div class="wrfights"${W.f.length>1?'':' hidden'}>${W.f.length<2?'':W.f.map(g=>{const t=wrStatus(g);const ag=ddosAll().find(x=>x.id===g.id),nm=ag?ddosWho(ag):g.tgt,vn=DDOS_VEC[g.vec]?DDOS_VEC[g.vec].n:g.vec;
+  h+=`<div class="wrfights"${W.f.length>1?'':' hidden'}>${W.f.length<2?'':W.f.map(g=>{const t=wrStatus(g);const ag=ddosAll().find(x=>x.id===g.id),nm=ag?ddosWho(ag):g.tgt,vn=wrNowNm(g);
     // Named by whom it hits: two fights of one vector read the same by vector.
     return `<button class="wrfight${g===f?' on':''}" data-act="wrFocus" data-args="${esc(JSON.stringify({id:g.id}))}" aria-pressed="${g===f}" title="${esc(nm+' · '+vn)}"><b>${esc(nm)}</b> <span class="${bad(t.tf)}">${pct(t.tf)}</span></button>`;}).join('')}</div>`;
   // A phone gets one dense header: the speed is one button that cycles (paused, 1×, 2×, 4×), the hand-over a moon beside it.
@@ -86,7 +88,7 @@ function wrHtml(f,ph,noc){const s=wrStatus(f),pane=WR_PANES.includes(UI.wrPane)?
   const tut=f.tut&&!UI.wrTutOff;if(tut&&!ph)h+=wrTutStrip(f,false);
   const unread=Math.max(0,f.log.length-((UI.wrLogSeen||{})[f.id]||0));
   h+=`<div class="tabs wrtabs" role="tablist">${WR_PANES.map(p=>`<button class="${p===pane?'on':''}" data-act="wrPane" data-args='${JSON.stringify({p})}' role="tab" aria-selected="${p===pane}"><span aria-hidden="true">${WR_PANE_I[p]}</span>&nbsp;<span class="tl">${tr(WR_PANE_L[p])}</span>${p==='rules'&&wrRules().length?`<span class="cnt">${wrRules().length}</span>`:''}${p==='chat'&&unread&&pane!=='chat'?`<span class="cnt red">${unread}</span>`:''}</button>`).join('')}</div>`;
-  h+=`<div class="wrbody scroll">${tut&&ph?wrTutStrip(f,true):''}${pane==='rules'?wrRulesPane(f):pane==='con'?wrConPane(f):pane==='chat'?wrChatPane(f):wrTrafficPane(f)}</div>`;
+  h+=`<div class="wrbody scroll">${tut&&ph?wrTutStrip(f,true):''}${!tut&&(pane==='traffic'||pane==='rules')?wrClueHtml(f):''}${pane==='rules'?wrRulesPane(f):pane==='con'?wrConPane(f):pane==='chat'?wrChatPane(f):wrTrafficPane(f)}</div>`;
   // On a phone the hand-over is the moon in the header: the footer shows only to confirm it.
   if(!ph||UI.wrArm)h+=`<div class="wrfoot">${UI.wrArm?`<div class="wrarm"><p>${tr('wr.handover_warn')}</p><div class="btns">${btn(tr('wr.handover_go'),'wrClose',{id:f.id,handover:true},'pink sm')}${btn(tr('wr.keep_fighting'),'wrArm',{on:false},'ghost sm')}</div></div>`
     :btn('🌙 '+tr('wr.handover'),'wrArm',{on:true},'ghost sm')}</div>`;
@@ -100,9 +102,12 @@ const WR_TUT=[N_('wr.tut_1'),N_('wr.tut_2'),N_('wr.tut_3'),N_('wr.tut_4'),N_('wr
 function wrTutStrip(f,ph){const k=wrTutStep(f),cs=[...new Set(f.x.ex.map(e=>e.c))].map(wrCityNm).join(', '),t=tr(WR_TUT[k-1],{cities:esc(cs)});
   const go=k===1&&UI.wrPane!=='traffic'?btn(tr('wr.pane_traffic'),'wrPane',{p:'traffic'},'sm'):(k===2||k===3)&&UI.wrPane!=='rules'?btn(tr('wr.pane_rules'),'wrPane',{p:'rules'},'sm'):'';
   return `<div class="wrtut${ph?' ph':''}"><span class="wrtut-n">${k}/5</span><div class="grow${ph?' wrtut-t" tabindex="0':''}">${t}</div>${go}${btn('×','wrTutOff',{},'ghost sm',false,tr('common.close'),` aria-label="${esc(tr('common.close'))}"`)}</div>`;}
+// After the lesson: what the flood is doing now, which field shows it and where a filter would help.
+function wrClueHtml(f){const c=wrClue(f);if(!c)return '';
+  return `<div class="wrclue${c.ok?' ok':''}"><p><span aria-hidden="true">${c.ok?'✅':'🔎'}</span> <span>${esc(c.what)}${c.fld?` ${btn(tr('wr.clue_look',{f:c.fld}),'wrField',{f:c.fld},'ghost sm')}`:''}</span></p>${c.where?`<p><span aria-hidden="true">📍</span> <span>${esc(c.where)}</span></p>`:''}</div>`;}
 /* ---------- Traffic: what arrives where, by any field; tap a value to match on it ---------- */
 function wrPtName(p){return p.k==='net'?tr('wr.pt_net'):p.k==='exit'?esc(p.nm):p.k==='edge'?tr('wr.pt_edge',{city:esc(wrCityNm(p.c))}):p.k==='scrub'?tr('wr.pt_scrub'):tr('wr.pt_target');}
-function wrFields(f){const l7=f.cs.some(c=>c.l7&&c.g>0);return WR_FIELDS.filter(x=>x!=='rate'&&(l7||(x!=='path'&&x!=='ua')));}
+function wrFields(f){const l7=f.cs.some(c=>c.l7&&c.g>0);return WR_FIELDS.filter(x=>l7||!['path','ua','rate'].includes(x));}
 function wrTrafficPane(f){const P=wrPoints(f),pt=P.some(p=>p.id===UI.wrPt&&(p.k!=='scrub'||p.c))?UI.wrPt:'target',fs=wrFields(f),fld=fs.includes(UI.wrFld)?UI.wrFld:'sport',u=UI.wrUnit==='pps'?'pps':'bps',B=wrB();
   let h=`<div class="wrsec"><div class="wrlbl">${tr('wr.look_at')}</div><div class="wrchips wrscr">`+P.filter(p=>p.k!=='scrub'||p.c).map(p=>{const full=p.k==='exit'&&p.fac<0.97;
     return `<button class="wrchip${p.id===pt?' on':''}${full?' full':''}" data-act="wrPoint" data-args="${esc(JSON.stringify({p:p.id}))}" aria-pressed="${p.id===pt}">${wrPtName(p)}<small>${wrG(p.g)}${full?' · '+tr('wr.full'):''}</small></button>`;}).join('')+`</div></div>`;
@@ -110,9 +115,9 @@ function wrTrafficPane(f){const P=wrPoints(f),pt=P.some(p=>p.id===UI.wrPt&&(p.k!
   const rows=wrTop(f,fld,pt,u),have=new Set(B.m),seeAt=wrKindOf(pt==='scrub'?'scrub':'edge');
   h+=`<div class="wrtop">`;
   if(!rows.length)h+=`<p class="empty">${tr('wr.nothing_here')}</p>`;
-  for(const x of rows){const on=x.insert&&x.insert.split(' ').every(t=>have.has(t)),dl=WR_VAL_L[fld]&&WR_VAL_L[fld][x.v];
-    h+=`<button class="wrrow${on?' on':''}" data-act="wrTap" data-args="${esc(JSON.stringify({ins:x.insert||''}))}"${x.insert?'':' disabled'}><span class="wrv"><b class="mono">${esc(x.v)}</b>${dl?`<small>${tr(dl)}</small>`:''}</span>`
-      +`<span class="wrbar"><i style="width:${(x.share*100).toFixed(1)}%"></i></span><span class="wra num">${u==='pps'?(x.amount/1e6).toFixed(x.amount>=1e7?0:2)+' Mpps':wrG(x.amount)}<small>${(x.share*100).toFixed(1)}%</small></span><span class="wradd" aria-hidden="true">${on?'✓':'+'}</span></button>`;}
+  for(const x of rows){const on=x.insert&&x.insert.split(' ').every(t=>have.has(t)),dl=WR_VAL_L[fld]&&WR_VAL_L[fld][x.v],odd=x.usual!==null&&x.share>=0.05&&x.amount>3*x.usual;
+    h+=`<button class="wrrow${on?' on':''}${odd?' odd':''}" data-act="wrTap" data-args="${esc(JSON.stringify({ins:x.insert||''}))}"${x.insert?'':' disabled'}><span class="wrv"><b class="mono">${esc(x.v)}</b>${dl?`<small>${tr(dl)}</small>`:''}${x.usual===null?'':`<small class="wrus">${odd?'▲ ':''}${tr('wr.usual',{g:wrAmt(x.usual,u)})}</small>`}</span>`
+      +`<span class="wrbar"><i style="width:${(x.share*100).toFixed(1)}%"></i></span><span class="wra num">${wrAmt(x.amount,u)}<small>${(x.share*100).toFixed(1)}%</small></span><span class="wradd" aria-hidden="true">${on?'✓':'+'}</span></button>`;}
   h+=`</div>`;
   if(!WR_SEE[seeAt].includes(fld))h+=`<p class="wrnote">${tr('wr.field_scrub_only',{f:fld})}</p>`;
   h+=`<p class="wrnote">${tr('wr.tap_hint')}</p>`;

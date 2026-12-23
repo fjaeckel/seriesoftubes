@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Scrub Shift now shows what is normal and gives you clues, so it is clearer which rule a flood needs. In the War Room's Traffic tab every value says how much of it you usually see, and what is far above that stands out. After the first fight's lesson a note keeps telling you what the flood is doing, which field gives it away and where a filter would help: a POP you left open, a full port, a scrubber nothing is diverted to. You still find the value and write the rule yourself.
+- In Scrub Shift, the rule builder shows what your rule would match before you deploy it: how much of the flood, of your customer's real traffic and of everyone else's.
+- In Scrub Shift, deleting a wrong rule and deploying a better one now works. The new rule could get the deleted one's number and go on matching what the old one did, so the right filter seemed to do nothing.
+- The War Room now names the flood that is attacking right now. Before, it kept the name of the first one after the attacker had changed tactics, which pointed you at the wrong rule.
+- In the War Room, a web flood can now be broken down by requests per visitor (`rate`), which is what tells bots from people, and port values such as `eph` and `rand` say what they mean.
+- In the War Room, tapping traffic without port numbers during a GRE flood no longer builds a rule for fragments that matches nothing.
 - Hyperscalers can now meet the Ministry of Tubes' loan condition: it asks you to serve cloud users somewhere underserved (Asia, Africa, Oceania or South America) instead of running home broadband, which a cloud cannot sell (#627). Loans you already have follow the new condition too.
 - A Hyperscaler's customers no longer ask for NetChill on-net, which a cloud could never deliver (#628). Customers who already asked drop it when you load your game.
 - 73 more big cities join the map, and 28 more in mainland China. In the US: San Francisco, Detroit, San Diego, Tampa, St. Louis, Las Vegas and 14 more. In Russia: Saint Petersburg, Novosibirsk, Kazan and 14 more. Across Asia: 32 cities from Kolkata, Lahore and Nagoya to Surabaya and Yangon. And Naples, Turin, Valencia and Puebla. Your old saves load as before (#623).

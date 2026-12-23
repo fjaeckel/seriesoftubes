@@ -41,15 +41,16 @@ function apiWarRoom({fight,at,field,unit,dump}={}){
   const n=dump===undefined||dump===null?8:Math.max(0,Math.min(30,Math.floor(+dump)||0));
   return {open:true,
     clock:{warRoomSeconds:S.wr.clk,...(clk.mode==='agent'?{note:'The War Room clock moves only with war_room_run.'}:{note:'The War Room clock runs on its own here, one war-room second per second of real time (times its speed), and cannot be paused.',speed:S.wr.spd})},
-    fights:S.wr.f.map(x=>({id:x.id,target:wrTgtNm(x.tgt),vector:x.vec,secondsLeft:Math.max(0,x.T-x.t),shown:x===f})),
+    fights:S.wr.f.map(x=>({id:x.id,target:wrTgtNm(x.tgt),vector:wrNowNm(x),secondsLeft:Math.max(0,x.T-x.t),shown:x===f})),
     fight:{id:f.id,...apiWrStatus(f),
-      top:{at:pt,unit:u,fields:Object.fromEntries(fl.map(x=>[x,wrTop(f,x,pt,u).map(r=>apiWrNum({value:r.v,share:r.share,amount:r.amount,match:r.insert||undefined}))]))},
+      top:{at:pt,unit:u,fields:Object.fromEntries(fl.map(x=>[x,wrTop(f,x,pt,u).map(r=>apiWrNum({value:r.v,share:r.share,amount:r.amount,match:r.insert||undefined,usual:r.usual===null?undefined:r.usual}))]))},
+      clue:wrClue(f)||undefined,
       dump:n?wrDump(f,n).map(p=>p.line):[],
       points:wrPoints(f).map(p=>apiWrNum({...p,...(p.k==='exit'&&p.x==='t'&&NET[p.n]?{network:NET[p.n].name}:{})})),
       budgets:wrBudgets(f),rules,falsePositives:rules.filter(r=>(r.targetUsersDroppedGbps||0)+(r.othersDroppedGbps||0)>1e-6).map(r=>r.id),
       log:apiWrLog(f,true)},
     recent:past,
-    how:'top amount is in Gbps (or packets a second with unit pps); match is the condition to add for that value. Add rules with act wrAddRule or wrCmd, then war_room_run to let them work.'};}
+    how:'top amount is in Gbps (or packets a second with unit pps); match is the condition to add for that value, usual what that match catches on an ordinary day. Add rules with act wrAddRule or wrCmd, then war_room_run to let them work.'};}
 /* war_room_run: the agent's clock for the War Room. Runs every open fight by `seconds` war-room seconds (1 to 120) with the
    game's own seeded dice, stopping early when a fight ends; returns where the fight stands after. */
 function apiWarRoomRun({seconds,fight}={}){
