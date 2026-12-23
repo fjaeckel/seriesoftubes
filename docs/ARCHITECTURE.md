@@ -177,7 +177,9 @@ The day:
 
 1. Builds a graph from your live links: parallel links between the same two cities
    merge into one edge with summed capacity. The routing metric belongs to the city pair
-   (`S.pairMet`) and sets the edge's weight; Dijkstra gives shortest paths from each POP.
+   (`S.pairMet`), unless a link has its own (`l.met`, #437), and sets the edge's weight; Dijkstra gives
+   shortest paths from each POP. With different metrics on one edge, the lowest fills first and sets the
+   edge's weight and latency; the others take the overflow (`linkOrd()`, `pairLead()`).
    Links on standby (`l.standby`) add their capacity to the edge, but when loads are
    handed back to links the active ones fill first and standby links take the rest.
    An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass

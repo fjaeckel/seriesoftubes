@@ -4,6 +4,10 @@ function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind
 // Which route a new wave joins: null = a new diverse route. 'same' is the old two-way choice (the main route).
 function routeJoin(a,b){const ts=landTrenches(a,b),r=UI.route||'';if(r==='same')return ts[0]||null;if(r.startsWith('t:'))return ts.find(t=>t.k===r.slice(2))||null;return null;}
 function pairLinks(a,b){return S.links.filter(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));}
+// The metric of a link: its own while there are others next to it (#437), the pair's when it is the only one, so the
+// next link between the two cities starts on the same metric.
+function putPairMet(k,m){const p=S.pairMet||(S.pairMet={});if(m==='normal')delete p[k];else p[k]=m;}
+function putMet(l,m){delete l.met;if(pairLinks(l.a,l.b).length<2)putPairMet(edgeKey(l),m);else if(linkMet(l)!==m)l.met=m;}
 // A city pair's metric goes with its last link, so a new link between the same cities starts on normal.
 function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set(lpAll().map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
 // Short, busy subsea routes (London–Amsterdam, London–Paris) sell dark fiber pairs too.

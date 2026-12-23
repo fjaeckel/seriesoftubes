@@ -193,15 +193,66 @@ function setup(ev, tiers = [3, 3]) {
 const load_ = (ev, x) => ev(`R.load[${x}.id]||0`);
 const body = dom => dom.window.document.body.textContent;
 
-test('#122 the routing metric belongs to the city pair', () => {
+test('#122 a link follows the metric of its city pair until it gets its own', () => {
   const { ev, errors } = load();
-  setup(ev);
-  ev("ACT.setMetric({id:L2.id,v:'avoid'})");
+  setup(ev, [3]);
+  ev("ACT.setMetric({id:L1.id,v:'avoid'})");
   assert.equal(ev("S.pairMet['ams|fra']"), 'avoid');
-  ev("ACT.selLink({id:L1.id});renderAll()");
-  assert.ok(ev("[...document.querySelectorAll('[data-act=\"setMetric\"]')].some(b=>b.className.includes('pink')&&/Avoid/.test(b.textContent))"), 'the other link shows the same metric');
-  ev("ACT.setMetric({id:L1.id,v:'normal'})");
+  ev("UI.via=null;openLinkModal('fra','ams');ACT.buildLink({tier:3});closeModal();S.links[S.links.length-1].tag=1;L2=L(1);ACT.selLink({id:L2.id});renderAll()");
+  assert.ok(ev("[...document.querySelectorAll('[data-act=\"setMetric\"]')].some(b=>b.className.includes('pink')&&/Avoid/.test(b.textContent))"), 'a link added later shows the same metric');
+  assert.ok(load_(ev, 'L1') > 0 && load_(ev, 'L2') > 0, 'and shares the load');
+  ev("ACT.setMetric({id:L1.id,v:'normal'});ACT.metricAll({id:L1.id})");
   assert.equal(ev("'ams|fra' in S.pairMet"), false);
+  assert.equal(ev("linkMet(L2)"), 'normal');
+  assert.deepEqual(errors, []);
+});
+
+test('#437 one of two parallel links can have a metric of its own', () => {
+  const { ev, dom, errors } = load();
+  setup(ev);
+  const total = ev("R.served");
+  // A leased wave on Avoid, then a new fiber next to it on Normal: only the new one moves.
+  ev("ACT.setMetric({id:L1.id,v:'avoid'});ACT.setMetric({id:L2.id,v:'normal'})");
+  assert.equal(ev("linkMet(L1)"), 'avoid');
+  assert.equal(ev("linkMet(L2)"), 'normal');
+  assert.equal(load_(ev, 'L1'), 0, 'the avoided link idles while the other has room');
+  assert.ok(load_(ev, 'L2') > 0);
+  assert.ok(Math.abs(ev("R.served") - total) < 1e-6, 'nothing is lost');
+  assert.equal(ev("trPaths('fra').path('ams')[0].l.id"), ev("L2.id"), 'the trace takes the link that carries the traffic');
+  const pink = () => ev("[...document.querySelectorAll('[data-act=\"setMetric\"]')].find(b=>b.className.includes('pink')).textContent");
+  ev("ACT.selLink({id:L1.id});renderAll()");
+  assert.equal(pink(), 'Avoid');
+  ev("ACT.selLink({id:L2.id});renderAll()");
+  assert.equal(pink(), 'Normal');
+  // The avoided link takes over, at its own cost, when the other is cut.
+  ev("L2.cut=S.day+5;compute()");
+  assert.ok(load_(ev, 'L1') > 0);
+  assert.equal(ev("trPaths('fra').dist.ams"), ev("(L1.km+60)*4"));
+  // It survives a save; a broken one falls back to the pair's.
+  ev("L2.cut=0;S=migrate(JSON.parse(JSON.stringify(S)));L1=L(0);L2=L(1);compute()");
+  assert.equal(ev("linkMet(L1)"), 'avoid');
+  assert.equal(load_(ev, 'L1'), 0);
+  ev("L1.met='warp';S=migrate(JSON.parse(JSON.stringify(S)));L1=L(0);L2=L(1)");
+  assert.equal(ev("'met' in L1"), false);
+  // One tap gives every link of the pair the same metric again.
+  ev("ACT.setMetric({id:L2.id,v:'backup'});ACT.metricAll({id:L2.id})");
+  assert.equal(ev("S.pairMet['ams|fra']"), 'backup');
+  assert.equal(ev("S.links.some(l=>'met' in l)"), false);
+  assert.ok(load_(ev, 'L1') > 0 && load_(ev, 'L2') > 0, 'on the same metric they share the load');
+  assert.deepEqual(errors, []);
+});
+
+test('#437 the overflow of a full link goes to the link with the next metric', () => {
+  const { ev, errors } = load();
+  setup(ev, [0, 0, 3]);
+  ev("var L3=L(2);ACT.setMetric({id:L2.id,v:'avoid'});ACT.setMetric({id:L3.id,v:'backup'});compute()");
+  const loads = () => ['L1', 'L2', 'L3'].map(x => load_(ev, x)), cap = ev("capOf(L1)");
+  let [a, b, c] = loads();
+  assert.ok(Math.abs(a - cap) < 1e-6 && b > 0 && b < cap && c === 0, `${a} ${b} ${c}`);
+  // Standby still comes last, whatever the metric.
+  ev("ACT.setStandby({id:L1.id,on:1});compute()");
+  [a, b, c] = loads();
+  assert.ok(a === 0 && Math.abs(b - cap) < 1e-6 && c > 0, `${a} ${b} ${c}`);
   assert.deepEqual(errors, []);
 });
 

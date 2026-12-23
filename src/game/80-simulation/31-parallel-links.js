@@ -8,10 +8,12 @@
    The links of an edge are kept in a Map, not on the edge: a property only some edges have would slow all routing. */
 // The latency budget l2Place() sorts by: a latency contract's, or none.
 const l2Budget=b=>b.latMax>0&&(b.reqs||[]).includes('lat')?b.latMax:Infinity;
-// Up to a of a circuit on edge e, fastest links first (active ones, then standby): the latency of the slowest link used.
+// An edge's links in the order they fill: the lowest metric first, standby last (linkOrd()), the fastest first among equals.
+const l2Links=e=>e.links.map(l=>({l,ord:linkOrd(l,e.id,e.km),lat:linkLat(l),c:capOf(l),put:0})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
+// Up to a of a circuit on edge e, in that order: the latency of the slowest link used.
 // One link, or none (orbit and backhaul edges): the edge's own latency.
 function l2Take(LK,e,a){if(!e.links||e.links.length<2)return e.lat;
-  let P=LK.get(e);if(!P){P=e.links.map(l=>({l,lat:linkLat(l),c:capOf(l),put:0})).sort((x,y)=>(x.l.standby?1:0)-(y.l.standby?1:0)||x.lat-y.lat);LK.set(e,P);}
+  let P=LK.get(e);if(!P){P=l2Links(e);LK.set(e,P);}
   let left=a,lat=P[0].lat;for(const x of P){if(left<=1e-9)break;const t=Math.min(left,x.c-x.put);if(!(t>1e-9))continue;x.put+=t;left-=t;lat=x.lat;}
   return left>1e-6?P[P.length-1].lat:lat;}
 // C: [{b, parts: [[path, Gbps, te]…], lat0: the latency of a circuit TE found no room for, noPath}] in customer order.
@@ -22,11 +24,12 @@ function l2Place(C,R2){const LK=new Map(),ord=C.slice().sort((x,y)=>{const p=l2B
     for(const [path,a,te] of c.parts){let t=0;if(te)for(const e of path)t+=l2Take(LK,e,a)+0.05;else{for(const e of path)t+=l2Take(LK,e,a);t+=path.length*0.05;}m=Math.max(m,t);}
     R2.l2lat[c.b.id]=m;}
   return LK;}
-// An edge with circuits on it: they stay on the links l2Place() put them on, and the rest of its load spreads over the
-// room they left, active links first, as compute() spreads it.
-function l2Loads(e,P,R2){const ld=e.ld||0;let pc=0,ar=0,sr=0;for(const x of P){pc+=x.put;if(x.l.standby)sr+=x.c-x.put;else ar+=x.c-x.put;}
-  const rest=Math.max(0,ld-pc),a=Math.min(rest,ar),sp=rest-a;
-  for(const x of P){const r=x.c-x.put;R2.load[x.l.id]=x.put+(x.l.standby?(sr>0?sp*r/sr:0):(ar>0?a*r/ar:0));if(x.put>1e-9)R2.l2put[x.l.id]=x.put;}}
+// An edge with circuits on it, or with links on different metrics: circuits stay on the links l2Place() put them on, and
+// the rest of its load fills the room they left, one metric after the other, by room among links on the same one.
+function l2Loads(e,P,R2){let pc=0;for(const x of P)pc+=x.put;let left=Math.max(0,(e.ld||0)-pc);
+  for(let i=0,j;i<P.length;i=j){let room=0;for(j=i;j<P.length&&P[j].ord===P[i].ord;j++)room+=P[j].c-P[j].put;
+    const a=j<P.length?Math.min(left,room):left;left-=a;
+    for(let n=i;n<j;n++){const x=P[n];R2.load[x.l.id]=x.put+(room>0?a*(x.c-x.put)/room:0);if(x.put>1e-9)R2.l2put[x.l.id]=x.put;}}}
 // A wave the circuits l2Place() put on fill while its route still has room: a whole circuit rides one wave (#539), so it is
 // full by design, and nothing is lost. Not congested: neither an upgrade nor another parallel link would change it.
 function cktFull(l,at=0.9){const c=capOf(l),p=(R.l2put&&R.l2put[l.id])||0;if(!(c>0)||p<c*at-1e-6)return false;

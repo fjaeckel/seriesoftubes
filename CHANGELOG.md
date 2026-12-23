@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The project follows
 - Seven new cables connect the new island cities, such as Medan, Makassar, Sapporo and Naha, to the rest of the world (#623).
 - Big cities keep their names on the map when many small ones crowd around them. Before, a few dots nearby were enough to leave Moscow or Los Angeles without a name.
 - In RouteScript, a short city name that fits several cities now means the one where you have a POP. Once deployed, a script keeps meaning the same cities, whatever you open or close later.
+- Each of several links between the same two cities can now have its own routing metric (#437). Set a leased wave to Avoid and the new fiber next to it to Normal, and the fiber fills first; the wave takes over when the fiber is full or down. One button gives every link between the two cities the same metric, and networks you already run route as before.
 
 ## [5.18.0] — 2026-12-22
 
