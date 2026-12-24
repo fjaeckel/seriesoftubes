@@ -5131,7 +5131,7 @@
 "link_panels.this_backhoe_wins":"このショベルカーの勝ちです。",
 "link_panels.this_fiber_is_dark_add_optics":"この光ファイバーは未点灯です。下で光モジュールを追加してトラフィックを運びましょう。",
 "link_panels.this_is_the_only_link_between":"これらの都市間のリンクはこれだけです。並列リンクを追加するか、別の都市を経由する経路を作りましょう。",
-"link_panels.this_metric_is_for_this_link":"このメトリックはこのリンクだけに適用されます。これらの都市間のリンクは、メトリックが最も低いものから先に埋まり、他のリンクはそれらが満杯かダウンしているときにトラフィックを運びます。",
+"link_panels.this_metric_is_for_this_link":"このメトリックはこのリンクだけに適用されます。これらの都市間のリンクは、メトリックが最も低いものから先に埋まり、他のリンクは「バックアップのみ」でも、それらが満杯かダウンしているときに、別の都市への迂回より先にトラフィックを運びます。",
 "link_panels.tier_1_only_a_pni_and":"Tier 1：PNIのみ、しかもTier 1クラブに入れるほど大きくなってから",
 "link_panels.totals_for_all_n_links_between":"これらの都市間の全{n}本のリンクの合計。",
 "link_panels.traffic_for_net":"{net}向けのトラフィック",

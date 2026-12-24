@@ -33,7 +33,7 @@ function fedWaveSold(m){const f=S.fed;if(!f||!f.deals.length)return;
    when one came or went. */
 function fedWaveLinks(s){const f=s.fed;if(!f)return false;const want=new Map();
   for(const d of f.deals)if(d.on&&d.deal==='wave'&&d.role==='buy'&&s.pops[d.terms.a]&&s.pops[d.terms.b])want.set(d.id,d);
-  let ch=false;const n0=s.links.length;s.links=s.links.filter(l=>!l.fwv||want.has(l.fwv));if(s.links.length!==n0)ch=true;
+  let ch=false;const n0=s.links.length;s.links=s.links.filter(l=>!l.fwv||want.has(l.fwv));if(s.links.length!==n0){ch=true;soloMet(s);}
   for(const [id,d] of want){if(s.links.some(l=>l.fwv===id))continue;const T=d.terms,tier=fedWaveT(T.gbps);if(tier<0)continue;
     s.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fwv:'+id,cut:0,day:s.day,fwv:id});ch=true;}
   if(ch)CM_V++;return ch;}

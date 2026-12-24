@@ -5128,7 +5128,7 @@
 "link_panels.this_backhoe_wins":"Cette pelleteuse gagne.",
 "link_panels.this_fiber_is_dark_add_optics":"Cette fibre est éteinte. Ajoute des optiques ci-dessous pour transporter du trafic.",
 "link_panels.this_is_the_only_link_between":"C’est le seul lien entre ces villes. Ajoutes-en un parallèle, ou un chemin via une autre ville.",
-"link_panels.this_metric_is_for_this_link":"Cette métrique ne vaut que pour ce lien. Parmi les liens entre ces villes, ceux dont la métrique est la plus basse se remplissent d’abord ; les autres portent du trafic quand ceux-là sont pleins ou coupés.",
+"link_panels.this_metric_is_for_this_link":"Cette métrique ne vaut que pour ce lien. Parmi les liens entre ces villes, ceux dont la métrique est la plus basse se remplissent d’abord ; les autres, même sur « Secours seul », portent du trafic quand ceux-là sont pleins ou coupés, avant qu’il ne fasse un détour par une autre ville.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1 : PNI uniquement, et seulement quand tu seras assez gros pour le club des Tier 1",
 "link_panels.totals_for_all_n_links_between":"Totaux des {n} liens entre ces villes.",
 "link_panels.traffic_for_net":"Trafic vers {net}",

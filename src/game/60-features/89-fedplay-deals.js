@@ -308,6 +308,7 @@ function fedPlayDay(){const f=S.fed;if(!f)return false;let ch=fedWaveLinks(S);hs
       S.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fsw:'+d.id,cut:0,day:S.day,fsw:d.id});
       fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}
     else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}}
+  if(ch)soloMet(S);// a wave that went can leave one link alone
   return ch;}
 
 /* ---------- shared incidents: a route leak spreading through the federation ---------- */

@@ -5128,7 +5128,7 @@
 "link_panels.this_backhoe_wins":"Questa ruspa vince.",
 "link_panels.this_fiber_is_dark_add_optics":"Questa fibra è spenta. Aggiungi le ottiche qui sotto per trasportare traffico.",
 "link_panels.this_is_the_only_link_between":"È l’unico link tra queste città. Aggiungine uno parallelo, o un percorso che passi da un’altra città.",
-"link_panels.this_metric_is_for_this_link":"Questa metrica vale solo per questo link. Tra i link che uniscono queste città si riempiono prima quelli con la metrica più bassa; gli altri portano traffico quando quelli sono pieni o giù.",
+"link_panels.this_metric_is_for_this_link":"Questa metrica vale solo per questo link. Tra i link che uniscono queste città si riempiono prima quelli con la metrica più bassa; gli altri, anche su “Solo backup”, portano traffico quando quelli sono pieni o giù, prima che faccia un giro per un’altra città.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1: solo un PNI, e solo quando sarai abbastanza grande per il club dei Tier 1",
 "link_panels.totals_for_all_n_links_between":"Totali di tutti i {n} link tra queste città.",
 "link_panels.traffic_for_net":"Traffico per {net}",

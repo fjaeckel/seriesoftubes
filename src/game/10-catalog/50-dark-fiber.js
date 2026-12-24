@@ -112,11 +112,20 @@ const linkMet=(l,k=edgeKey(l))=>l.met!==undefined?l.met:(S.pairMet&&S.pairMet[k]
 // The cost of a link of km with the metric m, as Dijkstra sees it.
 const metW=(m,km)=>typeof m==='object'?(m.k==='w'?m.v:(km+60)*m.v):(km+60)*MET[m].f;
 const linkW=(l,k)=>metW(linkMet(l,k),l.km);
-/* The order parallel links fill in: the lowest metric first, links on standby after all others. Links on the same metric
-   share the load whatever their length, so it is the multiplier that counts; an exact cost becomes one over km, the same
-   for the whole pair. */
-const STANDBY_ORD=1e6;
-const linkOrd=(l,k,km)=>{const m=linkMet(l,k);return (typeof m==='object'?(m.k==='w'?m.v/(km+60):m.v):MET[m].f)+(l.standby?STANDBY_ORD:0);};
-// What a pair costs when some of its live links have a metric of their own: that of the links that fill first. ord: theirs.
-function pairLead(ls,k){const km=ls[0].km;let ord=Infinity,w=Infinity;for(const l of ls)ord=Math.min(ord,linkOrd(l,k,km));
-  for(const l of ls)if(linkOrd(l,k,km)===ord)w=Math.min(w,linkW(l,k));return {ord,w};}
+// A metric's multiplier (null: an exact cost).
+const metF=m=>typeof m==='object'?(m.k==='w'?null:m.v):MET[m].f;
+/* The order these links of a pair fill in, as a rank for each: the lowest first, links on standby after all others,
+   and those with the same rank share the load. Multipliers go by multiplier, so links of any length on the same one
+   share; exact costs go by cost. Between the two, an exact cost meets what the next multiplier costs on its shortest link.
+   Every lit link of the pair counts for that, down or not: a cut must not change the order of the links left. */
+function fillRanks(ls,k){if(!ls.some(l=>l.met!==undefined))return ls.map(l=>l.standby?1:0);
+  const all=[...new Set(ls.concat(lpAll().filter(l=>edgeKey(l)===k&&capOf(l)>0)))],at=new Map();let n=0;
+  for(const sb of [false,true]){const F=new Map(),W=new Map();
+    for(const l of all){if(!!l.standby!==sb)continue;const m=linkMet(l,k),f=metF(m),M=f===null?W:F,v=f===null?m.v:f;let g=M.get(v);if(!g)M.set(v,g={v,w:Infinity,ls:[]});g.w=Math.min(g.w,linkW(l,k));g.ls.push(l);}
+    const [A,B]=[F,W].map(M=>[...M.values()].sort((x,y)=>x.v-y.v));
+    while(A.length||B.length){const d=!A.length?1:!B.length?-1:Math.round(A[0].w)-B[0].w;
+      for(const g of d?[(d<0?A:B).shift()]:[A.shift(),B.shift()])for(const l of g.ls)at.set(l,n);
+      n++;}}
+  return ls.map(l=>at.get(l));}
+// What a pair costs when some of its live links have a metric of their own: that of the links that fill first (first).
+function pairLead(ls,k){const r=fillRanks(ls,k),lo=Math.min(...r),first=ls.filter((l,i)=>r[i]===lo);return {first,w:Math.min(...first.map(l=>linkW(l,k)))};}

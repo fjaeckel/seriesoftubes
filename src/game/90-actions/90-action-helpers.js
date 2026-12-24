@@ -4,12 +4,17 @@ function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind
 // Which route a new wave joins: null = a new diverse route. 'same' is the old two-way choice (the main route).
 function routeJoin(a,b){const ts=landTrenches(a,b),r=UI.route||'';if(r==='same')return ts[0]||null;if(r.startsWith('t:'))return ts.find(t=>t.k===r.slice(2))||null;return null;}
 function pairLinks(a,b){return S.links.filter(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));}
+// The same with your express waves, which follow the pair's metric: what routing sees.
+const pairHops=(a,b)=>{const k=edgeKey({a,b});return lpAll().filter(l=>edgeKey(l)===k);};
 // The metric of a link: its own while there are others next to it (#437), the pair's when it is the only one, so the
 // next link between the two cities starts on the same metric.
-function putPairMet(k,m){const p=S.pairMet||(S.pairMet={});if(m==='normal')delete p[k];else p[k]=m;}
-function putMet(l,m){delete l.met;if(pairLinks(l.a,l.b).length<2)putPairMet(edgeKey(l),m);else if(linkMet(l)!==m)l.met=m;}
+function putPairMet(k,m,s=S){const p=s.pairMet||(s.pairMet={});if(m==='normal')delete p[k];else p[k]=m;}
+function putMet(l,m){delete l.met;if(pairHops(l.a,l.b).length<2)putPairMet(edgeKey(l),m);else if(linkMet(l)!==m)l.met=m;}
+// A link left alone between its cities hands its own metric to the pair, so the next one starts on what it shows.
+function soloMet(s){const n={};for(const l of s.links.concat((s.lps||[]).filter(x=>!x.sold))){const k=edgeKey(l);n[k]=(n[k]||0)+1;}
+  for(const l of s.links)if(l.met!==undefined&&n[edgeKey(l)]===1){putPairMet(edgeKey(l),l.met,s);delete l.met;}}
 // A city pair's metric goes with its last link, so a new link between the same cities starts on normal.
-function prunePairMet(){lpPrune();const m=S.pairMet;if(!m)return;const k=new Set(lpAll().map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
+function prunePairMet(){lpPrune();soloMet(S);const m=S.pairMet;if(!m)return;const k=new Set(lpAll().map(edgeKey));for(const x of Object.keys(m))if(!k.has(x))delete m[x];}
 // Short, busy subsea routes (London–Amsterdam, London–Paris) sell dark fiber pairs too.
 function subDfCable(a,b){return cablesOk(a,b).filter(c=>CAB[c.cid].df).sort((x,y)=>x.km-y.km)[0]||null;}
 // Mainland China sells foreign networks waves, never glass: only the state carriers own fiber there.

@@ -181,6 +181,7 @@ function sanitize(s){
   govFix(s);// public sector: null until the first government business (80-simulation/61-gov.js)
   fedSanitize(s);// multiplayer: null unless this save joined (60-features/86-fed-state.js)
   fedpSanitize(s);// other players' networks and this one's published terms (60-features/89-fedplay-*.js)
+  soloMet(s);// after everything above that can drop a link or an express wave
   rvFix(s);// Rival ISPs: null unless the modifier is on (60-features/38-rival-isps.js)
   wrSanitize(s);// Scrub Shift (16-scrub-shift-fight.js)
   if(s.te){if(typeof s.te!=='object')s.te=null;else{s.te.on=!!s.te.on;s.te.l2=s.te.l2===true;s.te.script=typeof s.te.script==='string'?s.te.script.slice(0,4000):'';

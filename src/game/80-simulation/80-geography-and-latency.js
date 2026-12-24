@@ -77,7 +77,7 @@ function bestLat(a,b,f,bw){return latRun(latGraph(f,bw),a,b);}
 // bw Gbps between two cities over parallel links rides the fastest ones that hold it together (#539, as l2Place() puts a
 // circuit): one hop per city pair, at the latency of the slowest link it needs, in the order the pairs first appear.
 function latBundles(L,bw){const by=new Map();for(const l of L){const k=edgeKey(l);let g=by.get(k);if(!g)by.set(k,g=[]);g.push(l);}
-  const out=[];for(const [k,g] of by){const P=g.map(l=>({ord:linkOrd(l,k,g[0].km),lat:linkLat(l),c:capOf(l)})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
+  const out=[];for(const [k,g] of by){const r=fillRanks(g,k),P=g.map((l,i)=>({ord:r[i],lat:linkLat(l),c:capOf(l)})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
     let left=bw,ms=P[0].lat;for(const x of P){if(left<=1e-9)break;if(!(x.c>1e-9))continue;left-=x.c;ms=x.lat;}out.push([g[0].a,g[0].b,left>1e-6?P[P.length-1].lat:ms]);}
   return out;}
 // From each of these cities to the ones after it in the list: [[a,b,ms]…], one search per city.

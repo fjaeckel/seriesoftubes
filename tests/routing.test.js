@@ -242,6 +242,47 @@ test('#437 one of two parallel links can have a metric of its own', () => {
   assert.deepEqual(errors, []);
 });
 
+test('#437 exact costs and multipliers fill in the same order whatever link is listed first or down', () => {
+  const { ev, errors } = load();
+  setup(ev, [3, 3, 3]);
+  const on = () => ev("JSON.stringify([L1,L2,L3].map(l=>(R.load[l.id]||0)>0))");
+  ev("var L3=L(2);L1.km=200;L2.km=400;L3.km=1000;L1.met='backup';L2.met={k:'w',v:600};compute()");
+  assert.equal(on(), '[false,true,false]', 'cost 600 beats Normal over 1000 km');
+  ev("S.links.reverse();compute()");
+  assert.equal(on(), '[false,true,false]');
+  ev("L1.cut=S.day+5;compute()");
+  assert.equal(on(), '[false,true,false]', 'an idle link going down moves nothing');
+  ev("L1.cut=0;L1.km=1000;L1.met='normal';L2.km=364;L2.met={k:'w',v:700};L3.km=100;L3.met='avoid';compute()");
+  assert.equal(on(), '[false,true,false]');
+  ev("L1.cut=S.day+5;compute()");
+  assert.equal(on(), '[false,true,false]', 'nor one that stood between the other two');
+  ev("L1.km=200;L2.km=400;L3.km=1000;delete L3.met");
+  // Writing a shared metric the other way, and back, moves nothing either.
+  ev("L1.cut=0;delete L1.met;delete L2.met;compute()");
+  const all = () => ['L1', 'L2', 'L3'].map(x => load_(ev, x)), before = all();
+  ev("ACT.setMetric({id:L3.id,v:'custom'});ACT.metricMode({id:L3.id,k:'w'})");
+  assert.deepEqual(all(), before);
+  ev("ACT.metricMode({id:L3.id,k:'f'})");
+  assert.equal(ev("linkMet(L3).v"), 1);
+  assert.deepEqual(all(), before);
+  assert.deepEqual(errors, []);
+});
+
+test('#437 the last link left hands its metric to the pair, so the next one starts on it', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  ev("ACT.metricAll({id:L1.id});S.pairMet['ams|fra']='avoid';ACT.setMetric({id:L2.id,v:'normal'});S.day+=800;UI.confirm=L1.id;ACT.rmLink({id:L1.id})");
+  assert.equal(ev("S.links.length"), 1);
+  assert.equal(ev("linkMet(L2)"), 'normal');
+  assert.equal(ev("'met' in L2||'ams|fra' in S.pairMet"), false);
+  // An express wave next to it counts as a link too, and taking it down leaves the link alone again.
+  ev("S.lps=[{id:'x',a:'ams',b:'fra',o:'zr',path:[],regen:[]}];L2.met='backup';soloMet(S)");
+  assert.equal(ev("linkMet({a:'ams',b:'fra'})"), 'normal', 'the wave keeps its metric');
+  ev("UI.confirm='lpx';ACT.lpRm({id:'x'})");
+  assert.equal(ev("S.pairMet['ams|fra']"), 'backup');
+  assert.deepEqual(errors, []);
+});
+
 test('#437 the overflow of a full link goes to the link with the next metric', () => {
   const { ev, errors } = load();
   setup(ev, [0, 0, 3]);

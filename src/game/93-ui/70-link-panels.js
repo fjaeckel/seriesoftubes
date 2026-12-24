@@ -93,7 +93,7 @@ function trafficSection(l,noCheck){
 }
 // Safari keeps the number field focused through a button tap, and renderPanel() skips a focused field: let go first (#131).
 const metBlur=()=>{const t=$('metIn');if(t&&document.activeElement===t)t.blur();};
-function metricSection(l){const m=linkMet(l),cm=typeof m==='object'?m:null,cur=cm?'custom':m,pl=pairLinks(l.a,l.b),sb=!!l.standby,base=l.km+60,sel=k=>cur===k?'pink sm':'ghost sm';
+function metricSection(l){const m=linkMet(l),cm=typeof m==='object'?m:null,cur=cm?'custom':m,pl=pairLinks(l.a,l.b),ph=pairHops(l.a,l.b),sb=!!l.standby,base=l.km+60,sel=k=>cur===k?'pink sm':'ghost sm';
   // One line (the metric, standby) that unfolds.
   return pnSec('met',tr('common.routing_metric'),{sum:(MET[cur]?MET[cur].l:tr('common.custom'))+(sb?' · '+tr('common.standby'):''),lead:`<p class="lead">${tr('link_panels.your_routers_pick_the_lowest_cost')}</p>`,body:()=>{
   let h=`<div class="btns">${Object.keys(MET).map(k=>btn(MET[k].l,'setMetric',{id:l.id,v:k},sel(k))).join('')}${btn(tr('common.custom'),'setMetric',{id:l.id,v:'custom'},sel('custom'))}</div>`;
@@ -103,7 +103,7 @@ function metricSection(l){const m=linkMet(l),cm=typeof m==='object'?m:null,cur=c
     <div class="btns">${btn(tr('common.multiplier'),'metricMode',{id:l.id,k:'f'},md('f'))}${btn(tr('common.cost'),'metricMode',{id:l.id,k:'w'},md('w'))}</div>
     <div class="metric-in"><input class="t" id="metIn" type="number" inputmode="decimal" min="${lo}" max="${hi}" step="${k==='w'?1:0.1}" value="${cm.v}" data-id="${esc(l.id)}" aria-label="${esc(k==='w'?tr('common.cost'):tr('common.multiplier'))}">${btn(tr('common.set'),'metricSet',{id:l.id},'pink sm')}</div>
     <p class="meta">${k==='w'?tr('link_panels.cost_the_exact_number_whatever_the'):tr('link_panels.multiplier_scales_the_distance_cost')} ${tr('link_panels.cost_on_this_link_w_allowed',{w:Math.round(linkW(l)),lo:k==='w'?lo:'×'+lo,hi:k==='w'?hi:'×'+hi})}</p>`;}
-  if(pl.length>1){const same=pl.every(x=>JSON.stringify(linkMet(x))===JSON.stringify(m));
+  if(ph.length>1){const same=ph.every(x=>JSON.stringify(linkMet(x))===JSON.stringify(m));
     h+=`<p class="note">${tr('link_panels.this_metric_is_for_this_link')}</p>${same?'':`<div class="btns">${btn(tr('link_panels.use_it_for_every_link_between'),'metricAll',{id:l.id},'ghost sm')}</div>`}`;}
   // Standby only means something next to another link; a link left on standby alone can still be taken off it.
   if(pl.length>1||sb){const busy=(R.load[l.id]||0)>1e-3,alone=!pl.some(x=>x!==l&&!x.standby&&!linkDown(x));

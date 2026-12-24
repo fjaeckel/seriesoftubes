@@ -5130,7 +5130,7 @@
 "link_panels.this_backhoe_wins":"Dieser Bagger gewinnt.",
 "link_panels.this_fiber_is_dark_add_optics":"Diese Glasfaser ist dunkel. Füg unten Optiken hinzu, um Traffic zu transportieren.",
 "link_panels.this_is_the_only_link_between":"Das ist der einzige Link zwischen diesen Städten. Füg einen parallelen hinzu oder einen Pfad über eine andere Stadt.",
-"link_panels.this_metric_is_for_this_link":"Diese Metrik gilt nur für diesen Link. Von den Links zwischen diesen Städten füllen sich die mit der niedrigsten Metrik zuerst; die anderen tragen Traffic, wenn diese voll oder down sind.",
+"link_panels.this_metric_is_for_this_link":"Diese Metrik gilt nur für diesen Link. Von den Links zwischen diesen Städten füllen sich die mit der niedrigsten Metrik zuerst; die anderen, auch die auf „Nur Backup“, tragen Traffic, wenn diese voll oder down sind, bevor er einen Umweg über eine andere Stadt nimmt.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1: nur ein PNI, und nur, wenn du groß genug für den Tier-1-Club bist",
 "link_panels.totals_for_all_n_links_between":"Summen für alle {n} Links zwischen diesen Städten.",
 "link_panels.traffic_for_net":"Verkehr zu {net}",

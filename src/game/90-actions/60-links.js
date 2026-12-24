@@ -54,8 +54,11 @@ Object.assign(ACT,{
    // Switching to custom starts from the current preset's factor, so nothing moves until the player edits it.
    if(v!=='custom')putMet(l,v);else if(typeof m!=='object')putMet(l,{k:'f',v:MET[m].f});metBlur();sfx('click');after();},
  metricMode:({id,k})=>{if(k!=='f'&&k!=='w')return;const l=S.links.find(x=>x.id===id);if(!l)return;const c=linkMet(l);if(typeof c!=='object'||c.k===k)return;
-   // The cost stays what it was on this link, written the other way.
-   const w=linkW(l);putMet(l,{k,v:clampM(k,k==='w'?w:w/(l.km+60))});metBlur();sfx('click');after();},
+   // The same metric written the other way, so that the pair costs what it did. Next to links on the same multiplier an
+   // exact cost starts from the shortest one's, and back it is their multiplier again.
+   const F=new Map();for(const x of pairHops(l.a,l.b)){const f=metF(linkMet(x));if(x!==l&&!!x.standby===!!l.standby&&capOf(x)>0&&f!==null)F.set(f,Math.min(F.get(f)??Infinity,linkW(x)));}
+   const t=[...F].find(x=>Math.round(x[1])===c.v),v=k==='w'?Math.min(linkW(l),F.get(c.v)??Infinity):t?t[0]:c.v/(l.km+60);
+   putMet(l,{k,v:clampM(k,v)});metBlur();sfx('click');after();},
  metricSet:({id})=>{const l=S.links.find(x=>x.id===id),t=$('metIn');if(!l||!t)return;const c=linkMet(l);if(typeof c!=='object')return;const v=parseFloat(String(t.value).replace(',','.'));if(!Number.isFinite(v)){sfx('err');return;}
    t.blur();putMet(l,{k:c.k,v:clampM(c.k,v)});sfx('click');after();},
  metricAll:({id})=>{const l=S.links.find(x=>x.id===id);if(!l)return;const m=linkMet(l);for(const x of pairLinks(l.a,l.b))delete x.met;putPairMet(edgeKey(l),m);metBlur();sfx('click');after();},

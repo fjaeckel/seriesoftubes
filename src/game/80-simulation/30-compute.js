@@ -36,7 +36,7 @@ function compute(){RW.gen++;fedNetsSync();
     const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
   for(const k in edges){const e=edges[k];if(e.lat===Infinity)e.lat=e.slat;}
   // Links with a metric of their own (#437): the edge costs, and is as fast as, the links that fill first.
-  if(OWN)for(const e of OWN){const q=pairLead(e.links,e.id);e.w=q.w*e.f;e.lat=Infinity;for(const l of e.links)if(linkOrd(l,e.id,e.km)===q.ord)e.lat=Math.min(e.lat,linkLat(l));}
+  if(OWN)for(const e of OWN){const q=pairLead(e.links,e.id);e.w=q.w*e.f;e.lat=Infinity;for(const l of q.first)e.lat=Math.min(e.lat,linkLat(l));}
   // Shortest paths from every POP: SPD[pop] the distance to each city index (Infinity: no path), SPP[pop] the edge it arrives by;
   // ALONE and the islands (COMP). Kept between calls while the graph is the same (29-route-cache.js).
   const wW=e=>e.w,wLat=e=>e.lat+0.05,RCON=RC.on,GK=RCON?rcGraphKey(pops,remote,EA):null,

@@ -5130,7 +5130,7 @@
 "link_panels.this_backhoe_wins":"이번엔 굴착기의 승리예요.",
 "link_panels.this_fiber_is_dark_add_optics":"이 광섬유는 꺼져 있어요. 트래픽을 나르려면 아래에서 광모듈을 추가하세요.",
 "link_panels.this_is_the_only_link_between":"이 도시들 사이의 유일한 링크예요. 병렬 링크를 추가하거나, 다른 도시를 거치는 경로를 만드세요.",
-"link_panels.this_metric_is_for_this_link":"이 메트릭은 이 링크에만 적용돼요. 이 도시들 사이의 링크 중 메트릭이 가장 낮은 것부터 차고, 나머지는 그 링크가 가득 찼거나 다운됐을 때 트래픽을 날라요.",
+"link_panels.this_metric_is_for_this_link":"이 메트릭은 이 링크에만 적용돼요. 이 도시들 사이의 링크 중 메트릭이 가장 낮은 것부터 차고, 나머지는 “백업 전용”이라도 그 링크가 가득 찼거나 다운됐을 때, 트래픽이 다른 도시로 돌아가기 전에 먼저 날라요.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1: PNI만 가능하고, Tier 1 클럽에 들어갈 만큼 커져야 해요",
 "link_panels.totals_for_all_n_links_between":"이 도시들 사이의 링크 {n}개 전체 합계.",
 "link_panels.traffic_for_net":"{net}용 트래픽",

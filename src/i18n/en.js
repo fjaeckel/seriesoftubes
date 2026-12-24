@@ -5129,7 +5129,7 @@
 "link_panels.this_backhoe_wins":"This backhoe wins.",
 "link_panels.this_fiber_is_dark_add_optics":"This fiber is dark. Add optics below to carry traffic.",
 "link_panels.this_is_the_only_link_between":"This is the only link between these cities. Add a parallel one, or a path through another city.",
-"link_panels.this_metric_is_for_this_link":"This metric is for this link only. Of the links between these cities, those with the lowest metric fill first; the others carry traffic when those are full or down.",
+"link_panels.this_metric_is_for_this_link":"This metric is for this link only. Of the links between these cities, those with the lowest metric fill first; the others, even on “Backup only”, carry traffic when those are full or down, before it takes a detour through another city.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1: only a PNI, and only once you are big enough for the Tier 1 club",
 "link_panels.totals_for_all_n_links_between":"Totals for all {n} links between these cities.",
 "link_panels.traffic_for_net":"Traffic for {net}",

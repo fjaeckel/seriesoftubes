@@ -5128,7 +5128,7 @@
 "link_panels.this_backhoe_wins":"Esta retroexcavadora gana.",
 "link_panels.this_fiber_is_dark_add_optics":"Esta fibra está a oscuras. Añade ópticas abajo para transportar tráfico.",
 "link_panels.this_is_the_only_link_between":"Este es el único enlace entre estas ciudades. Añade uno paralelo, o una ruta por otra ciudad.",
-"link_panels.this_metric_is_for_this_link":"Esta métrica es solo para este enlace. De los enlaces entre estas ciudades, se llenan primero los de menor métrica; los demás llevan tráfico cuando esos están llenos o caídos.",
+"link_panels.this_metric_is_for_this_link":"Esta métrica es solo para este enlace. De los enlaces entre estas ciudades, se llenan primero los de menor métrica; los demás, incluso en «Solo respaldo», llevan tráfico cuando esos están llenos o caídos, antes de que dé un rodeo por otra ciudad.",
 "link_panels.tier_1_only_a_pni_and":"Tier 1: solo un PNI, y solo cuando seas lo bastante grande para el club de los Tier 1",
 "link_panels.totals_for_all_n_links_between":"Totales de los {n} enlaces entre estas ciudades.",
 "link_panels.traffic_for_net":"Tráfico hacia {net}",

@@ -6,10 +6,10 @@ const TR_MODES=['normal','fast','scenic'];
 const trUtil=l=>{const c=capOf(l);return c>0?Math.max(0,((R.load&&R.load[l.id])||0)/c):0;};
 // bh: a cut-off POP whose backhaul through orbit (R.pie.bh, as compute() routed it) the trace may take: only to or from that POP.
 function trPaths(src,mode,bh){const live=lpHops().filter(l=>!linkDown(l)),rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),adj={};
-  // Every link between two cities costs what the pair costs, as in compute(); the trace shows a link that fills first (linkOrd()).
-  const by={},pw={},ord={};for(const l of live){const k=edgeKey(l);(by[k]=by[k]||[]).push(l);pw[k]=Math.min(pw[k]??Infinity,linkW(l,k));}
-  for(const k in by)if(by[k].some(l=>l.met!==undefined)){const q=pairLead(by[k],k);pw[k]=q.w;ord[k]=q.ord;}
-  for(const l of live){if(!ok(l.a)||!ok(l.b))continue;const k=edgeKey(l),w=(mode==='fast'?linkLat(l)+0.05:mode==='scenic'?pw[k]*(1+10*trUtil(l)):pw[k])+(l.standby||ord[k]!==undefined&&linkOrd(l,k,by[k][0].km)>ord[k]?1e-6:0);(adj[l.a]=adj[l.a]||[]).push([l.b,l,w]);(adj[l.b]=adj[l.b]||[]).push([l.a,l,w]);}
+  // Every link between two cities costs what the pair costs, as in compute(); the trace shows a link that fills first (fillRanks()).
+  const by={},pw={},late=new Set();for(const l of live){const k=edgeKey(l);(by[k]=by[k]||[]).push(l);pw[k]=Math.min(pw[k]??Infinity,linkW(l,k));}
+  for(const k in by)if(by[k].some(l=>l.met!==undefined)){const q=pairLead(by[k],k);pw[k]=q.w;for(const l of by[k])if(!q.first.includes(l))late.add(l);}
+  for(const l of live){if(!ok(l.a)||!ok(l.b))continue;const k=edgeKey(l),w=(mode==='fast'?linkLat(l)+0.05:mode==='scenic'?pw[k]*(1+10*trUtil(l)):pw[k])+(l.standby||late.has(l)?1e-6:0);(adj[l.a]=adj[l.a]||[]).push([l.b,l,w]);(adj[l.b]=adj[l.b]||[]).push([l.a,l,w]);}
   const B=trBh(bh);if(B){const l={id:'pie:bh:'+B.city,a:B.city,b:B.land,bh:B};(adj[l.a]=adj[l.a]||[]).push([l.b,l,PIE_BH_W]);(adj[l.b]=adj[l.b]||[]).push([l.a,l,PIE_BH_W]);}
   const dist={[src]:0},prev={},done=new Set();for(;;){let u=null,ud=Infinity;for(const k in dist)if(!done.has(k)&&dist[k]<ud){u=k;ud=dist[k];}if(u===null)break;done.add(u);for(const [v,l,w] of adj[u]||[]){const nd=ud+w;if(nd<(dist[v]??Infinity)){dist[v]=nd;prev[v]=l;}}}
   const path=dst=>{if(dist[dst]===undefined)return null;const out=[];let v=dst;while(v!==src){const l=prev[v];out.unshift({l,from:l.a===v?l.b:l.a,to:v});v=l.a===v?l.b:l.a;}return out;};return {dist,path};}

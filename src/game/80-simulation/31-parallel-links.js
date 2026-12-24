@@ -8,8 +8,8 @@
    The links of an edge are kept in a Map, not on the edge: a property only some edges have would slow all routing. */
 // The latency budget l2Place() sorts by: a latency contract's, or none.
 const l2Budget=b=>b.latMax>0&&(b.reqs||[]).includes('lat')?b.latMax:Infinity;
-// An edge's links in the order they fill: the lowest metric first, standby last (linkOrd()), the fastest first among equals.
-const l2Links=e=>e.links.map(l=>({l,ord:linkOrd(l,e.id,e.km),lat:linkLat(l),c:capOf(l),put:0})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
+// An edge's links in the order they fill: the lowest metric first, standby last (fillRanks()), the fastest first among equals.
+const l2Links=e=>{const r=fillRanks(e.links,e.id);return e.links.map((l,i)=>({l,ord:r[i],lat:linkLat(l),c:capOf(l),put:0})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);};
 // Up to a of a circuit on edge e, in that order: the latency of the slowest link used.
 // One link, or none (orbit and backhaul edges): the edge's own latency.
 function l2Take(LK,e,a){if(!e.links||e.links.length<2)return e.lat;
