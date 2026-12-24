@@ -643,6 +643,11 @@ const API_CMD={
  mkBanana:{args:[],watch:['monkey'],
    quote:a=>({setup:mkBananaCost()}),
    doc:'Throw the chaos monkey a banana and it leaves early, without a bonus. Only while it is in your network; the price scales with your revenue.'},
+ qlTest:{args:[['city','cityId']],watch:['ql.m'],
+   quote:a=>({blocked:[!qlCanTest()?'only while level 14 is the next one or a customer asks for safe metros':!isCity(a.city)||!popUp(a.city)?'no POP up there':''].filter(Boolean)}),
+   doc:'Level 14: test on paper, right now, which other cities would suffer if this metro went dark. Costs nothing and nothing goes down; ql.m holds the answer (b: the cities below QL_KEEP of their traffic). One metro of the ten busiest is tested by itself every day.'},
+ qlYear:{args:[],watch:['ql.y'],quote:()=>({blocked:[!qlYearCan()?'only while level 16 is the next one, with no year under way':!qlBig()?'less than QL_G0 carried today':''].filter(Boolean)}),
+   doc:'Level 16: start the year. For QL_YEAR days at least QL_SRV of all demand must be served; QL_BAD bad days are allowed (QL_BAD_HARD more with spicy chaos, and again with Perseverance), one more ends it, and it can be started again. Four times in the year one of the busiest metros goes dark for a day.'},
  mkDrill:{args:[['city','cityId'],['cost','integer',false]],watch:['monkey'],
    quote:a=>({setup:mkDrillCost(),blocked:[!mkDrillOn()?'no drills in this game':!isCity(a.city)||!S.pops[a.city]?'no POP there':mkDrillWhy(a.city)].filter(Boolean)}),
    pass:a=>({city:a.city,cost:a.cost??mkDrillCost()}),
@@ -755,6 +760,7 @@ const API_CMD={
 };
 
 const API_VIEW={
+ qlOpen:{args:[['k','string',false]],doc:'The test of the next customer level from 14 on: the ten busiest metros, the routes between continents with the cities on the fastest path, or the year. k metro: the metros past level 14 too, while a customer asks for them.'},
  mkReport:{args:[],doc:'The chaos monkey\'s report: every hit of the visit under way or the last visit or drill, what customers felt and what would have helped.'},
  mkDrillAsk:{args:[['city','cityId']],doc:'What a chaos drill at a POP would break, and its price (mkDrill starts it).'},
  mkGo:{args:[['city','cityId']],doc:'From the chaos monkey\'s report to a city it hit.'},

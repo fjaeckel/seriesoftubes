@@ -71,7 +71,7 @@ function ddosSize(a){const fl=scnRule('ddos'),r=Math.random(),cap=DD_REC*eraMul(
   if(!fl&&(S.day<180||Object.keys(S.pops).length<2))g=Math.min(g,2*ddMaxPort());
   return Math.max(0.1,Math.round(g*10)/10);}
 // Flood Season: 3 to 7 days apart, shrinking with age, level and gamers when attacks are spicy.
-const floodGap=()=>!ddosSpicy()&&!ddAttract()?3+Math.floor(Math.random()*5):Math.max(0.05,(3+Math.random()*5)/(Math.sqrt(1+S.day/180)*(1+ddAttract()/10+Math.max(0,(S.lvl||1)-1)/12)));
+const floodGap=()=>!ddosSpicy()&&!ddAttract()?3+Math.floor(Math.random()*5):Math.max(0.05,(3+Math.random()*5)/(Math.sqrt(1+S.day/180)*(1+ddAttract()/10+Math.min(12,Math.max(0,(S.lvl||1)-1))/12)));
 function ddosTick(){if(scnRule('ddos')){if(S.mode==='sandbox')return;let next=+S.scn.nextDdos||3,n=0;
     // Unless spicy, floods take turns: the next one waits until the last is over.
     if(!ddosSpicy()&&ddosAll().length)return;

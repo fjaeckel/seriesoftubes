@@ -16,7 +16,7 @@ const K = process.argv.includes('--huge') ? 4 : 1;
 const { ev, errors } = load({ seed: 4242 });
 ev(`window.__K=${K}`);
 ev(`(()=>{UI.pitched=true;ACT.start({});S.cash=1e13;S.lvl=LEVELS.length;S.won=true;for(const g of GOALS)S.done[g.id]=0;S.tut=null;
-  const top=RG.findIndex(r=>r.lvl===LEVELS.length&&r.maxP===PORT.length-1);
+  const top=RG.findIndex(r=>r.lvl===Math.max(...RG.map(x=>x.lvl))&&r.maxP===PORT.length-1);
   const cs=ALLC.filter(c=>!CITY[c].ixOnly&&!CITY[c].cn);
   for(const c of cs){if(!S.pops[c])ACT.buildPop({city:c});const p=S.pops[c];if(!p)continue;p.rgen=top>=0?top:RG.length-1;p.routers=RMAX;if(!p.bb)ACT.launchBB({city:c});if(p.bb)p.bb.d=CITY[c].P*0.65;if(Math.random()<0.3)ACT.addSite({city:c});}
   const pops=Object.keys(S.pops);

@@ -36,6 +36,10 @@ const BIZ_T={
  metav:{l:tr('common.metaverse_platform'),opts:[1600,3200,6400],rate:35,lv:9,names:['Meh-taverse','Second Second Life','Horizon Worlds Apart','The Oasis (Ready Player Done)','Legs Finally Shipped Inc.','Decentra-landlocked']},
  agi:{l:tr('businesses.agi_lab_allegedly'),opts:[12800,25600],rate:0,l2:true,div:true,mega:true,km:0.4,lv:11,names:['Almost General Intelligence Inc.','Superintelligence Pending','The Lab That Said Two More Years','Paperclip Maximizer Labs','Deep Thought Two','Benevolent Overlord Research']},
  mars:{l:tr('businesses.mars_mission_ground_station'),opts:[100,200,400],rate:0,l2:true,lat:true,km:4,lv:13,names:['Red Planet Relay','Ares Ground Segment','Olympus Mons Uplink','Mars or Bust Mission Control','Interplanetary Ping Society','Light-Minute Logistics','RFC 1149 Avian Carriers (Mars Division)']},
+ // Levels 14 and 15 (60-features/99-quality-levels.js): an emergency network stays while no busy metro takes another city down
+ // with it; a live orchestra across continents holds you to QL_LAT of the fastest path there is.
+ emerg:{l:tr('quality.biz_emerg'),opts:[200,400,800],rate:150,must:'metros',lv:14,names:['Nine-One-Fun Dispatch','One One Two Many Calls','Triple Zero Downtime','Hold the Line Emergency','Dial-a-Rescue','Siren Song Networks','Blue Light Special','Please State Your Latency']},
+ orch:{l:tr('quality.biz_orch'),opts:[800,1600],max:1600,rate:0,l2:true,lat:true,sla:true,strict:true,km:1.5,lv:15,names:['Lag-io Philharmonic','Bach to Bach Circuits','The Jitter Quartet','Beethoven’s Ninth Hop','Orchestra of the Seven Layers','Synchronised Cellos Worldwide']},
  // Orbit terminals (35-pie-paths.js): no POP of theirs, landed on a pie dish. Priced per Gbps of busy-hour capacity, which a
  // satellite operator oversubscribes two hundredfold (two hundred homes at $100 a month share one Gbps). The prices set
  // the payback of a full crust (rule O7: never under 5 years, 6 to 10 for a strong network).
@@ -63,9 +67,13 @@ const LEVELS=[
  {n:tr('businesses.internet_weather_system'),q:tr('businesses.when_your_bgp_sneezes_a_small'),req:tr('businesses.peak_33_tbps_and_60_pops'),unlock:tr('businesses.agi_labs_allegedly_wanting_ai_wans')},
  {n:tr('businesses.too_big_to_route'),q:tr('businesses.your_last_fat_fingered_route_leak'),req:tr('businesses.peak_40_tbps_and_70_pops'),era:1.25,unlock:tr('businesses.the_ai_agent_era_eyeballs_want')},
  {n:tr('common.the_internet'),q:tr('businesses.people_phone_you_to_ask_if'),req:tr('businesses.peak_50_tbps_and_80_pops'),unlock:tr('businesses.mars_mission_ground_stations_gear')},
+ // How good, not how big (60-features/99-quality-levels.js).
+ {n:tr('quality.lv14'),q:tr('quality.lv14_q'),req:tr('quality.lv14_req'),unlock:tr('quality.lv14_unlock')},
+ {n:tr('quality.lv15'),q:tr('quality.lv15_q'),req:tr('quality.lv15_req'),unlock:tr('quality.lv15_unlock')},
+ {n:tr('quality.lv16'),q:tr('quality.lv16_q'),req:tr('quality.lv16_req'),unlock:tr('quality.lv16_unlock')},
 ];
 // What each level asks for (peak Gbps, POPs, continents). Continents carry over to the levels above.
-const LV_REQ=[null,{pk:200,pops:3},{pk:1000,pops:6},{pk:3000,pops:10,reg:3},{pk:6000,pops:15,reg:4},{pk:9000,pops:20},{pk:12000,pops:25,reg:5},{pk:16000,pops:32},{pk:21000,pops:40,reg:6},{pk:26000,pops:50},{pk:33000,pops:60},{pk:40000,pops:70},{pk:50000,pops:80}];
+const LV_REQ=[null,{pk:200,pops:3},{pk:1000,pops:6},{pk:3000,pops:10,reg:3},{pk:6000,pops:15,reg:4},{pk:9000,pops:20},{pk:12000,pops:25,reg:5},{pk:16000,pops:32},{pk:21000,pops:40,reg:6},{pk:26000,pops:50},{pk:33000,pops:60},{pk:40000,pops:70},{pk:50000,pops:80},{pk:50000,pops:80,ql:'metro'},{pk:50000,pops:80,ql:'lat'},{pk:50000,pops:80,ql:'year'}];
 const lvReg=i=>Math.max(0,...LV_REQ.slice(1,i+1).map(q=>q.reg||0));
 // Open gates (sandbox, puzzles): every level's unlocks are there from the start.
 const lvl=()=>S&&S.rules&&S.rules.gates==='open'?LEVELS.length:(S&&S.lvl)||1;
@@ -74,7 +82,7 @@ const lc1=t=>/^[A-Z][a-z]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
 // A peak within half a gigabit of the mark counts: a network capped exactly at it (origins of 6 Tbps for a 6 Tbps level)
 // peaks a hair below it, and the card would read 6.00 / 6.00 Tbps and never move.
 const LV_EPS=0.5;
-function custLevel(){const pops=lvPlaces(),pk=S.stats.peak+LV_EPS,rc=lvRegions(),ai=lvAi()+LV_EPS;let lv=1;for(let i=1;i<LV_REQ.length;i++){const q=lvNeed(i);if(pk>=q.pk&&pops>=q.pops&&rc>=q.reg&&!(q.ai>ai))lv=i+1;else break;}return lv;}
+function custLevel(){const pops=lvPlaces(),pk=S.stats.peak+LV_EPS,rc=lvRegions(),ai=lvAi()+LV_EPS;let lv=1;for(let i=1;i<LV_REQ.length;i++){const q=lvNeed(i);if(pk>=q.pk&&pops>=q.pops&&rc>=q.reg&&!(q.ai>ai)&&(lvX()||qlOk(i)))lv=i+1;else break;}return lv;}
 // Traffic eras: some levels bring a new reason to watch more video, and every city's eyeballs grow toward more.
 const eraMul=()=>LEVELS.slice(0,lvl()).reduce((a,L)=>a*(L.era||1),1);
 const eyeP=c=>CITY[c].P*eraMul();

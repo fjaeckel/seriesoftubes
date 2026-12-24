@@ -22,7 +22,7 @@ const classic = stats(time(c.ev));
 // The Hyperscaler, built like the fixture's network.
 const h = load({ seed: 4242 });
 h.ev(`(()=>{UI.pitched=true;beginGame('Cloud','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();ACT.charter({k:'hyper'});
-  S.cash=1e13;S.lvl=LEVELS.length;S.nextFail=S.nextEvent=1e9;S.tut=null;const top=RG.findIndex(r=>r.lvl===LEVELS.length&&r.maxP===PORT.length-1);
+  S.cash=1e13;S.lvl=LEVELS.length;S.nextFail=S.nextEvent=1e9;S.tut=null;const top=RG.findIndex(r=>r.lvl===Math.max(...RG.map(x=>x.lvl))&&r.maxP===PORT.length-1);
   const cs=ALLC.filter(c=>!CITY[c].ixOnly&&!CITY[c].cn).filter((c,i)=>i%2===0||CITY[c].P>=600);
   for(const c of cs){if(!S.pops[c])ACT.buildPop({city:c});const p=S.pops[c];if(!p)continue;p.rgen=top>=0?top:RG.length-1;p.routers=RMAX;}
   const pops=Object.keys(S.pops);

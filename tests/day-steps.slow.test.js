@@ -130,7 +130,7 @@ test("a sales trial overtaken by the player's action runs again on the page", (t
     // Hand the worker one message at a time until a trial is the one waiting.
     for (let k = 0; k < 400 && p.ev('!!RW.job'); k++) {
       if (p.ev('__later.length')) { p.ev('__later.shift()()'); continue; }
-      if (!found && p.ev('__q.length&&!!__q[0].trial')) { found = true; p.ev('compute()'); }
+      if (!found && p.ev('__q.length&&!!__q[0].trial&&!__q[0].trial.metro')) { found = true; p.ev('compute()'); }
       p.pump1();
     }
   }

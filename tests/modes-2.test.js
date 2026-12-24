@@ -256,13 +256,14 @@ const fresh = ev => ev("ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.i
 // Fake a network of n POPs spread over the given regions, without building anything.
 const fake = (ev, n, regs, peak) => ev(`(()=>{const rs=${lit(regs)},pick=[];for(const r of rs){const c=CITIES.find(x=>x.reg===r&&!pick.includes(x.id));pick.push(c.id);}for(const c of CITIES){if(pick.length>=${n})break;if(!pick.includes(c.id)&&rs.includes(c.reg))pick.push(c.id);}S.pops={};for(const c of pick)S.pops[c]={day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};S.stats.peak=${peak};return custLevel();})()`);
 
-test('thirteen customer levels, each harder than the last', () => {
+test('sixteen customer levels: thirteen of size, each harder than the last, then three of quality', () => {
   const { ev, errors } = load();
   fresh(ev);
-  assert.equal(ev('LEVELS.length'), 13);
-  assert.equal(ev('LV_REQ.length'), 13);
+  assert.equal(ev('LEVELS.length'), 16);
+  assert.equal(ev('LV_REQ.length'), 16);
   assert.equal(ev('LEVELS.every(L=>L.n&&L.req&&L.unlock&&L.q)'), true, 'every level has a name, a goal, an unlock and a joke');
-  assert.equal(ev('LV_REQ.slice(2).every((q,i)=>q.pk>LV_REQ[i+1].pk&&q.pops>LV_REQ[i+1].pops)'), true);
+  assert.equal(ev('LV_REQ.slice(2,13).every((q,i)=>q.pk>LV_REQ[i+1].pk&&q.pops>LV_REQ[i+1].pops)'), true);
+  assert.equal(ev('LV_REQ.slice(13).map(q=>[q.pk,q.pops,q.ql].join()).join(" ")'), '50000,80,metro 50000,80,lat 50000,80,year', 'no more traffic asked for past level 13');
   assert.equal(fake(ev, 10, ['EU', 'AM', 'AS'], 3000), 4, 'level 4 is still where it was');
   assert.equal(fake(ev, 15, ['EU', 'AM', 'AS'], 6000), 4, 'level 5 needs a fourth continent');
   assert.equal(fake(ev, 15, ['EU', 'AM', 'AS', 'OC'], 6000), 5);
@@ -295,10 +296,10 @@ test('old saves keep their level; nonsense levels are clamped', () => {
   ev("S.lvl=4;S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev('S.lvl'), 4);
   ev("S.lvl=99;S=migrate(JSON.parse(JSON.stringify(S)))");
-  assert.equal(ev('S.lvl'), 13);
+  assert.equal(ev('S.lvl'), 16);
   ev("UI.left='goals';UI.leftOpen=true;renderAll()");
-  assert.match(ev("document.getElementById('leftBody').textContent"), /Customer level 13 of 13/);
-  assert.match(ev("document.getElementById('leftBody').textContent"), /You are the internet/);
+  assert.match(ev("document.getElementById('leftBody').textContent"), /Customer level 16 of 16/);
+  assert.match(ev("document.getElementById('leftBody').textContent"), /Boring Utility/);
   assert.deepEqual(errors, []);
 });
 

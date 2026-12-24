@@ -12,12 +12,13 @@ function* dayRun(){const d=yield* dayPreRun();if(d===false)return;yield;yield* d
 // A step yields undefined (a routing), DAY_REST, or a sales trial ({trial}, 95-standing-orders.js) to answer with the
 // customer it signs off or null (dayAnswer()): here at once, in play by the route worker.
 const dayStep=(g,v)=>{UI.tick=true;try{return g.next(v);}finally{UI.tick=false;}};
-// The intern's fiber test ({dark}, 95-standing-orders.js) is asked the same way, and answers true or false.
-const dayAsk=y=>!!y&&(!!y.trial||!!y.dark);
-const dayAnswer=y=>y.dark?opsDarkTrial(y):offerTrial(y.trial,y.hx);
+// The intern's fiber test ({dark}, 95-standing-orders.js) is asked the same way, and answers true or false; so is a day
+// without one metro ({metro}, 60-features/99-quality-levels.js), which answers with the cities that would suffer.
+const dayAsk=y=>!!y&&(!!y.trial||!!y.dark||!!y.metro);
+const dayAnswer=y=>y.metro?qlMetroTrial(y):y.dark?opsDarkTrial(y):offerTrial(y.trial,y.hx);
 // The same trial overtaken by an action (a customer gone shifts S.biz, so hx no longer points at the right ones):
 // its checks, the customer and who is happy, made again on the game as it is now.
-const dayAgain=y=>{if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!S.offers.includes(o))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b)):null;};
+const dayAgain=y=>{if(y.metro)return qlMetroTrial(qlAsk(y.metro));if(y.dark)return opsDarkAgain(y);const o=y.o;if(!o||!S.offers.includes(o))return null;const b=offerTrialOf(o);return b?offerTrial(b,offerHealthy(b)):null;};
 function dayGo(g,step=dayStep){let v;for(let s=step(g);!s.done;s=step(g,v)){v=undefined;const y=s.value;if(y===DAY_REST)continue;if(dayAsk(y))v=dayAnswer(y);else compute();}}
 function dayTick(){dayGo(dayRun());}
 // dayPre(): the world's morning all at once; dayPreRun() the same with a place or two to let a frame through.
@@ -40,6 +41,7 @@ function* dayPreRun(){
   catDo('inc',()=>{if(R)ddosTrack(ddosAll(S,false).filter(a=>a.until>=d));ddosExpire();ddosTick();});
   // What the Great Firewall drops is not your outage: it alone kept Anchors Away's 99.5% out of reach (playtest).
   if(R&&R.demand>0)S.stats.clean=(R.served+(R.gfwLost||0))/R.demand>=0.995?(S.stats.clean||0)+1:0;
+  qlMorning(d);
   if(S.scn&&S.scn.id==='redsea')S.stats.asiaRun=asiaG()>=RS_G?(S.stats.asiaRun||0)+1:0;
   if(S.ev.php===d)ntc('world',tr('day_tick.the_internet_is_back_half_of'),'good');
   for(const k in S.peers){const [id,c]=k.split('@'),sn=snub(id,c);if(!sn)continue;delete S.peers[k];S.stats.depeered=(S.stats.depeered||0)+1;
@@ -127,6 +129,8 @@ function* dayPost(d){
   let dirty=false;const cm=chaosMul();
   // A visiting chaos monkey does the breaking instead (its snips replace these while it is here).
   yield* catRun('inc',mkTickRun(d));
+  // Levels 14 to 16: the day's paper test, or a year's blackout (60-features/99-quality-levels.js).
+  yield* catRun('inc',qlDayRun(d));
   // A Hyperscaler's director (38-hyper-director.js) holds the usual failures back while another crisis is on.
   if(cm&&d>=S.nextFail&&!mkOn()&&hsDirAsk('classic')){dirty=true;yield* catRun('inc',failureRun());const size=S.links.length+Object.keys(S.pops).length;S.nextFail=d+Math.round((Math.max(22,50-size*1.5)+Math.floor(Math.random()*25))*(scnRule('chaos')?0.5:1)/cm);}
   // Anchors Away: on top of the usual failures, ships drag anchors over each Baltic seabed link (about three cuts a link-year).
@@ -165,7 +169,7 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   const bk=broker(),dfR=S.links.some(l=>l.kind==='df'&&l.ready<=S.day),dfO=S.links.some(l=>l.kind==='df'&&l.own&&l.ready<=S.day);
   if(dfR)types.push('wwave','wwave');if(dfO)types.push('dfpair');if(bk){if(dfR)types.push('wwave','wwave','wwave','wwave');if(dfO)types.push('dfpair','dfpair','dfpair');}if(lv>=3)types.push('gpu','gpu','onramp','onramp');if(lv>=4)types.push('ai','ai','hyper','hyper');
   if(lv>=3&&MEGA.some(m=>mine.includes(m.c)))types.push('ingest');if(lv>=4&&MEGA.some(m=>mine.includes(m.c)))types.push('aiwan','aiwan','mtrain');if((lv>=4||bk)&&dfO)types.push('pairs');
-  if(lv>=5)types.push('esport');if(lv>=6&&mine.length>=2)types.push('sov','sov');if(lv>=LC_LV&&mine.length>=2)types.push('lowlat','lowlat');if(lv>=8)types.push('cgame','cgame');if(lv>=9)types.push('metav','metav');if(lv>=11&&MEGA.some(m=>mine.includes(m.c)))types.push('agi');if(lv>=13&&mine.length>=2)types.push('mars');
+  if(lv>=5)types.push('esport');if(lv>=6&&mine.length>=2)types.push('sov','sov');if(lv>=LC_LV&&mine.length>=2)types.push('lowlat','lowlat');if(lv>=8)types.push('cgame','cgame');if(lv>=9)types.push('metav','metav');if(lv>=11&&MEGA.some(m=>mine.includes(m.c)))types.push('agi');if(lv>=13&&mine.length>=2)types.push('mars');if(lv>=14)types.push('emerg','emerg');if(lv>=15&&S.ql.h.length>1)types.push('orch','orch');
   const br=mine.filter(c=>CITY[c].br);if(br.length)types.push('provedor','provedor','provedor');
   // Countries with thousands of ASNs (Brazil's provedores, US regionals) are full of small ISPs shopping for transit.
   const dense=mine.filter(c=>(CITY_PDB[c]||[])[2]>=2000);if(lv>=2&&dense.length)types.push('isp');
@@ -191,14 +195,15 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   if(t==='provedor')city=pick(br);
   if(t==='isp'&&dense.length&&Math.random()<0.5)city=pick(dense);
   if(t==='hft'){const fin=['nyc','chi','lon','fra','tok','sin','hkg','ams','ash'],mf=mine.filter(c=>fin.includes(c));city=mf.length?pick(mf):pick(mine);city2=pick(fin.filter(c=>c!==city));}
+  if(T.strict){const h=S.ql.h.filter(c=>mine.includes(c));if(h.length<2)return;city=pick(h);city2=pick(h.filter(c=>c!==city));if(!isFinite(qlFloor(city,city2)))return;}
   let rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km*(T.lat?latPay():1)):T.rate;
   if(CITY[city].au&&!T.l2&&!T.fiber&&!T.event){rate=Math.round(rate*AU_ARPU);bw=Math.min(bw,pick(T.opts.slice(0,2)));}
   if(T.div&&!reqCan('diverse',{city,city2}))return;
-  const reqs=T.div?['diverse']:T.lat?['lat']:[];if((t==='hyper'||t==='ai'||t==='gpu')&&Math.random()<0.4)reqs.push('metro');const pool=Object.keys(REQS).filter(k=>!reqs.includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,{city,city2}));
+  const reqs=T.div?['diverse']:T.lat?['lat']:T.must?[T.must]:[];if((t==='hyper'||t==='ai'||t==='gpu')&&Math.random()<0.4)reqs.push('metro');const pool=Object.keys(REQS).filter(k=>!reqs.includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,{city,city2}));
   if(Math.random()<(T.lv>=3?0.65:0.3))reqs.push(pick(pool));
   if(T.lv>=3&&Math.random()<0.35){const more=pool.filter(k=>!reqs.includes(k));if(more.length)reqs.push(pick(more));}
   const r2=Math.round(rate*(1+reqs.reduce((a,k)=>a+REQS[k].bonus,0)));
   // A latency ceiling must be one something you can build meets (#273), as diverse paths must be possible.
-  const latMax=T.lat?latMaxOf(city,city2):null;if(T.lat&&!(Math.min(latFloor(city,city2),bestLat(city,city2))<=latMax))return;
+  const latMax=T.lat?T.strict?+(qlFloor(city,city2)*qlLat()).toFixed(1):latMaxOf(city,city2):null;if(T.lat&&!(Math.min(latFloor(city,city2),bestLat(city,city2))<=latMax))return;
   S.offers.push({id:uid(),city,city2,name,type:t,bw,rate:r2,reqs,latMax,exp:S.day+40});
 }

@@ -982,6 +982,29 @@ test('F14: in Real economics a backbone to a hub pays on a short route, more tha
   assert.ok(eco > 1000 && eco > classic * 1.5, `F14: hauling earns ${Math.round(eco)} a month, ${Math.round(classic)} in the classic game (ECO_WAVE, TX_MUL)`);
 });
 
+test('F15: levels 14 to 16 ask for quality, not size, with limits a leased network can meet', () => {
+  const { ev, errors } = load();
+  assert.equal(ev('LV_REQ.slice(14).every(q=>q.pk===LV_REQ[13].pk&&q.pops===LV_REQ[13].pops&&q.ql)&&LV_REQ[13].ql==="metro"'), true, 'F15: no more traffic or POPs than level 13');
+  assert.equal(ev('LV_REQ[12].pk===LV_REQ[13].pk&&LV_REQ[12].pk===QL_G0'), true, 'F15: the marks of level 13');
+  assert.equal(ev('LEVELS.slice(13).every(L=>!L.era||L.era===1)'), true, 'F15: no new traffic era');
+  // Leased waves alone are enough: over land they are within the limit, and two 400G hold the room on every ocean cable.
+  assert.ok(ev("linkLat({kind:'wave',km:5000,sub:false,a:'fra',b:'mad'})/(5000*1.1/200)<QL_LAT"), 'F15: leased land waves are fast enough');
+  assert.ok(ev("CABLE_PAIRS.every(c=>!subWaveWhy(2,c.km,true))&&LT[2].g*2>=QL_G"), 'F15: at most two waves on an ocean cable');
+  // Wherever your best POPs are, the target is one you can build: no path through mainland China or a retired city (Seoul,
+  // Taipei and Hanoi once had one), every hop of it leased, or your own glass under Autarky.
+  const worst = (mods) => ev(`beginGame('Ref','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();latFloor('fra','fra');(()=>{
+    const aut=modeOn('autarky'),n=CITIES.length,G=qlLand(),adj=CITIES.map(()=>[]),open=CITIES.map(c=>!qlShut(c)),big=new Set(['icn','tpe','han','bkk']);
+    for(const r of QL_REG)CITIES.filter((c,i)=>open[i]&&c.reg===r).sort((a,b)=>b.P-a.P).slice(0,4).forEach(c=>big.add(c.id));
+    for(let u=0;u<n;u++)for(let e=G.off[u];e<G.off[u+1];e++)if(open[u]&&open[G.nb[e]])adj[u].push([G.nb[e],G.km[e]*(aut?1.1:1.3)/200+0.05]);
+    for(const c of CABLE_PAIRS){const a=CIDX[c.a],b=CIDX[c.b];if(!open[a]||!open[b]||noTalk(c.a,c.b))continue;const w=c.km*(aut?1.1:CAB[c.cid].lat||1)/200+0.05;adj[a].push([b,w]);adj[b].push([a,w]);}
+    let q=0;for(const a of big){const D=new Array(n).fill(Infinity),done=new Set();D[CIDX[a]]=0;
+      for(;;){let u=-1;for(let i=0;i<n;i++)if(!done.has(i)&&D[i]<Infinity&&(u<0||D[i]<D[u]))u=i;if(u<0)break;done.add(u);for(const [v,w] of adj[u])D[v]=Math.min(D[v],D[u]+w);}
+      for(const b of big)if(CITY[a].reg!==CITY[b].reg&&isFinite(qlFloor(a,b)))q=Math.max(q,D[CIDX[b]]/qlFloor(a,b)/qlLat());}
+    return q;})()`);
+  for (const mods of [[], ['geopolitics'], ['autarky']]) assert.ok(worst(mods) <= 1, `F15: a level 15 target nobody can build (${mods})`);
+  assert.deepEqual(errors, []);
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);

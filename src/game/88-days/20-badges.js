@@ -55,6 +55,7 @@ const BADGES=[
  {id:'croc',i:'🐊',t:tr('common.snap_judgement'),d:tr('badges.have_your_fiber_bitten_by_a'),r:'l',ok:()=>!!(st().f||{}).croc},
  {id:'unbreak',i:'🛡️',t:tr('common.unbreakable'),d:tr('badges.survive_100_incidents_without'),r:'l',ok:()=>(st().survived||0)>=100},
  {id:'lv13',i:'🌐',t:tr('badges.is_this_the_internet'),d:tr('badges.reach_customer_level_13'),r:'l',ok:()=>(S.lvl||1)>=13},
+ {id:'lv16',i:'🚰',t:tr('quality.lv16'),d:tr('quality.badge_d'),r:'l',ok:()=>(S.lvl||1)>=16},
  {id:'gigawatt',i:'⚛️',t:tr('common.gigawatt_landlord'),d:tr('badges.hold_an_ai_wan_a_training'),r:'l',ok:()=>['aiwan','mtrain','ingest','pairs'].every(t=>S.biz.some(b=>b.type===t))},
  {id:'blitz',i:'🚀',t:tr('common.blitz'),d:tr('badges.reach_tier_1_within_two_years'),r:'l',ok:()=>!!S.won&&S.day<=730},
  {id:'diplomat',i:'🕊️',t:tr('badges.diplomatic_immunity'),d:tr('badges.diplomatic_immunity_d'),r:'e',ok:()=>!!S.won&&modeOn('geopolitics')},
