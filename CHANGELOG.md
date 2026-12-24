@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.19.0] — 2026-12-24
+
 - Three new customer levels after level 13, for networks that are good and not just big. Level 14 wants every city to keep its traffic when any of your ten busiest metros goes dark, level 15 wants fast routes with 800G of room between your best POPs on six continents, and level 16 is a year at 99.5% served, with twelve bad days allowed (more in BGP at 3 a.m. and with Perseverance) and four real blackouts. None of them needs more traffic than level 13.
 - The level card opens the test for the next level from 14 on: which metros other cities depend on, which routes are too slow and which cities the fastest path runs through, or how your year is going. You can test a metro on paper as often as you like without breaking anything.
 - Two new customers come with them: emergency services, who only sign if no busy metro can take others down, and online orchestras, who pay well for capacity between continents that is really fast.
