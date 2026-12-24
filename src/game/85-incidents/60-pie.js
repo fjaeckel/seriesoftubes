@@ -36,7 +36,7 @@ function pieIncDay(d){
     // spicy chaos stretches an incident (stretchInc); the dish it holds down follows it
     else if(i.type==='piedig'&&i.until>d){const x=S.pie.dishes.find(o=>o.city===i.ref);if(x&&!(x.down>=i.until))x.down=i.until;}}
   if(!pieChaos())return;
-  // Rule F4: while the chaos monkey visits, it snips laser links too.
+  // Rule F4: while the chaos monkey visits, it snips laser links too (extra mischief: not one of the hits its bonus judges).
   if(mkOn()&&Math.random()<1/20)pieIncFire('laser');
   if(Math.random()<PIE_INC_RATE*chaosMul())pieIncFire();}
 function pieIncOpts(){const P=S.pie,o=[],live=id=>pieLive(id),dish=x=>!!S.pops[x.city];
@@ -63,7 +63,7 @@ function pieIncFire(k){const P=S.pie;if(!P||!P.co)return false;const d=S.day;
     pieIncToast(i,tr('pie_inc.dig_press'));compute();return true;}
   if(k==='laser'){const c=crs(id=>pieLiveLas(id)>0);if(!c.length)return false;const cr=pick(c);
     const i=pieAdd({type:'pielaser',ref:cr,until:d+rint(3,4),cost:0,msg:tr('pie_inc.laser_msg',{crust:tr(CRUSTS[cr].n)})});i.until=Math.min(i.until,d+7);
-    if(S.monkey)S.monkey.n++;pieIncToast(i,tr('pie_inc.laser_press'));compute();return true;}
+    pieIncToast(i,tr('pie_inc.laser_press'));compute();return true;}
   if(k==='astro')return pieSpatStart('astro');
   if(k==='founder'){S.stats.incidents++;S.stats.survived++;pieFounder(N_('pie.fp_3am'));
     if(Math.random()<0.5){for(const b of S.biz)b.mood=Math.max(1,b.mood-5);toast(`<b>📱 ${tr('pie_inc.t_founder')}</b><br>${tr('pie_inc.founder_dip')}<br><i>${tr('pie_inc.founder_press')}</i>`,'bad');}

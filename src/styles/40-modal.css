@@ -1,6 +1,17 @@
 /* modal */
 .seg.site{margin-top:4px;align-items:center}
 .seg.site .meta{margin-right:4px}
+/* the buildings a port is in: one round button each */
+.sds{display:inline-flex;gap:6px;flex:0 0 auto}
+.sd{width:40px;height:40px;padding:0;border:2.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);font:900 14px/1 Nunito,sans-serif;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.sd small{font:800 10px/1 Nunito,sans-serif;margin-top:1px}
+.sd.on{background:var(--c);color:#fff}
+.sd:not(.on){border-color:#A9B0C6;color:#5D6788}
+.sd.dn{border-style:dashed;border-color:var(--bad)}.sd.on.dn{background:#8A91A8}
+.sdn{margin:2px 0 4px}
+.sph{margin:12px 0 4px;font:800 15px/1.2 "Baloo 2",sans-serif}
+.spl{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1.5px solid #E3E8F5}
+.spl .nm{flex:1 1 0;min-width:0;overflow-wrap:anywhere;font-size:13px}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
 .bdg{border:2px solid #C9CEDD;border-radius:12px;padding:6px 7px;background:#F3F4F8;opacity:.6;display:flex;flex-direction:column;gap:1px;min-width:0}
 .bdg .bi{font-size:20px;filter:grayscale(1)}

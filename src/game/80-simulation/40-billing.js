@@ -38,7 +38,7 @@ function txSaved(L){if(!realEco()){let v=0;for(const [t,q,x] of L)v+=transitMo(t
 // Sender pays (Gangnam Style Peering): on top of the price, every Gbps delivered into Korea (95th percentile).
 const krFee=(t,q)=>CITY[t.city].kr&&scnRule('sender')?Math.round(q*KR_FEE):0;
 function pniMo(p,use){if(!pniOn(p))return 0;return (p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1)+(NET[p.net].pol==='paid'&&!paidFree(NET[p.net])?NET[p.net].paidFee:0)+(NET[p.net].perG?Math.round(NET[p.net].perG*use):0);}
-function ixMo(c){return S.myIx[c]?Math.round(myFab(c).mo*((S.ixSite||{})[c]==='ab'?1.5:1)):ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1)+dkAddonMo(c);}
+function ixMo(c){return S.myIx[c]?Math.round(myFab(c).mo*(0.5+0.5*((S.ixSite||{})[c]||'a').length)):ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1)+dkAddonMo(c);}
 function nniPort(c,prov){return (S.nni||[]).find(x=>x.city===c&&x.prov===prov);}
 // What a fabric port can book: its speed times its members, a LAG at 95% like every bundle (lagCap).
 function nniCap(pt){return pt&&NNI[pt.tier]?lagCap(NNI[pt.tier].g,pt.n):0;}

@@ -14,7 +14,7 @@ function pniDay(d){for(const p of S.pni){const nm=esc(NET[p.net].name),city=esc(
   if(p.ready===d)toast(tr('pnis.pni_with_net_is_up_in',{net:nm,city,dc:esc(siteName(p.city,'a'))}),'good');
   if(p.up&&p.up.ready<=d){pniUpDone(p);toast(tr('pnis.augment_with_net_delivered_in_city',{net:nm,city,port:((p.n||1)>1?p.n+'×':'')+pniPN(p)}),'good');}}}
 // An augment arrives: the new port size, LAG and 1G flag replace the old ones.
-function pniUpDone(p){p.tier=p.up.tier;p.n=p.up.n;if(p.up.site==='ab'&&p.n>=2&&S.pops[p.city]&&S.pops[p.city].site2)p.site='ab';if(p.up.g1)p.g1=true;else delete p.g1;delete p.up;}
+function pniUpDone(p){p.tier=p.up.tier;p.n=p.up.n;if(p.up.site&&p.n>=p.up.site.length&&S.pops[p.city])p.site=siteIn(p.up.site,S.pops[p.city]);if(p.up.g1)p.g1=true;else delete p.g1;delete p.up;}
 // Microsnoft has no capacity on the US east coast. Not for a PNI, not at an exchange, not for anyone.
 const US_EAST=['ash','nyc','bos','atn','mia'];
 const MSF_NOPE=[N_('pnis.no_capacity_in_us_east_you'),N_('pnis.us_east_is_sold_out_until'),N_('pnis.their_peering_team_says_us_east'),N_('pnis.a_new_region_is_coming_online')];

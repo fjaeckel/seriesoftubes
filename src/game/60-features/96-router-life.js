@@ -92,7 +92,7 @@ const rChassis=(g,u)=>Math.round(RG[g].cost*usedK(u)*hwMul('rt')*techMul(RG[g].l
 // second-hand one next to it while the first is new.
 function addLbl(c,cost){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1,src=addSrc(g),v={cost:fmt$(cost),mo:fmt$(routerMo(g)+(rt>=RCAGE?CAGE_MO:0))};
   return src==='shelf'?tr('router_life.add_from_shelf',v):src?tr('router_life.add_used',v):tr('city_panel.add_router_cost_mo_mo',v);}
-function addBtns(c,cls){const p=S.pops[c],g=p.rgen||0;if((p.routers||1)>=RMAX)return '';const cost=addCost(c);let h=btn(addLbl(c,cost),'addRouter',{city:c},cls,S.cash<cost);
+function addBtns(c,cls){const p=S.pops[c],g=p.rgen||0;if((p.routers||1)>=rMax(c))return '';const cost=addCost(c);let h=btn(addLbl(c,cost),'addRouter',{city:c},cls,S.cash<cost);
   if(!addSrc(g)&&RG[g].cost>0){const cu=addCost(c,'used');h+=btn(tr('router_life.or_used',{cost:fmt$(cu)}),'addRouter',{city:c,u:1},'ghost sm',S.cash<cu);}return h;}
 // A swap to model g at city c that must buy second-hand (no longer sold new, too few spares): its button says so.
 const usedTag=(c,g)=>g>=0&&buyUsed(g,0)&&shelfN(g)<(S.pops[c].routers||1)?` <span class="tag">${tr('router_life.used_tag')}</span>`:'';

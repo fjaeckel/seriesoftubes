@@ -44,10 +44,21 @@ const AU_LEVY=0.08;
    Manila–Singapore does, twice Manila–Hong Kong. */
 const PH_TRANSIT=4.7,PH_ARPU=0.7,PH_WAVE=3.7;
 const SITE2_COST=45000,SITE2_MO=3000,TE_COST=60000,TE_MO=4000;
+/* A metro can have up to SITE_MAX buildings of yours (p.sites past the second), each dearer as good buildings run out.
+   A port sits in one of them or, as a LAG, in several: its site is the letters of its buildings in order ('a', 'bd', 'abcd'). */
+const SITE_MAX=4,SITE_COST=[0,SITE2_COST,1500000,6000000],SITE_MO=[0,SITE2_MO,40000,150000],
+  siteN=p=>!p||!p.site2?1:Math.max(2,Math.min(SITE_MAX,p.sites||2)),siteMo=p=>{let m=0;for(let i=1,n=siteN(p);i<n;i++)m+=SITE_MO[i];return m;};
+// The letters of a POP's buildings; v cut down to the ones it has (always at least one); v or, when it is one building, a pair.
+const sitesOf=p=>'abcd'.slice(0,siteN(p)),siteIn=(v,p)=>{let o='';if(typeof v==='string')for(const x of sitesOf(p))if(v.includes(x))o+=x;return o||'a';},
+  siteTwo=(v,p)=>v&&v.length>1?v:siteIn((v||'a')+[...sitesOf(p)].find(x=>x!==(v||'a')),p);
 const SITE2_N=[tr('economy.the_other_building'),tr('economy.campus_b_the_one_with_parking'),tr('economy.across_the_river_dc'),tr('common.the_annex'),tr('economy.suburban_mega_shed'),tr('economy.the_cheaper_one'),tr('economy.formerly_a_shopping_mall'),tr('common.bunker_two')];
 // A city's buildings: '#' becomes a site number from 1 to dcN (dc2N for the second building) that stays put for this network.
 const siteNo=(name,n)=>name.replace('#',1+((S&&S.asn)|0)%(n||1));
-const siteName=(c,s)=>s==='b'?CITY[c].dc2?siteNo(CITY[c].dc2,CITY[c].dc2N):SITE2_N[hstr(c)%SITE2_N.length]:siteNo(CITY[c].dc,CITY[c].dcN);
+/* By the third building a metro is out of proper data centers. C and D draw from this pool, by city and network, so every
+   game gets its own pair and it stays put for good. */
+const SITE3_N=[tr('sites_cd.the_submarine_pen'),tr('sites_cd.former_cheese_cave'),tr('sites_cd.disused_swimming_pool'),tr('sites_cd.grandmas_basement'),tr('sites_cd.the_haunted_exchange'),tr('sites_cd.decommissioned_disco'),tr('sites_cd.shed_404'),tr('sites_cd.castle_moat_colo'),tr('sites_cd.escape_room_level_3'),tr('sites_cd.old_pickle_factory'),tr('sites_cd.bowling_alley_lane_8'),tr('sites_cd.temporary_container'),tr('sites_cd.rooftop_beehives'),tr('sites_cd.the_broom_cupboard'),tr('sites_cd.abandoned_theme_park'),tr('sites_cd.retired_lighthouse'),tr('sites_cd.mushroom_farm'),tr('sites_cd.dentists_waiting_room'),tr('sites_cd.karaoke_back_room'),tr('sites_cd.ex_crypto_mine'),tr('sites_cd.laser_tag_arena'),tr('sites_cd.ball_pit_building'),tr('sites_cd.lost_luggage'),tr('sites_cd.llama_barn'),tr('sites_cd.noodle_shop_upstairs'),tr('sites_cd.the_wind_tunnel'),tr('sites_cd.bunker_good_wine'),tr('sites_cd.mime_academy'),tr('sites_cd.do_not_enter'),tr('sites_cd.sausage_museum'),tr('sites_cd.somebodys_garage'),tr('sites_cd.observatory_no_telescope')];
+const siteName2=(c,s)=>{const n=SITE3_N.length,h=hstr(c+((S&&S.asn)|0)),i=h%n;return SITE3_N[s==='d'?(i+1+(h>>>8)%(n-1))%n:i];};
+const siteName=(c,s)=>s==='c'||s==='d'?siteName2(c,s):s==='b'?CITY[c].dc2?siteNo(CITY[c].dc2,CITY[c].dc2N):SITE2_N[hstr(c)%SITE2_N.length]:siteNo(CITY[c].dc,CITY[c].dcN);
 const BE_TAPE=30000;
 const popCost=c=>Math.round(POP_COST*colo(c))+(c&&CITY[c]&&CITY[c].tape?BE_TAPE:0)+(c&&CITY[c]&&CITY[c].ru?RU_BOX:0)+(c&&CITY[c]&&CITY[c].uae?UAE_LIC:0)+(c&&CITY[c]&&CITY[c].saudi?KSA_LIC:0);
 // A foreign network in mainland China runs through a joint venture that holds the licence: the registered capital a

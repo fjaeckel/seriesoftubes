@@ -49,7 +49,7 @@ function caiFix(x){
   if(x.k==='t'){const t=S.transit.find(q=>q.id===x.id);return t&&(t.n||1)<LAG_MAX?{act:'lagT',args:{id:t.id,d:1},w:'+1×'+PORT[t.tier].n}:null;}
   if(x.k==='ix')return S.myIx[x.id]||!S.pops[ixCity(x.id)]||((S.ixn||{})[x.id]||1)>=LAG_MAX?null:{act:'lagIx',args:{city:x.id,d:1},w:'+1×'+PORT[S.ixp[x.id]].n};
   if(x.k==='p'){const p=S.pni.find(q=>q.id===x.id);return p&&!p.up&&(p.n||1)<pniLagMax(p.city)?{act:'lagP',args:{id:p.id,d:1},w:'+1×'+PORT[p.tier].n}:null;}
-  if(x.k==='r'){const p=S.pops[x.id];return p&&(p.routers||1)<RMAX?{act:'addRouter',args:{city:x.id},w:'+1'}:null;}
+  if(x.k==='r'){const p=S.pops[x.id];return p&&(p.routers||1)<rMax(x.id)?{act:'addRouter',args:{city:x.id},w:'+1'}:null;}
   return null;}
 /* The forecast: what reaches CAI_FULL within the model's days at today's growth, soonest first, at most its rows; and in one
    week out of the model's hal, one thing that will not (h: true), slotted in among them at 99%. {g (caiGrowth), rows}. */

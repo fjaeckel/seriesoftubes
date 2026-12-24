@@ -809,7 +809,7 @@ test('F4: the chaos monkey only visits On-call and BGP at 3 a.m., late, for 120 
     assert.ok(len >= 120 && len <= 240, `F4: a visit of ${len} days`);
     g.ev('for(let i=0;i<40;i++)dayTick()');
     assert.ok(g.ev('S.nextFail') <= g.ev('S.day'), 'F4: no ordinary failure fired during the visit');
-    assert.ok(g.ev("S.inc.filter(i=>i.type==='cut').every(i=>i.until-i.start<=(rule('chaos')==='spicy'?11:7))"), 'F4: snips heal within a week (spicy stretches by half)');
+    assert.ok(g.ev("S.inc.filter(i=>['cut','crash','power','site','transit','ixloop'].includes(i.type)).every(i=>i.until-i.start<=(rule('chaos')==='spicy'?11:7))"), 'F4: hits heal within a week (spicy stretches by half)');
     assert.deepEqual(g.errors, []);
   }
   const g = load();
@@ -906,6 +906,8 @@ test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
   assert.equal(ev('LAG_MAX'), 8, 'F10: transit, exchange and fabric LAGs hold eight members');
   const lim = J("[1,2,3,4,5,16].map(r=>{const o=S.pops.fra;S.pops.fra={routers:r};const m=pniLagMax('fra');if(o)S.pops.fra=o;else delete S.pops.fra;return m;})");
   assert.deepEqual(lim, [8, 16, 24, 32, 32, 32], 'F10: a PNI grows by eight members per router, up to 32');
+  assert.equal(ev("(()=>{const o=S.pops.fra;S.pops.fra={routers:16,site2:true};const m=pniLagMax('fra');if(o)S.pops.fra=o;else delete S.pops.fra;return m;})()"), 64, 'F10: a second site takes a second bundle');
+  assert.ok(ev('RMAX===16&&SITE_MAX===4&&SITE_COST.every((v,i)=>!i||v>SITE_COST[i-1])&&SITE_MO.every((v,i)=>!i||v>SITE_MO[i-1])'), 'F10: four buildings of 16 routers at most, each dearer than the one before');
   // Giant AI circuits land at campuses spread over many metros, no city more than two.
   const per = J("MEGA.reduce((m,x)=>(m[x.c]=(m[x.c]||0)+1,m),{})");
   assert.ok(Object.keys(per).length >= 30, `F10: campuses in at least 30 metros (${Object.keys(per).length})`);

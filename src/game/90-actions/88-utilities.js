@@ -22,7 +22,7 @@ Object.assign(ACT,{
    const L=add?q.free.concat(q.add):q.free;if(!L.length)return;
    if(add&&q.cost!==+cost){utilitiesModal(city,tr('utilities.quote_changed'));return;}
    if(add&&S.cash<q.cost){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
-   opsQuiet(()=>{for(const x of L)ACT.siteSet({k:x.k,id:x.id,s:'ab'});});
+   opsQuiet(()=>{for(const x of L)ACT.siteSet({k:x.k,id:x.id,s:x.s});});
    const left=lagSplitAll(),n=L.length-left.free.length-(add?left.add.length:0);
    sfx('build');after();utilitiesModal(city,trn('utilities.lags_split',n));},
  // The intern's new-POP template with or without the kit, from the Utilities sheet: the same switch as in Ops.

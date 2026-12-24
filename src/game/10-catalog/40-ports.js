@@ -15,10 +15,10 @@ const cacheBox=c=>{const p=S.pops[c];return p&&portG(p.rgen||0)>=CACHE_BIG?{g:CA
 const CBY={a:null,n:-1,m:null};
 function cachesAt(c){const A=S.caches;if(CBY.a!==A||CBY.n!==A.length){const m=new Map();for(const x of A){const b=m.get(x.city);if(b)b.push(x);else m.set(x.city,[x]);}CBY.a=A;CBY.n=A.length;CBY.m=m;}
   return CBY.m.get(c)||[];}
-function cachePorts(c,extra=[],g){const n={a:0,b:0};for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);for(const x of extra)n[x.site==='b'?'b':'a']+=cacheG(x);
+function cachePorts(c,extra=[],g){const n={a:0,b:0,c:0,d:0};for(const x of cachesAt(c))n[x.site||'a']+=cacheG(x);for(const x of extra)n[x.site||'a']+=cacheG(x);
   return cachePortsOf(c,n,g);}
 // n: the Gbps of boxes per site.
-function cachePortsOf(c,n,g){const p=S.pops[c],k=p?portG(g===undefined?(p.rgen||0):g):CACHE_CAP;return Math.ceil(n.a/k-1e-9)+Math.ceil(n.b/k-1e-9);}
+function cachePortsOf(c,n,g){const p=S.pops[c],k=p?portG(g===undefined?(p.rgen||0):g):CACHE_CAP;return Math.ceil(n.a/k-1e-9)+Math.ceil(n.b/k-1e-9)+Math.ceil(n.c/k-1e-9)+Math.ceil(n.d/k-1e-9);}
 const cachePortsAdd=(c,adds)=>cachePorts(c,adds)-cachePorts(c);
 /* A dark fiber channel takes as many router ports at each end as the optic's speed needs (#256): a pluggable sits
    in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients.
@@ -39,7 +39,7 @@ function portsUsed(c,g){return portsAt([c],g).get(c);}
 /* The router ports in use at each of the cities cs, in one pass over the network: the intern sizes every POP each day,
    and a pass per POP was a pass over every link, PNI and cache box for each. Each city's count adds the same things in
    the same order as on its own. g: another router model at those cities (what would fit). */
-function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(c,0);box.set(c,{a:0,b:0});}
+function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(c,0);box.set(c,{a:0,b:0,c:0,d:0});}
   const add=(c,v)=>{const x=u.get(c);if(x!==undefined)u.set(c,x+v);};
   for(const l of S.links){if(l.kind==='vxc')continue;for(const c of l.a===l.b?[l.a]:[l.a,l.b]){if(!u.has(c))continue;
     if(l.kind!=='df'&&l.kind!=='spec'){add(c,1);continue;}for(const o of l.ch||[])add(c,chPorts(o,c,g,l));
@@ -50,8 +50,8 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   for(const c of u.keys()){for(const x of ixIdsIn(c))if(S.ixp[x]!==undefined&&!S.myIx[x])add(c,PORT_SLOT(S.ixp[x])*((S.ixn||{})[x]||1));
     if(myIxAt(c))add(c,1);}
   // A few cities ask the index; the intern's daily pass over every POP walks the boxes once.
-  if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site==='b'?'b':'a']+=cacheG(x);
-  else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site==='b'?'b':'a']+=cacheG(x);}
+  if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site||'a']+=cacheG(x);
+  else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site||'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));
   return u;}

@@ -20,7 +20,9 @@ const RG=[
  {n:'Mikrowtik CCR 3.2T',cr:1,v:'mikrowtik',pn:'3.2T',cap:51200,cost:45000,mo:900,maxLT:6,maxP:5,ports:32,cls:4,lvl:11,boot:3,slowP:5,flaky:true,badge:'M',fs:1,fsN:4,chip:tr('routers.several_hundred_arm_cores_and_a'),blurb:tr('routers.a_3_2t_router_for_the')},
  {n:'The Router at the End of the Universe',cr:4,v:'universe',pn:'3.2T',cap:819200,cost:3000000,mo:60000,maxLT:6,maxP:5,ports:256,cls:4,lvl:13,boot:42,slowP:42,badge:'U',fs:2,fsN:42,chip:tr('routers.forty_two_of_them'),blurb:tr('routers.two_hundred_and_fifty_six_3')},
  {n:'Brocadabra MLX-16',cr:2,v:'brocadabra',pn:'400G',cap:4000,cost:26000,mo:900,maxLT:2,maxP:2,ports:32,cls:1,lvl:2,boot:14,slowP:20,flaky:true,badge:'B',fs:1,fsN:4,noPz:true,chip:tr('routers.a_refurbished_network_processor'),blurb:tr('routers.pulls_rsvp_tunnels_out_of_a')},
- {n:'Extremely Networks SLX 9740',cr:2,v:'extremely',pn:'1.6T',cap:36000,cost:170000,mo:5500,maxLT:5,maxP:4,ports:48,cls:3,lvl:4,boot:18,slowP:15,badge:'X',fs:2,fsN:12,noPz:true,chip:tr('routers.tridont_merchant_silicon'),blurb:tr('routers.bought_the_magician_s_hat')}
+ {n:'Extremely Networks SLX 9740',cr:2,v:'extremely',pn:'1.6T',cap:36000,cost:170000,mo:5500,maxLT:5,maxP:4,ports:48,cls:3,lvl:4,boot:18,slowP:15,badge:'X',fs:2,fsN:12,noPz:true,chip:tr('routers.tridont_merchant_silicon'),blurb:tr('routers.bought_the_magician_s_hat')},
+ {n:'Disco 8K Mirrorball',cr:4,v:'disco',pn:'3.2T',cap:102400,cost:420000,mo:21000,maxLT:6,maxP:5,ports:192,cls:4,lvl:8,boot:24,slowP:35,badge:'D',fs:2,fsN:24,noPz:true,chip:'Silly-con One G4',blurb:tr('routers.mirrorball')},
+ {n:'Knockia 7950 Double Sauna',cr:4,v:'knockia',pn:'3.2T',cap:460800,cost:1500000,mo:34000,maxLT:6,maxP:5,ports:192,cls:4,lvl:12,boot:36,slowP:15,badge:'K',fs:2,fsN:32,noPz:true,chip:tr('routers.fin_p6_network_processor'),blurb:tr('routers.double_sauna')}
 ];
 // The biggest model, which is no longer simply the last one.
 const RG_TOP=RG.reduce((b,r,i)=>r.cap>RG[b].cap?i:b,0);

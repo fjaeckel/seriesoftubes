@@ -1,6 +1,6 @@
 // POP standards (#315): save one, bring a POP up to one, bring every POP of a kind up to it.
 Object.assign(ACT,{
- ptSave:({city,k})=>{const p=S.pops[city];if(!ptOn()||!p||!POP_TIERS.includes(k))return;const T=ptO();T.def[k]={g:p.rgen||0,rt:p.routers||1};T.at[city]=k;
+ ptSave:({city,k})=>{const p=S.pops[city];if(!ptOn()||!p||!POP_TIERS.includes(k))return;const T=ptO();T.def[k]={g:p.rgen||0,rt:Math.min(RMAX,p.routers||1)};T.at[city]=k;
    toast(esc(tr('pop_tiers.saved',{kind:ptName(k),desc:`${T.def[k].rt} × ${RG[T.def[k].g].n}`})),'good');sfx('click');after();},
  // cost: the price on the button; a plan that changed under it buys nothing. A POP that already meets it is only marked.
  ptApply:({city,k,cost})=>{if(!ptOn()||!S.pops[city]||!POP_TIERS.includes(k)||!ptO().def[k])return;const q=ptPlan(city,k);

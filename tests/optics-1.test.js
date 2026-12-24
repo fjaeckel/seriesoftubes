@@ -688,6 +688,104 @@ test('#157 a POP can grow past six routers, with a cage extension', () => {
   assert.deepEqual(errors, []);
 });
 
+test('#294 a metro grows to four sites of 16 routers each, and closing one never strands routers or a big PNI', () => {
+  const { ev, errors } = load();
+  ev(start);
+  ev("S.cash=1e12;S.pops.fra.rgen=RG_TOP");
+  const fill = () => { for (let i = 0; i < 20; i++) ev("ACT.addRouter({city:'fra'})"); return ev('S.pops.fra.routers'); };
+  for (const n of [1, 2, 3, 4]) {
+    assert.equal(fill(), 16 * n);
+    assert.equal(ev('siteMo(S.pops.fra)'), ev(`SITE_MO.slice(0,${n}).reduce((a,b)=>a+b,0)`), 'each site is billed');
+    ev("ACT.addSite({city:'fra'})");
+  }
+  assert.equal(ev('siteN(S.pops.fra)'), 4, 'never a fifth');
+  // One dark building takes its share; a cut ring has a way round.
+  const all = ev("nodeCap('fra')");
+  ev("S.inc.push({id:'d1',type:'site',ref:'fra',site:'d',until:S.day+2,msg:'x',cost:0})");
+  assert.ok(Math.abs(ev("nodeCap('fra')") - all * 0.75) < 1e-6);
+  ev("S.inc=[];fireFailure('ring')");
+  assert.equal(ev("siteDown('fra','b')"), false);
+  assert.equal(ev("nodeCap('fra')"), all);
+  // Saves keep it all; nonsense is clamped.
+  ev("window.__t=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([__t.pops.fra.routers,siteN(__t.pops.fra)])')), [64, 4]);
+  ev("const s=JSON.parse(JSON.stringify(S));s.pops.fra.sites=99;s.pops.fra.site2=0;window.__t=migrate(s)");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([__t.pops.fra.routers,siteN(__t.pops.fra)])')), [16, 1]);
+  // A PNI takes 32 ports a building with uplinks, and holds site B open.
+  ev("S.pni.push({id:'p9',city:'fra',net:'nfx',tier:3,n:64});compute()");
+  ev("window.__t=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("__t.pni.find(p=>p.id==='p9').n"), 64);
+  // Over 32 it is always split over A and B, so one dark building takes half of it.
+  assert.equal(ev("__t.pni.find(p=>p.id==='p9').site"), 'ab');
+  ev("window.x9=S.pni.find(p=>p.id==='p9');x9.n=32;x9.site='a';ACT.lagP({id:'p9',d:1})");
+  assert.equal(ev('x9.site'), 'ab');
+  ev("x9.n=64;delete x9.up;ACT.siteSet({k:'p',id:'p9',s:'a'})");
+  assert.equal(ev('x9.site'), 'ab', 'one building cannot hold it');
+  const close = () => ev("ACT.rmSite({city:'fra'});ACT.rmSite({city:'fra'});siteN(S.pops.fra)");
+  assert.equal(close(), 4, 'the routers in D come first');
+  ev('S.pops.fra.routers=16');
+  ev("S.inc.push({id:'d2',type:'site',ref:'fra',site:'d',until:S.day+2,msg:'x',cost:0})");
+  assert.equal(close(), 4, 'a dark building stays until its power is back');
+  ev('S.inc=[]');
+  assert.equal(close(), 3);
+  assert.equal(close(), 2);
+  // The third building closes the ring, which ends a cut in it.
+  ev("fireFailure('ring')");
+  assert.equal(ev("siteDown('fra','b')"), true);
+  ev("ACT.addSite({city:'fra'})");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify([S.pops.fra.ringcut,S.inc.filter(i=>i.type==='ring').length,siteDown('fra','b')])")), [0, 0, false]);
+  assert.equal(close(), 2);
+  assert.equal(close(), 2, 'the PNI needs both buildings');
+  ev("S.pni.find(p=>p.id==='p9').n=32");
+  assert.equal(close(), 1);
+  assert.equal(ev('siteMo(S.pops.fra)'), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('#294 uplinks plug into any of the four sites, split over several, and move out when one closes', () => {
+  const { ev, errors } = load();
+  const J = (x) => JSON.parse(ev(`JSON.stringify(${x})`));
+  ev(start);
+  ev("S.cash=1e12;S.nextFail=1e9;Object.assign(S.pops.fra,{rgen:RG_TOP,routers:20,site2:true,sites:4});S.ixp.fra=3;S.ixn={fra:4}");
+  ev("S.transit=[{id:'t1',city:'fra',net:'cog',tier:3,n:1,down:0},{id:'t2',city:'fra',net:'lvl',tier:3,n:3,down:0}];S.pni=[{id:'p1',city:'fra',net:'nfx',tier:3,n:40,site:'ab',ready:0}];S.caches=[1,2,3,4,5].map(i=>({id:'c'+i,city:'fra',net:'ggl',site:'a'}));compute()");
+  const names = J("[...'abcd'].map(s=>siteName('fra',s))");
+  assert.equal(new Set(names).size, 4, 'four different names');
+  // A single port moves; a LAG needs a member for each building; nonsense is refused.
+  ev("ACT.siteSet({k:'t',id:'t1',s:'d'});ACT.siteSet({k:'t',id:'t2',s:'acd'});ACT.siteSet({k:'t',id:'t2',s:'abcd'});ACT.siteSet({k:'t',id:'t2',s:'da'})");
+  assert.deepEqual(J('S.transit.map(t=>[t.site,t.n])'), [['d', 1], ['acd', 3]]);
+  ev("S.inc.push({id:'x',type:'site',ref:'fra',site:'d',until:S.day+2,msg:'x',cost:0})");
+  assert.deepEqual(J("[liveN('fra','d',1),liveN('fra','acd',3),liveN('fra','abcd',6),liveN('fra','abc',6)]"), [0, 2, 5, 6]);
+  ev('S.inc=[]');
+  // One button evens everything out for free, and Undo takes it back.
+  const cash = ev('S.cash');
+  ev("ACT.siteSpread({city:'fra'})");
+  assert.deepEqual(J("[S.pni[0].site,S.ixSite.fra,S.cash===" + cash + ",siteSpreadPlan('fra').length]"), ['abcd', 'abcd', true, 0]);
+  assert.deepEqual(J("[...'abcd'].map(s=>S.caches.filter(x=>x.site===s).length).sort()"), [1, 1, 1, 2]);
+  ev("ACT.lagT({id:'t2',d:1});ACT.siteSpreadUndo({})");
+  assert.equal(ev('S.transit[1].n'), 4, 'Undo keeps what was bought since');
+  ev("ACT.lagT({id:'t2',d:-1})");
+  assert.deepEqual(J("[S.pni[0].site,S.transit[0].site,S.caches.every(x=>x.site==='a')]"), ['ab', 'd', true]);
+  // One port of each kind in three buildings is spread already; nothing moves while a building is dark.
+  ev("window.__k=S;S=JSON.parse(JSON.stringify(S));S.transit=[{id:'q',city:'fra',net:'cog',tier:3,n:1,site:'a',down:0}];S.ixn={};S.ixSite={fra:'b'};S.pni=[{id:'r',city:'fra',net:'nfx',tier:3,n:1,site:'c',ready:0}];S.caches=[]");
+  assert.deepEqual(J("siteSpreadPlan('fra')"), []);
+  ev("S.pni[0].site='a';S.inc.push({id:'x',type:'site',ref:'fra',site:'d',until:S.day+2,msg:'x',cost:0})");
+  assert.deepEqual(J("siteSpreadPlan('fra')"), []);
+  ev("S.inc=[]");
+  assert.equal(ev("siteSpreadPlan('fra').length"), 1);
+  ev('S=window.__k;compute()');
+  // Saves keep it; a site the POP does not have falls back to one it has.
+  ev("ACT.siteSet({k:'p',id:'p1',s:'cd'});ACT.cacheSite({city:'fra',net:'ggl',s:'c'});window.__t=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.deepEqual(J("[__t.pni[0].site,__t.transit.map(t=>t.site),__t.caches.filter(x=>x.site==='c').length]"), ['cd', ['d', 'acd'], 1]);
+  ev("const s=JSON.parse(JSON.stringify(S));delete s.pops.fra.sites;window.__t=migrate(s)");
+  assert.deepEqual(J("[__t.pni[0].site,__t.transit.map(t=>t.site),__t.caches.every(x=>'ab'.includes(x.site))]"), ['ab', ['a', 'a'], true]);
+  // Closing D, then C, moves what is there; a PNI over one bundle keeps two buildings.
+  ev("ACT.rmSite({city:'fra'});ACT.rmSite({city:'fra'})");
+  assert.deepEqual(J("[siteN(S.pops.fra),S.transit.map(t=>t.site),S.pni[0].site]"), [3, ['a', 'ac'], 'ac']);
+  ev("ACT.rmSite({city:'fra'});ACT.rmSite({city:'fra'})");
+  assert.deepEqual(J("[siteN(S.pops.fra),S.transit.map(t=>t.site),S.pni[0].site,S.caches.every(x=>x.site==='a')]"), [2, ['a', 'a'], 'ab', true]);
+  assert.deepEqual(errors, []);
+});
+
 test('#157 the cap stops at RMAX and saves keep their routers', () => {
   const { ev, errors } = load();
   ev(start);

@@ -53,7 +53,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.the_giants'),tr('help.at_customer_level_3_and_4')],
  ['RouteScript',tr('help.rules_for_your_auto_te_controller')+' '+tr('help.once_auto_te_is_installed_you')],
  ['Auto-TE',tr('help.traffic_follows_the_shortest_path_by')],
- [tr('common.metro_diversity'),tr('help.a_pop_is_one_building_until')],
+ [tr('common.metro_diversity'),tr('help.a_pop_is_one_building_until')+' '+tr('help.more_sites',{n:SITE_MAX,rt:RMAX,pni:PNI_LAG_MAX*2})],
  [tr('common.wave_markets'),au?AU(tr('help.autarky_wave_markets')):tr('help.what_a_wave_costs_depends_on')],
  [tr('common.regional_quirks'),tr('help.in_the_gulf_saudi_pops_need')],
  [tr('common.boot_times'),tr('help.some_routers_take_forever_to_boot')],

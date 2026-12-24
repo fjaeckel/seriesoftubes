@@ -1,16 +1,19 @@
 const RT={normal:tr('common.follow_metrics'),fast:tr('common.lowest_latency'),scenic:tr('sites_and_service.scenic_quietest_links')};
 function routeCtl(b){const lt=R.l2lat[b.id],n=R.l2split&&R.l2split[b.id];return `<div class="btns"><span class="meta" style="align-self:center">${tr('common.route_4a2e')}</span>${Object.keys(RT).map(m=>segB(RT[m],'setRoute',{id:b.id,m},(b.route||'normal')===m)).join('')}</div><div class="meta">${tr('sites_and_service.path_latency_lat',{lat:lt!==undefined&&isFinite(lt)?tr('common.ms_ms_one_way',{ms:lt.toFixed(1)}):tr('sites_and_service.no_path_right_now')})}${n?S.te&&S.te.on&&S.te.l2&&coreTE()?' · '+tr('routing.l2_split_paths',{n}):b.route==='scenic'?' · '+tr('sites_and_service.split_over_two_equally_quiet_paths'):'' :''}${b.latMax?' · '+tr('sites_and_service.budget_ms_ms',{ms:b.latMax}):''}</div>`;}
-function nodeCap(c){const p=S.pops[c];if(!p)return Infinity;const eff=(p.routers||1)-(p.rdown>S.day?1:0);return RG[p.rgen||0].cap*coreCpu(c)*Math.max(1,eff)*(p.hot>S.day?(p.site2?0.75:0.5):1)*(p.site2&&(siteDown(c,'a')||siteDown(c,'b'))?0.5:1);}
+function nodeCap(c){const p=S.pops[c];if(!p)return Infinity;const eff=(p.routers||1)-(p.rdown>S.day?1:0);return RG[p.rgen||0].cap*coreCpu(c)*Math.max(1,eff)*(p.hot>S.day?1-0.5/siteN(p):1)*sitesUp(c,p);}
+// The share of a POP's buildings that run: its routers are spread evenly over them.
+function sitesUp(c,p){if(!p.site2)return 1;const n=siteN(p);let d=0;for(let i=0;i<n;i++)if(siteDown(c,'abcd'[i]))d++;return Math.max(1,n-d)/n;}
 // With a second site, one building can be dark (or cut off by a ring cut) while the other carries on.
-function siteDown(c,s){const p=S.pops[c];if(!p||!p.site2)return false;if(S.inc.some(i=>i.type==='site'&&i.ref===c&&i.site===s&&i.until>S.day))return true;return s==='b'&&p.ringcut>S.day;}
-// Ports can live in site A, site B, or be split across both ('ab'): a LAG with members in each
-// building, so one dark building only takes out its half.
-function liveN(c,site,n){n=n||1;const p=S.pops[c];if(!p||!p.site2)return n;if(site==='ab'){const a=Math.ceil(n/2),b=n-a;return (siteDown(c,'a')?0:a)+(siteDown(c,'b')?0:b);}return siteDown(c,site==='b'?'b':'a')?0:n;}
-// Your own IX is a switch, not a port: it lives in building A or B, or in both with a second switch (#36).
-const myIxLive=c=>{const ct=ixCity(c),st=(S.ixSite||{})[c]||'a';return st==='ab'?!(siteDown(ct,'a')&&siteDown(ct,'b')):!siteDown(ct,st);};
+// From three buildings on the ring is a real ring: one cut leaves a way round to each.
+function siteDown(c,s){const p=S.pops[c];if(!p||!p.site2)return false;if(S.inc.some(i=>i.type==='site'&&i.ref===c&&i.site===s&&i.until>S.day))return true;return s==='b'&&p.ringcut>S.day&&siteN(p)<3;}
+// Ports can live in any building, or be split over several ('ab', 'acd'): a LAG with its members dealt out in turn, so one
+// dark building only takes out its share.
+function liveN(c,site,n){n=n||1;const p=S.pops[c];if(!p||!p.site2)return n;site=site||'a';const k=site.length;if(k<2)return siteDown(c,site)?0:n;let u=0;for(let i=0;i<k;i++)if(!siteDown(c,site[i]))u+=siteShare(n,k,i);return u;}
+const siteShare=(n,k,i)=>Math.floor((n+k-1-i)/k); // members in the i-th of k buildings
+// Your own IX is a switch, not a port: it lives in one building, or in more with a switch in each (#36).
+const myIxLive=c=>{const ct=ixCity(c),st=(S.ixSite||{})[c]||'a';for(let i=0;i<st.length;i++)if(!siteDown(ct,st[i]))return true;return false;};
 const liveCap=(g,c,site,n)=>{const k=liveN(c,site,n);return k?lagCap(g,k):0;};
-const onSite=(site,s)=>(site||'a')===s||site==='ab';
-function siteCtl(k,id,c,cur){const p=S.pops[c];if(!p||!p.site2)return '';cur=cur||'a';const n=k==='t'?(S.transit.find(x=>x.id===id)||{}).n:k==='p'?(S.pni.find(x=>x.id===id)||{}).n:(S.ixn||{})[id];return `<div class="seg site"><span class="meta">${tr('common.site')}</span>${['a','b'].map(x=>segB(`${x.toUpperCase()} <small>${esc(siteName(c,x))}</small>`,'siteSet',{k,id,s:x},cur===x)).join('')}${segB(k==='ix'&&S.myIx[id]?tr('sites_and_service.both_a_second_switch_price_mo',{price:fmt$(Math.round(myFab(id).mo/2))}):(n||1)<2?tr('sites_and_service.both_adds_a_lag_member'):tr('sites_and_service.both_split_the_lag'),'siteSet',{k,id,s:'ab'},cur==='ab')}</div>`;}
+const onSite=(site,s)=>(site||'a').includes(s);
 function portOk(c,i){const p=S.pops[c];return i<=RG[p?(p.rgen||0):0].maxP;}
 function waveOk(a,b,i){return [a,b].every(c=>i<=RG[S.pops[c]?(S.pops[c].rgen||0):0].maxLT);}
 function waveNeed(i){const g=RG.find(r=>r.maxLT>=i);return g?tr('sites_and_service.pn_routers',{pn:g.pn}):'?';}

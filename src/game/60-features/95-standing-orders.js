@@ -183,7 +183,7 @@ const opsProv=c=>{const pv=opsP('transit','prov'),n=isNet(pv)?NET[pv]:null;retur
 // if you pinned one; unlocked, sold new or on the shelf, fits, and only
 // with a second router to carry the traffic or nothing there yet), and/or add a router (up to RMAX). pick is what
 // "auto" does when both are open: swap from four routers on, add before that. The NOC's Routers tab offers the same.
-function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=rgNext(p.rgen||0),swap=nx>=0&&rgOpen(nx)&&(rgNew(nx)||shelfN(nx)>=rt)&&!modelFits(c,nx)&&(rt>1||popIdle(c)),add=rt<RMAX;
+function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=rgNext(p.rgen||0),swap=nx>=0&&rgOpen(nx)&&(rgNew(nx)||shelfN(nx)>=rt)&&!modelFits(c,nx)&&(rt>1||popIdle(c)),add=rt<rMax(c);
   return {nx,swap,add,pick:swap&&(rt>=4||!add)?'swap':add?'add':null};}
 // How busy the intern finds a POP: forwarding load with its look-ahead, or the share of router ports in use (u, from
 // portsAt()), whichever is higher. It works on POPs at or over its "at" setting.

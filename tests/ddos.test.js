@@ -70,13 +70,87 @@ test('saves keep the monkey; old and broken saves are repaired', () => {
   assert.equal(ev('S.monkey.on'), 1);
   assert.ok(ev('S.monkey.until>S.day'));
   ev("const o=JSON.parse(JSON.stringify(packSave(S)));delete o.monkey;S=migrate(o)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.monkey)')), { next: null, on: 0 });
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.monkey)')), { next: null, on: 0, lv: 1 });
   ev("const o=JSON.parse(JSON.stringify(packSave(S)));o.monkey={on:1,until:'soon',n:-3,hurt:99,c:'<b>'};S=migrate(o)");
   assert.equal(ev('S.monkey.n'), 0);
   assert.equal(ev('S.monkey.hurt'), 0);
   assert.equal(ev('S.monkey.c'), ev('S.home'));
   assert.ok(ev('S.monkey.until>=S.monkey.start'));
   ev('for(let i=0;i<5;i++)dayTick()');
+  assert.deepEqual(errors, []);
+});
+
+// One hit of a visit, on a thing of our choosing.
+const visit = "Object.assign(S.monkey,{on:1,start:S.day,until:S.day+200,snip:1e9,n:0,hurt:0,log:[],lv:1,c:'fra'});compute()";
+
+test('each hit is judged where it lands: a small city going dark counts, a second router or a generator takes it', () => {
+  const { ev, errors } = net('oncall');
+  ev(visit);
+  // Zurich is a sliver of the traffic, well under the 3% that used to be the only test.
+  ev("S.pops.zrh.bb={d:0.5};S.pops.fra.bb.d=40;compute()");
+  assert.ok(ev("R.cityDem.zrh>0&&R.cityDem.zrh<R.demand*0.03&&R.citySrv.zrh/R.cityDem.zrh>0.9"), 'small, and served');
+  const hit = (k, o) => { ev(`runNow(mkHitRun({k:'${k}',o:${o}},0))`); return JSON.parse(ev('JSON.stringify(S.monkey.log.at(-1))')); };
+  const crash = hit('crash', "'zrh'");
+  assert.deepEqual([crash.f, crash.c, crash.h], [1, 'zrh', 'router']);
+  ev("S.inc.slice().forEach(clearInc);S.pops.zrh.routers=2;S.pops.zrh.gen=true;compute()");
+  assert.equal(hit('crash', "'zrh'").f, 0, 'the second router takes over');
+  assert.equal(hit('power', "'zrh'").f, 0, 'the generator starts');
+  assert.equal(ev('S.inc.length'), 0);
+  const tr = hit('transit', 'S.transit[0]');
+  assert.deepEqual([tr.f, tr.h], [1, 'transit'], 'the only transit');
+  assert.equal(ev('S.monkey.n+"/"+S.monkey.hurt'), '4/2');
+  // A leased pair is in no traffic figure, but its customer notices; a circuit that shrank that morning does not.
+  ev("S.inc.slice().forEach(clearInc);const l=S.links[0];S.biz=[{id:'df1',type:'dfpair',city:l.a,city2:l.b,link:l.id,bw:1,rate:1,mood:90,name:'Dark'}];l.ready=0;compute()");
+  const cut = hit('cut', 'S.links[0]');
+  assert.deepEqual([cut.f, cut.p], [1, 100]);
+  assert.equal(ev("S.biz=[{id:'v',type:'l2vpn',city:'fra',city2:'ams',bw:5}];mkScore({served:10,cityDem:{},citySrv:{},l2:{v:10}},{served:10,cityDem:{},citySrv:{},l2:{v:5}}).f"), false);
+  // A banana while the hit is being routed: the visit is over, nothing more is written or broken.
+  ev("S.biz=[];S.inc.slice().forEach(clearInc);compute();S.monkey.lv=4;const n0=S.monkey.n,g=mkSnipRun();g.next();ACT.mkBanana();globalThis.rest=g.next();globalThis.n0=n0");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([rest.done,S.monkey.log===undefined,S.monkey.last.n===n0])')), [true, true, true]);
+  assert.deepEqual(errors, []);
+});
+
+test('clean hits earn a share, a clean visit earns it all and brings a smarter monkey, a bad one a dimmer one', () => {
+  const { ev, errors } = net('oncall');
+  const leave = (n, hurt, lv) => { ev(`${visit};Object.assign(S.monkey,{n:${n},hurt:${hurt},lv:${lv}})`); const c = ev('S.cash'); ev('mkLeave()'); return [ev('S.cash') - c, ev('S.monkey.lv')]; };
+  const full = ev('mkBonus()');
+  assert.deepEqual(leave(10, 0, 1), [full, 2]);
+  const [part, same] = leave(10, 2, 2);
+  assert.ok(part > 0 && part < full * 1.25 / 2, 'half the bonus at most once something hurt');
+  assert.equal(same, 2);
+  assert.deepEqual(leave(10, 10, 2), [0, 1]);
+  assert.equal(leave(10, 0, 4)[1], 4, 'there is a top rank');
+  assert.deepEqual(errors, []);
+});
+
+test('a drill tries one trick a day on one POP, mends each the next day, pays nothing and leaves a report', () => {
+  const { ev, errors, dom } = net('freeze');// where no monkey ever visits by itself
+  ev('S.nextFail=S.nextEvent=1e9;S.stats.ddos=0;ddosTick=()=>{}');
+  const stats = ev('S.stats.incidents+"/"+S.stats.survived'), cash = ev('S.cash'), cost = ev('mkDrillCost()');
+  ev("ACT.mkDrillAsk({city:'zrh'})");
+  dom.window.document.querySelector('#modal [data-act=mkDrill]').click();
+  if (!ev('S.monkey.dr')) ev("ACT.mkDrill({city:'zrh',cost:mkDrillCost()})");
+  assert.equal(ev('S.cash'), cash - cost);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.monkey.dr.q)')), ['cut', 'crash', 'power'], 'what Zurich has');
+  ev("ACT.mkDrill({city:'fra',cost:mkDrillCost()})");
+  assert.equal(ev('S.monkey.dr.c'), 'zrh', 'one at a time');
+  ev('dayTick()');
+  assert.equal(ev('S.inc.length'), 1);
+  assert.ok(ev('S.inc.every(i=>i.until===S.day+1&&!i.cost)'));
+  // It survives a save in the middle.
+  ev('S=migrate(JSON.parse(JSON.stringify(packSave(S))));compute()');
+  for (let i = 0; i < 3; i++) ev('dayTick()');
+  assert.equal(ev('S.monkey.dr'), undefined);
+  assert.equal(ev('S.inc.length'), 0, 'all mended');
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.monkey.last.c,S.monkey.last.n,S.monkey.last.pay,S.monkey.last.log.map(x=>x.h)])')), ['zrh', 3, 0, ['path', 'router', 'gen']]);
+  assert.equal(ev('S.stats.incidents+"/"+S.stats.survived'), stats, 'nothing to farm');
+  ev('ACT.mkReport()');
+  assert.ok(dom.window.document.querySelectorAll('#modal [data-act=mkGo]').length === 3);
+  ev("closeModal();S.scn={id:'x',days:9,mods:[],rules:{}}");
+  assert.equal(ev('mkDrillOn()'), false, 'not in a scenario');
+  // Nonsense in a save is dropped.
+  ev("S.scn=undefined;const o=JSON.parse(JSON.stringify(packSave(S)));o.monkey.last.log=[{k:'<b>',a:'zrh',h:'path'},{k:'cut',a:'nowhere',h:'path'},7,null];o.monkey.lv=99;o.monkey.dr={c:'zrh',q:['cut','cut','x'],n:-1,log:'no'};S=migrate(o)");
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.monkey.lv,S.monkey.last.log,S.monkey.dr])')), [4, [], { c: 'zrh', q: ['cut'], n: 1, log: [] }]);
   assert.deepEqual(errors, []);
 });
 

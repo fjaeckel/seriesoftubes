@@ -35,7 +35,8 @@ const routerMo=g=>ROUTER_MO+RG[g].mo,cageMo=rt=>Math.max(0,(rt||1)-RCAGE)*CAGE_M
 // swapNet can be below zero (spares from the shelf, old routers sold): upRouter pays it out; swapCost shows at least 0.
 const ROUTER_RESALE=0.3,tradeIn=(g,n)=>Math.round(RG[g].cost*n*ROUTER_RESALE),swapBuy=(c,g,u,sh)=>{const rt=S.pops[c].routers||1,n=rt-Math.min(sh===undefined?shelfN(g):sh,rt);
   return Math.round(RG[g].cost*n*usedK(buyUsed(g,u))*hwMul('rt')*techMul(RG[g].lvl));},swapNet=(c,g,u)=>swapBuy(c,g,u)-(S.rkeep&&!pzOn()?0:popResale(S.pops[c])),swapCost=(c,g,u)=>Math.max(0,swapNet(c,g,u));
-const RMAX=16;
+// Routers one building holds: a POP with more sites (siteN()) holds as many in each.
+const RMAX=16,rMax=c=>pzOn()?RMAX:RMAX*siteN(S.pops[c]);
 // The plain, badge-less model of each class is the default upgrade path; the others are side-grades.
 const mainRG=k=>RG.findIndex(r=>r.cls===k&&!r.badge);
 // Ports and waves beyond 1.6T / 6.4T only show once a router that takes them is unlocked, or already runs at a POP:

@@ -66,8 +66,8 @@ function hsFailStart(c){const H=S.hs;if(H.out[c])return;const lag=hsLagAt(c),los
    big cousin evacuates a whole region for two days instead. Seeded on the day, so the dice roll as they would. */
 const hsKong=()=>hyper()&&!!S.hs&&hsRgs().length>=2&&hsDirOn('fail')&&hstr(S.asn+'|kong|'+S.day)%4===0;
 function* hsKongRun(){const M=S.monkey,rs=hsRgs(),c=rs[hstr(S.asn+'|kongc|'+S.day)%rs.length],before=R.served,v={city:CITY[c].name};M.n++;M.c=c;
-  hsRegionFail(c,2,tr('hyper_fail.kong',v),0);const i=S.inc[S.inc.length-1];yield;const imp=Math.max(0,before-R.served);if(i)i.impact=imp;
-  const felt=before>1&&imp>=before*0.03;if(felt)M.hurt++;else S.stats.survived++;
+  hsRegionFail(c,2,tr('hyper_fail.kong',v),0);const i=S.inc[S.inc.length-1];yield;const imp=Math.max(0,before-R.served);if(i)i.impact=imp;if(!mkOn())return;// a banana meanwhile
+  const felt=before>1&&imp>=before*0.03;if(felt)M.hurt++;else S.stats.survived++;mkNote(M,{k:'region',a:c,f:felt,c:null,p:0,h:'region'});
   toast(felt?`<b>🦍 ${incTitle('region')}</b><br>${esc(i?i.msg:'')}`:tr('hyper_fail.kong_ok',v),felt?'bad':'good',[],{a:'city',v:c});sfx(felt?'err':'alert');}
 /* A day: outages begin (a dark POP, a tripped grid) and end, a drill is judged. Grid trips read the chaos rule. */
 function hsFailDay(d){const H=S.hs;if(!H||!hyper())return;const o=R.hs,drain=H.dx&&H.dx.c;

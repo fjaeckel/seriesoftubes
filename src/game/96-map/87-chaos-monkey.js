@@ -4,8 +4,8 @@
    depends on it, and with animations off the monkey just sits at the cut. */
 const MK_RUN=0.62; // share of a review step the monkey spends running to the next cut
 const MK_COLS=['#FF4F9A','#FFD23F','#22C47A','#2F8CFF','#FF8A3D','#7B61FF'];
-// Where a link's middle is, in world coordinates (the shorter way round the date line).
-const mkMid=l=>[(CITY[l.a].x+CITY[l.a].x+wrapDx(CITY[l.a].x,CITY[l.b].x))/2,(CITY[l.a].y+CITY[l.b].y)/2];
+// Where a link's middle is, in world coordinates (the shorter way round the date line); a city's id is the city itself.
+const mkMid=l=>typeof l==='string'?[CITY[l].x,CITY[l].y]:[(CITY[l.a].x+CITY[l.a].x+wrapDx(CITY[l.a].x,CITY[l.b].x))/2,(CITY[l.a].y+CITY[l.b].y)/2];
 function mkStart(c){const C=CITY[c];UI.mk={x:C.x,y:C.y,fx:C.x,fy:C.y,tx:C.x,ty:C.y,t0:animT,dur:1,face:1,mood:'run',spray:[],sprayAt:null,bad:false};}
 // Off to the next cut: arrive, then spray.
 function mkRun(l,dur,bad){const m=UI.mk;if(!m)return;const [x,y]=mkMid(l);m.fx=m.x;m.fy=m.y;m.tx=x;m.ty=y;m.t0=animT;m.dur=Math.max(1,dur*MK_RUN);

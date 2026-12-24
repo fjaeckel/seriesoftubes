@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The chaos monkey has learned new tricks: besides cutting tubes it now unplugs routers, switches off a building's power, and takes down transit and exchanges, whatever has no backup first. Second routers, generators, second sites and a second transit all pay off now.
+- The chaos monkey now judges every hit city by city, so a small city going dark counts even on a huge network. Hits nobody noticed earn a share of the bonus even if another one hurt, and a report in the NOC shows what hurt, what held and what would have helped.
+- You can hire the chaos monkey for a drill: pick one of your POPs in its Infra tab, and for a few days it breaks one thing a day there and hands you a report. It works in Change Freeze, Best Effort and Sandbox too. The outages are real, and a drill pays no bonus.
+- Outlast the chaos monkey and it comes back smarter, up to four ranks, with a bigger bonus each time. If a visit goes badly, the next one is easier.
+- A metro can now have up to four sites instead of two, and each holds 16 routers, so a big POP grows to 64 (#294). Transit, peering, exchange ports and caches can plug into any of them, and one button spreads them evenly. Sites C and D cost a lot more than site B, and by then the good buildings are gone. From three sites on, a cut in the metro ring takes nothing down, and a power cut in one building costs only its share of the routers.
+- A PNI can now bundle up to 64 ports at a POP with a second site, twice as many as before (#337). It still takes one router for every eight ports, and past 32 the ports are split over at least two sites.
+- Two new routers for big POPs: the Disco 8K Mirrorball with 192 ports from level 8, for lots of smaller links, and the Knockia 7950 Double Sauna with 461 Tbps from level 12.
 - Scrub Shift now shows what is normal and gives you clues, so it is clearer which rule a flood needs. In the War Room's Traffic tab every value says how much of it you usually see, and what is far above that stands out. After the first fight's lesson a note keeps telling you what the flood is doing, which field gives it away and where a filter would help: a POP you left open, a full port, a scrubber nothing is diverted to. You still find the value and write the rule yourself.
 - In Scrub Shift, the rule builder shows what your rule would match before you deploy it: how much of the flood, of your customer's real traffic and of everyone else's.
 - In Scrub Shift, deleting a wrong rule and deploying a better one now works. The new rule could get the deleted one's number and go on matching what the old one did, so the right filter seemed to do nothing.

@@ -69,6 +69,8 @@ function cityPhase(C,p,sel,now){const ph={sel:0,dd:-1,gl:-1};
 function cityIX(C,p,t,h,hot,now){const mine=!!myIxAt(C.id),joined=hasIxAt(C.id),q=!p&&!hot&&ixQuiet(C.id),Rr=q?6.5:8.5,ix=p?19:SKY_W[t]/2+(q?2:4);
   ctx.fillStyle=hot?(Math.sin(now/180)>0?'#FF4D5E':'#FF8A3D'):mine?'#FF4F9A':joined?'#FFD23F':'#FFFFFF';ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6;ctx.lineTo(ix+Rr*Math.cos(a),-h+2+Rr*Math.sin(a));}ctx.closePath();ctx.fill();ctx.lineWidth=q?1.4:2;ctx.stroke();
   ctx.fillStyle=mine||hot?'#fff':'#1E2640';ctx.font=`900 ${q?6.5:8}px Nunito, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('IX',ix,-h+2.5);}
+// The first dark building after A (1 to 3 for B to D), 0 when they all run: the badge greys and names it.
+function siteDark(id,p){for(let i=1;i<siteN(p);i++)if(siteDown(id,'abcd'[i]))return i;return 0;}
 // Everything about the city that does not move, in the city's own frame (origin on the city). Drawn into a sprite, so
 // it reads only what citySprite() puts in the key.
 function cityStatic(C,p,t,cs,k,ph,st){const down=st.down;
@@ -86,8 +88,8 @@ function cityStatic(C,p,t,cs,k,ph,st){const down=st.down;
     ctx.fillStyle='rgba(30,38,64,.35)';ctx.beginPath();for(const [x,hh] of bl)for(let yy=8-hh+4;yy<5;yy+=5){ctx.rect(x+2.5,yy,2,2);ctx.rect(x+5.5,yy,2,2);}ctx.fill();}
   if(p){
     // Second building: a small router B on the metro ring, so dual-site POPs stand out.
-    if(p.site2){const dB=siteDown(C.id,'b'),cut=p.ringcut>S.day;ctx.save();ctx.lineWidth=2.2;ctx.setLineDash(cut?[3,4]:[]);ctx.strokeStyle=cut?'#FF4D5E':'#1E2640';ctx.beginPath();ctx.moveTo(10,6);ctx.quadraticCurveTo(22,14,26,7);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#1E2640';
-      ctx.fillStyle=dB?'#8A91A8':'#FF4F9A';rr(20,-1,18,12,4);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 8px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('B',29,5.5);ctx.restore();}
+    if(p.site2){const dk=siteDark(C.id,p),cut=p.ringcut>S.day;ctx.save();ctx.lineWidth=2.2;ctx.setLineDash(cut?[3,4]:[]);ctx.strokeStyle=cut?'#FF4D5E':'#1E2640';ctx.beginPath();ctx.moveTo(10,6);ctx.quadraticCurveTo(22,14,26,7);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#1E2640';
+      ctx.fillStyle=dk?'#8A91A8':'#FF4F9A';rr(20,-1,18,12,4);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 8px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ABCD'[dk||siteN(p)-1],29,5.5);ctx.restore();}
     ctx.translate(0,2);
     // Down Under the routers are mounted the other way up. The packets don't seem to mind.
     const flip=!!C.au;if(flip){ctx.save();ctx.translate(0,-4);ctx.rotate(Math.PI);}
@@ -109,8 +111,8 @@ function cityStatic(C,p,t,cs,k,ph,st){const down=st.down;
 // Its key is kept per city (CKEY) and joined again only when one of its parts changes: the yes/no parts are bits of f.
 const CKEY=new Map();
 function citySprite(C,p,t,cs,kq,ph,st){const id=C.id,
-    f=(st.down?1:0)|(p?2:0)|(p&&p.site2?4:0)|(p&&p.site2&&siteDown(id,'b')?8:0)|(p&&p.ringcut>S.day?16:0)|(p&&p.gen?32:0)|(C.au?64:0)|(st.ixDraw?128:0)|
-      (st.ixHot?256:0)|(myIxAt(id)?512:0)|(hasIxAt(id)?1024:0)|(!p&&ixQuiet(id)?2048:0)|(st.feed?4096:0)|(st.inc?8192:0)|(p&&HAT?16384:0),
+    f=(st.down?1:0)|(p?2:0)|(p&&p.site2?4:0)|(p&&p.ringcut>S.day?16:0)|(p&&p.gen?32:0)|(C.au?64:0)|(st.ixDraw?128:0)|
+      (st.ixHot?256:0)|(myIxAt(id)?512:0)|(hasIxAt(id)?1024:0)|(!p&&ixQuiet(id)?2048:0)|(st.feed?4096:0)|(st.inc?8192:0)|(p&&HAT?16384:0)|(siteN(p)-1)<<15|(p&&p.site2?siteDark(id,p):0)<<17,
     ro=p?(p.routers||1):0,rg=p?(p.rgen||0):0,ix=ixName(id)||'',sp=st.sel?ph.sel:-1,dd=ph.dd;
   let m=CKEY.get(id);
   if(!m||m.t!==t||m.kq!==kq||m.f!==f||m.ro!==ro||m.rg!==rg||m.ix!==ix||m.sp!==sp||m.dd!==dd)CKEY.set(id,m={t,kq,f,ro,rg,ix,sp,dd,k:['city',id,t,kq,f,ro,rg,ix,sp,dd].join('|')});
