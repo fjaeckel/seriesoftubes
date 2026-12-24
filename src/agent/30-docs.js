@@ -30,7 +30,7 @@ const API_STATE_DOC={
  ixPref:{type:'map',doc:'Egress preference per IX port.'},
  myIx:{type:'map',doc:'Exchanges you founded, by exchange id (a city, or city~you for a rival to its exchange): name, members, join schedule, fabric step.'},
  peers:{type:'map',doc:'Peering sessions, keyed "net@ix".'},
- pairMet:{type:'map',doc:'Routing metric per city pair (prefer/avoid/backup/normal), keyed by pair.'},
+ pairMet:{type:'map',doc:'Routing metric per city pair (prefer/avoid/backup/normal), keyed by pair. A link with a metric of its own has it in met.'},
  pni:{type:'array',doc:'Private interconnects: city, net, tier, ready day, augments (up), LAG, sacrificial flag.'},
  caches:{type:'array',doc:'CDN cache boxes: city, net, building.'},
  nni:{type:'array',doc:'Fabric ports: city, provider, tier.'},

@@ -106,9 +106,17 @@ const MET_LIM={f:[0.1,100],w:[1,65535]};
 const clampM=(k,v)=>{const [lo,hi]=MET_LIM[k];v=Math.min(hi,Math.max(lo,v));return k==='w'?Math.round(v):Math.round(v*100)/100;};
 const PREF={high:tr('common.prefer'),normal:tr('common.normal'),low:tr('common.backup_only')};
 const edgeKey=l=>l.a<l.b?l.a+'|'+l.b:l.b+'|'+l.a;
-// The routing metric of a city pair (edgeKey), set for every link between the two cities.
+// The routing metric of a city pair (edgeKey), followed by every link between the two cities without its own (l.met, #437).
 // A custom metric is stored as {k:'f'|'w',v}: a multiplier, or an exact cost whatever the distance.
-function pairMet(k){const m=S.pairMet&&S.pairMet[k];return m?(typeof m==='object'?'custom':m):'normal';}
-function pairCm(k){const m=S.pairMet&&S.pairMet[k];return m&&typeof m==='object'?m:null;}
-// The cost of one link of km on the pair k, as Dijkstra sees it.
-function pairW(k,km){const m=S.pairMet&&S.pairMet[k];return m&&typeof m==='object'?(m.k==='w'?m.v:(km+60)*m.v):(km+60)*MET[m||'normal'].f;}
+const linkMet=(l,k=edgeKey(l))=>l.met!==undefined?l.met:(S.pairMet&&S.pairMet[k])||'normal';
+// The cost of a link of km with the metric m, as Dijkstra sees it.
+const metW=(m,km)=>typeof m==='object'?(m.k==='w'?m.v:(km+60)*m.v):(km+60)*MET[m].f;
+const linkW=(l,k)=>metW(linkMet(l,k),l.km);
+/* The order parallel links fill in: the lowest metric first, links on standby after all others. Links on the same metric
+   share the load whatever their length, so it is the multiplier that counts; an exact cost becomes one over km, the same
+   for the whole pair. */
+const STANDBY_ORD=1e6;
+const linkOrd=(l,k,km)=>{const m=linkMet(l,k);return (typeof m==='object'?(m.k==='w'?m.v/(km+60):m.v):MET[m].f)+(l.standby?STANDBY_ORD:0);};
+// What a pair costs when some of its live links have a metric of their own: that of the links that fill first. ord: theirs.
+function pairLead(ls,k){const km=ls[0].km;let ord=Infinity,w=Infinity;for(const l of ls)ord=Math.min(ord,linkOrd(l,k,km));
+  for(const l of ls)if(linkOrd(l,k,km)===ord)w=Math.min(w,linkW(l,k));return {ord,w};}

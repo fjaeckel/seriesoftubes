@@ -23,9 +23,10 @@ function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=new Set(cur?
     .map(l=>({l,diverse:!srlgsOf(l).some(r=>t.has(r)),no:fiberNo(b,l)})).sort((x,y)=>(y.diverse-x.diverse)||(!!x.no-!!y.no)||x.l.km-y.l.km);}
 // The live backbone by city pair, as compute() sees it: every link of a pair is one edge.
 function pathEdges(){const E={},N={};for(const l of S.links){if(linkDown(l)||!popUp(l.a)||!popUp(l.b))continue;const k=edgeKey(l);let e=E[k];
-    if(!e){e=E[k]={k,a:l.a,b:l.b,w:Infinity,km:Infinity,lat:Infinity,cap:0,load:0,ts:new Set(),link:null,lc:-1};(N[l.a]=N[l.a]||[]).push(e);(N[l.b]=N[l.b]||[]).push(e);}
-    e.w=Math.min(e.w,pairW(k,l.km));e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;for(const r of srlgsOf(l))e.ts.add(r);
+    if(!e){e=E[k]={k,a:l.a,b:l.b,w:Infinity,km:Infinity,lat:Infinity,cap:0,load:0,ts:new Set(),link:null,lc:-1,ls:[],own:false};(N[l.a]=N[l.a]||[]).push(e);(N[l.b]=N[l.b]||[]).push(e);}
+    e.ls.push(l);if(l.met!==undefined)e.own=true;e.w=Math.min(e.w,linkW(l,k));e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;for(const r of srlgsOf(l))e.ts.add(r);
     if(capOf(l)>e.lc){e.link=l.id;e.lc=capOf(l);}}   // e.link: the biggest of the pair's links, the one to show when the span is tight
+  for(const k in E)if(E[k].own)E[k].w=pairLead(E[k].ls,k).w;
   return {E,N};}
 const hopKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 // The cheapest path from a to b, as a list of cities.

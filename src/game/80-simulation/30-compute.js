@@ -29,12 +29,14 @@ function compute(){RW.gen++;fedNetsSync();
   const day=S.day, R2=emptyR(), pops=Object.keys(S.pops).filter(popUp), NC=CITIES.length;
   // The graph works on city indices: adj[i] lists [neighbour, edge] in S.links order.
   const remote=remoteCities(),adj=new Array(NC); pops.concat(remote).forEach(p=>adj[CIDX[p]]=[]);
-  const edges={},EA=[],TRX=teRules(),live=[];let NE=0;R2.bizDem={};R2.bizSrv={};
+  const edges={},EA=[],TRX=teRules(),live=[];let NE=0,OWN=null;R2.bizDem={};R2.bizSrv={};
   for(const l of lpAll()){const ai=CIDX[l.a],bi=CIDX[l.b];if(linkDown(l)||!adj[ai]||!adj[bi])continue;live.push(l);const key=l.a<l.b?l.a+'|'+l.b:l.b+'|'+l.a;let e=edges[key];
-    // The metric belongs to the city pair (a preset or a custom one); links on standby add capacity that fills only after the others (#122).
+    // Links on standby add capacity that fills only after the others (#122).
     if(!e){e=edges[key]={id:key,a:l.a,b:l.b,ai,bi,i:NE++,km:l.km,cap:0,scap:0,w:Infinity,lat:Infinity,slat:Infinity,links:[],res:0,ld:0,tr:null,pl:0,jk:0,f:TRX&&TRX.avoid.has(key)?60:1};EA.push(e);adj[ai].push([bi,e]);adj[bi].push([ai,e]);}
-    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,pairW(key,l.km)*e.f);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
+    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
   for(const k in edges){const e=edges[k];if(e.lat===Infinity)e.lat=e.slat;}
+  // Links with a metric of their own (#437): the edge costs, and is as fast as, the links that fill first.
+  if(OWN)for(const e of OWN){const q=pairLead(e.links,e.id);e.w=q.w*e.f;e.lat=Infinity;for(const l of e.links)if(linkOrd(l,e.id,e.km)===q.ord)e.lat=Math.min(e.lat,linkLat(l));}
   // Shortest paths from every POP: SPD[pop] the distance to each city index (Infinity: no path), SPP[pop] the edge it arrives by;
   // ALONE and the islands (COMP). Kept between calls while the graph is the same (29-route-cache.js).
   const wW=e=>e.w,wLat=e=>e.lat+0.05,RCON=RC.on,GK=RCON?rcGraphKey(pops,remote,EA):null,
@@ -272,8 +274,8 @@ function compute(){RW.gen++;fedNetsSync();
   // R.ef is read for the link you inspect: each edge's record is put together the first time it is asked for. Scenic
   // routing only needs the egress amounts, so R.efg keeps those as they are (not listed, so R reads the same).
   efBuild(R2,EL.map(l=>[l.id,l.i,l.tr]),ACN,ACD,NKN,NC,NN);
-  // Active links fill first, by capacity; standby links take what is left over.
-  for(const k in edges){const e=edges[k],P=L2K.get(e);if(P){l2Loads(e,P,R2);continue;}const ld=e.ld||0,ac=e.cap-e.scap,a=Math.min(ld,ac),sp=ld-a;for(const l of e.links){const c=capOf(l);R2.load[l.id]=l.standby?(e.scap>0?sp*c/e.scap:0):(ac>0?a*c/ac:0);}}
+  // Active links fill first, by capacity; standby links take what is left over. Links with a metric of their own: l2Loads().
+  for(const k in edges){const e=edges[k],P=L2K.get(e)||(OWN&&OWN.has(e)?l2Links(e):null);if(P){l2Loads(e,P,R2);continue;}const ld=e.ld||0,ac=e.cap-e.scap,a=Math.min(ld,ac),sp=ld-a;for(const l of e.links){const c=capOf(l);R2.load[l.id]=l.standby?(e.scap>0?sp*c/e.scap:0):(ac>0?a*c/ac:0);}}
   for(const e of TORD){const m=R2.tNet[e.id]={},b=e.ts*NN;for(const j of TNK[e.ts])m[NET_IDS[j]]=TNA[b+j];}
   R2.peerShare=R2.served>0?R2.peered/R2.served:0;
   for(const e of E){if(e.k==='t')R2.useT[e.id]=(R2.useT[e.id]||0)+e.used;else if(e.k==='ix')R2.useIx[e.id]=e.used;else if(e.k==='p')R2.usePni[e.id]=e.used;else R2.useCache[e.id]=e.used;}})();

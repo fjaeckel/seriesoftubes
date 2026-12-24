@@ -312,7 +312,7 @@ test('a custom multiplier routes exactly like the matching preset', () => {
   ev("ACT.setMetric({id:FP,v:'avoid'})");
   const avoid = ev("JSON.stringify({h:hops(),load:R.load,served:R.served})");
   ev("ACT.setMetric({id:FP,v:'custom'})");
-  assert.equal(ev("pairMet(FK)"), 'custom');
+  assert.equal(ev("typeof S.pairMet[FK]"), 'object');
   const m = ev("pmOf()");
   assert.equal(m.k, 'f');
   assert.equal(m.v, 4, 'custom starts from the preset it replaces');
@@ -350,7 +350,7 @@ test('custom metric input is validated and clamped', () => {
   ev("renderAll();$('metIn').value='0';ACT.metricSet({id:FP})");
   assert.equal(ev("pmOf().v"), 0.1);
   ev("ACT.metricMode({id:FP,k:'x'});ACT.setMetric({id:FP,v:'bogus'})");
-  assert.equal(ev("pairMet(FK)"), 'custom');
+  assert.equal(ev("typeof S.pairMet[FK]"), 'object');
   assert.deepEqual(errors, []);
 });
 
@@ -397,13 +397,13 @@ test('preset buttons stay plain, and Custom explains the numbers, also on phones
   assert.deepEqual(errors, []);
 });
 
-test('a custom metric belongs to the city pair, like the presets, and a standby link keeps it', () => {
+test('a custom metric given to the whole city pair, like the presets, stays when a link goes on standby', () => {
   const { ev, errors } = load();
   triangle(ev);
   ev("UI.via=null;openLinkModal('fra','par');ACT.buildLink({tier:1});closeModal();compute()");
-  ev("ACT.setMetric({id:FP,v:'custom'});ACT.metricMode({id:FP,k:'w'});ACT.selLink({id:FP});renderAll();$('metIn').value='65535';ACT.metricSet({id:FP})");
+  ev("ACT.setMetric({id:FP,v:'custom'});ACT.metricMode({id:FP,k:'w'});ACT.selLink({id:FP});renderAll();$('metIn').value='65535';ACT.metricSet({id:FP});ACT.metricAll({id:FP})");
   const other = ev("S.links.find(l=>l.id!==FP&&edgeKey(l)===FK).id");
-  assert.equal(ev(`pairMet(edgeKey(S.links.find(l=>l.id==='${other}')))`), 'custom', 'the second link between the cities shares it');
+  assert.equal(ev(`linkMet(S.links.find(l=>l.id==='${other}')).v`), 65535, 'the second link between the cities shares it');
   ev(`ACT.setStandby({id:'${other}',on:1})`);
   assert.ok(!JSON.parse(ev("hops()")).includes(ev("FP")), 'the pair is still avoided');
   assert.equal(ev("pmOf().v"), 65535);

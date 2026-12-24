@@ -42,7 +42,10 @@ function sanitize(s){
    for(const l of s.links){const k=edgeKey(l);if(lo[k]&&l.metric===undefined)lo[k]='normal';delete l.metric;}
    for(const k in lo)pm[k]=lo[k];const ks=new Set(s.links.map(edgeKey));for(const k of Object.keys(pm)){const v=pm[k];
      if(v&&typeof v==='object'&&ks.has(k)){const mk=v.k==='w'?'w':'f';pm[k]={k:mk,v:clampM(mk,num(v.v,mk==='w'?60:1))};continue;}
-     if(!ks.has(k)||typeof v!=='string'||!own(MET,v)||v==='normal')delete pm[k];}}
+     if(!ks.has(k)||typeof v!=='string'||!own(MET,v)||v==='normal')delete pm[k];}
+   // A link's own metric (#437): a preset, or a custom one like the pair's.
+   for(const l of s.links){const v=l.met;if(v===undefined||typeof v==='string'&&own(MET,v))continue;
+     if(v&&typeof v==='object'){const mk=v.k==='w'?'w':'f';l.met={k:mk,v:clampM(mk,num(v.v,mk==='w'?60:1))};}else delete l.met;}}
   const degO=v=>v&&typeof v==='object'?{until:num(v.until,0),f:Math.min(1,Math.max(0,num(v.f,1)))}:null;
   s.transit=s.transit.filter(t=>t&&isCity(t.city)&&isNet(t.net)).map(t=>(t.lacp=degO(t.lacp),t.site=siteIn(t.site,s.pops[t.city]).slice(0,lag(t.n)),t.id=sid(t.id),t.hist=Array.isArray(t.hist)?t.hist.slice(-30).map(v=>Math.max(0,num(v,0))):[],t.tier=tier(t.tier),t.n=lag(t.n),t.down=num(t.down,0),t.clean=!!t.clean,t.carry===true||delete t.carry,t.premium=premOnlyAt(NET[t.net],t.city)||!!t.premium&&premCity(NET[t.net],t.city),t));
   s.pni=s.pni.filter(x=>x&&isCity(x.city)&&isNet(x.net)).map(x=>(x.lacp=degO(x.lacp),x.site=siteIn(x.site,s.pops[x.city]).slice(0,plag(x.n,x.city)),x.id=sid(x.id),x.tier=tier(x.tier),x.n=plag(x.n,x.city),x.sacrif=!!x.sacrif,x));
