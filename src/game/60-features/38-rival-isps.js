@@ -80,8 +80,9 @@ const RV_KEYS=Object.keys(RV_ROSTER);
 // happiness under which a customer renewing in a rival's city leaves for it (in a price war you ignore). RV_BUY: months
 // of bills a takeover costs (nine: it pays back within the year if they stay, and they only land where you can serve them), for at most RV_BUY_MAX customers.
 const RV_START=20,RV_BID=0.5,RV_WARN=30,RV_POACH=55,RV_POACH_WAR=80,RV_BUY=9,RV_BUY_MAX=30;
-// Customer kinds rivals compete for: the everyday ones, not fiber, waves, events or capacity deals.
-const rvKind=t=>!!clKind(t)&&!BIZ_T[t].fiber&&t!=='wwave';
+// Customer kinds rivals compete for: the everyday ones, not fiber, waves, events or capacity deals, nor the named
+// networks that buy transit in a Wholesale game (net: they weigh you against their upstreams, 45-net-ledger.js).
+const rvKind=t=>!!clKind(t)&&!BIZ_T[t].fiber&&!BIZ_T[t].net&&t!=='wwave';
 // Shared headlines: a depeering threat and how it ends, a contested deal you win, HashBrown's quarterly pivot.
 const RV_DP=[N_('rivals.dp_cat_videos'),N_('rivals.dp_ratio'),N_('rivals.dp_letter'),N_('rivals.dp_tier')];
 const RV_DP_BLINK=[N_('rivals.dp_blink_intern'),N_('rivals.dp_blink_typo')];

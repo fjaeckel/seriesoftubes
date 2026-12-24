@@ -23,8 +23,9 @@ function pniFlows(c){const X=pniIdx(),F=X.fl,C=R.flc;
   // An R without columns (an old one): every POP at once, in one pass over the flows.
   if(!X.all){X.all=true;for(const f of R.fl||[])if(!f.junk)add(F[f.c]||(F[f.c]={}),f.n,f.rem,f.gt,f.gi,f.gp,f.gh,f.ti,f.ii);}
   return F[c]||(F[c]={});}
-// One status, most direct first. c: the POP you are looking at (null: anywhere).
-function pniStat(id,c){const X=pniIdx(),ps=X.pn[id]||[],h=c?ps.find(p=>p.city===c):null;
+// One status, most direct first. c: the POP you are looking at (null: anywhere). Wholesale: a PNI to a network that is
+// dark to you (48-peering-disputes.js) carries nothing, so it is not how you reach it.
+function pniStat(id,c){const X=pniIdx(),ps=txDark(id)?[]:X.pn[id]||[],h=c?ps.find(p=>p.city===c):null;
   if(h)return {k:'here',p:h};
   const el=[...new Set(ps.filter(p=>pniOn(p)).map(p=>p.city))];if(el.length)return {k:'else',cities:el};
   if(X.ix[id])return {k:'ix',ixs:X.ix[id]};
@@ -59,5 +60,5 @@ function pniVal(id,c){const o=pniFlows(c)[id]||{t:0,ix:0,p:0,h:0,u:0,T:{},I:{}},
   const cost=pniMo({net:id,tier,n:1},g);
   // Then what you drop today for want of room, then a hot exchange port's share.
   const drop=Math.min(o.u,g-gt);let ixLeft=g-gt-drop,hot=0;for(const x in o.I){if(ixLeft<=0)break;const m=Math.min(ixLeft,o.I[x]);ixLeft-=m;const cp=S.ixp[x]!==undefined?ixCap(x):0;if(cp>0&&(R.useIx[x]||0)>=PNI_HOT*cp)hot+=m;}
-  const val=saved-cost,worth=g>=1&&(val>0||hot>=1||drop>=1);
+  const val=saved-cost,worth=g>=1&&(val>0||hot>=1||drop>=1)&&!txDark(id);// a dark network takes no PNI
   return {...o,want,g,tier,saved,cost,val,hot,drop,worth};}

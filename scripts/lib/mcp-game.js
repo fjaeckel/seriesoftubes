@@ -132,7 +132,8 @@ const TOOLS = [
     description: 'Start a new network, replacing the current one. Presets: soft (Best Effort, the gentlest: no DDoS, no cable ships, no conferences, instant PNIs, patient customers, a rescue loan instead of game over), freeze (Change Freeze, gentle), oncall (On-call, the classic game), bgp (BGP at 3 a.m., harsh), sandbox (endless money, every level; chaos sets how often things break, default none). Seeded, so the same seed and the same moves give the same game. Scenarios, puzzles and architect runs start with act (startScn, pzStart, pzArStart).',
     inputSchema: obj({ city: str('Home city: id (fra) or name (Frankfurt). Default Frankfurt.'), name: str('Network name (24 characters at most). Default: a random pun.'),
       preset: str('Rules preset', { enum: ['soft', 'freeze', 'oncall', 'bgp', 'sandbox'] }), seed: num('Random seed, default 12345.'),
-      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }) }),
+      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }),
+      mods: { type: 'array', items: { type: 'string', enum: ['autarky', 'contracts', 'economics', 'geopolitics', 'gov', 'lifeline', 'optics', 'outcast', 'perseverance', 'rivals', 'scrubshift', 'wholesale'] }, description: 'Challenge options of a normal game, as the title screen offers them: wholesale (named networks buy transit from you, and the transit market), optics (Real optics), lifeline, outcast, autarky, geopolitics, perseverance. Not with sandbox.' } }),
     run: (s, a) => s.headless('newGame', a),
   },
   {
@@ -158,7 +159,7 @@ const TOOLS = [
   },
   {
     name: 'status', modes: BOTH,
-    description: 'The network at a glance: date, cash, monthly revenue and costs by kind, level, tier and why it is not Tier 1 yet, the current goal, traffic, reach, counts, POPs and open incidents.',
+    description: 'The network at a glance: date, cash, monthly revenue and costs by kind, level, tier and why it is not Tier 1 yet, the current goal, traffic, reach, counts, POPs and open incidents. In a Wholesale game also tier1: held, days held of need, grace days left, missedInARow, holdsToday, why, transitShare against transitShareMax, served against servedNeed, citiesLeft (the cities still over transit, with Gbps) and tenders (signed, max, the open offer to accept by its id, cureEnds once Tier 1 is lost).',
     inputSchema: obj(),
     run: page('status'),
   },

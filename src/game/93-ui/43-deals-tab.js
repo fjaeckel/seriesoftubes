@@ -11,10 +11,10 @@ const dlOpen=k=>!!dlState().open[k];
 // cloud tenant with no slot left for it or wants you do not meet yet, #513)
 const dlSt=o=>!bHas(o)?0:reqOk(o)&&!pieOfferWhy(o)&&!(o.type==='cloud'&&hyper()&&(!hsSlotFree()||hsOfferWants(o).length))?2:1;
 // What the tab bar counts, worked out once per routing and day (requirements can walk the network): offers you can sign
-// today and haggles waiting for an answer; red while customers are unhappy.
+// today, haggles and (Wholesale) requests waiting for an answer; red while customers are unhappy.
 function dealsBadge(){let m=UI._dlb;const hg=clHags(),red=custStats().unhappy>0;
   if(!m||m.S!==S||m.R!==R||m.d!==S.day||m.n!==S.offers.length)m=UI._dlb={S,R,d:S.day,n:S.offers.length,rd:S.offers.filter(o=>dlSt(o)===2).length};
-  return {c:m.rd+hg+rvNeeds(),red};}
+  return {c:m.rd+hg+rvNeeds()+txAskN(),red};}
 // A heading that unfolds, as the city panel's sections do (pnSec): title, one-line summary, flags.
 function dlSec(k,title,sum,flags,body){const o=dlOpen(k);
   return `<section class="psec dl-sec${o?' on':''}"><div class="psh"><button class="psb" data-act="dealsFold" data-args='{"k":"${k}","o":${o?0:1}}' aria-expanded="${o}"><span class="psa">${o?'▾':'▸'}</span><span class="pst">${title}</span><span class="pss">${sum||''}</span>${flags||''}</button></div>${o?body():''}</section>`;}
@@ -32,7 +32,7 @@ function dlOffer(o,s){const k='o:'+o.id,op=dlOpen(k),due=rvDue(o),left=(due||o.e
   const line=s===0?`<div class="dl-st bad">${tr('hud_and_panels.needs_a_pop_in_cities',{cities:miss.map(x=>CITY[x].name).join(', ')})}</div>`
     :s===1&&un?`<div class="dl-st warn">${trn('deals.n_requirements_not_met',un)}</div>${reqList(o)}${reqFixHtml(o)}`:'';
   return `<div class="row dl-o"><div class="grow"><div class="nm">${esc(o.name)} <span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}${due?' ⚔️':''}</span></div>
-    <div class="meta">${esc(BIZ_T[o.type].l)} · ${CITY[o.city].name}${o.city2?' ⇄ '+CITY[o.city2].name:''} · <b>${bTerms(o)}</b></div>${line}${offerWarn(o)}${sky}${bRisk(o)}${slP()==='eng'&&salesBig(o.type)?`<div class="meta">${tr('sales.eng_too_big',{name:esc(slCap())})}</div>`:''}${op?more:''}
+    <div class="meta">${esc(BIZ_T[o.type].l)} · ${CITY[o.city].name}${o.city2?' ⇄ '+CITY[o.city2].name:''} · <b>${bTerms(o)}</b></div>${txWhy(o)}${line}${offerWarn(o)}${sky}${bRisk(o)}${slP()==='eng'&&salesBig(o.type)?`<div class="meta">${tr('sales.eng_too_big',{name:esc(slCap())})}</div>`:''}${op?more:''}
     <div class="btns">${s?(rvMust(o)?'':btn(tr('common.accept'),'accept',{id:o.id},sky?'ghost sm':'green sm')):btn(tr('common.go_there'),'focusCity',{city:miss[0]},'ghost sm')}${btn(tr('common.decline'),'decline',{id:o.id},'ghost sm')}${s===2?(more?tog(st):`<span class="dl-st ok">${st}</span>`):more?tog(tr('noc.details')):''}</div></div></div>`;}
 function dlOffers(){const D=dlState(),all=S.offers.map(o=>[o,dlSt(o)]).sort((a,b)=>b[1]-a[1]||a[0].exp-b[0].exp);
   if(!all.length)return `<p class="empty">${S.biz.length?tr('hud_and_panels.no_open_offers_right_now_businesses'):tr('deals.no_offers_yet')}</p>`;
@@ -58,10 +58,11 @@ function dealsTab(){const st=custStats();
   // 1. Money at stake with a deadline: unhappy customers, renewals waiting for an answer.
   let h=rvDealsTop()+(st.n&&st.unhappy?dlCust(st):'');
   h+=clDealsHtml();
+  h+=txAsksHtml();// Wholesale: networks asking to peer or for a PNI (46-net-asks.js)
   // 2. Open offers, the ones you can sign first.
   h+=dlOffers();
   // 3. One line each.
-  h+=`<div class="dl-rest">${rvDealsLine()}${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
+  h+=`<div class="dl-rest">${rvDealsLine()}${taDealsLine()}${dlSeat()}${hsfDealsSec()}${dlConf()}${dlSales()}${st.n&&!st.unhappy?dlCust(st):''}${dlLvl()}</div>`;
   return h;}
 // The desktop tab's count: the same as the phone's.
 const dealsCnt=()=>{const d=dealsBadge();return d.c?`<span class="cnt${d.red?' red':''}">${d.c}</span>`:d.red?`<span class="cnt red dot" aria-hidden="true"></span>`:'';};

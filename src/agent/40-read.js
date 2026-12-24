@@ -27,7 +27,7 @@ function apiJson(v){
    each recipe's script, because the source is a function and some read the live network;
    rivals works out what S.rv alone doesn't say (shares by revenue, who fits a bid better, route price cuts). The
    recipes' relevance score is not exposed: judging which one fits is the agent's job. */
-const API_TABLES={ROCKETS,CRUSTS,PIE_RD,PIE_SPAT_DEF,SALES,CITIES,NETS,CABLES,XIX,PORT,LT,NNI,VXC,RG,OPT,DF_SYS,FAB,SCRUB_TIERS,BIZ_T,LEVELS,GOALS,BROKER_GOALS,HYPER_GOALS,HS_T,CLOUD_PRODUCTS,CLOUD_TENANTS,SCN,BANKS,REQS,NSH,MET,PREF,RT,PPOL,CONFS,LAG_MAX,PNI_LAG_MAX,PNI_LAG_RT,RMAX,REGEN_MAX,START_CASH,CONF_COST,CONF_SP,CAP_COST,CAP_LV,CONF_DAYS,SUB_UPGRADES,SEA_DESIGNS,TE_COST,TE_MO,MYIX_COST,CN_LIC,SITE2_COST,SITE_MAX,QL_G0,QL_TOP,QL_KEEP,QL_LAT,QL_LAT_OWN,QL_G,QL_YEAR,QL_SRV,QL_BAD,QL_BAD_HARD,SITE_COST,SITE_MO,MYIX_FAB,INTERNS,OPSK,OPTX,PST,CHARTERS,SEAT_N,CORE_LV,CORE_COST,CORE_REQ,CORE_LAB,INTERN_MO,PZ_TIERS,AR_TIERS,PZ_RG};
+const API_TABLES={ROCKETS,CRUSTS,PIE_RD,PIE_SPAT_DEF,SALES,CITIES,NETS,CABLES,XIX,PORT,LT,NNI,VXC,RG,OPT,DF_SYS,FAB,SCRUB_TIERS,BIZ_T,LEVELS,GOALS,BROKER_GOALS,HYPER_GOALS,HS_T,CLOUD_PRODUCTS,CLOUD_TENANTS,SCN,BANKS,REQS,NSH,MET,PREF,RT,PPOL,CONFS,LAG_MAX,PNI_LAG_MAX,PNI_LAG_RT,TX_CUT,TX_BAR,RMAX,REGEN_MAX,START_CASH,CONF_COST,CONF_SP,CAP_COST,CAP_LV,CONF_DAYS,SUB_UPGRADES,SEA_DESIGNS,TE_COST,TE_MO,MYIX_COST,CN_LIC,SITE2_COST,SITE_MAX,QL_G0,QL_TOP,QL_KEEP,QL_LAT,QL_LAT_OWN,QL_G,QL_YEAR,QL_SRV,QL_BAD,QL_BAD_HARD,SITE_COST,SITE_MO,MYIX_FAB,INTERNS,OPSK,OPTX,PST,CHARTERS,SEAT_N,CORE_LV,CORE_COST,CORE_REQ,CORE_LAB,INTERN_MO,PZ_TIERS,AR_TIERS,PZ_RG};
 const API_MADE={
   BADGES:()=>!S?[]:BADGES.map(b=>{const on=S.ach&&S.ach[b.id]!==undefined,ever=!!hof()[b.id];
     return b.secret&&!on&&!ever?{id:b.id,i:'❔',t:'???',d:tr('badges.a_secret_badge'),r:b.r,secret:true}:{...b,ever};}),
@@ -105,7 +105,8 @@ function apiStatus(){
     name:S.name,asn:S.asn,home:apiCityName(S.home),mode:S.mode,rules:S.rules&&S.rules.preset,
     day:S.day,date:dateStr(S.day),cash:Math.round(S.cash),level:S.lvl||0,
     tier:tierLabel(),whyNotTier1:t1?null:apiText(t1Why()),
-    goal:goal?{title:apiText(goal.t),what:apiText(goal.d)}:null,
+    tier1:txOn()?apiTier1():undefined,
+    goal:goal?{title:apiText(goal.t),what:apiText(goalD(goal))}:null,
     monthly:{revenue:Math.round(R.revMo),cost:Math.round(R.costMo),profit:Math.round(R.revMo-R.costMo),revenueBy:k(R.rev),costBy:k(R.cost)},
     traffic:{demandGbps:apiR1(R.demand),servedGbps:apiR1(R.served),reach:apiR1((R.reach||0)*100)+'%',peeringSessions:R.sessions},
     counts:{pops:Object.keys(S.pops).length,links:S.links.length,transitPorts:S.transit.length,exchangePorts:Object.keys(S.ixp).length,
@@ -116,6 +117,25 @@ function apiStatus(){
     ...(apiWrOpen()?{warRoom:apiWrOpen()}:{}),
   };}
 
+// Wholesale: Tier 1 held (49-transit-policy.js): days held of the month, the grace left, transit's share and the cities
+// still over transit, and the tenders only a Tier 1 may sign (signed, the open offer, the day the cure ends).
+function apiTier1(){const t=S.tx.t1,held=isTier1(),o=S.offers.find(t1bIs);
+  return {held,days:t.r,need:T1_HOLD,grace:held?T1_GRACE-t.m:null,missedInARow:t.m,holdsToday:t1Today(),why:held&&!t.m?null:apiText(t1Why()),
+    transitShare:apiR1(txTShare()*100)+'%',transitShareMax:T1_TX*100+'%',served:apiR1(t1Sf()*100)+'%',servedNeed:T1_SF*100+'%',
+    citiesLeft:t1Cities().map(x=>({city:apiCityName(x.c),gbps:apiR1(x.g)})),
+    tenders:{signed:S.biz.filter(t1bIs).map(b=>({name:b.name,city:apiCityName(b.city),gbps:b.bw,monthly:Math.round(bizMo(b))})),max:T1B_MAX,
+      offer:o?{id:o.id,name:o.name,city:apiCityName(o.city),gbps:o.bw,expires:dateStr(o.exp)}:null,cureEnds:t1Cure()?dateStr(t.l+T1B_CURE):null}};}
+// Wholesale: what a PNI's network pays you on it (its share, your fee) or the day it stops using it (49-paid-peering.js).
+const apiPniTerms=p=>!txOn()?{}:{sharedByThem:p.sh||undefined,feePerMonth:p.fee||undefined,...('q' in p?{[p.q<=S.day?'unusedSince':'stopsUsingOn']:dateStr(p.q)}:{})};
+// Wholesale: how the network sees you, as its panel says it (txSees()).
+function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.length&&!txCust(id)?txLedger(n):null,a=txAskOf(id);
+  const nt=txNotice(id),o=S.tx.ovr[id];
+  return {personality:tr(P.l),mood:txMd(id),grudge:g?{until:dateStr(g.gu),why:g.gw}:undefined,
+    request:a?{id:a.id,kind:a.k,exchange:ixName(a.city),gbps:a.g,expires:dateStr(a.exp)}:undefined,// answer with txAsk
+    yourTerms:(t=>t.length?t:undefined)(txPpSees(n,L).split('<br>').map(x=>apiText(x)).filter(Boolean)),canLetIn:txLetCan(n)||undefined,
+    notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
+    ledger:L?{city:apiCityName(L.c),gbps:L.buy,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.payB),yourQuote:L.mine!=null?txC(L.mine):null,noRoom:L.fit?undefined:true,
+      buysUnderPerGbps:txKind(n)?txC(L.payB*(1-Math.max(0,thrIn(id)))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
 function apiNetwork(q){
   const n=apiNetOf(q),id=n.id,eg=R.netEg&&R.netEg[id];
   return {
@@ -130,9 +150,11 @@ function apiNetwork(q){
     you:{
       reachable:!!(R.reachable&&R.reachable[id]),demandGbps:apiR1((R.demTo&&R.demTo[id])||0),
       egressGbps:eg?Object.fromEntries(Object.entries(eg).map(([k,v])=>[k,apiR1(v)])):null,
-      pnis:S.pni.filter(p=>p.net===id).map(p=>({id:p.id,city:apiCityName(p.city),port:pniPN(p),count:p.n||1,ready:pniOn(p)})),
+      pnis:S.pni.filter(p=>p.net===id).map(p=>({id:p.id,city:apiCityName(p.city),port:pniPN(p),count:p.n||1,ready:pniOn(p),...apiPniTerms(p)})),
       exchangeSessions:Object.keys(S.ixp).filter(x=>ixSessions(x).has(id)).map(ixName),
       howToPeer:apiText(offTransitHint(id,S.home)),
+      transitCustomer:(b=>b?{since:dateStr(b.since||0),city:apiCityName(b.city),gbps:b.bw,pricePerGbps:b.rate,perMonth:apiR1(b.bw*b.rate)}:undefined)(txCust(id)),
+      market:txOn()&&!n.fed?apiTxSees(n):undefined,
     },
   };}
 
@@ -143,11 +165,11 @@ function apiCity(q){
   return {
     id:c,name:C.name,country:C.cc,region:C.reg,about:C.note?apiText(C.note):undefined,dataCenter:C.dc,
     canBeHome:homeOk(c),
-    exchanges:ixIdsIn(c).map(x=>({id:x,name:ixName(x),members:ixMembers(x).length,yourPort:S.ixp[x]!==undefined})),
+    exchanges:ixIdsIn(c).map(x=>({id:x,name:ixName(x),members:ixMembers(x).length,yourPort:S.ixp[x]!==undefined,yours:!!S.myIx[x]||undefined})),
     transit:NETS.filter(n=>sellsAt(n,c)).map(n=>({id:n.id,name:n.name,type:TYPE_L[n.type],perGbps:apiR1(transitPerG(n,c,false)*S.priceMul)})).sort((a,b)=>a.perGbps-b.perGbps),
     networksHere:here.length,biggestNetworksHere:here.slice(0,15).map(n=>n.name),cables:cab,
     you:P?{demandGbps:apiR1((R.cityDem||{})[c]||0),servedGbps:apiR1((R.citySrv||{})[c]||0),routers:P.routers,down:P.down>S.day?dateStr(P.down):false,
-      broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length}:null,
+      broadband:!!P.bb,links:S.links.filter(l=>l.a===c||l.b===c).length,transitPolicy:txOn()&&apiText(tpCityLine(c))||undefined}:null,
     rivals:rvOn()?rvAt(c).map(rvName):undefined,
     rivalsBuilding:rvOn()?rvBds(c).map(b=>({rival:rvName(b.w),opens:dateStr(b.d)})):undefined,
     firstHere:rvOn()&&rvAt(c).length?(i=>i===-1?'you':i===null?null:rvName(i))(rvInc(c)):undefined,
@@ -191,8 +213,9 @@ function apiHotSpots(limit=10){
   const top=a=>a.sort((x,y)=>y.util-x.util).slice(0,limit),pct=(u,c)=>c>0?apiR1((u/c)*100):null;
   const links=S.links.map(l=>{const cap=capOf(l),u=(R.load||{})[l.id]||0;return {id:l.id,between:apiCityName(l.a)+' – '+apiCityName(l.b),kind:l.kind,capacity:capName(l),usedGbps:apiR1(u),util:pct(u,cap),down:linkDown(l)};});
   const transit=S.transit.map(t=>{const cap=lagCap(PORT[t.tier].g,t.n),u=(R.useT||{})[t.id]||0,q=(R.p95&&R.p95[t.id])||u;
-    return {id:t.id,city:apiCityName(t.city),carrier:NET[t.net].name,port:lagName(t.tier,t.n),usedGbps:apiR1(u),util:pct(u,cap),billPerMonth:Math.round(transitMo(t,q))};});
-  const pnis=S.pni.filter(pniOn).map(p=>{const cap=pniG(p)*(p.n||1),u=(R.usePni||{})[p.id]||0;return {id:p.id,network:NET[p.net].name,city:apiCityName(p.city),port:pniPN(p),usedGbps:apiR1(u),util:pct(u,cap)};});
+    return {id:t.id,city:apiCityName(t.city),carrier:NET[t.net].name,port:lagName(t.tier,t.n),usedGbps:apiR1(u),util:pct(u,cap),billPerMonth:Math.round(transitMo(t,q)),
+      backupOnly:t.pref==='low'||undefined,byTransitPolicy:t.tp?true:undefined};});
+  const pnis=S.pni.filter(pniOn).map(p=>{const cap=pniG(p)*(p.n||1),u=(R.usePni||{})[p.id]||0;return {id:p.id,network:NET[p.net].name,city:apiCityName(p.city),port:pniPN(p),usedGbps:apiR1(u),util:pct(u,cap),...apiPniTerms(p)};});
   const viaTransit=NETS.filter(n=>R.netEg&&R.netEg[n.id]&&R.netEg[n.id].t>0.05).sort((a,b)=>R.netEg[b.id].t-R.netEg[a.id].t).slice(0,limit)
     .map(n=>({id:n.id,network:n.name,overTransitGbps:apiR1(R.netEg[n.id].t),howToPeer:apiText(offTransitHint(n.id,S.home))}));
   const bill={};for(const t of transit)bill[t.carrier]=(bill[t.carrier]||0)+t.billPerMonth;

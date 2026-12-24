@@ -44,7 +44,7 @@ function pmIxHtml(rows){const l=pmIxWorth(rows);if(!l.length)return '';
 function pmBulkHtml(rows){const n=rows.reduce((v,r)=>v+r.requests.length,0),rs=utilityRouteServers().length;
   return `<section><div class="btns">${modeOn('outcast')?'':btn(tr('utilities.join_route_servers',{n:rs}),'utilityRouteServers',{},'pink sm',!rs)}${btn(tr('utilities.request_all',{n}),'utilityPeers',{},'sm',!n)}${btn(tr('pni_all.peer_all_networks'),'pniAllOpen',{net:null},'ghost sm')}</div>
     <p class="meta">${tr('utilities.peering_note')}${modeOn('outcast')?'':' '+tr('utilities.route_server_note')}</p>
-    ${ppol()!=='open'?`<p class="why">${tr('link_panels.off_while_your_peering_policy_is',{pol:tr(PPOL_N[ppol()])})}</p>${btn(tr('common.peering_policy'),'leftTab',{t:'nets'},'ghost sm')}`:''}</section>`;}
+    ${!rsPol()?`<p class="why">${tr('link_panels.off_while_your_peering_policy_is',{pol:tr(PPOL_N[ppol()])})}</p>${btn(tr('common.peering_policy'),'leftTab',{t:'nets'},'ghost sm')}`:''}</section>`;}
 function pmByIxHtml(rows){if(!rows.length)return '';
   return `<section><h3>${tr('utilities.ix_peering')}</h3>${rows.map(r=>`<details><summary>${esc(ixName(r.ix))} · ${tr('utilities.peer_counts',{ready:r.requests.length,existing:r.existing,blocked:r.blocked.length})}</summary>
       ${r.blocked.map(b=>`<p class="meta"><b>${esc(NET[b.id].name)}</b>: ${esc(b.why)}</p>`).join('')}</details>`).join('')}</section>`;}

@@ -86,7 +86,7 @@ const WR_LEG={
   [.01,{proto:'udp',sport:'-',dport:'-',len:1480,frag:'yes',src:'cdn',fp:'frag'}]],
 };
 WR_LEG.isp=WR_LEG.bb;
-const WR_GAME_T=new Set(['game','cgame','esport']),WR_ISP_T=new Set(['isp','provedor','fabip']);
+const WR_GAME_T=new Set(['game','cgame','esport']),WR_ISP_T=new Set(['isp','provedor','fabip','tcust']);
 function wrKind(a){if(ddosBb(a))return 'bb';const b=ddosBiz(a),t=b?b.type:'';return WR_GAME_T.has(t)?'game':WR_ISP_T.has(t)?'isp':'web';}
 // Every signature has every header field: a UDP packet has no flags, a whole packet is no fragment.
 function wrSig(s,dst){const o={...s};if(o.frag===undefined)o.frag='no';if(o.flags===undefined)o.flags='-';if(o.dst===undefined)o.dst=dst;return o;}

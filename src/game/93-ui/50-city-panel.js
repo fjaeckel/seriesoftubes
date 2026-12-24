@@ -1,3 +1,21 @@
+/* Selling transit (Wholesale): possible buyers are the networks in a city that could buy from you at all (txCan: they
+   pay an upstream, reach you for nothing today, are not yours or on offer or cooling down), whatever your price; how
+   many of them would come (their ledger: txBuys()) is said under it. Worked out for every city at once, again only when routing (which
+   holds the sessions), the day, the offers or the customers change, since the panel redraws often. */
+let TXB=null;
+function txBuyers(c){const k=[S,R,S.day,S.offers.length,S.biz.length];
+  if(!TXB||k.some((x,i)=>x!==TXB.k[i])){const free=txFree(),m={};for(const n of NETS)if(txCan(n,free))for(const p of n.pops)(m[p]||(m[p]=[])).push(n);TXB={k,m};}
+  return TXB.m[c]||[];}
+// The Transit tab's lines: street price and your price for a 10G network, possible buyers and customers; without a POP,
+// what one here could sell.
+function txCitySec(c,p){if(!txOn())return '';const G=v=>tr('city_panel.price_per_gbps_month',{price:v.toFixed(2)}),kv=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
+  const b=txBuyers(c),Ls=b.map(txLedger),w=b.reduce((a,n,i)=>a+txBuys(n,Ls[i]),0),cu=p?txCusts().filter(x=>x.city===c):[];
+  // Networks here that would need more room than the city has: how much it has.
+  const why=!p?'':!txSells()?tr('transit_sales.city_off'):lvl()<BIZ_T.tcust.lv?tr('city_panel.tx_from_level_n',{n:BIZ_T.tcust.lv}):!(reachSolo()>0.99)||sfBiz(R,c)<TX_SF?tr('city_panel.tx_serve_in_full')
+    :Ls.some(L=>L&&L.c===c&&!L.fit)?tr('city_panel.tx_room',{g:fmtG(txSpare(c))}):'';
+  return `<section><h3>${tr('city_panel.selling_transit')}</h3>${kv(tr('city_panel.street_price_10g'),G(txPx().p[c]))}${p?kv(tr('city_panel.your_price_10g'),G(txQuote(c,TX_REF,null))):''}${txCutSec(c)}<div class="meta">${tr('city_panel.tx_size_note')}</div>
+    ${kv(p?tr('city_panel.possible_buyers'):tr('city_panel.possible_buyers_with_a_pop'),b.length)}${b.length?`<div class="meta">${w?trn('city_panel.n_would_switch_at_your_price',w):tr('city_panel.none_would_switch_at_your_price')}</div>`:''}
+    ${p?kv(tr('city_panel.your_transit_customers'),cu.length)+(cu.length?`<div class="meta">${cu.map(x=>`${esc(x.name)} · ${fmtG(x.bw)}`).join(', ')}</div>`:''):''}${why?`<p class="why">${why}</p>`:''}</section>`;}
 function cityPanel(c){pnState(); // another city or tab starts with short lists again
   const C=CITY[c],p=S.pops[c],ix=ixName(c),down=p&&p.down>S.day;
   // Your POP's router model, as a picture left of the name (10-catalog/25-router-art.js).
@@ -18,6 +36,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
       // Autarky orders no virtual circuits (#554): a POP of your own is the only way in.
       else if(modeOn('autarky'))h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.autarky_ix_needs_a_pop',{ix:esc(ix)})}</p></section>`;
       else h+=`<section><h3>${tr('common.remote_peering')}</h3><p class="lead">${tr('city_panel.peer_at_ix_without_building_a',{ix:esc(ix),fabs:fh.map(f=>esc(f.name)).join(tr('common.or'))})}</p>${REMOTE_WARN}${btn(tr('city_panel.order_circuit_anyway'),'openVxc',{to:c},'ghost sm')}</section>`;}
+    h+=txCitySec(c,null);
     h+=`<section><h3>${tr('city_panel.who_s_here')}</h3><div class="meta" style="font-size:12.5px;line-height:1.6">${MEGA.filter(m=>m.c===c).length?`${tr('city_panel.ai_and_cloud_campuses_nearby_list',{list:MEGA.filter(m=>m.c===c).map(m=>`<b>${esc(m.n)}</b>`).join(', ')})}<br>`:''}${tr('city_panel.transit_sellers_list',{list:trs.map(n=>`<b>${esc(n.name)}</b>`).join(', ')||tr('common.none')})}<br>${tr('city_panel.fabrics_list',{list:fh.map(f=>`<b>${esc(f.name)}</b>`).join(', ')||tr('common.none')})}<br>${ix?ixIdsIn(c).map(x=>tr('city_panel.ix_members_on_ix_n',{ix:esc(ixName(x)),n:ixMembers(x).length})).join('<br>'):tr('city_panel.no_ix_here_yet_you_could')}</div></section></div>`;
     return h;
   }
@@ -46,11 +65,11 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     // A first page, unhappy customers first so the cut never hides one that is about to leave.
     const bz0=S.biz.filter(b=>bCities(b).includes(c)),bz=bz0.filter(b=>b.mood<30).concat(bz0.filter(b=>!(b.mood<30))).slice(0,pnN('biz',bz0.length,5));
     if(!bz0.length)h+=`<p class="empty">${tr('city_panel.no_businesses_yet_offers_pop_up')}</p>`;
-    for(const b of bz)h+=`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(BIZ_T[b.type].l)}${b.city2?` ${CITY[b.city].name} ⇄ ${CITY[b.city2].name}`:''} · ${bTerms(b)}${clTermTxt(b)?' · '+clTermTxt(b):''}${BIZ_T[b.type].l2?` · ${b.sites?tr('city_panel.carrying_g_per_site',{g:fmtG(R.l2[b.id]||0)}):tr('city_panel.carrying_g',{g:fmtG(R.l2[b.id]||0)})}`:''}${BIZ_T[b.type].fiber&&!fiberOk(b)?' · <b style="color:var(--bad)">'+tr('city_panel.fiber_is_down')+'</b>':''}${BIZ_T[b.type].event&&eventLive(b)?` · <b>${tr('city_panel.serving_v',{v:pct(sfBiz(R,b.city))})}</b>`:''}${b.type==='scrub'&&!hasScrub()?' · <b style="color:var(--bad)">'+tr('common.needs_a_scrubbing_center')+'</b>':''}${S.day-(b.since||0)<15?` · <b>${tr('common.provisioning_n_d_grace',{n:15-(S.day-(b.since||0))})}</b>`:''}</div>${bRisk(b)}${reqList(b)}${BIZ_T[b.type].l2?routeCtl(b):''}${pathCtl(b)}<div class="bar ${b.mood<30?'bad':b.mood<65?'warn':''}"><i style="width:${b.mood}%"></i></div><div class="meta">${tr('common.happiness_p',{p:Math.round(b.mood)})}</div>${(x=>x?`<div class="meta">${pieLandTxt(b)}</div><div class="btns">${x}</div>`:'')(pieXLinks(b,'pop',c))}</div>${btn(UI.confirm===b.id?tr('common.really_drop'):tr('common.drop'),'dropBiz',{id:b.id},'ghost sm')}</div>`;
+    for(const b of bz)h+=`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(BIZ_T[b.type].l)}${b.city2?` ${CITY[b.city].name} ⇄ ${CITY[b.city2].name}`:''} · ${bTerms(b)}${clTermTxt(b)?' · '+clTermTxt(b):''}${BIZ_T[b.type].l2?` · ${b.sites?tr('city_panel.carrying_g_per_site',{g:fmtG(R.l2[b.id]||0)}):tr('city_panel.carrying_g',{g:fmtG(R.l2[b.id]||0)})}`:''}${BIZ_T[b.type].fiber&&!fiberOk(b)?' · <b style="color:var(--bad)">'+tr('city_panel.fiber_is_down')+'</b>':''}${BIZ_T[b.type].event&&eventLive(b)?` · <b>${tr('city_panel.serving_v',{v:pct(sfBiz(R,b.city))})}</b>`:''}${b.type==='scrub'&&!hasScrub()?' · <b style="color:var(--bad)">'+tr('common.needs_a_scrubbing_center')+'</b>':''}${S.day-(b.since||0)<15?` · <b>${tr('common.provisioning_n_d_grace',{n:15-(S.day-(b.since||0))})}</b>`:''}</div>${bRisk(b)}${reqList(b)}${BIZ_T[b.type].l2?routeCtl(b):''}${pathCtl(b)}<div class="bar ${b.mood<30?'bad':b.mood<65?'warn':''}"><i style="width:${b.mood}%"></i></div><div class="meta">${tr('common.happiness_p',{p:Math.round(b.mood)})}</div>${(x=>x?`<div class="meta">${pieLandTxt(b)}</div><div class="btns">${x}</div>`:'')(pieXLinks(b,'pop',c))}${(x=>x?`<div class="btns">${x}</div>`:'')(txNetB(b))}</div>${btn(UI.confirm===b.id?tr('common.really_drop'):tr('common.drop'),'dropBiz',{id:b.id},'ghost sm')}</div>`;
     h+=pnMore('biz',bz0.length,n=>trn('customers.n_more_customer',n),5)+`</section>`+pieLandHere(c)+(p.bb?'':offersHere(c));}
   }else if(UI.tab==='up'){
-    h+=netFilterHtml()+portNote(c)+latNote(c)+eveNote(c);
-    h+=`<section>${pnHead('up',tr('common.ip_transit'),`<p class="lead">${realEco()?tr('city_panel.pay_a_bigger_network_one_contract'):tr('city_panel.pay_a_bigger_network_per_gbps')}</p>`)}`;
+    h+=netFilterHtml()+portNote(c)+latNote(c)+eveNote(c)+txCitySec(c,p);
+    h+=`<section>${pnHead('up',tr('common.ip_transit'),`<p class="lead">${realEco()?tr('city_panel.pay_a_bigger_network_one_contract'):tr('city_panel.pay_a_bigger_network_per_gbps')}</p>`)}${tpCityLine(c)}`;
     // The ports you have come first, all of them; the sellers you could still buy from follow, cheapest first, a short page at a time.
     const has=n=>S.transit.some(x=>x.city===c&&x.net===n.id),prov0=NETS.filter(n=>sellsAt(n,c)).sort((a,b)=>a.price-b.price),provK=prov0.filter(n=>netKeep(n,has(n))),provH=provK.filter(has),provO=provK.filter(n=>!has(n)),up1=provH.length?2:4,prov=provH.concat(provO.slice(0,pnN('up',provO.length,up1)));
     if(!prov0.length)h+=`<p class="empty">${tr('city_panel.nobody_sells_transit_here_haul_your')}</p>`;else if(!prov.length)h+=netNone();else if(termsOn()&&provO.length)h+=termPick();

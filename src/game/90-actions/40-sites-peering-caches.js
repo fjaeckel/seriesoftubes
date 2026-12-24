@@ -56,7 +56,12 @@ Object.assign(ACT,{
  pniChase:({id})=>{const p=S.pni.find(x=>x.id===id);if(!p||(pniOn(p)&&!p.up))return;const r=Math.random();
    if(r<0.15){if(p.up)p.up.ready=Math.max(S.day+1,p.up.ready-30);else p.ready=Math.max(S.day+1,p.ready-30);toast(tr('sites_peering_caches.your_account_manager_found_the_order'),'good');}
    else toast(pick([tr('sites_peering_caches.it_is_with_the_provisioning_team'),tr('sites_peering_caches.we_are_waiting_on_the_colo'),tr('sites_peering_caches.your_ticket_was_merged_into_another'),tr('sites_peering_caches.could_you_resend_the_loa_you'),tr('sites_peering_caches.your_account_manager_is_on_paternity')]));after();},
- peerPol:({p})=>{if(!PPOL.includes(p))return;S.ppol=p;after();},
+ peerPol:({p,bar,ok,ta})=>{if(!(txOn()?PPOL_TX:PPOL).includes(p))return;
+   // Wholesale: the policy comes with a bar (and Only on my exchange), and a change that ends sessions waits for a yes
+   // (ok) after its preview (txPolGo(), 49-paid-peering.js). ta: asked in Transit Authority, which the preview goes back to.
+   if(txOn()){const b=bar===undefined?S.tx.bar:bar;if(!Number.isInteger(b)||b<0||b>=TX_BAR.length||(p===ppol()&&b===S.tx.bar))return;
+     txPolGo({p,bar:b},ok,ta);return;}
+   S.ppol=p;after();},
  // One tap and Undo (74-undo.js), like a transit port; two taps and the fee in its first month (37-supplier-terms.js).
  cancelPni:({id,ok})=>{const go=()=>{S.pni=S.pni.filter(p=>p.id!==id);UI.confirm=null;after();},p=S.pni.find(x=>x.id===id),fee=p?etfP(p):0;
    if(fee>0){if(!ok&&UI.confirm!==id){UI.confirm=id;renderPanel();return;}if(!etfPay(fee))return;return go();}

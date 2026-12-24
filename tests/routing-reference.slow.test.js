@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./harness');
 const referenceAllocation = require('./helpers/reference-allocation');
 const { lit } = require('../scripts/lib/js-literal');
+const WS = require('./helpers/wholesale-dispute');
 
 function network(ev) {
   ev(`ACT.start({});S.cash=1e10;S.lvl=4;S.day=500;S.biz=[];S.links=[];S.pops={};S.pni=[];S.caches=[];S.transit=[];S.ixp={};
@@ -21,6 +22,11 @@ function network(ev) {
       S.biz.push({id:'l2-'+i,name:'Circuit '+i,city:cities[i],city2:cities[(i+4)%cities.length],type:'l2vpn',bw:50,rate:100,reqs:['diverse'],route:i%3===0?'scenic':i%3===1?'fast':'normal'});
     }
     compute();`);
+  reference(ev);
+}
+
+// referenceCompute(): compute() with the routing core's allocation loop swapped for the reference one.
+function reference(ev) {
   // Share the model and path sender, but replace indexed exit selection with
   // the original full scan and stable sort for every flow: in the routing core (29-route-core.js), the passes of run().
   const core = ev('routeCore.toString()'), source = ev('compute.toString()');
@@ -90,6 +96,24 @@ test('indexed routing matches the simple allocation loop on a network of islands
       ev(change);
       ev('window.priorR=JSON.stringify(R);referenceCompute();window.expectedR=JSON.stringify(R);R=JSON.parse(priorR);compute()');
       assert.deepEqual(JSON.parse(ev('JSON.stringify(R)')), JSON.parse(ev('expectedR')), change || 'baseline');
+    }
+    assert.deepEqual(errors, []);
+  } finally { dom.window.close(); }
+});
+
+// Wholesale: transit customers' ports, a dispute that darkens a
+// network's PNIs and sessions, a notice that runs out, an exception, and each taken back.
+test('indexed routing matches the simple allocation loop in a Wholesale game with a dispute running', () => {
+  const { ev, dom, errors } = load({ seed: 4242 });
+  try {
+    ev(WS.BUILD); reference(ev); ev('compute()');
+    assert.ok(ev('txCusts().length>5'), 'transit customers');
+    const changes = ['', WS.DISPUTE('S.day+1'), 'S.day++', 'txExceptOff(__D.let)', 'txGrudgeEnd(__D.pni);txGrudgeEnd(__D.ix)'];
+    for (const change of changes) {
+      ev(change);
+      if (change === 'S.day++') assert.ok(ev('txDark(__D.pni)&&txDark(__D.ix)'), 'both dark');
+      ev('window.priorR=JSON.stringify(R);referenceCompute();window.expectedR=JSON.stringify(R);R=JSON.parse(priorR);compute()');
+      assert.deepEqual(JSON.parse(ev('JSON.stringify(R)')), JSON.parse(ev('expectedR')), change.slice(0, 40) || 'baseline');
     }
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }

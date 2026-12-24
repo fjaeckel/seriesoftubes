@@ -302,7 +302,7 @@ test('N2: names are puns: no network, cable, exchange, data center, router, opti
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
   const real = new Set(REAL_NAMES.map(norm));
   const names = J(`[...NETS.map(n=>['network',n.name]),...CABLES.map(c=>['cable',c.name]),...XIX.map(x=>['exchange',x.name]),
-    ...CITIES.flatMap(c=>[['exchange',c.ix],['data center',c.dc],['data center',c.dc2]]),...RG.map(r=>['router',r.n]),...Object.values(OPT).map(o=>['optic',o.n]),...Object.values(SEAT_ROUTES).flat().map(r=>['cable',r[2]]),...SHIPS.map(x=>['cable ship',x.n]),...LAY_SHIPS.map(n=>['cable ship',n]),...Object.values(SHIP_CLUBS).map(c=>['maintenance club',c.n]),...PIE_NAMES.map(n=>['rocket company',tr(n)]),...Object.values(ROCKETS).map(r=>['rocket',tr(r.n)]),...Object.values(CRUSTS).map(c=>['constellation',tr(c.n)])].filter(x=>x[1])`);
+    ...CITIES.flatMap(c=>[['exchange',c.ix],['data center',c.dc],['data center',c.dc2]]),...RG.map(r=>['router',r.n]),...Object.values(OPT).map(o=>['optic',o.n]),...Object.values(SEAT_ROUTES).flat().map(r=>['cable',r[2]]),...SHIPS.map(x=>['cable ship',x.n]),...LAY_SHIPS.map(n=>['cable ship',n]),...Object.values(SHIP_CLUBS).map(c=>['maintenance club',c.n]),...PIE_NAMES.map(n=>['rocket company',tr(n)]),...Object.values(ROCKETS).map(r=>['rocket',tr(r.n)]),...Object.values(CRUSTS).map(c=>['constellation',tr(c.n)]),...BIZ_T.tender.names.map(n=>['Tier 1 tender',n])].filter(x=>x[1])`);
   fail('N2', names.filter(([, n]) => real.has(norm(n))).map(([k, n]) => `${k} “${n}” is a real name`), 'find a pun');
   fail('N2', names.filter(([, n]) => /-ish\b/i.test(n)).map(([k, n]) => `${k} “${n}”`), 'no lazy -ish names: find a real pun, or keep the plain word');
 });
@@ -700,6 +700,68 @@ test('M16: Hyperscaler regions go where real clouds build, and nothing crosses t
   if (leg) bad.push('a training leg across the wall');
   assert.deepEqual(g.errors, []);
   fail('M16', bad, 'HS_SITES lists where regions go; hsWall keeps China apart (37-hyper-sites.js, 38-hyper-china.js)');
+});
+
+test('M17: Wholesale is opt-in and locked; only a Wholesale game sells transit to the networks on the map', () => {
+  const bad = [];
+  const g = load({ seed: 17 });
+  const W = "beginGame('Wholesale','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip()";
+  if (!g.ev("GAME_MODS.includes('wholesale')")) bad.push('Wholesale is not among the challenge options');
+  // Opt-in: the default start is a classic game; other doors strip the option.
+  g.ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  if (g.ev("modeOn('wholesale')||txOn()")) bad.push('a game started without ticking it is a Wholesale game');
+  const smuggle = "S.rules.mods=['wholesale'];sanitize(S)";
+  for (const [k, set] of [['sandbox', `S.mode='sandbox';${smuggle}`], ['puzzle', "ACT.pzStart({id:'hello'})"], ['scenario', `beginGame('Scn','stg',{scn:SCN.find(x=>x.id==='stg')});${smuggle}`]]) {
+    g.ev(`${W};${set}`);
+    if (g.ev("modeOn('wholesale')||txOn()")) bad.push(`a ${k} is a Wholesale game`);
+  }
+  // Locked: no action writes the rules, the title's switch only drafts the next game, a save keeps it, a cloud turns it off.
+  const writers = JSON.parse(g.ev("JSON.stringify(Object.keys(ACT).filter(k=>/\\brules\\s*=[^=>]|\\bmods\\s*=[^=>]|mods\\.(push|splice|unshift)\\(/.test(String(ACT[k]))))"));
+  if (writers.length) bad.push('actions that write the rules: ' + writers.join());
+  g.ev(`${W};modeToggle('wholesale');S=migrate(JSON.parse(JSON.stringify(packSave(S))))`);
+  if (!g.ev('txOn()&&challengeModsOn(S)')) bad.push('a Wholesale game lost the option (or may join multiplayer) after a toggle and a reload');
+  g.ev("ACT.charter({k:'hyper'})");
+  if (g.ev('txOn()')) bad.push('a Hyperscaler sells transit to networks');
+  // A classic game never has a network as a transit customer, however long it plays.
+  g.ev("UI.mods=[];ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});for(let i=0;i<120;i++){if(i%3===0)spawnOffer();dayTick();}");
+  assert.ok(g.ev("!modeOn('wholesale')&&S.day>=120"), 'M17: a classic game played for months');
+  const tc = g.ev("[...S.offers,...S.biz].filter(x=>x.type==='tcust').length");
+  if (tc) bad.push(`${tc} transit customers or prospects in a classic game`);
+  // A Wholesale game never has a made-up downstream ISP: São Paulo and New York would bring provedores and ISPs.
+  g.ev(`${W};S.cash=1e10;S.lvl=4;for(const c of ['sao','nyc'])ACT.buildPop({city:c});for(const c of ['fra','sao','nyc'])ACT.buyTransit({city:c,net:'cog',tier:1});window.__k=new Set();for(let i=0;i<120;i++){if(i%3===0)spawnOffer();dayTick();for(const x of [...S.offers,...S.biz])__k.add(x.type);}`);
+  assert.ok(g.ev("txOn()&&S.day>=120&&__k.size>2"), 'M17: a Wholesale game played for months');
+  if (g.ev("__k.has('isp')||__k.has('provedor')")) bad.push('a made-up downstream ISP in a Wholesale game');
+  assert.deepEqual(g.errors, []);
+  fail('M17', bad, 'Wholesale is a GAME_MODS option read only through txOn() (60-features/42-transit-market.js)');
+});
+
+// M18: a Tier 1 tender only while Tier 1 is held, always with the Tier 1 requirement, and leaving only after the cure.
+test('M18: a Tier 1 tender comes only while Tier 1 is held, and its customer leaves only after the cure', () => {
+  const bad = [];
+  const g = load({ seed: 18 });
+  g.ev("beginGame('M18','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e9;S.lvl=4;ACT.launchBB({city:'fra'});for(const c of ['lon','nyc'])ACT.buildPop({city:c});for(const c in S.pops){S.pops[c].rgen=3;ACT.buyTransit({city:c,net:'cog',tier:2});}compute()");
+  // Day by day: the tenders step with the label off, on, and lost; every tender offered is signed at once.
+  const run = (n, t1) => JSON.parse(g.ev(`(()=>{const out=[];for(let i=0;i<${n};i++){const d=++S.day;${t1}t1bDay(d);
+    for(const o of S.offers.filter(t1bIs)){out.push({d,held:t1Held(),reqs:o.reqs});S.offers=S.offers.filter(x=>x!==o);S.biz.push(offerCustomer(o));}}return JSON.stringify(out);})()`));
+  const before = run(200, 'S.tx.t1={r:20,m:0,l:0};');
+  if (before.length) bad.push(`${before.length} tenders before Tier 1 was held`);
+  const held = run(400, 'S.tx.t1.r=30;');
+  if (!held.length) bad.push('no tender in 400 days of Tier 1');
+  for (const o of held) if (!o.held || o.reqs[0] !== 'tier1') bad.push(`day ${o.d}: a tender ${o.held ? '' : 'while not held '}without the Tier 1 requirement first`);
+  const n = g.ev('S.biz.filter(t1bIs).length');
+  g.ev('t1Lost(S.day)');
+  const lost = g.ev('S.day'), cure = g.ev('T1B_CURE');
+  run(cure - 1, 'S.tx.t1.m=T1_GRACE+1;');
+  if (g.ev('S.biz.filter(t1bIs).length') !== n) bad.push('a tender customer left before the cure ended');
+  if (!g.ev('S.biz.filter(t1bIs).every(b=>REQS.tier1.ok(b))')) bad.push('the requirement failed during the cure (mood would fall over it)');
+  run(1, 'S.tx.t1.m=T1_GRACE+1;');
+  if (g.ev('S.biz.filter(t1bIs).length')) bad.push(`tender customers still there ${g.ev('S.day') - lost} days after Tier 1 was lost`);
+  // No other offer ever carries the requirement, and a classic game never has the kind.
+  if (g.ev("(()=>{S.offers=[];for(let i=0;i<2000;i++)spawnOffer();return S.offers.some(o=>(o.reqs||[]).includes('tier1')||o.type==='tender');})()")) bad.push('the offer bag drew a tender or its requirement');
+  g.ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.tx.t1={r:30,m:0,l:0};for(let d=1;d<200;d++){S.day=d;t1bDay(d);}");
+  if (g.ev("S.offers.some(t1bIs)")) bad.push('a tender in a classic game');
+  assert.deepEqual(g.errors, []);
+  fail('M18', bad, 'tenders come from t1bDay() only while t1Held() (60-features/49-transit-policy.js)');
 });
 
 // ---------- Content ----------

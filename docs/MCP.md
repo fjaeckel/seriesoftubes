@@ -175,9 +175,9 @@ denied to tools), `war_room_run` is an error, and `wait` returns early with `sto
 
 | Tool | What it does |
 |---|---|
-| `new_game` | Headless only. Start a network in any home city with a preset (`soft` for Best Effort, `freeze`, `oncall`, `bgp`, `sandbox`), a seed, your own ASN, and the sandbox's chaos dial |
+| `new_game` | Headless only. Start a network in any home city with a preset (`soft` for Best Effort, `freeze`, `oncall`, `bgp`, `sandbox`), a seed, your own ASN, the sandbox's chaos dial, and the title screen's challenge options (`mods`, e.g. `["wholesale"]`) |
 | `load_save`, `export_save` | Headless only. Load an exported save (a path or JSON text, migrated as the game does) or write one the real game can import |
-| `status` | Date, cash, revenue and costs by kind, level, tier and why it is not Tier 1, the goal, traffic, reach, POPs, incidents |
+| `status` | Date, cash, revenue and costs by kind, level, tier and why it is not Tier 1, the goal, traffic, reach, POPs, incidents; in a Wholesale game `tier1`: days held of 30, grace left, transit's share and the cities still over transit, and the tenders only a Tier 1 may sign |
 | `advance`, `wait` | Move time with the agent's clock, or let it pass with a running one. They return the log, new incidents and cash; `advance` also the time each day took |
 | `war_room`, `war_room_run` | Scrub Shift: the open fight (served share, collateral, grade so far, the attacker's mood), top values of a traffic field at a point with the match each makes, a packet sample, places, budgets, rules with their hits and false positives, the chat; and the War Room clock, in seconds. Rules go in with `act wrAddRule` or `wrCmd` |
 | `network`, `city`, `find` | The world: policies and what a network asks for, its PoPs, cone and price; a city's exchanges, transit sellers, cables; search by name, id or ASN |
