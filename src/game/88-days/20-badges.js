@@ -134,7 +134,7 @@ function checkGoals(){checkBadges();
       // Glass Baron is the broker's win; S.won stays Tier 1, which a broker can still become.
       track('goal_'+g.id);if(g.baron){if(!S.baronWon){S.baronWon=S.day||1;track('win_baron');checkBadges();showBaronWin();}}else if(g.cloud9)hsWin();else if(g.win&&!S.won)t1Win();}}
   // The broker's ladder has no Tier 1 goal: going transit-free and peering with every Tier 1 wins it all the same (#420).
-  if(broker()&&!S.won&&!S.transit.length&&isTier1())t1Win();
+  if(broker()&&!S.won&&(txOn()||!S.transit.length)&&isTier1())t1Win();// Wholesale: the held state alone (49-transit-policy.js)
 }
 function t1Win(){S.won=true;track('win_tier1');pieUnlock();checkBadges();showWin();}
 

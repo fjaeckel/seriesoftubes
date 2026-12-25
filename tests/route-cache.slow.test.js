@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
+const WS = require('./helpers/wholesale-dispute');
 
 const SAVE = fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8');
 
@@ -147,6 +148,31 @@ test('an exit that turns from an exchange into a PNI at the same place in the li
   assert.equal(r.g, false, 'same graph');
   assert.equal(r.x, true, 'the exits changed');
   assert.equal(r.same, true, 'the same routing as without the kept tables');
+  assert.deepEqual(errors, []);
+});
+
+// Wholesale: a dispute darkens a network's PNIs and sessions,
+// a notice turns into one on its day, an exception lets a refused network in, and each is taken back. None of it
+// touches the graph; each moves the exits, and routing with the kept tables stays routing without them.
+test('a Wholesale game with a dispute running routes the same with the kept tables, day after day', () => {
+  const { ev, errors } = load({ seed: 4242 });
+  ev(WS.BUILD); ev('compute()');
+  assert.ok(ev('txOn()&&txCusts().length>5&&S.pni.length>5'), 'a Wholesale game with transit customers and PNIs');
+  const ses = (k) => ev(`Object.keys(S.ixp).some(x=>ixSessions(x).has(__D.${k}))`);
+  let r = step(ev, WS.DISPUTE('S.day+2'));
+  assert.deepEqual([r.same, r.g, r.x], [true, false, true], 'the dispute starts: its PNIs go dark, the exception comes in');
+  assert.ok(ev('txDark(__D.pni)&&!txDark(__D.ix)') && ses('ix') && ses('let'), 'one dark, one under notice, one let in');
+  for (let d = 0; d < 4; d++) {
+    ev('dayTick()');
+    r = step(ev, '');
+    assert.ok(r.same, `day ${d + 1}: the same routing with and without the kept tables`);
+  }
+  assert.ok(ev('txDark(__D.ix)') && !ses('ix'), 'the notice ran out: its sessions went dark');
+  r = step(ev, 'txExceptOff(__D.let)');
+  assert.deepEqual([r.same, r.g, r.x], [true, false, true], 'the exception taken back');
+  r = step(ev, 'txGrudgeEnd(__D.pni);txGrudgeEnd(__D.ix)');
+  assert.deepEqual([r.same, r.g, r.x], [true, false, true], 'the disputes over');
+  assert.ok(!ev('txDark(__D.pni)') && ses('ix'), 'everyone back');
   assert.deepEqual(errors, []);
 });
 

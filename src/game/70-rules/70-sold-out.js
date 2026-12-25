@@ -21,6 +21,9 @@ function peerOk(id,via,city){
   const sn=snub(id,city);if(sn&&(via==='ix'||sn.all))return {ok:false,snub:true,why:snubWhy(sn)};
   if(msfNope(id,city))return {ok:false,why:tr(MSF_NOPE[hstr(ixCity(city)+S.day)%MSF_NOPE.length])};
   if(via==='ix'&&city&&isRemote(city)&&noRemote(id))return {ok:false,remote:true,why:REMOTE_WHY[hstr(id)%REMOTE_WHY.length]};
+  if(txDark(id))return {ok:false,why:txDarkWhy(id)};// Wholesale: a dispute, or your depeer (48-peering-disputes.js)
+  // Wholesale: a customer buys rather than peers; the rest the policy refuses are turned away at exchanges only.
+  if(txOn()&&(via==='pni'?txCust(id):txRefuses(id,city)))return {ok:false,why:txCust(id)?tr('sold_out.they_buy_transit_from_you'):tr('sold_out.your_peering_policy_turns_them_away')};
   if(n.pol==='open')return {ok:true};
   // In the Cogentle Spat, Goggle's peering desk wants eight times the usual traffic first, so cheap Cogentle-only transit really costs you Goggle (playtest).
   if(n.pol==='selective'){const need=Math.round((via==='pni'?n.minPni:n.minIx)*confBoost(id)*salesPeerMul()*(id==='ggl'&&scnRule('spat')?8:1));return dem>=need?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}

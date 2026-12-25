@@ -31,7 +31,7 @@ const SL_CATS=['net','circ','game','event','cap','orbit'];
 const slCat=t=>{const T=BIZ_T[t];return T.orbit?'orbit':T.fiber||T.cap?'cap':T.event?'event':T.gaming?'game':T.l2||T.sdwan?'circ':'net';};
 const slNo=t=>!!(S.slAuto&&S.slAuto.no&&S.slAuto.no.includes(t));
 function slKinds(){const L=lvl(),seen=new Set([...S.offers,...S.biz].map(x=>x.type));
-  return Object.keys(BIZ_T).filter(t=>{const T=BIZ_T[t];return seen.has(t)||((T.lv||1)<=L&&!T.nni&&!T.fiber&&!T.cap&&!T.core&&!T.mega&&!T.orbit&&!T.br);});}
+  return Object.keys(BIZ_T).filter(t=>{const T=BIZ_T[t];return bizKindOn(t)&&!T.t1&&(seen.has(t)||((T.lv||1)<=L&&!T.nni&&!T.fiber&&!T.cap&&!T.core&&!T.mega&&!T.orbit&&!T.br&&!(txOn()&&TX_GONE.includes(t))));});}
 // Custom is on while any kind is off, or once the player picked it (for this game, until they pick All).
 const slCustom=()=>!!(S.slAuto&&S.slAuto.no)||UI.slCust===S;
 // An old save whose intern ran the sales order: the same switch and minimum, now at the sales desk (they run once someone is there).
@@ -49,7 +49,7 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),w=Math.flo
   const won=o=>{if(S.offers.includes(o))return false;W.n++;W.rev+=Math.round(bizMo(o));dirty=true;return true;};
   for(const o of S.offers.slice()){
     // What this offer needs, muted: nothing, or a routing trial (b), which the day answers between the two quiet steps.
-    let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||!(o.exp>d)||(p==='eng'&&salesBig(o.type))||slNo(o.type))return;const v=T.event?(o.fee||0):bizMo(o);
+    let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||T.t1||!(o.exp>d)||(p==='eng'&&salesBig(o.type))||slNo(o.type))return;const v=T.event?(o.fee||0):bizMo(o);
       if(A.min&&v<A.min){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
       if(!A.on)return;
       if(T.orbit){const f=pieOfferFit(o,used),k=f.key;if((f.w&&!(p==='shark'&&f.w.k==='room'))||(p==='shark'&&S.cash<bizMo(o)))return;ACT.accept({id:o.id});if(won(o))used.set(k,(used.get(k)||0)+o.bw);return;}

@@ -8,5 +8,7 @@ function mergerDay(d){for(const m of MERGERS){if(d<m.day||merged(m.id))continue;
   for(const p of S.pni.slice()){if(p.net!==m.id)continue;moved++;
     if(S.pni.some(x=>x!==p&&x.net===m.into&&x.city===p.city))S.pni=S.pni.filter(x=>x!==p);else p.net=m.into;}
   for(const k in S.peers)if(k.startsWith(m.id+'@')){delete S.peers[k];ended++;}
+  // Wholesale: a transit customer that was bought leaves with its brand (the new owner has its own upstreams), and so does its offer.
+  let cust=0;if(txOn()){const b=txCust(m.id);if(b){clGone(b,'acq');cust=1;}S.offers=S.offers.filter(o=>!(o.type==='tcust'&&o.net===m.id));}
   const v={net:esc(NET[m.into].name),old:esc(NET[m.id].name)};
-  toast(tr('mergers.net_has_swallowed_old',v)+(moved?' '+trn('mergers.n_pni_moves_to_net',moved,v):'')+(ended?' '+trn('mergers.n_ix_session_ended',ended,v):'')+(moved&&NET[m.into].pol==='paid'&&!paidFree(NET[m.into])?' '+tr('mergers.net_charges_for_peering',v):''),moved||ended?'bad':'');}}
+  toast(tr('mergers.net_has_swallowed_old',v)+(moved?' '+trn('mergers.n_pni_moves_to_net',moved,v):'')+(ended?' '+trn('mergers.n_ix_session_ended',ended,v):'')+(cust?' '+tr('mergers.transit_customer_ends',v):'')+(moved&&NET[m.into].pol==='paid'&&!paidFree(NET[m.into])?' '+tr('mergers.net_charges_for_peering',v):''),moved||ended||cust?'bad':'');}}

@@ -36,7 +36,15 @@ const API_DOMAINS={
   step:{kind:'enum',values:[1,-1]},
   connKind:{kind:'enum',values:['t','p','ix','c','nni']},
   egressKind:{kind:'enum',values:['t','p','ix','c','nni','l2']},
-  peerPolicy:{table:'PPOL',kind:'enum'},
+  // A Wholesale game has Only on my exchange too (mine).
+  peerPolicy:{kind:'enum',values:()=>(S&&txOn()?PPOL_TX:PPOL).slice()},
+  // Wholesale: a setting of the policy card (txPol, TX_POL in 49-paid-peering.js) and its value (a string or an index).
+  txPolKey:{kind:'enum',values:()=>Object.keys(TX_POL).filter(k=>TX_POL[k].vals)},
+  txPolVal:{kind:'fn',ok:v=>typeof v==='string'||Number.isInteger(v)},
+  // Wholesale: the wholesale rule (txCut).
+  txCut:{table:'TX_CUT',kind:'index'},
+  // Wholesale: the Selective bar, an index into TX_BAR.
+  txBar:{table:'TX_BAR',kind:'index'},
   // The intern, their orders and the new-POP template (opsHire, opsToggle, opsParam…).
   internId:{table:'INTERNS',kind:'key'},
   opsKey:{table:'OPSK',kind:'key'},

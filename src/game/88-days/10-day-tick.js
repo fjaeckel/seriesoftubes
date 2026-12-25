@@ -72,6 +72,7 @@ function* dayPost(d){
   const had=modeOn('lifeline')?new Set(S.offers):null;
   yield* catRun('inc',ddosNewsRun());ddosTrack();
   for(const t of S.transit){(t.hist=t.hist||[]).push(R.useT[t.id]||0);if(t.hist.length>30)t.hist.shift();}
+  t1Day(d);// Wholesale: Tier 1 held, a day at a time (49-transit-policy.js)
   S.cash+=(R.revMo-R.costMo)/monLen(d);
   S.stats.peak=Math.max(S.stats.peak,R.served);volDay();
   S.hist=S.hist||[];S.hist.push({d,dem:+R.demand.toFixed(2),srv:+R.served.toFixed(2),c:+(R.egT.c||0).toFixed(2),p:+(R.egT.p||0).toFixed(2),ix:+(R.egT.ix||0).toFixed(2),t:+(R.egT.t||0).toFixed(2),l2:+(R.egT.l2||0).toFixed(2),rev:Math.round(R.revMo),cost:Math.round(R.costMo),cash:Math.round(S.cash),inc:S.inc.length});if(S.hist.length>180)S.hist.shift();
@@ -91,8 +92,9 @@ function* dayPost(d){
     else{const dm=frr*(Math.max(0,0.95-sf)*45+(!reachOk?3:0)+(!scrubOk?4:0)+(!divOk?3:0)+lcX);b.mood-=BIZ_T[b.type].orbit?Math.min(dm,PIE_PATIENCE):dm;
       // An orbit customer served in full but promised more (the shark's full sky) grumbles, and never cancels over it.
       if(BIZ_T[b.type].orbit&&sf>=0.95&&reachOk)b.mood=Math.max(b.mood,Math.min(b.pm,PIE_GRUMBLE));
+      // A transit customer (Wholesale) leaving mid-term is a lost network: cool-down, tally, and a sourer mood.
       if(govHeld(b))b.mood=Math.max(b.mood,GOV_FLOOR);// they complain and bill first (govSlaDay)
-      if(b.mood<=0){S.biz=S.biz.filter(x=>x!==b);rvLeave(b);toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
+      if(b.mood<=0){if(b.type==='tcust'&&txOn()){clGone(b,'sad');txMood(b.net,'svcDn',txPers(b.net).svc);}else{S.biz=S.biz.filter(x=>x!==b);rvLeave(b);}toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
         toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(b.name),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
       // A Hyperscaler's tenants say so in the NOC log first; the toast waits until they are furious (38-hyper-director.js).
@@ -105,8 +107,8 @@ function* dayPost(d){
   // the sales desk: meetings booked, golf played (38-sales-desk.js)
   catDo('staff',()=>salesDay(d));yield* catRun('staff',slRenRun(d));
   yield DAY_REST;
-  // own IX members join
-  for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
+  // own IX members join (a Wholesale game's join and leave by their ledger instead: 49-own-exchange-market.js)
+  if(!txOn())for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
     const cands=myIxCands(c);
     if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
     // Players with a port on it draw networks in sooner (89-fedplay-ix.js).
@@ -119,7 +121,7 @@ function* dayPost(d){
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)).length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust').length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
   // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
   catDo('deals',()=>rvDay(d));
@@ -153,6 +155,7 @@ function* dayPost(d){
   catDo('goal',()=>{checkGoals();scnTick(d);});
   catDo('conf',()=>confTick(d));
   catDo('deals',()=>specDay(d));
+  if(txOn())catDo('deals',()=>txDay(d));// Wholesale's market (42-transit-market.js)
   cutOffersDrop(had);
   // money trouble
   if(S.cash<0){S.neg++;if(S.neg===1)ntc('money',tr('day_tick.you_are_in_the_red_cancel'),'bad',hyper()?[{l:tr('common.open'),act:'bank',args:{}}]:[]);}
@@ -179,6 +182,7 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   types.push(...coreProducts(mine));
   // Scrub Shift: the customers floods love call more often (gamers three times, hosting and scrubbing twice), always at your level.
   if(wrOn())for(const x of types.slice())if(DD_W[x])types.push(...Array(DD_W[x]>=5?2:1).fill(x));
+  txDrop(types);
   const t=pick(types),T=BIZ_T[t];
   if(T.lv>lv&&spT.includes(t)){spawnSpot(t,pick(sp.filter(s=>s.t===t)));return;}
   if(T.event||T.sdwan||T.fiber||T.mega){spawnSpecial(t);return;}

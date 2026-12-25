@@ -53,6 +53,8 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site||'a']+=cacheG(x);
   else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site||'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
+  // Wholesale: a transit customer's port (49-transit-sales.js).
+  if(txOn())for(const b of txCusts())if(b.pt)add(b.city,txPortSlots(b.pt));
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));
   return u;}
 function portsMax(c,g,rt){const p=S.pops[c];if(!p)return 0;return RG[g===undefined?(p.rgen||0):g].ports*(rt||p.routers||1);}
@@ -63,6 +65,6 @@ const popIdle=c=>{const p=S.pops[c];return !!p&&!p.bb&&portsUsed(c)===0&&!S.biz.
 const fmtPorts=u=>Number.isInteger(u)?String(u):u.toFixed(2).replace(/0+$/,'');
 function modelFits(c,g){const G=RG[g],p=S.pops[c];if(!p)return '';
   if(S.links.some(l=>(l.a===c||l.b===c)&&l.kind==='wave'&&l.tier>G.maxLT))return tr('ports.a_wave_here_is_faster_than',{pn:G.pn});
-  if([...S.transit,...S.pni,...(S.nni||[])].some(t=>t.city===c&&!t.pz&&t.tier>G.maxP)||ixIdsIn(c).some(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&S.ixp[x]>G.maxP))return tr('ports.a_port_here_is_bigger_than',{pn:G.pn});
+  if([...S.transit,...S.pni,...(S.nni||[])].some(t=>t.city===c&&!t.pz&&t.tier>G.maxP)||ixIdsIn(c).some(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&S.ixp[x]>G.maxP)||txOn()&&txCusts().some(b=>b.city===c&&b.pt&&b.pt[0]>G.maxP))return tr('ports.a_port_here_is_bigger_than',{pn:G.pn});
   if(S.links.some(l=>(l.a===c||l.b===c)&&(l.kind==='df'||l.kind==='spec')&&(l.ch||[]).some(o=>OPT[o]&&OPT[o].rg>G.cls))||lpOn()&&(lpIx().ends.get(c)||[]).some(k=>OPT[k.x.o].rg>G.cls))return tr('ports.a_fibre_here_uses_optics_this');
   if(portsUsed(c,g)>portsMax(c,g))return tr('ports.you_use_u_ports_here_and',{u:fmtPorts(portsUsed(c,g)),r:p.routers||1,model:G.n,max:portsMax(c,g)});return '';}

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- A new challenge, Wholesale: the networks on the map can buy transit from you, and you can charge for peering. Switch it on in Mad Scientist when you start a new game; networks without it play as before (#636).
+- In the Wholesale challenge, small networks that pay an upstream in a city where you have a POP ask to buy from you when your price saves them enough. You set how far under the street price you sell; each customer pays for its Gbps and its port, brings its own customers' traffic with it, and renews, haggles or leaves at the end of its term (#636).
+- In the Wholesale challenge, your peering policy decides who gets you for free and who has to buy. One card holds it all: who may peer, what a PNI costs the other network, whether you sell transit, and a preview of what a change ends before you confirm it (#636).
+- In the Wholesale challenge, your own exchange has a market: networks join or leave it over its price and who else is there, and a public exchange that loses members to yours cuts its prices (#636).
+- In the Wholesale challenge, networks remember how you treat them. They ask to peer by themselves, sellers cut their prices where you win their customers, and a big network you send far more traffic than it sends back may de-peer you after a month's notice (#636).
+- In the Wholesale challenge, Tier 1 is something you hold: for 30 days nearly all your traffic has to flow without transit, and the NOC intern can get you there city by city. While you hold it, ministries and banks offer contracts only a Tier 1 can sign (#636).
 - The level card now says that levels count peak IP traffic. Circuits, waves and fiber you sell don't add to it, and the card tells you so once you sell them (#635).
 
 ## [5.19.0] — 2026-12-24

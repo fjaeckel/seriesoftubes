@@ -23,6 +23,9 @@ const REQS={
  // The shark's orbit promise (99-pie-sales.js): a full sky, a crust at least PIE_PROMISE in orbit. Never on an ordinary offer.
  skyfull:{only:true,bonus:0,l:()=>tr('requirements.promised_a_full_sky',{p:pct(PIE_PROMISE)}),ok:()=>pieHubs().some(id=>pieCov(id)>=PIE_PROMISE)},
  puns:{l:tr('requirements.their_ceo_hates_puns_please_do'),bonus:.05,ok:()=>true},
+ // A Tier 1 tender's (49-transit-policy.js): met while Tier 1 is held and through the cure after it is lost (amber then,
+ // with the day it re-tenders). Never on an ordinary offer.
+ tier1:{only:true,ip:true,bonus:0,l:()=>t1Cure()?tr('requirements.tier1_cure',{date:dateStr(S.tx.t1.l+T1B_CURE)}):tr('requirements.only_signs_with_a_tier_1'),ok:()=>t1Holds(),amb:()=>t1Cure()},
 };
 /* terrestrialPath() asked for many customers at once (the daily mood check, 10-day-tick.js): the islands the live land
    links make, worked out the first time one asks (TERR.m: city -> island), and two cities with a land path are two
@@ -38,7 +41,7 @@ function terrestrialPath(a,b){if(TERR&&TERR.S===S){if(TERR.gen!==RW.gen||!TERR.m
 const reqOk=b=>(b.reqs||[]).every(k=>REQS[k]&&REQS[k].ok(b));
 // Some requirements only make sense for some customers: nobody can reach another continent without getting wet.
 const reqCan=(k,b)=>!REQS[k].can||REQS[k].can(b);
-function reqList(o){return (o.reqs||[]).map(k=>{const ok=REQS[k].ok(o),lab=typeof REQS[k].l==='function'?REQS[k].l(o):REQS[k].l;return `<div class="meta"><b style="color:${ok?'var(--eye)':'var(--bad)'}">${ok?'✓':'✗'}</b> ${esc(lab)}</div>${!ok&&k==='diverse'?divWhy(o):''}`;}).join('');}
+function reqList(o){return (o.reqs||[]).map(k=>{const ok=REQS[k].ok(o),am=ok&&!!REQS[k].amb&&REQS[k].amb(o),lab=typeof REQS[k].l==='function'?REQS[k].l(o):REQS[k].l;return `<div class="meta"><b style="color:${am?'var(--warn)':ok?'var(--eye)':'var(--bad)'}">${am?'!':ok?'✓':'✗'}</b> ${esc(lab)}</div>${!ok&&k==='diverse'?divWhy(o):''}`;}).join('');}
 /* diversePaths(): a shortest path by hops over the live links (and VXCs to remote cities), then another one that shares
    none of its risks. divGraph() numbers the cities and the risks and lists each city's links once, in list order, as
    disjointOn() reads them; divOn() asks it, so many pairs on one network (spots0(), opsDecomSafe()) share one graph. The

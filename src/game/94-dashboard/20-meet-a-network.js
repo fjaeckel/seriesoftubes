@@ -21,9 +21,9 @@ function nearestSpot(id){const x=meetSpots(id)[0];return x&&!S.pops[x.c]?x:null;
 // Networks you reach only through transit, biggest first: what stands between you and Tier 1.
 const ntLost=()=>NETS.filter(n=>!R.nt[n.id]&&!n.fed).sort((a,b)=>NSH[b.id]-NSH[a.id]);
 function t1Card(){const cur=GOALS.find(g=>S.done[g.id]===undefined);if(!((cur&&cur.id==='t1')||S.won||broker()&&S.baronWon)||isTier1())return '';
-  const need=t1Need(),miss=need.filter(n=>!S.pni.some(p=>p.net===n.id&&pniOn(p))),club=t1Club(),lost=ntLost(),nb=n=>btn(esc(n.name),'netFocus',{id:n.id},'ghost sm');
+  const need=t1Need(),miss=need.filter(n=>txOn()?!t1PniOk(n):!S.pni.some(p=>p.net===n.id&&pniOn(p))),club=t1Club(),lost=ntLost(),nb=n=>btn(esc(n.name),'netFocus',{id:n.id},'ghost sm');
   let h=`<div class="pcard"><div class="eyebrow">${tr('common.goal')} · ${tr('common.go_transit_free_tier_1')}</div><div class="pt">${tr('meet_a_network.road_to_tier_1')}</div>`;
-  h+=pRow({l:tr('meet_a_network.transit_ports_to_cancel'),v:S.transit.length?0:1,max:1,txt:S.transit.length?String(S.transit.length):'✓'});
+  h+=txOn()?t1CardRows():pRow({l:tr('meet_a_network.transit_ports_to_cancel'),v:S.transit.length?0:1,max:1,txt:S.transit.length?String(S.transit.length):'✓'});
   h+=pRow({l:tr('meet_a_network.pnis_with_every_tier_1'),v:need.length-miss.length,max:need.length,txt:`${need.length-miss.length} / ${need.length}`});
   if(miss.length)h+=`<div class="btns">${miss.map(nb).join('')}</div>`+(club.ok?'':`<p class="why">${tr('meet_a_network.tier_1s_only_take_a_pni',{list:club.missing.join(', ')})}</p>`);
   h+=pRow({l:tr('meet_a_network.reach_without_transit'),v:Math.min(R.reachNT,0.999),max:0.999,txt:`${reachPct(R.reachNT)} / 99.9%`});
@@ -32,3 +32,9 @@ function t1Card(){const cur=GOALS.find(g=>S.done[g.id]===undefined);if(!((cur&&c
   // The Tier 1s still missing have their buttons above: here come the biggest of the rest, on one line.
   if(lost.length)h+=`<div class="btns">${lost.filter(n=>!miss.includes(n)).slice(0,2).map(nb).join('')}${btn(trn('meet_a_network.all_n_out_of_reach',lost.length),'netFilter',{f:'out'},'pink sm')}</div>`;
   return h+'</div>';}
+// Wholesale: the month held, transit's share with the cities still over it, and the service Tier 1 asks for.
+function t1CardRows(){const t=S.tx.t1,sh=txTShare(),sf=t1Sf(),cs=t1Cities();
+  let h=pRow({l:tr('tier1.card_hold'),v:t.r,max:T1_HOLD,txt:`${t.r} / ${T1_HOLD}`});
+  h+=pRow({l:tr('tier1.card_share'),v:sh<=T1_TX?1:T1_TX/sh,max:1,txt:`${t1Pc(sh)} / ${t1Pc(T1_TX)}`});
+  if(sh>T1_TX&&cs.length)h+=`<p class="why">${trn('tier1.card_cities',cs.length,{list:t1List(cs.map(x=>esc(CITY[x.c].name)))})}</p>`;
+  return h+pRow({l:tr('tier1.card_served'),v:Math.min(sf,T1_SF),max:T1_SF,txt:`${t1Pc(sf)} / ${pct(T1_SF)}`});}

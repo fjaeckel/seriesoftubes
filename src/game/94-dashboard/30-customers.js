@@ -1,5 +1,6 @@
 /* ---------- customers overview (#13, #14, #15) ---------- */
-const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.fiber?b.rate:b.bw*b.rate;};
+// A transit customer (Wholesale) also pays for its port (49-transit-sales.js).
+const bizMo=b=>{const T=BIZ_T[b.type];return T.event?0:T.fiber?b.rate:b.bw*b.rate+(b.pt?txPortMo(b):0);};
 // The bandwidth a customer buys from you: every site of an SD-WAN, the waves of a managed wave; dark fiber and spectrum carry none of yours.
 const bizGbps=b=>{const T=BIZ_T[b.type];return b.type==='mwave'?(b.g||0)*(b.slots||1):T.fiber?0:T.sdwan&&b.sites?b.bw*b.sites.length:b.bw||0;};
 // Why a customer is unhappy, in the same terms the daily mood update uses.
@@ -10,6 +11,7 @@ function bizWhy(b){const T=BIZ_T[b.type],out=[];if(T.event&&!eventLive(b))return
   if(b.type==='scrub'&&!hasScrub())out.push(tr('common.needs_a_scrubbing_center'));
   {const q=b.type==='scrub'&&scrubFar(b.city);if(q)out.push(tr('customers.attacks_on_city_are_hauled_to',{city:CITY[b.city].name,to:CITY[q.to].name,ms:Math.round(q.ms)}));}
   for(const k of b.reqs||[])if(REQS[k]&&!REQS[k].ok(b))out.push(typeof REQS[k].l==='function'?REQS[k].l(b):REQS[k].l);
+  out.push(...t1bWhy(b));// a Tier 1 tender while the cure runs: the day it re-tenders (49-transit-policy.js)
   return out;}
 const moodCls=m=>m<30?'bad':m<60?'warn':'';
 const custStats=()=>{const bz=S.biz.filter(b=>!BIZ_T[b.type].event),mo=bz.reduce((a,b)=>a+bizMo(b),0);
@@ -40,5 +42,5 @@ function custSection(){const F=UI.kf||{};let h=`<div class="panel2" id="custSec"
   const trend=b=>b.pm===undefined||Math.abs(b.mood-b.pm)<0.05?'':b.mood>b.pm?' <span style="color:var(--eye)">▲</span>':' <span style="color:var(--bad)">▼</span>';
   const sorts=[['mood',tr('common.happiness')],['mo',tr('common.per_month')],['bw',tr('common.bandwidth')],['name',tr('common.name')],['city',tr('common.where')]];
   h+=`<div class="seg" style="margin-bottom:4px">${sorts.map(([k,l])=>segB(l+(sk===k?(dir>0?' ▲':' ▼'):''),'custSort',{k},sk===k)).join('')}</div>`;
-  h+=rows.slice(0,listN('cust')).map(b=>{const why=bizWhy(b),grace=S.day-(b.since||0)<15;const lt=pieLandTxt(b);return `<div class="row${UI.custHi===b.id?' hi':''}" data-cid="${b.id}"><div class="grow"><div class="nm">${esc(b.name)} <span class="meta">${esc(BIZ_T[b.type].l)}</span></div><div class="meta">${esc(where(b))}${lt?' · '+lt:''}${BIZ_T[b.type].event||!bizGbps(b)?'':' · '+fmtG(bizGbps(b))} · ${BIZ_T[b.type].event?esc(bTerms(b)):tr('common.price_mo',{price:fmt$(bizMo(b))})}${grace?` · ${tr('common.provisioning_n_d_grace',{n:15-(S.day-(b.since||0))})}`:''}${clTermTxt(b)?' · '+clTermTxt(b):''}${hsSlotTxt(b)?' · '+hsSlotTxt(b):''}</div>${bRisk(b)}${why.length?`<div class="why">${why.map(esc).join(' · ')}</div>`:''}<div class="bar ${moodCls(b.mood)}"><i style="width:${b.mood}%"></i></div><div class="meta">${tr('common.happiness_p',{p:Math.round(b.mood)})}${trend(b)}</div>${(x=>x?`<div class="btns">${x}</div>`:'')(pieXLinks(b,'noc')+(S.fed&&why.length&&fedBlame(b,bizSf(b))?btn(tr('fedplay.peer_with_players'),'fpLost',{},'ghost sm'):''))}</div>${btn(tr('common.open'),'custGo',{id:b.id},'ghost sm')}</div>`;}).join('');
+  h+=rows.slice(0,listN('cust')).map(b=>{const why=bizWhy(b),grace=S.day-(b.since||0)<15;const lt=pieLandTxt(b);return `<div class="row${UI.custHi===b.id?' hi':''}" data-cid="${b.id}"><div class="grow"><div class="nm">${esc(b.name)} <span class="meta">${esc(BIZ_T[b.type].l)}</span></div><div class="meta">${esc(where(b))}${lt?' · '+lt:''}${BIZ_T[b.type].event||!bizGbps(b)?'':' · '+fmtG(bizGbps(b))} · ${BIZ_T[b.type].event?esc(bTerms(b)):tr('common.price_mo',{price:fmt$(bizMo(b))})}${grace?` · ${tr('common.provisioning_n_d_grace',{n:15-(S.day-(b.since||0))})}`:''}${clTermTxt(b)?' · '+clTermTxt(b):''}${hsSlotTxt(b)?' · '+hsSlotTxt(b):''}</div>${bRisk(b)}${why.length?`<div class="why">${why.map(esc).join(' · ')}</div>`:''}<div class="bar ${moodCls(b.mood)}"><i style="width:${b.mood}%"></i></div><div class="meta">${tr('common.happiness_p',{p:Math.round(b.mood)})}${trend(b)}</div>${(x=>x?`<div class="btns">${x}</div>`:'')(pieXLinks(b,'noc')+txNetB(b)+(S.fed&&why.length&&fedBlame(b,bizSf(b))?btn(tr('fedplay.peer_with_players'),'fpLost',{},'ghost sm'):''))}</div>${btn(tr('common.open'),'custGo',{id:b.id},'ghost sm')}</div>`;}).join('');
   return h+listMore('cust',rows.length,n=>trn('customers.n_more_customer',n))+`</div>`;}
