@@ -31,16 +31,17 @@ const txIxDoor=n=>Object.keys(S.myIx).find(x=>{const m=S.myIx[x],c=ixCity(x);
 // The terms it would get: one never asked to pay gets cost shared where you charge; "join my exchange" without one it
 // could join is cost shared.
 function txPniT(n){const t=S.tx.pp.pni;if((t==='paid'||t==='ix')&&!txPpAsked(n))return 'share';return t==='ix'&&!txIxDoor(n)?'share':t;}
-/* The ledger's pp: a PNI on your terms (p: one it has, weighed at your paid level), what it costs the network a month
+/* The ledger's pp: a PNI on your terms (ps: the ones it has, weighed together at your paid level, since they carry the
+   same traffic between them), what it costs the network a month
    (the fee, its part of the PNI's monthly price and of a new one's setup over TX_PAYBACK months) and what it is worth
    (a peered Gbps at TX_PEERV (49-own-exchange-market.js) times what it pays for transit, as far as you send it traffic); g its gain over its bill,
    as the ledger's other gains. null where there is nothing to weigh, and for a Tier 1 asked to pay: it never does. */
-function txPpG(n,L,p){const t=p?(S.tx.pp.pni==='paid'&&txPpAsked(n)?'paid':null):txPniT(n);if(!t||t==='ix'||!L||!(L.pay>0)||!(L.bw>0))return null;
+function txPpG(n,L,ps){const t=ps?(S.tx.pp.pni==='paid'&&txPpAsked(n)?'paid':null):txPniT(n);if(!t||t==='ix'||!L||!(L.pay>0)||!(L.bw>0))return null;
   if(t==='paid'&&n.type==='t1')return null;
   const id=n.id,dem=R.demTo[id]||0;let mo,set=0;
-  if(p)mo=(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1);
+  if(ps)mo=ps.reduce((a,p)=>a+(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1),0);
   else{let k=pniMin(id);while(k+1<PORT.length&&portShown(k+1)&&PORT[k].g<dem)k++;mo=PORT[k].pni;set=1500+PORT[k].setup/2;}
-  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?txPnif(S.tx.pp.pf):0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*TX_PEERV*Math.min(L.bw,dem);
+  const sh=t==='paid'?1:t==='free'?0:txAskSh({net:id}),fee=t==='paid'?txPnif(S.tx.pp.pf)*(ps?ps.length:1):0,cost=fee+sh*(mo+set/TX_PAYBACK),v=L.pay*TX_PEERV*Math.min(L.bw,dem);
   return {t,fee,sh,cost,v,g:(v-cost)/(L.pay*L.bw)};}
 // Could it ask for a new PNI with you: its own minimum met in its city, where you have a POP and an exchange port (a
 // request names one), no PNI yet, and it would take one (peerOk()).
@@ -61,28 +62,37 @@ function txAutoNo(n,k,d){const id=n.id;txMood(id,'auto');txMSet(id,e=>{e.na=d+TX
 // A notice over price ('fee') or the policy ('push'): a month, then a dispute (48-peering-disputes.js).
 function txPpNotice(n,w,d){if(!txGrudgeStart(n.id,w,d+TX_NOTICE))return;
   toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id:n.id}}]);}
+/* What a network does about its PNIs ps at your price lv: due those not paid at it yet; take the ones of them it pays
+   for, the busiest first (then the biggest: one it stopped using carries nothing), as long as all it pays for
+   together are worth their bill; rest the others, which it stops
+   using, unless it is big and would pay for none at all: then it gives notice (fight). */
+function txPpTake(n,L,ps,lv){const due=ps.filter(p=>!(p.fee>=lv)),keep=ps.filter(p=>p.fee>=lv),take=[],u=p=>R.usePni[p.id]||0,g=p=>pniG(p)*(p.n||1);
+  if(L)for(const p of due.slice().sort((a,b)=>u(b)-u(a)||g(b)-g(a))){const P=txPpG(n,L,[...keep,...take,p]);if(!(P&&P.g>0))break;take.push(p);}
+  const rest=due.filter(p=>!take.includes(p));return {due,take,rest,paid:keep.length+take.length,fight:rest.length>0&&!keep.length&&!take.length&&txBigPp(n)};}
+const txPpPay=(ps,lv)=>{for(const p of ps){p.fee=lv;p.sh=1;delete p.q;}};
 /* A network's month with its PNIs (from txDecide() before its choice, and txPpDay() for networks the monthly driver
    does not visit): a PNI it stopped using comes back once you no longer charge it; while you charge, a PNI under your
-   level is weighed at it: taken (fee, it pays all of the PNI), or a big network gives notice, a small one stops using
-   it a month later. Then a big network pushed off the public exchanges with nowhere to go gives notice. Says whether
-   the month was spent. */
+   level is weighed at it (txPpTake()): taken (fee, it pays all of the PNI), or the network stops using it a month later,
+   or a big one that would pay for none gives notice. Then a big network pushed off the public exchanges with nowhere
+   to go gives notice. Says whether the month was spent. */
 function txPpMonth(n,L,d){const id=n.id;if(txDark(id)||txNotice(id))return false;
   const ps=S.pni.filter(p=>p.net===id&&pniOn(p)),paid=S.tx.pp.pni==='paid'&&txPpAsked(n),lv=txPnif(S.tx.pp.pf),v={net:esc(n.name)};let did=false;
   const back=ps.filter(p=>'q' in p&&!(paid&&!(p.fee>=lv)));
   if(back.length){for(const p of back)delete p.q;toast(tr('paid_peering.back',v),'good');}
-  const due=paid?ps.filter(p=>!(p.fee>=lv)):[];
-  if(due.length){did=true;const P=txPpG(n,L,due[0]);
-    if(P&&P.g>0){for(const p of due){p.fee=lv;p.sh=1;delete p.q;}toast(tr('paid_peering.takes',{...v,price:fmt$(lv)}),'good');}
-    else if(txBigPp(n))txPpNotice(n,'fee',d);
-    else{const q=due.filter(p=>!('q' in p));for(const p of q)p.q=d+TX_NOTICE;if(q.length)toast(tr('paid_peering.stops',{...v,price:fmt$(lv),date:dateStr(d+TX_NOTICE)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}}
+  const T=paid?txPpTake(n,L,ps,lv):null;
+  if(T&&T.due.length){
+    if(T.take.length){did=true;txPpPay(T.take,lv);toast(tr('paid_peering.takes',{...v,price:fmt$(lv)}),'good');}
+    if(T.fight){did=true;txPpNotice(n,'fee',d);}
+    else{const q=T.rest.filter(p=>!('q' in p));for(const p of q)p.q=d+TX_NOTICE;if(q.length){did=true;toast(tr('paid_peering.stops',{...v,price:fmt$(lv),date:dateStr(d+TX_NOTICE)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}}}
   if(!did&&txBigPp(n)&&txPushed(n)&&!txFreeOf(id)&&!txGrudge(id)){const th=Math.max(0,thrIn(id)),P=txPpCan(n,L)?txPpG(n,L):null;
     if(!(L.g.ix!=null&&L.g.ix>th)&&!(P&&P.g>th)){txPpNotice(n,'push',d);did=true;}}
   return did;}
 // Step 2 for a notice over price or the policy: withdrawn once your terms fit it again (you charge less or not at all,
 // it would pay, you let it in, the policy no longer pushes it, or it found its own way to you).
 function txPpBack(n,L,e,d){const id=n.id;let ok;
-  if(e.gw==='fee'){const lv=txPnif(S.tx.pp.pf),due=S.tx.pp.pni==='paid'&&txPpAsked(n)?S.pni.filter(p=>p.net===id&&!(p.fee>=lv)):[];
-    const P=due.length?txPpG(n,L,due[0]):null;ok=!due.length||P&&P.g>0;if(ok&&P)for(const p of due){p.fee=lv;p.sh=1;delete p.q;}}
+  if(e.gw==='fee'){const lv=txPnif(S.tx.pp.pf),T=S.tx.pp.pni==='paid'&&txPpAsked(n)?txPpTake(n,L,S.pni.filter(p=>p.net===id),lv):null;
+    // one on order counts too
+    ok=!T||!T.fight;if(ok&&T)txPpPay(T.take,lv);}
   else ok=!txPushed(n)||txFreeOf(id);
   if(!ok)return;txGrudgeEnd(id);toast(tr('paid_peering.withdrawn',{net:esc(n.name)}),'good');}
 // The networks the monthly driver does not visit (txCands(): content networks, open ones) on their own day of the
@@ -171,10 +181,9 @@ function txPrevPni(V,s0){const lv=txPnif(S.tx.pp.pf),paid=S.tx.pp.pni==='paid',b
   for(const p of S.pni)if(pniOn(p)&&!txDark(p.net)&&NET[p.net]){if(!by.has(p.net))by.set(p.net,[]);by.get(p.net).push(p);}
   let mo0=0,mo1=0,re=0,na=0,pay=0,stop=0;const nt=[];
   for(const [id,ps] of by){const n=NET[id],asked=paid&&txPpAsked(n);for(const p of ps)if(txPniUse(p))mo0+=p.fee||0;
-    const due=asked?ps.filter(p=>!(p.fee>=lv)):[];
-    if(!due.length){for(const p of ps)if(txPniUse(p)&&asked)mo1+=Math.min(p.fee||0,lv);continue;}
-    re+=due.length;na++;const L=txLedger(n),P=L?txPpG(n,L,due[0]):null;
-    if(P&&P.g>0){pay++;mo1+=lv*ps.length;}else if(txBigPp(n))nt.push(id);else stop++;}
+    const T=asked?txPpTake(n,txLedger(n),ps,lv):null;
+    if(!T||!T.due.length){for(const p of ps)if(txPniUse(p)&&asked)mo1+=Math.min(p.fee||0,lv);continue;}
+    re+=T.due.length;na++;mo1+=lv*T.paid;if(T.take.length)pay++;if(T.fight)nt.push(id);else if(T.rest.length)stop++;}
   const of=n=>tr('city_panel.a_of_b',{a:n,b:na});
   if(na){V.kv.push([tr('paid_peering.nets_asked'),`${na} · ${trn('paid_peering.n_pnis',re)}`],[tr('paid_peering.nets_pay'),of(pay)]);if(stop)V.kv.push([tr('paid_peering.nets_stop'),of(stop)]);}
   if(nt.length){V.kv.push([tr('paid_peering.notice_from'),txNames(nt)]);const O=S.tx.ovr,had=nt.map(id=>O[id]);

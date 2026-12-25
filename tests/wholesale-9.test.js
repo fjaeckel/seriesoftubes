@@ -558,6 +558,34 @@ test('re-pricing: a network that finds the fee worth it pays, a small one stops 
   assert.deepEqual(errors, []);
 });
 
+test('a network weighs the fees of all its PNIs together, not one at a time', t => {
+  const { ev, errors } = game(t);
+  const more = (id, n) => ev(`for(let i=0;i<${n};i++)S.pni.push({id:'${id}'+i,city:'fra',net:'${id}',tier:1,site:'a',ready:0})`);
+  const count = () => J(ev, "['fee','q'].map(k=>S.pni.filter(p=>k in p).length)");
+  // What the preview says your PNIs would earn: the income line's second amount.
+  const says = (id, n) => assert.ok(ev(`(()=>{const V={kv:[],note:[]};R.demTo['${id}']=800;txPrevPni(V);return JSON.stringify(V.kv)})()`).includes(ev(`' → '+tr('common.price_mo',{price:fmt$(${n}*TX_PNIF[0])})`)), `the preview: ${n} fees`);
+  // bgs peers over a dozen PNIs: it pays for as many as their traffic is worth, and stops using the rest.
+  ev("S.tx.pp.pni='paid';S.tx.pp.pf=0"); more('bgs', 12); ev('R.demTo.bgs=800');
+  const L = 'const L=txLedger(NET.bgs)', worth = ev(`(()=>{${L};return txPpG(NET.bgs,L,[S.pni[0]]).v})()`), one = ev(`(()=>{${L};return txPpG(NET.bgs,L,[S.pni[0]]).cost})()`), n = Math.floor(worth / one);
+  assert.ok(n > 0 && n < 12);
+  says('bgs', n); decide(ev, 'bgs', 800);
+  assert.deepEqual(count(), [n, 12 - n]);
+  // With that settled, its months are its own again.
+  assert.equal(ev("txPpMonth(NET.bgs,txLedger(NET.bgs),S.day+TX_SLOT)"), false);
+  // Ordered one after the other comes to the same.
+  ev('S.pni=[]'); pni(ev, 'bgs'); decide(ev, 'bgs', 800);
+  assert.deepEqual(count(), [1, 0]);
+  more('bgs', 11); says('bgs', n); decide(ev, 'bgs', 800);
+  assert.deepEqual(count(), [n, 12 - n]);
+  // rtc is big: it gives notice over a price at which it would pay for none, and withdraws at one at which it pays for some.
+  ev('S.pni=[];S.tx.m={};TX_PNIF[2]=1e6;S.tx.pp.pf=2'); more('rtc', 12); decide(ev, 'rtc', 800);
+  assert.deepEqual([J(ev, 'S.tx.m.rtc').gw, ...count()], ['fee', 0, 0]);
+  ev('S.tx.pp.pf=0;S.day+=TX_SLOT'); decide(ev, 'rtc', 800);
+  assert.equal(ev("!!txNotice('rtc')"), false);
+  const [f] = count(); assert.ok(f > 0 && f < 12, 'some paid, not all');
+  assert.deepEqual(errors, []);
+});
+
 test('a Tier 1 asked to pay gives notice and goes dark; a big network pushed off with nowhere to go gives notice; a small one never does', t => {
   const { ev, errors } = game(t);
   pni(ev, 'lvl');
