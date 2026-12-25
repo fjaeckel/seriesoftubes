@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The level card now says that levels count peak IP traffic. Circuits, waves and fiber you sell don't add to it, and the card tells you so once you sell them (#635).
+
 ## [5.19.0] — 2026-12-24
 
 - Three new customer levels after level 13, for networks that are good and not just big. Level 14 wants every city to keep its traffic when any of your ten busiest metros goes dark, level 15 wants fast routes with 800G of room between your best POPs on six continents, and level 16 is a year at 99.5% served, with twelve bad days allowed (more in BGP at 3 a.m. and with Perseverance) and four real blackouts. None of them needs more traffic than level 13.
