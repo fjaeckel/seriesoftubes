@@ -270,7 +270,7 @@ test('sixteen customer levels: thirteen of size, each harder than the last, then
   assert.equal(fake(ev, 79, ['EU', 'AM', 'AS', 'OC', 'SA', 'AF'], 60000), 12, 'level 13 needs 80 POPs');
   assert.equal(fake(ev, 80, ['EU', 'AM', 'AS', 'OC', 'SA', 'AF'], 50000), 13);
   ev("S.lvl=8;S.pops={fra:S.pops.fra||{day:0,routers:1,rgen:0}};renderAll()");
-  assert.equal(ev("lvlItems().map(x=>x.l+':'+x.max).join()"), 'Peak traffic:21000,POPs:40,Continents:6');
+  assert.equal(ev("lvlItems().map(x=>x.l+':'+x.max).join()"), 'Peak IP traffic:21000,POPs:40,Continents:6');
   assert.deepEqual(errors, []);
 });
 
@@ -300,6 +300,20 @@ test('old saves keep their level; nonsense levels are clamped', () => {
   ev("UI.left='goals';UI.leftOpen=true;renderAll()");
   assert.match(ev("document.getElementById('leftBody').textContent"), /Customer level 16 of 16/);
   assert.match(ev("document.getElementById('leftBody').textContent"), /Boring Utility/);
+  assert.deepEqual(errors, []);
+});
+
+test('the level card says only IP traffic counts, and tells a network selling circuits why (#635)', () => {
+  const { ev, errors } = load();
+  fresh(ev);
+  ev("UI.left='goals';UI.leftOpen=true;renderAll()");
+  const body = () => ev("document.getElementById('leftBody').textContent");
+  assert.ok(body().includes(ev("tr('progress.peak_ip_traffic')")));
+  assert.match(ev('LEVELS[1].req'), /IP/);
+  const why = ev("tr('progress.only_ip_traffic_counts_toward')");
+  assert.ok(!body().includes(why), 'no note without circuits');
+  ev("S.biz.push({id:'k',type:'l2vpn',name:'Big Circuit',city:'fra',city2:'ams',bw:100,rate:10,reqs:[],mood:80,since:0,day:0,route:'normal'});renderAll()");
+  assert.ok(body().includes(why));
   assert.deepEqual(errors, []);
 });
 
