@@ -22,7 +22,7 @@ const HUT_MO=600,AMP_RW=12000,PAIRS_RW=24,OPT_BULK=0.85,ampUp=own=>own&&optRw()?
 /* Your own trench holds more than one fiber pair (#35). Once a ROADMaster is full you can light the next pair:
    another ROADMaster and another chain of amplifiers, 64 more channels. Regen huts are shared. */
 const isRdm=y=>y==='roadm'||y==='cl'||!!DF_SYS[y]&&!!DF_SYS[y].rw;
-const PAIRS_MAX=4,PAIRS_BIG=8,PAIRS_LV=12,SUB_PAIRS_MAX=8,SUB_PAIR_UP=1500000,pairsMax=l=>l.seat?Math.max(1,l.pairs|0):l.cs?sysPairsMax(l):l.sub?SUB_PAIRS_MAX:optRw()?PAIRS_RW:glassLvl()>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,chMax=l=>DF_SYS[l.sys].max*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
+const PAIRS_MAX=4,PAIRS_BIG=8,PAIRS_LV=12,SUB_PAIRS_MAX=8,SUB_PAIR_UP=1500000,pairsMax=l=>l.seat?Math.max(1,l.pairs|0):l.cs?sysPairsMax(l):l.sub?SUB_PAIRS_MAX:optRw()?trCap(l):glassLvl()>=PAIRS_LV?PAIRS_BIG:PAIRS_MAX,chMax=l=>DF_SYS[l.sys].max*(isRdm(l.sys)&&l.own?Math.max(1,l.pairs|0):1),
   pairCost=(l,y)=>DF_SYS[y||(isRdm(l.sys)?l.sys:'roadm')].cost+(l.sub?SUB_PAIR_UP:ampCount(l.km)*ampUp(l.own)*(y?sysHx(y):1));
 /* Real optics (optRw()): a pair has a spectrum budget (ghz) instead of channel slots, and each optic takes its width of it
    at any speed it runs (the baud rate stays when the modulation drops). The fixed mux passes optics up to wmax wide.

@@ -1421,6 +1421,68 @@ test('Real optics: a join runs the weakest line system on every pair, Metro Gnom
   assert.deepEqual(errors, []);
 });
 
+test('Real optics: some spare pairs join one way and some another; the rest, its optics and its rentals stay', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  ev("ACT.buildPop({city:'par'});closeModal();S.pops.par.rgen=13;S.pops.par.routers=8;S.links.push({id:'f3',a:'ams',b:'par',kind:'df',own:true,sys:'roadm',pairs:1,ch:[],km:500,hc:true,sub:false,cable:null,ready:0,day:0,cut:0,mo:300,trench:'f3'});" +
+    "S.biz.push({id:'b1',type:'wwave',link:'f2',city:'lon',city2:'ams',slots:1,rate:1000,name:'X',bw:1,reqs:[]});compute()");
+  const J = x => JSON.parse(ev(`JSON.stringify(${x})`)), at = (a, b) => ev(`S.links.find(l=>l.spans&&edgeKey(l)===edgeKey({a:'${a}',b:'${b}'})).id`);
+  const f2 = J(`(l=>[l.ch,l.pairs|0,l.mo])(${L('f2')})`), cash = ev('S.cash');
+  ev("ACT.joinPairs({id:'f1',to:'f2',n:23})");
+  assert.equal(ev('S.links.length'), 3, 'f1 has two pairs lit: 22 to spare');
+  ev("ACT.joinPairs({id:'f1',to:'f2',n:4});ACT.joinPairs({id:'f3',to:'f2',n:2})");
+  const fl = at('fra', 'lon'), pl = at('par', 'lon');
+  assert.ok(ev('S.cash') < cash, 'a line system for each');
+  assert.deepEqual(J(`['f1','f2','f3','${fl}','${pl}'].map(id=>trCap(S.links.find(l=>l.id===id)))`), [20, 18, 22, 4, 2]);
+  assert.deepEqual(J(`(l=>[l.ch,l.pairs|0,l.mo])(${L('f2')})`), f2, 'what is lit stays');
+  assert.equal(ev("S.biz.map(b=>b.link).join()"), 'f2', 'and so does its customer');
+  // the trench's huts are paid once, however many fibers share it
+  assert.equal(ev("(m=>S.links.reduce((n,l)=>n+m.get(l),0))(sysAmpMo(S.day))"), ev("S.links.filter(l=>!l.spans).reduce((n,l)=>n+ampCount(l.km)*HUT_MO,0)"));
+  // one dig-up in the shared trench takes all three down, the fiber beside it stays up
+  assert.deepEqual(J("S.links.map(l=>cutHits(l,'f2'))"), [false, true, false, true, true]);
+  // it lights no more pairs than it holds, and has none to sell once they are lit
+  ev(`{const l=${L(pl)};for(let i=0;i<4;i++){l.ch=Array(200).fill('zr8');ACT.addPair({id:l.id});}l.ch=['tp16'];}compute()`);
+  assert.equal(ev(`pN(${L(pl)})`), 2);
+  assert.equal(ev(`pairFree(${L(pl)})`), false);
+  // a longer chain knows every trench under it, in hollow core where it was
+  ev(`ACT.joinPairs({id:'${pl}',to:'f1',n:1})`);
+  assert.equal(ev('S.links.length'), 5, 'no spare pair, no join');
+  // a save keeps the shares; an edited one never gets more pairs than the trench holds
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.deepEqual(J(`['f1','f2','f3','${fl}','${pl}'].map(id=>trCap(S.links.find(l=>l.id===id)))`), [20, 18, 22, 4, 2]);
+  assert.ok(ev(`(()=>{const s=JSON.parse(JSON.stringify(S));for(const l of s.links){delete l.pc;}s.links.find(l=>l.id==='${fl}').spans[1].pc=23;const z=migrate(s);return z.links.flatMap(jnLeaves).filter(p=>digKey(p)==='f2').reduce((n,p)=>n+(p.pc||PAIRS_RW),0);})()`) <= 24);
+  // unjoined, the pairs go back into their fibers with the optics; given up, they and the right of way go to what is left
+  ev(`ACT.unjoinDf({id:'${pl}'})`);
+  assert.deepEqual(J("['f2','f3'].map(id=>[trCap(S.links.find(l=>l.id===id)),S.links.find(l=>l.id===id).ch.filter(o=>o==='tp16').length])"), [[20, 4], [24, 1]]);
+  ev("S.biz=[];ACT.rmLink({id:'f2'});ACT.rmLink({id:'f2'})");
+  assert.equal(ev(`${L(fl)}.mo`), 200);
+  assert.equal(ev(`trCap(${L(fl)}.spans[1])`), 24);
+  assert.deepEqual(errors, []);
+});
+
+test('Real optics: a chain of joined fibers keeps every trench, and comes apart at an optical site too', t => {
+  const { ev, errors, dom } = load();
+  t.after(() => dom.window.close());
+  start(ev, ['optics']);
+  fibers(ev);
+  ev(`${L('f1')}.hc=true;S.links.push({id:'f3',a:'lon',b:'par',kind:'df',own:true,sys:'roadm',pairs:1,ch:[],km:400,sub:false,cable:null,ready:0,day:0,cut:0,mo:1,trench:'f3'});ACT.buildPop({city:'par'});closeModal();compute()`);
+  const lat = ev('S.links.reduce((a,l)=>a+linkLat(l),0)');
+  ev("ACT.joinDf({id:'f1',to:'f2'});ACT.joinDf({id:S.links.find(l=>l.spans).id,to:'f3'})");
+  assert.equal(ev('linkUnits(S.links[0]).sort().join()'), 'f1,f2,f3');
+  assert.ok(Math.abs(ev('linkLat(S.links[0])') - lat) < 1e-9);
+  ev("ACT.unjoinDf({id:S.links[0].id})");
+  // Amsterdam becomes an optical site: the two spans end there dark, the optics are on the shelf, a customer is asked about
+  ev("ACT.addCh({id:S.links.find(l=>l.spans).id,o:'tp16'});delete S.pops.ams;S.roadm={ams:{d:0,s:1}};compute()");
+  const j = ev('S.links.find(l=>l.spans).id'), n = ev(`${L(j)}.ch.length`), sp = ev("S.spares.tp16|0");
+  ev(`S.biz=[{id:'b1',type:'wwave',link:'${j}',city:'fra',city2:'lon',slots:1,rate:1000,name:'X',bw:1,reqs:[]}];ACT.unjoinDf({id:'${j}'})`);
+  assert.equal(ev('S.links.some(l=>l.spans)'), true, 'the first tap only asks');
+  ev(`ACT.unjoinDf({id:'${j}'})`);
+  assert.deepEqual(JSON.parse(ev("JSON.stringify([S.links.some(l=>l.spans),S.biz.length,S.links.filter(l=>l.id!=='f3').map(l=>l.ch.length),S.spares.tp16])")), [false, 0, [0, 0], sp + n]);
+  assert.deepEqual(errors, []);
+});
+
 test('Without Real optics no join is offered', t => {
   const { ev, errors, dom } = load();
   t.after(() => dom.window.close());

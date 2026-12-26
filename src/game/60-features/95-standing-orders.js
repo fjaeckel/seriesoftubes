@@ -319,7 +319,7 @@ const OPS_RUN={
        if(!(dfCap(l)>was))break;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(optG(o1,l))+'→'+fmtCap(optG(o2,l)));yield;}}},
  // The hottest first, while the budget lasts; ACT.addPair refuses anything a click could not do (a pair not yet full).
  *pair(X){if(!optRw())return;const at=opsP('pair','at')/100,fu=fiberUse(),u=l=>((R.load&&R.load[l.id])||0)*opsAhead()/Math.max(1,dfCap(l));
-   const ls=S.links.filter(l=>l.kind==='df'&&l.own&&!l.seat&&isRdm(l.sys)&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)&&dfCap(l)>0&&Math.max(1,l.pairs|0)<pairsMax(l)&&dfFull(l,fu)&&u(l)>=at);
+   const ls=S.links.filter(l=>l.kind==='df'&&l.own&&!l.seat&&isRdm(l.sys)&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)&&dfCap(l)>0&&Math.max(1,l.pairs|0)<pairTop(l)&&dfFull(l,fu)&&u(l)>=at);
    for(const l of ls.sort((a,b)=>u(b)-u(a))){const n=Math.max(1,l.pairs|0);if(!X.can('pair',pairCost(l)))continue;
      if(X.pay('pair',()=>{ACT.addPair({id:l.id});return (l.pairs|0)>n;})){X.did('pair',l.a+'|'+l.b);yield;}}},
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches

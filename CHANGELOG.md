@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In Real optics games you can now join only some of the spare fiber pairs of two fibers: four one way, six another, and the rest still ends in the city. What is lit or rented on the two fibers stays as it is; the joined pairs become a longer fiber of their own, with one line system to pay for. All the pairs still share their trench, so one cut takes them all down.
+- In Real optics games, a joined fiber can be taken apart at an optical site too, and one with rentals on it asks once more instead of refusing. Its optics go on the spares shelf at an optical site, where there is no router to plug them into.
+- In Real optics games, a fiber joined from three or more now remembers every stretch it is made of: a cut on any of them takes it down, hollow core keeps its speed, and it comes apart again one join at a time. Fibers already joined this way in older saves stay as they are.
 - In Real optics games, two fibers with rentals on them can now be joined: the button shows how many contracts the join ends and what they pay, and asks once more before it goes ahead.
 - In Real optics games, nothing is sold any more on a fiber that ends at an optical site. The capacity market used to rent out waves and pairs there, which then kept you from joining the fibers at that site.
 

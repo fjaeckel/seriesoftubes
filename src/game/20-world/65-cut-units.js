@@ -12,6 +12,8 @@ for(const s of CABLE_SEGS)CSEG.set('cab:'+s.cid+':'+s.i,s);
 function linkUnits(l){if(l.kind==='lp')return lpUnits(l);if(!l.cable)return l.spans?jnUnits(l):l.cs&&sysUnits(l)||[l.trench||l.id];const k=l.cable+'|'+l.a+'|'+l.b;let u=CAB_PK.get(k);
   if(!u){const p=cablePair(l.cable,l.a,l.b);u=p&&p.units||['cab:'+l.cable];CAB_PK.set(k,u);}return u;}
 // Does a cut with this ref take the link down? Its own trench or id, the whole cable, or one of its segments.
+// Two links one dig-up takes down together: a joined fiber lies in every trench of its spans.
+const sameTrench=(x,y)=>x.spans||y.spans?linkUnits(x).some(k=>linkUnits(y).includes(k)):(x.trench||x.id)===(y.trench||y.id);
 const cutHits=(l,ref)=>ref===(l.trench||l.id)||linkUnits(l).includes(ref);
 // The cut keys of a cable with a point inside a lon/lat box [west,south,east,north] (west<east; longitudes are
 // folded into -180..180): the segments there on a branched cable, the whole cable on a flat one, [] when it misses.

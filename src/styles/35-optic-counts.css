@@ -15,3 +15,6 @@
 /* The menu of line systems (Real optics): seven choices, two to a row on a phone, never wider than the sheet. */
 .seg.sysm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:4px 0 8px}
 .seg.sysm .b{min-width:0;overflow-wrap:anywhere}
+/* Joining only some spare pairs, under a fiber's join row (71-fiber-joins.js). */
+.jnp{margin:0 0 12px}
+.jnp .seg .b{min-width:44px;text-align:center}

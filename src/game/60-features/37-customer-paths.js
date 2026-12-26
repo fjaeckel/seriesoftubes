@@ -16,6 +16,7 @@ function fiberNo(b,l){const n=b.slots||1,hold=cmHoldL(l);
     return free>=n*g?'':tr('customer_paths.not_enough_spare_capacity',{free:fmtCap(free),g:fmtCap(n*g),hold});}
   if(!l.own)return tr('customer_paths.only_your_own_fiber_rents_pairs');
   if(b.type==='dfpair')return pairFree(l)?'':tr('customer_paths.its_spare_pairs_are_taken');
+  if(trPart(l)&&(b.type==='pairs'||jnSpare(l)<n))return tr('customer_paths.its_spare_pairs_are_taken');
   return S.biz.some(x=>x!==b&&x.link===l.id&&['pairs','capfib','dfpair'].includes(x.type))?tr('customer_paths.its_spare_pairs_are_taken'):'';}
 // The working fibers it could go to, those on another trench first.
 function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=new Set(cur?srlgsOf(cur):[]);

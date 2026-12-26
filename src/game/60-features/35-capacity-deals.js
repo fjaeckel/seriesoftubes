@@ -32,7 +32,7 @@ function capDealTick(d){const q=S.capDeal;if(!q||q.at!==d)return;S.capDeal=null;
   if(!out.length)return;S.offers.push(...out);
   if(toastT1(trn('capacity_deals.n_carriers_from_the_conference',out.length),'good',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]))sfx('coin');}
 // A signed deal waits for its route. Fiber pairs need a fiber of your own between the two cities.
-function capFibLink(b){return S.links.find(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)&&((l.a===b.city&&l.b===b.city2)||(l.a===b.city2&&l.b===b.city))&&!S.biz.some(x=>x!==b&&(x.type==='pairs'||x.type==='capfib'||x.type==='dfpair')&&x.link===l.id));}
+function capFibLink(b){return S.links.find(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)&&((l.a===b.city&&l.b===b.city2)||(l.a===b.city2&&l.b===b.city))&&(!trPart(l)||b.link===l.id||jnSpare(l)>=(b.slots||1))&&!S.biz.some(x=>x!==b&&(x.type==='pairs'||x.type==='capfib'||x.type==='dfpair')&&x.link===l.id));}
 function capPendTick(b,d){if(!capPend(b))return false;
   if(b.type==='capfib'){const l=capFibLink(b);if(l)b.link=l.id;}
   if(bizSf(b)>=0.95&&reqOk(b)){b.live=true;b.since=d;b.mood=100;S.stats.capDone=(S.stats.capDone||0)+1;
