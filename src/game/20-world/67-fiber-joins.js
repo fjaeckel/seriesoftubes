@@ -6,7 +6,7 @@
    reach over the whole length (spanKm() reads l.km, the sum) and latency the sum of the spans' (linkLat()).
    Its cut units are its spans' own trench keys (linkUnits()), the same keys a cut already uses on land, so a cut on
    either span takes it down, and a fiber leased into that trench still shares its fate. Unjoining puts the spans back.
-   Only between two of your own land fibers, both built and up, with no customer on either. */
+   Only between two of your own land fibers, both built and up. Customers on either (jnBiz()) are let go by the join. */
 const JN_MAX=8;// spans in one joined fiber, every level counted
 const jnOther=(l,c)=>l.a===c?l.b:l.a;
 // The leaf spans in order from city `from` (an end of l): [[span, from, to], …].
@@ -30,14 +30,15 @@ function jnWhy(x,y){const ok=l=>l&&l.kind==='df'&&l.own&&!l.sub&&!l.cable&&!l.se
   const b=x.a===y.a||x.a===y.b?x.a:x.b===y.a||x.b===y.b?x.b:null;if(!b||jnOther(x,b)===jnOther(y,b)||noTalk(jnOther(x,b),jnOther(y,b)))return null;
   for(const l of [x,y]){const v={a:CITY[l.a].name,b:CITY[l.b].name};
     if(l.ready>S.day||l.cut>S.day||l.eqDown>S.day||(l.chFail&&l.chFail.until>S.day))return tr('joins.why_down',v);
-    if(pDown(l)>=0||l.mnt)return tr('joins.why_maint',v);
-    if(S.biz.some(c=>c.link===l.id))return tr('joins.why_customers',v);}
+    if(pDown(l)>=0||l.mnt)return tr('joins.why_maint',v);}
   // One line system end to end: one with a span limit (Metro Gnome, no huts) must reach the joined spans too.
   {const w=jnWeak(x,y),km=spanKm({km:x.km+y.km,regen:Math.min(REGEN_MAX,(x.regen|0)+(y.regen|0))});if(!sysSpanOk(w,km))return tr('line_systems.spans_km_at_most',{sys:DF_SYS[w].n,max:DF_SYS[w].maxSpan,km:km.toLocaleString()});}
   if(jnLeaves(x).length+jnLeaves(y).length>JN_MAX)return tr('joins.why_too_many',{n:JN_MAX});
   // Express waves (39-optical-grid.js) ride on only if they run from one span straight onto the other, on a ROADM.
   for(const k of [...lpsOn(x),...lpsOn(y)]){const i=k.fs.indexOf(x),j=k.fs.indexOf(y);if(i<0||j<0||Math.abs(i-j)!==1||!lpSysOk(jnWeak(x,y)))return tr('optical_grid.join_express',{city:CITY[b].name});}
   return '';}
+// The customers on either fiber: they rent it up to the POP in the middle, so a join ends their contracts.
+const jnBiz=(x,y)=>S.biz.filter(b=>b.link&&(b.link===x.id||b.link===y.id));
 // Your other fibers that meet this one at either end, for its panel: [{l, b (the POP), why}].
 const jnCands=l=>S.links.filter(x=>x!==l&&(x.a===l.a||x.b===l.a||x.a===l.b||x.b===l.b)).map(x=>{const why=jnWhy(l,x);return why===null?null:{l:x,b:x.a===l.a||x.b===l.a?l.a:l.b,why};}).filter(Boolean);
 // The fiber x and y make: weaker line system and pair count, the optics lit on both spans end to end (the rest to the

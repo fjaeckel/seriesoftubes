@@ -1371,16 +1371,21 @@ test('Real optics: two fibers joined at a POP are one fiber end to end, and unjo
   assert.deepEqual(errors, []);
 });
 
-test('Real optics: no join with customers on a fiber; sanitize drops a join whose spans are gone', t => {
+test('Real optics: a join asks before it ends the rentals on its fibers; sanitize drops a join whose spans are gone', t => {
   const { ev, errors, dom } = load();
   t.after(() => dom.window.close());
   start(ev, ['optics']);
   fibers(ev);
   ev("S.biz.push({id:'b1',type:'wwave',link:'f2',city:'lon',city2:'ams',slots:1,rate:1000,name:'X',bw:1,reqs:[]})");
-  assert.ok(ev(`jnWhy(${L('f1')},${L('f2')})`).length > 0, 'customers ride ams–lon');
-  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  ev("S.biz.push({...S.biz[0],id:'b2',link:'other'})");
+  ev("UI.sel={type:'link',id:'f1'};ACT.joinDf({id:'f1',to:'f2'})");
+  assert.equal(ev('S.links.some(x=>x.spans)'), false, 'the first tap only asks');
+  assert.equal(ev('S.biz.length'), 2);
+  // one more customer signs between the taps: it asks again
+  ev("S.biz.push({...S.biz[0],id:'b3',link:'f1'});ACT.joinDf({id:'f1',to:'f2'})");
   assert.equal(ev('S.links.some(x=>x.spans)'), false);
-  ev("S.biz=[];ACT.joinDf({id:'f1',to:'f2'})");
+  ev("ACT.joinDf({id:'f1',to:'f2'})");
+  assert.equal(ev('S.biz.map(b=>b.id).join()'), 'b2', 'only the customers on the two fibers go');
   const j = "S.links.find(x=>x.spans)";
   assert.ok(ev(`!!${j}`));
   // spans with a broken chain: the joined fiber goes, its optics to the shelf, nothing new appears

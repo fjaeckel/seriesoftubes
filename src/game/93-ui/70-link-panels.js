@@ -167,11 +167,11 @@ function dfPanel(l){
     <div class="kv">${rw?`<span>${tr('link_panels.free_spectrum_x_of_y_ghz',{x:(fc*WW_GHZ).toLocaleString(),y:ghzMax(l).toLocaleString()})}</span>`:`<span>${tr('common.free_channels')}</span><b>${fc} / ${chMax(l)}</b>`}</div>${sold.map(b=>`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(b.what||BIZ_T[b.type].l)} · ${tr('common.price_mo',{price:fmt$(b.rate)})}</div>${pathCtl(b)}</div></div>`).join('')}
     ${off?offRow():brListHtml(l,fc)}`});
     // Folded, the section still leaves the market one tap away: its window opens on this route.
-    if(!sell.startsWith('<section class="psec on'))sell+=`<div class="btns" style="margin:-2px 0 8px">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;
+    if(!osEnd(l)&&!sell.startsWith('<section class="psec on'))sell+=`<div class="btns" style="margin:-2px 0 8px">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;
   }
   // Still being built: the broker starts trading the day it is handed over, so it can be kept off the market now.
   // When live fiber already joins the two cities, the switch is that route's: it acts on the live fiber now, and says so.
-  else if(!hyper()){const k=edgeKey(l),off=!!S.cm.off[k],live=cmRoutes().has(k);
+  else if(!hyper()&&!osEnd(l)){const k=edgeKey(l),off=!!S.cm.off[k],live=cmRoutes().has(k);
     sell=`<section><h3>${tr('market.title')}</h3><p class="note">${live?(off?tr('link_panels.market_route_shared_off',{a:esc(A),b:esc(B)}):tr('link_panels.market_route_shared_on',{a:esc(A),b:esc(B)})):off?tr('link_panels.market_left_alone_at_handover'):tr('link_panels.market_trades_from_handover')}</p><div class="btns">${btn(off?tr('market.route_off'):tr('market.route_on'),'mktRoute',{k},off?'ghost sm':'pink sm')}</div></section>`;}
   // Optics first: adding capacity is what this panel is opened for. One line per model: what is lit, − count + (75-optic-counts.js).
   const ex=!pnVet()||pnOpen('h:opt'),lit=Object.keys(OPT).map(k=>[k,(l.ch||[]).filter(x=>x===k).length]).filter(x=>x[1]);
@@ -264,7 +264,7 @@ function offTransitHint(id,city){const n=NET[id],out=modeOn('outcast'),has=x=>ix
   if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:CITY[x.c].name}):tr('link_panels.not_present_in_any_of_your');}}
 function transitTop(ids,k=5){const m={};for(const id of ids)for(const [n,v] of Object.entries(R.tNet[id]||{}))m[n]=(m[n]||0)+v;return Object.entries(m).filter(([,v])=>v>0.01).sort((a,b)=>b[1]-a[1]).slice(0,k);}
 // The broker: what is listed and how the route's market looks, or the buttons to list some (#203).
-function brListHtml(l,fc){const L=l.list,free=cmRoomSpec(l),pf=l.own&&pairFree(l)&&!(L&&L.p),cut=Math.round((1-cmCut())*100),go=`<div class="btns">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;
+function brListHtml(l,fc){if(osEnd(l))return `<p class="note">${osNoSale(l)}</p>`;const L=l.list,free=cmRoomSpec(l),pf=l.own&&pairFree(l)&&!(L&&L.p),cut=Math.round((1-cmCut())*100),go=`<div class="btns">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;
   const mk=`<div class="kv"><span>${tr('broker.market',{a:CITY[l.a].name,b:CITY[l.b].name})}</span><b>${trn('broker.n_waves',free)}</b></div>`;
   if(L)return mk+`<div class="row"><div class="grow"><div class="nm">${tr('broker.listed_title')}</div><div class="meta">${[L.w?trn('broker.n_waves_left',L.w):'',...CM_W.map(p=>L[CM_L[p]]?trn('market.n_g_left',L[CM_L[p]],{g:fmtCap(CM_G[p])}):''),L.p?trn('broker.n_pairs_left',L.p):''].filter(Boolean).join(' · ')} · ${tr('market.how',{n:cut})}</div></div>${btn(tr('broker.unlist'),'unlistFiber',{id:l.id},'ghost sm')}</div>`+
     (fc-L.w>=1?`<div class="btns">${btn(tr('broker.list_more',{n:Math.min(4,fc-L.w)}),'listFiber',{id:l.id,w:Math.min(4,fc-L.w)},'ghost sm')}${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`:go);

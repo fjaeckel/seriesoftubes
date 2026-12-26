@@ -58,8 +58,8 @@ function cmRoute(a,b,ls=[]){const k=a<b?a+'|'+b:b+'|'+a,km=ls.length?Math.min(..
   // +80% between two trading cities).
   const lp=1+0.5*clamp((1.5-st)/0.4,0,1)*(fin?1.6:1);
   return {k,a,b,ls,km,sub,lat,st,lp,fin,dc:MEGA.some(m=>m.c===a||m.c===b)};}
-// The routes you hold ready dark fiber on.
-function cmRoutes(){const by=new Map();for(const l of S.links)if(l.kind==='df'&&l.ready<=S.day){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}
+// The routes you hold ready dark fiber on, between two POPs (a buyer's wave ends at one: osEnd()).
+function cmRoutes(){const by=new Map();for(const l of S.links)if(l.kind==='df'&&l.ready<=S.day&&!osEnd(l)){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}
   const rs=new Map();for(const [k,ls] of by){const [a,b]=k.split('|');rs.set(k,cmRoute(a,b,ls));}return rs;}
 /* Growth: carriers want about 15% more every year (non-AI traffic grows about that fast, AI traffic faster), up to 8
    times what they wanted at the start. */
@@ -160,7 +160,7 @@ function cmList1(r,p,s,d){const c=S.cm.p[p],lk=CM_L[p];if(!cmOn(r.k,p)||S.cm.off
   for(const l of r.ls){const h=cmHand(l,lk),n=Math.min(ok?cmSpare(l,p)+h:h,h?(p==='spec'?freeCh(l):1):Infinity);if(n>0)cmLs(l)[lk]=n;else if(l.list)l.list[lk]=0;}}
 // The listings as the thresholds want them right now (after you change a setting), without selling anything.
 function cmRelist(){const rs=cmRoutes(),sold=cmSold(rs);for(const r of rs.values())for(const p of CM_P)cmList1(r,p,sold.get(r.k)[p],S.day);cmTidy();}
-const cmTidy=()=>{for(const l of S.links)if(l.list){const L=cmClean(l.list);if(L)l.list=L;else delete l.list;}};
+const cmTidy=()=>{for(const l of S.links)if(l.list){const L=osEnd(l)?null:cmClean(l.list);if(L)l.list=L;else delete l.list;}};
 function cmDay(d=S.day){if(hyper())return; // a Hyperscaler resells its own glass at its own desk (38-hyper-resale.js)
   const C=S.cm;cmShocks(d);const rs=cmRoutes(),sold=cmSold(rs);
   for(const r of rs.values()){const s=sold.get(r.k);

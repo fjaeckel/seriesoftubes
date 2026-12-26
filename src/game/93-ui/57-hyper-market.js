@@ -30,7 +30,7 @@ function hsLfAlerts(){const L=hsLf();if(!L)return [];const b=S.biz.find(x=>x.id=
 function hsrLink(l){let h=`<section><h3>${tr('hyper_resale.title',{desk:HSR_DESK})}</h3>`;
   if(!l.own)return h+`<p class="meta">${tr('hyper_resale.leased_lead')}</p></section>`;
   const sold=S.biz.filter(b=>b.link===l.id&&(b.type==='dfpair'||b.type==='mwave'));h+=`<p class="lead">${tr('hyper_resale.lead')}</p>`;
-  h+=hsKv(tr('hyper_resale.spare_pairs'),hsrPairs(l))+hsKv(tr('link_panels.sold_as_managed_waves'),fmtCap(mwG(l)));
+  h+=osEnd(l)?`<p class="note">${osNoSale(l)}</p>`:hsKv(tr('hyper_resale.spare_pairs'),hsrPairs(l))+hsKv(tr('link_panels.sold_as_managed_waves'),fmtCap(mwG(l)));
   for(const b of sold)h+=`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(b.what||BIZ_T[b.type].l)} · ${tr('common.price_mo',{price:fmt$(b.rate)})}</div></div></div>`;
   for(const o of S.hs.rs.o.filter(o=>o.l===l.id))h+=hsrRow(o);
   return h+`<p class="note">${tr('hyper_resale.not_levels')}</p></section>`;}

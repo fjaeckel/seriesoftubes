@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In Real optics games, two fibers with rentals on them can now be joined: the button shows how many contracts the join ends and what they pay, and asks once more before it goes ahead.
+- In Real optics games, nothing is sold any more on a fiber that ends at an optical site. The capacity market used to rent out waves and pairs there, which then kept you from joining the fibers at that site.
+
 ## [5.20.0] — 2026-12-26
 
 - Customer levels now go up to 32. What the sixteen new ones ask of your network is for you to find out.

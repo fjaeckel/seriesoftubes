@@ -312,6 +312,22 @@ test('a managed wave is only sold between two POPs, never to an optical site', (
   assert.deepEqual(errors, []);
 });
 
+test('nothing is sold on a fiber that ends at an optical site, by the market, an offer or by hand', () => {
+  const { ev, errors } = load();
+  start(ev, ['optics']);
+  ev("ACT.osBuild({city:'stg'})");
+  const f = fib(ev, 'muc', 'stg'), g = fib(ev, 'fra', 'muc');
+  ev("S.biz=[];S.offers=[];for(const p of ['spec','iru'])Object.assign(S.cm.p[p],{on:true,min:1,floor:60})");
+  ev(`S.links.find(l=>l.id==='${f}').list={w:4,p:1,hw:4,hp:1};ACT.listFiber({id:'${f}',w:4})`);
+  ev("for(let i=0;i<200;i++){S.day++;cmDay(S.day);}for(let i=0;i<10;i++)for(const t of ['wwave','dfpair','pairs'])spawnSpecial(t)");
+  assert.equal(ev(`S.biz.concat(S.offers).filter(b=>b.link==='${f}').length`), 0);
+  assert.equal(ev(`S.links.find(l=>l.id==='${f}').list`), undefined, 'an old listing comes off');
+  assert.ok(ev(`S.biz.some(b=>b.link==='${g}')`), 'fiber between two POPs still sells');
+  ev(`UI.sel={type:'link',id:'${f}'};renderAll()`);
+  assert.equal(ev(`document.querySelectorAll('#panelBody [data-act="listFiber"]').length`), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('the Gbps express waves put on a fiber follow a line system changed the same day', () => {
   const { ev, errors } = load();
   start(ev, ['optics']);

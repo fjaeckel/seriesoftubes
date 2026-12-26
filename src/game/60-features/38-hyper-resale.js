@@ -31,10 +31,10 @@ function hsrPrice(l,k,g){const r=cmRoute(l.a,l.b,[l]),m=mkt()*HSR_CUT;
   return k==='iru'?{up:Math.round(cmUpList(r)*m),mo:Math.max(1,Math.round(cmList(r,'iru')*m))}:{up:0,mo:Math.max(1,Math.round(cmList(r,cmWP(g))*m))};}
 const hsrWhat=o=>{const l=S.links.find(x=>x.id===o.l);return l?(o.k==='iru'?cmWhat(l,'iru',1):cmWhat(l,cmWP(o.g),1)):'';};
 // Whether an offer can still be signed: '' or why not.
-function hsrWhy(o){const l=S.links.find(x=>x.id===o.l);if(!hsrOwn(l))return tr('hyper_resale.not_yours');
+function hsrWhy(o){const l=S.links.find(x=>x.id===o.l);if(!hsrOwn(l))return tr('hyper_resale.not_yours');if(osEnd(l))return osNoSale(l);
   if(o.k==='iru')return hsrPairs(l)>0?'':tr('hyper_resale.no_spare_pair');return hsrWaveG(l).includes(o.g)?'':tr('hyper_resale.no_room_wave',{g:fmtCap(o.g)});}
 // A carrier calls the desk: a spare pair now and then, a wave more often, on one of your own fibers.
-function hsrSpawn(d){const H=S.hs,ls=S.links.filter(l=>hsrOwn(l)&&!H.rs.o.some(o=>o.l===l.id)).sort((a,b)=>a.id<b.id?-1:1),q='rs|'+d;
+function hsrSpawn(d){const H=S.hs,ls=S.links.filter(l=>hsrOwn(l)&&!osEnd(l)&&!H.rs.o.some(o=>o.l===l.id)).sort((a,b)=>a.id<b.id?-1:1),q='rs|'+d;
   const cand=ls.map(l=>({l,p:hsrPairs(l),g:hsrWaveG(l)})).filter(x=>x.p>0||x.g.length);if(!cand.length)return false;
   const x=cand[Math.floor(hsRvU(q+'|l')*cand.length)],iru=x.p>0&&(!x.g.length||hsRvU(q+'|k')<0.35),g=iru?0:x.g[Math.floor(hsRvU(q+'|g')*Math.min(2,x.g.length))];
   const used=new Set(S.biz.filter(b=>b.link===x.l.id).map(b=>b.name)),names=hsrBuyers().filter(n=>!used.has(n)),n=names[Math.floor(hsRvU(q+'|n')*names.length)]||hsrBuyers()[0];

@@ -1,6 +1,8 @@
 // Real optics: joining two of your fibers at a POP, and unjoining (20-world/67-fiber-joins.js).
 Object.assign(ACT,{
  joinDf:({id,to})=>{const x=S.links.find(l=>l.id===id),y=S.links.find(l=>l.id===to),why=jnWhy(x,y);if(why===null)return;if(why){toast(esc(why),'bad');sfx('err');return;}
+   // Customers on them go with the join, so it asks first.
+   const gone=new Set(jnBiz(x,y)),ck='jn:'+id+':'+to+':'+gone.size;if(gone.size&&UI.confirm!==ck){UI.confirm=ck;renderPanel();return;}UI.confirm=null;if(gone.size){S.biz=S.biz.filter(z=>!gone.has(z));CM_V++;}
    const {l,back}=jnMake(x,y),b=jnOther(l.spans[0],l.a);
    S.spares=S.spares||{};for(const o of [...(x.ch||[]),...(y.ch||[])])S.spares[o]=(S.spares[o]||0)+1;for(const o of l.ch)S.spares[o]--;
    S.offers=S.offers.filter(o=>o.link!==x.id&&o.link!==y.id);S.links=S.links.filter(z=>z!==x&&z!==y);S.links.push(l);lpJoin(x,y,l);prunePairMet();UI.sel={type:'link',id:l.id};

@@ -11,6 +11,8 @@ const rdmOf=c=>S&&S.roadm&&S.roadm[c]||null,osOn=c=>!!(rdmOf(c)||{}).s,osOnly=c=
   rdmDeg=c=>Math.min(RDM_DEG_MAX,RDM_DEG+((rdmOf(c)||{}).d|0)),rdmFail=c=>(rdmOf(c)||{}).f>S.day,
   osCost=c=>Math.round(OS_COST*colo(c))+DF_SYS.roadm.cost,osMo=c=>Math.round(OS_MO*colo(c)),
   lpSysOk=y=>!!DF_SYS[y]&&y!=='lite'&&y!=='metro',lpGridOn=()=>optRw()&&glassLvl()>=DF_SYS.roadm.lvl;
+// A fiber that ends at an optical site: nothing is handed over there, so nothing on it is sold (37-fiber-market.js).
+const osEnd=l=>osOnly(l.a)||osOnly(l.b),osNoSale=l=>tr('optical_grid.no_sale_at_site',{city:CITY[osOnly(l.a)?l.a:l.b].name});
 // The line system an express wave of width w rides on fiber l: the first pair whose system is a ROADM passing it.
 function lpRide(l,w){for(const y of l.sysP||[l.sys])if(lpSysOk(y)&&(DF_SYS[y].wmax||Infinity)>=w)return y;return null;}
 /* The express waves as links, and what each fiber carries of them, kept while S.lps, S.links and LPV are the same
