@@ -56,8 +56,15 @@ function notify(msg) {
 }
 function done(msg) { notify(msg); process.exit(0); }
 function fail(msg) { notify('Stopped: ' + msg); process.exit(1); }
-const run = (cmd, argv, cwd = REPO, quiet = false) =>
-  execFileSync(cmd, argv, { cwd, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }).trim();
+function run(cmd, argv, cwd = REPO, quiet = false) {
+  try {
+    return execFileSync(cmd, argv, { cwd, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }).trim();
+  } catch (e) {
+    // xcodebuild and npm test explain a failure on stdout, which would be lost with the exception.
+    if (e.stdout) log(`${cmd} failed:\n${e.stdout.trim().split('\n').slice(-60).join('\n')}`);
+    throw e;
+  }
+}
 
 const semver = v => v.split('.').map(Number);
 const newer = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
