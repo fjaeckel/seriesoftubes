@@ -110,6 +110,37 @@ test('an optical site carries express waves through a city with no router', () =
   assert.deepEqual(errors, []);
 });
 
+test('fiber starts at an optical site too: from its panel, by a drag on the map and by a typed order (#559)', () => {
+  const { ev, errors } = load({ agent: true });
+  start(ev, ['optics']);
+  ev("ACT.osBuild({city:'prg'});ACT.osBuild({city:'bud'});ACT.osBuild({city:'stg'})");
+  // Its own button, all the way to the order.
+  ev("UI.dfSrc='spec';UI.sel={type:'city',id:'prg'};renderPanel();$('panel').querySelector('[data-act=findLink]').click();$('findIn').value='Budapest';findDraw();$('findList').querySelector('[data-act=linkTo]').click()");
+  assert.deepEqual(J(ev, 'UI.pending'), { a: 'prg', b: 'bud' });
+  assert.equal(ev("!$('modal').hidden&&!!$('modal').querySelector('[data-act=orderDf]')"), true);
+  assert.equal(ev("[...$('modal').querySelectorAll('[data-act=dfSrc],[data-act=dfMode]')].some(b=>/spec|wave/.test(b.dataset.args))"), false, 'nothing that needs a router there');
+  ev("ACT.dfSrc({v:'build'});ACT.dfSys({v:'roadm'});$('modal').querySelector('[data-act=orderDf]').click()");
+  assert.deepEqual(J(ev, 'S.links.slice(-1).map(l=>[l.a,l.b,l.kind])'), [['prg', 'bud', 'df']]);
+  assert.equal(ev('!!S.pops.prg||!!S.pops.bud'), false, 'and no POP opens at either end');
+  // With a fiber from a POP to each, an express wave rides all three.
+  ev('S.links.at(-1).ready=S.day');
+  fib(ev, 'fra', 'prg');
+  fib(ev, 'vie', 'bud');
+  assert.ok(express(ev, 'fra', 'vie', 'tp16'), 'Frankfurt–Prague–Budapest–Vienna on glass alone');
+  // The same window from a drag.
+  ev(`closeModal();UI.sel=null;UI.pending=null;cv.setPointerCapture=()=>{};cam.x=CITY.prg.x;cam.y=CITY.prg.y;cam.z=6;
+    {const at=(t,c)=>{const [x,y]=toS(CITY[c].x,CITY[c].y,0);cv.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,clientX:x,clientY:y-4}));};
+    at('pointerdown','stg');at('pointermove','prg');at('pointerup','prg');}`);
+  assert.deepEqual(J(ev, 'UI.pending'), { a: 'stg', b: 'prg' });
+  assert.equal(ev("!$('modal').hidden"), true);
+  ev('closeModal()');
+  // An agent's order is quoted without a POP, and not refused.
+  const q = J(ev, "TUBES.call('act',{action:'orderDf',args:{a:'stg',b:'prg',source:'build',system:'roadm'},dryRun:true})");
+  assert.equal(q.outcome, 'quote');
+  assert.deepEqual(q.quote.blocked || [], []);
+  assert.deepEqual(errors, []);
+});
+
 test('traceroute, latency, path checks and the land islands see express waves and no hop through an optical site', () => {
   const { ev, errors } = load();
   start(ev, ['optics']);

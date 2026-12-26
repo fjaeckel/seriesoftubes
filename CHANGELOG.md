@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In Real optics games, you can now start dark fiber at an optical site, so two sites can be linked with no POP at either end. Drag from the site on the map, or use "Link to a city" in its panel; before, both asked for a POP (#559).
+
 ## [5.21.0] — 2026-12-26
 
 - Planning a cable system no longer covers the map: the planner opens in the side panel, or in a sheet from the bottom on a phone. Its stops are numbered on the map with the route between them, and you add a stop by picking a city on the map. The game goes on while you plan, so you can wait for the money with your plan open. A plan you close is kept, and planning the same two cities again goes on with it.

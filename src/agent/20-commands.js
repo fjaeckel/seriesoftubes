@@ -244,15 +244,15 @@ const API_CMD={
   quote:a=>{const A=a.a,B=a.b,sc=isSub(A,B)?subDfCable(A,B):null,km=sc?sc.km:landKm(A,B);
    const building=a.source==='build'&&glassLvl()>=3&&!sc,sys=DF_SYS[a.system]&&sysOk(a.system)&&DF_SYS[a.system].lvl<=glassLvl()?a.system:'lite';
    const amps=ampCount(km),blocked=[],st=building&&!!a.straight&&optRw(),hc=building&&!!a.hollowCore&&hcOk(km);
-   if(!S.pops[A])blocked.push(linkFromWhy(A));
+   {const w=linkFromWhy(A,1);if(w)blocked.push(w);}
    if(isSub(A,B)&&!sc)blocked.push([landNoWhy(A,B),tr('fiber_modals.nobody_sells_dark_fiber_on_a')].filter(Boolean).join(' '));
    else if(uaePair(A,B))blocked.push(tr('fiber_modals.no_dark_fiber_inside_the_uae'));
    else if(landX(A,B)&&cnCity(A)===cnCity(B))blocked.push(tr('fiber_modals.nobody_sells_one_fiber_pair_across'));
    else if(!dfAllowed(A,B))blocked.push(dfNoWhy(A,B));
    if(glassLvl()<2)blocked.push(tr('fiber_modals.dark_fiber_unlocks_at_customer_level'));
-   return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*ampUp(building)*sysHx(sys)+(S.pops[B]?0:popCost(B)),
+   return {setup:(building?Math.round(dfBuildCost(km)*dfDigX(st,hc)):0)+DF_SYS[sys].cost+amps*ampUp(building)*sysHx(sys)+(rdmNode(B)?0:popCost(B)),
      monthly:(building?Math.round(km*0.15):dfLeaseAB(A,B,km))+amps*(building&&optRw()?HUT_MO:AMP_MO),days:building?dfBuildDays(km,st):30,blocked};},
-  doc:'Get dark fiber from one of your POPs (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is none. Then light it with a line system. In Real optics games your own land fiber can be built straight (1.03x its land route instead of 1.1x, 60% dearer to dig, half again the time) and, from level 8 up to 1,000 km, in hollow core (0.68x the latency, 5x the digging).'},
+  doc:'Get dark fiber from one of your POPs or optical sites (a): lease an IRU, dig your own (level 3+), or take a pair on a subsea cable; opens a POP in b if there is neither. Then light it with a line system. In Real optics games your own land fiber can be built straight (1.03x its land route instead of 1.1x, 60% dearer to dig, half again the time) and, from level 8 up to 1,000 km, in hollow core (0.68x the latency, 5x the digging).'},
  orderSpec:{args:[['a','cityId'],['b','cityId'],['blocks','integer'],['term','integer']],watch:['links'],
   quote:a=>{const why=linkFromWhy(a.a)||rsWhy(a.a,a.b);if(why)return {blocked:[why]};if(!SPX_BLOCKS.includes(a.blocks)||!SPX_TERMS.includes(a.term))return {blocked:['blocks: '+SPX_BLOCKS.join(', ')+'; term: '+SPX_TERMS.join(', ')]};
    return {setup:S.pops[a.b]?0:popCost(a.b),monthly:rsBlockMo(a.a,a.b,a.term)*a.blocks,days:leadDays(SPX_DAYS)};},
@@ -936,12 +936,12 @@ const API_VIEW={
  findGo:{args:[['city','cityId']],doc:'Close the finder and jump to a city.'},
  findPick:{args:[['k','string'],['id','string']],doc:'Take a result of the finder: k is city, net, cust, offer, link or go (a screen: dash, d-cust, d-conn, d-traffic, d-ddos, d-links, d-routers, d-pops, d-lease, d-market, goals, deals, noc, nets, bank), id its id. Only changes the view.'},
  findMore:{args:[['g','string']],doc:'In the open finder, show more results of one group: city, net, cust, link or go.'},
- findLink:{args:[['city','cityId']],doc:'Open the city finder to pick where a new link from this POP goes (the "Link to a city" button in its panel).'},
+ findLink:{args:[['city','cityId']],doc:'Open the city finder to pick where a new link from this POP or optical site goes (the "Link to a city" button in its panel).'},
  cpOpen:{args:[['act','string'],['q','string',false]],doc:'In the cable-system planner or the branch window, open a search box for cities (act: spAdd a landing, spStub a spare branching unit, sbCity a branch) with q already typed: a city, a country or an exchange. Without q, the nearest cities.'},
  cpFrom:{args:[['c','string',false]],doc:'In an open city search box, measure the distances from this landing of the cable ("" for the nearest of them all).'},
  cpMore:{args:[],doc:'In an open city search box, show every match.'},
  cpClose:{args:[],doc:'Close the city search box and go back to the planner or window it is in.'},
- linkTo:{args:[['a','cityId'],['b','cityId']],doc:'From the link finder: open the new-link window from POP a to city b, as dragging between them would.'},
+ linkTo:{args:[['a','cityId'],['b','cityId']],doc:'From the link finder: open the new-link window from POP (or optical site) a to city b, as dragging between them would.'},
  popStep:{args:[['d','integer']],doc:'Select and centre the previous (d<0) or next (d>0) of your POPs, by name: the [ and ] keys.'},
  offerStep:{args:[],doc:'Select the next open offer (soonest to expire first), centre its city and mark it under Offers here: the $ key.'},
  zoomStep:{args:[['d','integer']],doc:'Zoom the map out (d<0) or in (d>0) around its middle: the - and = keys.'},
