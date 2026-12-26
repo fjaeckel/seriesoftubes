@@ -33,7 +33,9 @@ const ACT={
  soundSet:({v})=>{UI.muted=v==='off';try{localStorage.setItem('sot-mute',UI.muted?'1':'0');}catch(e){}renderHUD();refreshSettings();},
  langSet:({v})=>{if(!Object.hasOwn(LANGS,v)||v===LANG)return;try{localStorage.setItem('sot-lang',v);}catch(e){}save(true);location.reload();},
  mute:()=>{UI.muted=!UI.muted;try{localStorage.setItem('sot-mute',UI.muted?'1':'0');}catch(e){}renderHUD();const t=document.querySelector('#modalCard .mtile.snd');if(t){t.outerHTML=soundTile();const n=document.querySelector('#modalCard .mtile.snd');if(n)n.focus({preventScroll:true});}sfx('click');},
- closePanel:()=>{UI.sel=null;UI.confirm=null;renderPanel();renderLeft();},
+ // Closing the cable planner puts its plan aside; a plan of more than its first pair says where it went.
+ closePanel:()=>{const plan=spPick();if(plan)spEnd();UI.sel=null;UI.confirm=null;renderPanel();renderLeft();
+   if(plan&&(UI.sp.lands.length>2||UI.sp.stubs.length))toast(tr('own_sys.cable_plan_put_aside'),'',[{l:tr('own_sys.open_the_plan'),act:'spOpen',args:{}}]);},
  closeModal:()=>closeModal(),
  tab:({t})=>{UI.tab=t;UI.confirm=null;renderPanel();},
  leftTab:({t})=>{const ch=UI.left!==t;UI.left=t;UI.leftOpen=true;renderLeft();if(ch)leftTop();},

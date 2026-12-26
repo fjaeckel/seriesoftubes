@@ -1,0 +1,13 @@
+/* The cable-system planner on the side panel (95-modals/83-sys-planner.js): the build button stays below the list, and the
+   landing last picked on the map is marked. */
+.spfoot{flex:none;margin:0;padding:10px 14px 12px;border-top:2px solid var(--line)}
+#panel .row.sp-at{background:var(--soft);border-radius:10px;box-shadow:inset 4px 0 0 var(--me);padding-left:10px}
+/* Phones: the search box opens over everything (60-phone.css), the HUD and the tab bar too. */
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #panel:has(.cpick.on){z-index:20}
+}
+/* Upright, the sheet leaves half of the map free to pick cities on; pulled up it is as tall as any other. */
+@media (max-width:760px) and (orientation:portrait){
+  #panel:not(.full):has(.spfoot){max-height:46% !important}
+  #panel:not(.full) [data-plan]>.lead{display:none}
+}

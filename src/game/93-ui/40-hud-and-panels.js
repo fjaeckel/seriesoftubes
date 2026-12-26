@@ -42,6 +42,7 @@ const nocCnt=a=>a.length>NOC_TOP+2?` <span class="meta">${a.length}</span>`:'';
 const nocCut=(k,rows)=>rows.length>NOC_TOP+2&&!leftFolded(k)?rows.slice(0,NOC_TOP):rows;
 function nocList(k,rows,fn,wrap){const all=leftFolded(k),sh=nocCut(k,rows);return (wrap?wrap(sh):sh.map(fn).join(''))+(rows.length>NOC_TOP+2?`<div class="btns" style="margin:2px 0 8px">${btn(all?tr('common.show_fewer'):tr('notifications.show_all_n',{n:rows.length}),'leftFold',{k},'ghost sm',false,'',` aria-expanded="${!!all}"`)}</div>`:'');}
 function renderLeft(){checkLayer();
+  if(spTurn())renderPanel(); // the cable planner makes room for a phone's list, and a tablet's left panel for the planner
   // Tablets in landscape: both side panels don't fit next to the map, so the left one tucks away
   // while a city or link is open, or after its handle tucked it away, and comes back with the toggle button. A phone on its side (wider than 760 px) is not a
   // tablet here: its sheet closes from the tab bar like any other.
@@ -90,14 +91,15 @@ function renderLeft(){checkLayer();
 }
 function renderPanel(){checkLayer();
   const P=$('panel');
-  // a system of yours (85-sys-panel.js) given up or gone with a load: nothing left to show
-  if(S&&UI.sel&&UI.sel.type==='sys'&&!sysGet(UI.sel.id))UI.sel=null;
+  // a system of yours (85-sys-panel.js) given up or gone with a load, or another game's cable plan: nothing left to show
+  if(S&&UI.sel&&(UI.sel.type==='sys'&&!sysGet(UI.sel.id)||UI.sel.type==='plan'&&!spDraft()))UI.sel=null;
+  spTurn();
   if(!S||!UI.sel){P.hidden=true;return;}
   P.hidden=false;
   // Don't wipe a half-typed custom metric on the daily re-render.
   const fe=document.activeElement;if(fe&&fe.id==='metIn'&&UI.sel.type!=='city'&&fe.dataset.id===UI.sel.id)return;
   const scrollEl=$('panelBody').querySelector('.scroll');const st=scrollEl?scrollEl.scrollTop:0;
-  const html=pzOn()?pzPanel(UI.sel):UI.sel.type==='city'?cityPanel(UI.sel.id):UI.sel.type==='sys'?sysSelPanel(UI.sel.id):UI.sel.type==='lp'?lpPanel(UI.sel.id):linkPanel(UI.sel.id);if(!html){P.hidden=true;return;}if(html===UI._ph&&!P.hidden&&$('panelBody').firstChild)return;UI._ph=html;morph($('panelBody'),html);
+  const html=pzOn()?pzPanel(UI.sel):UI.sel.type==='city'?cityPanel(UI.sel.id):UI.sel.type==='sys'?sysSelPanel(UI.sel.id):UI.sel.type==='plan'?sysPlanPanel():UI.sel.type==='lp'?lpPanel(UI.sel.id):linkPanel(UI.sel.id);if(!html){P.hidden=true;return;}if(html===UI._ph&&!P.hidden&&$('panelBody').firstChild)return;UI._ph=html;morph($('panelBody'),html);
   const ns=$('panelBody').querySelector('.scroll');if(ns)ns.scrollTop=st;
   if(S.tut!=null||hsGuideOn())coachGlow();
 }

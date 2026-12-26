@@ -8,15 +8,16 @@ let FIND_IX=null;
 function findIndex(){if(FIND_IX)return FIND_IX;let dn=null,en=null;try{dn=new Intl.DisplayNames([LANG],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
   const cn=(d,cc)=>{try{return d?d.of(cc)||'':'';}catch(e){return '';}};
   FIND_IX=Object.values(CITY).map(C=>{const land=cn(dn,C.cc)||C.cc||'';return {id:C.id,name:fold(C.name),land,ctry:fold(land+' '+cn(en,C.cc)+' '+(C.cc||'')),xtra:fold((C.ix||'')+' '+(C.dc||''))};});return FIND_IX;}
-// Best matches first: the name starts with it, a word of the name does, the name has it, then country, then exchange or DC.
+// How a findIndex entry matches: 0 the name starts with it, 1 a word of the name does, 2 the name has it, 3 country, 4 exchange or DC, -1 not.
+const cityScore=(e,q)=>e.name.startsWith(q)?0:e.name.split(/[\s\-.'()]+/).some(w=>w.startsWith(q))?1:e.name.includes(q)?2:e.ctry.includes(q)?3:e.xtra.includes(q)?4:-1;
+// Best matches first.
 // With from (#343, a link from that POP), only cities a link could end in: not from itself, and only those the map shows.
 function findCities(q,from){q=fold(q);const mine=c=>S&&S.pops&&S.pops[c]?0:1,ok=c=>!from||(c!==from&&cityOn(c));
   if(!q){const m=S&&S.pops?Object.keys(S.pops).filter(c=>isCity(c)&&ok(c)).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name)).slice(0,FIND_N):[];
     // A new link from a POP: your other POPs, then the nearest cities, so a first link needs no idea where anything is.
     if(!from||m.length>=FIND_N)return m;
     return m.concat(CITIES.filter(C=>!S.pops[C.id]&&ok(C.id)).map(C=>[kmBetween(from,C.id),C.id]).sort((a,b)=>a[0]-b[0]).slice(0,FIND_N-m.length).map(r=>r[1]));}
-  const out=[];for(const e of findIndex()){const n=e.name;if(!ok(e.id))continue;
-    const s=n.startsWith(q)?0:n.split(/[\s\-.'()]+/).some(w=>w.startsWith(q))?1:n.includes(q)?2:e.ctry.includes(q)?3:e.xtra.includes(q)?4:-1;
+  const out=[];for(const e of findIndex()){if(!ok(e.id))continue;const s=cityScore(e,q);
     if(s>=0)out.push([s,mine(e.id),-(CITY[e.id].P||0),e.id]);}
   return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,FIND_N).map(r=>r[3]);}
 /* Find anything: the same box also finds networks (by name or AS number), your customers and open offers, your links
@@ -79,7 +80,8 @@ function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
   return FIND_G.filter(g=>G[g].length).map(g=>({g,rows:G[g]})).sort((a,b)=>a.rows[0][0]-b.rows[0][0]);}
 // A saved shortcut (a recent pick) back to its live thing, or nothing when it is gone.
 function findObj(k,id){const o=k==='city'?(isCity(id)?CITY[id]:null):k==='net'?NET[id]:k==='cust'?(S.biz||[]).find(x=>x.id===id):k==='offer'?(S.offers||[]).find(x=>x.id===id):k==='link'?(S.links||[]).find(x=>x.id===id):k==='go'?FIND_GO.find(x=>x.id===id&&(x.pz||!pzOn())&&(!x.ok||x.ok())):null;return o?{k,id,o}:null;}
-function findRow(e,on,note){const {k,id}=e,o=e.o||CITY[id];let ic='',nm='',meta='',act='findPick',args={k,id};
+// act and args: what the row does, when it is not a jump to the thing (the city picker, 81-city-pick.js).
+function findRow(e,on,note){const {k,id}=e,o=e.o||CITY[id];let ic='',nm='',meta='',act=e.act||'findPick',args=e.args||{k,id};
   if(k==='city'){const p=S.pops&&S.pops[id],land=(findIndex().find(x=>x.id===id)||{}).land||'';ic=p?'📍':'';nm=o.name;meta=[land,o.ix,p?tr('find.your_pop'):''].filter(Boolean).join(' · ');}
   else if(k==='net'){ic='🌐';nm=o.name;meta=['AS'+o.asn,TYPE_L[o.type]].filter(Boolean).join(' · ');}
   else if(k==='cust'||k==='offer'){ic=k==='offer'?'🤝':'🏢';nm=o.name;meta=[k==='offer'?tr('common.offers'):'',BIZ_T[o.type]&&BIZ_T[o.type].l,CITY[o.city].name].filter(Boolean).join(' · ');}
@@ -108,23 +110,28 @@ function findRows(q,from){
   let n=0;return gs.map(({g,rows})=>{const cap=UI.findMore===g?FIND_ALL:FIND_CAP,more=Math.min(rows.length,FIND_ALL)-cap;
     return findHead(g)+rows.slice(0,cap).map(r=>findRow(r[1],!n++)).join('')+(more>0?`<button class="row findrow findmore" role="listitem" data-act="findMore" data-args="${esc(JSON.stringify({g}))}"><span class="grow meta">${tr('dashboard.n_more',{n:more})}</span></button>`:'');}).join('');}
 // On a phone the sheet hangs from the top and is as tall as what the on-screen keyboard leaves, so results stay in reach.
-const findFit=()=>{const v=window.visualViewport;if(v)$('modal').style.setProperty('--findh',Math.round(v.height)+'px');};
-if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('modal').hidden&&$('modal').className==='find')findFit();});
+const findFit=()=>{const v=window.visualViewport;if(v)document.documentElement.style.setProperty('--findh',Math.round(v.height)+'px');};
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('modal').hidden&&$('modal').className==='find'||cpIn())findFit();});
 /* The same box picks where a new link from one of your POPs goes (#343): on a crowded phone map, dragging from a POP
    to a city far away is fiddly, so you type the other end and get the link window the drag would have opened. */
-function findOpen(from){if(!S||!UI.started)return;from=from&&(S.pops[from]||osOn(from))?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
+function findOpen(from){if(!S||!UI.started)return;from=from&&(S.pops[from]||osOn(from))?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';cpShut();
   const title=from?tr('find.link_from_city',{city:CITY[from].name}):tr('find.find_anything');findFit();
   openModal(`<div class="findtop"><div style="display:flex;align-items:center"><h2>${from?'🔗':'🔍'} ${esc(title)}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><input class="t" id="findIn" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(from?tr('find.city_country_or_exchange'):tr('find.city_network_customer_link'))}" aria-label="${esc(title)}" aria-controls="findList"></div>
     <div id="findList" class="findlist" role="list">${findRows('',from)}</div>${from?`<p class="meta" style="margin:8px 0 0">${tr('find.pick_where_the_link_goes')}</p>`:isPhone()?'':`<p class="meta" style="margin:8px 0 0">${tr('find.press_slash_or_ctrl_k')}</p>`}`,'find');
   const el=$('findIn');if(el)el.focus();}
-function findDraw(){const L=$('findList'),el=$('findIn');UI.findAt=0;if(L&&el){UI.findQ=el.value;L.innerHTML=findRows(el.value,UI.findFrom);L.scrollTop=0;}}
-document.addEventListener('input',e=>{if(e.target.id!=='findIn')return;UI.findMore=null;findDraw();});
+// In the city picker nothing is highlighted until you type or press an arrow, so a second Enter adds no city by accident.
+function findDraw(){const L=$('findList'),el=$('findIn');UI.findAt=0;if(L&&el){const cp=el.dataset.cp;if(cp&&!fold(el.value))UI.findAt=-1;UI.findQ=el.value;L.innerHTML=cp?cpRows(cp,el.value):findRows(el.value,UI.findFrom);L.scrollTop=0;}}
+document.addEventListener('input',e=>{if(e.target.id!=='findIn')return;UI.findMore=null;UI.cpMore=false;findDraw();});
 // Up and Down move the highlight through the results of every group, and Enter takes the highlighted one.
 function findMove(d){const L=$('findList'),rows=L?[...L.querySelectorAll('.findrow')]:[];if(!rows.length)return;const i=Math.max(0,Math.min(rows.length-1,(UI.findAt||0)+d));UI.findAt=i;
-  rows.forEach((r,j)=>r.classList.toggle('on',j===i));if(rows[i].scrollIntoView)rows[i].scrollIntoView({block:'nearest'});}
+  rows.forEach((r,j)=>r.classList.toggle('on',j===i));if(cpIn())spPeek(rows[i].dataset.act==='cpPick'?rows[i]:null);if(rows[i].scrollIntoView)rows[i].scrollIntoView({block:'nearest'});}
 document.addEventListener('keydown',e=>{
-  if(e.target.id==='findIn'){if(e.key==='Escape'){closeModal();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();findMove(e.key==='ArrowDown'?1:-1);return;}if(e.key==='Enter'){e.preventDefault();if(e.target.value!==UI.findQ)findDraw();const L=$('findList'),r=L&&L.querySelectorAll('.findrow')[UI.findAt||0];if(r)r.click();}return;}
+  // Escape anywhere in an open city picker closes the picker, not the window it sits in.
+  if(e.key==='Escape'&&cpIn()&&e.target.closest&&e.target.closest('.cpick')){e.preventDefault();e.stopPropagation();cpShut();return;}
+  if(e.target.id==='findIn'){if(e.isComposing||e.repeat&&e.key==='Enter')return;if(e.key==='Escape'){closeModal();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();findMove(e.key==='ArrowDown'?1:-1);return;}if(e.key==='Enter'){e.preventDefault();if(e.target.value!==UI.findQ)findDraw();const L=$('findList'),r=L&&L.querySelectorAll('.findrow')[UI.findAt||0];if(r)r.click();}return;}
   // / anywhere, or Ctrl+K (Cmd+K on a Mac).
   const k=e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey,ck=(e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey;
   if(!(k||ck)||(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')))return;
   if(!S||!UI.started||!$('modal').hidden)return;e.preventDefault();findOpen();});
+// A tap on a result or a button of the city picker leaves the focus in its box, so the phone's keyboard stays up for the next city.
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.cpick.on button'))e.preventDefault();});
