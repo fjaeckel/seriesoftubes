@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.20.0] — 2026-12-26
+
 - Customer levels now go up to 32. What the sixteen new ones ask of your network is for you to find out.
 - A new challenge, Wholesale: the networks on the map can buy transit from you, and you can charge for peering. Switch it on in Mad Scientist when you start a new game; networks without it play as before (#636).
 - In the Wholesale challenge, small networks that pay an upstream in a city where you have a POP ask to buy from you when your price saves them enough. You set how far under the street price you sell; each customer pays for its Gbps and its port, brings its own customers' traffic with it, and renews, haggles or leaves at the end of its term (#636).
