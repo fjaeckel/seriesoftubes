@@ -31,9 +31,15 @@ function pathEdges(){const E={},N={},TRX=teRules(),rem=remoteCities(),ok=c=>popU
   for(const k in E){const e=E[k],q=pairLead(e.ls,k);if(e.own)e.w=q.w;if(TRX&&TRX.avoid.has(k))e.w*=60;for(const l of q.first){e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));}}
   return {E,N};}
 // The latency of a Gbps of circuit b over edge e: on parallel links, that of the slowest it needs after the circuits placed before it (l2Place(), #539).
-function hopLat(b,e,a){const t=e.ls.length>1&&R.efg&&R.efg[e.k],q=l2Budget(b),X={id:e.k,links:e.ls,lat:e.lat},LK=new Map();let g=0,past=false;
-  if(t)for(const x of S.biz){if(x===b){past=true;continue;}const p=l2Budget(x);if(p<q||(p===q&&!past))g+=t.get('l2:'+x.id)||0;}
-  l2Take(LK,X,g);return l2Take(LK,X,a);}
+// ms and act are for l2Mix(): on any link and on active ones, in the room b finds when l2Standby() gets to it, after the
+// circuits with a tighter limit that moved to standby links (R.l2sb).
+function hopLat(b,e,a){if(e.ls.length<2)return {lat:e.lat,ms:e.lat,act:e.lat};
+  const t=R.efg&&R.efg[e.k],mv=R.l2sb||{},X={id:e.k,links:e.ls},LK=new Map(),T=new Map(),none=new Map();let lat=0;
+  const C=S.biz.filter(x=>x===b||mv[x.id]||(t&&t.get('l2:'+x.id)>0)).sort((x,y)=>{const p=l2Budget(x),q=l2Budget(y);return p<q?-1:p>q?1:0;});
+  for(const x of C){const T1=[],m=mv[x.id],v=l2Take(LK,X,x===b?a:m?m.was[e.k]||0:t.get('l2:'+x.id),T1);T.set(x,T1);if(x===b)lat=v;}
+  const P=LK.get(X),back=x=>{for(const [k,v] of T.get(x))k.put-=v;};
+  for(const x of C){if(x===b)break;if(!mv[x.id])continue;back(x);for(const [id,v] of mv[x.id].on){const k=P.find(k=>k.l.id===id);if(k)k.put+=v;}}
+  back(b);const ms=l2Fast(P,a,none);return {lat,ms,act:P.some(x=>x.l.standby)&&P.some(x=>!x.l.standby)?l2Fast(P,a,none,true):ms};}
 const hopKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 // The cheapest path from a to b, as a list of cities.
 function pathWalk(G,a,b,cost){const dist={[a]:0},prev={},done=new Set();for(;;){let u=null,ud=Infinity;for(const k in dist)if(!done.has(k)&&dist[k]<ud){u=k;ud=dist[k];}if(u===null||u===b)break;done.add(u);
@@ -73,8 +79,11 @@ function circuitTargets(b){const G=pathEdges(),sky=pathSky(b),now=pathNow(b,G);i
   for(let i=0;i<PATH_ALT+1&&alts.length<PATH_ALT;i++){const p=pathWalk(G,b.city,b.city2,e=>{for(const t of e.ts)if(used.has(t))return (e.w+1)*PATH_FAR;return e.w+1;});if(!p)break;
     const h=pathHops(G,p);for(const e of h)for(const t of e.ts)used.add(t);if(seen.has(p.join()))continue;seen.add(p.join());
     // Full routers stop a circuit as surely as a full span (compute() reserves both), so they count in its room too.
-    const bn=pathBottleneck(b,p,h,own,ownN,got),room=Math.max(0,Math.min(bn.length?bn[0].room:Infinity,...h.map(e=>e.cap-e.load+(own.has(e.k)?got:0))));
-    alts.push({p,shared:h.filter(e=>[...e.ts].some(t=>nowT.has(t))).length,km:h.reduce((a,e)=>a+e.km,0),lat:h.reduce((a,e)=>a+hopLat(b,e,Math.min(b.bw,room))+0.05,0),room,bn});}
+    const bn=pathBottleneck(b,p,h,own,ownN,got),room=Math.max(0,Math.min(bn.length?bn[0].room:Infinity,...h.map(e=>e.cap-e.load+(own.has(e.k)?got:0)))),at=new Map(h.map(e=>[e,hopLat(b,e,Math.min(b.bw,room))]));
+    let lat=h.reduce((a,e)=>a+at.get(e).lat+0.05,0);
+    // Over its limit there: routing lets it ride standby links if that is enough (l2Standby()).
+    if(l2Budget(b)<Infinity&&!latOk(lat,b.latMax)&&room>=b.bw-1e-6){const m=l2Mix(h,e=>at.get(e),b.latMax+0.049);if(m&&m.sb.size)lat=m.ms;}
+    alts.push({p,shared:h.filter(e=>[...e.ts].some(t=>nowT.has(t))).length,km:h.reduce((a,e)=>a+e.km,0),lat,room,bn});}
   // Today's latency is routing's own figure, the one contracts are held to and the panels show. Through orbit, or split
   // over several paths (the circuit is as slow as its slowest one), there is no single path to give the km of.
   const split=!sky&&R.l2split&&R.l2split[b.id]>1?R.l2split[b.id]:0,mine=sky||split,rl=R.l2lat&&R.l2lat[b.id];

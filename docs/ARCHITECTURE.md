@@ -182,7 +182,12 @@ The day:
    shortest paths from each POP. With different metrics on one edge, the lowest fills first and sets the
    edge's weight and latency; the others take the overflow (`fillRanks()`, `pairLead()`).
    Links on standby (`l.standby`) add their capacity to the edge, but when loads are
-   handed back to links the active ones fill first and standby links take the rest.
+   handed back to links the active ones fill first and standby links take the rest. One exception:
+   a circuit with a latency limit that is late or short may ride standby links (`l2Standby()` in
+   `31-parallel-links.js`). It runs after every circuit has its place, the tightest limit first, and uses only
+   room no other circuit holds, so none is worse off. The circuit moves only if one path then carries all of
+   it in time: any path on Lowest latency, only other links on its own path with metrics or a pin. Offers
+   (`latOf()`) and the Move window (`hopLat()`) count on it too.
    An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass
    has decided how much each circuit carries, `l2Place()` (`31-parallel-links.js`) puts it on
    the edge's links fastest first, latency contracts first and the tightest budget first, and

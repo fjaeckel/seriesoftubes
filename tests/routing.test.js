@@ -108,6 +108,74 @@ test('splitting does not invent bandwidth across a shared upstream bottleneck', 
   assert.deepEqual(errors, []);
 });
 
+// Two ways from New York to Ashburn: over Chicago (5.3 ms), and over Boston, where the second hop has a slow link (6 ms in
+// all) and a fast one on standby (4 ms).
+const spare = (max, bw = 60) => "S.links=[];" + wave('w1', 'nyc', 'chi', 1, 400) + wave('w2', 'chi', 'ash', 1, 400) +
+  wave('hop', 'nyc', 'bos', 2, 300) + wave('slow', 'bos', 'ash', 2, 600) + wave('fast', 'bos', 'ash', 1, 300) + "S.links[4].standby=true;" +
+  circuit('plain', 30, 'bos') + circuit('c', bw) + `Object.assign(S.biz[1],{type:'lowlat',route:'fast',reqs:['lat'],latMax:${max}});`;
+
+test('a circuit whose latency limit no active link can meet rides a standby link, and only it does', t => {
+  const { ev, errors } = game(t, spare(4.5));
+  const offer = max => ev(`REQS.lat.ok({id:'offer',city:'nyc',city2:'ash',bw:60,latMax:${max}})`);
+  const now = () => [got(ev), +ev('R.l2lat.c').toFixed(2), loadOn(ev, 'w1'), loadOn(ev, 'slow'), loadOn(ev, 'fast')];
+  for (const te of [false, true]) {
+    ev(`S.te.l2=${te};S.biz[1].latMax=4.5;compute()`);
+    assert.deepEqual(now(), [60, 4, 0, 30, 60], `Auto-TE for circuits ${te}: the other circuit stays on the active link`);
+    assert.equal(ev('R.l2put.fast'), 60);
+    assert.deepEqual(JSON.parse(ev(`JSON.stringify(R.l2route['c>nyc>ash'][0].ns)`)).sort(), ['ash', 'bos', 'nyc']);
+    ev('S.biz[1].latMax=5.5;compute()');
+    assert.deepEqual(now(), [60, 5.3, 60, 30, 0], 'active links meet the limit: standby stays idle');
+    ev('S.biz[1].latMax=3;compute()');
+    assert.deepEqual(now(), [60, 5.3, 60, 30, 0], 'standby would not meet it either: nothing changes');
+  }
+  assert.deepEqual([offer(4.5), offer(3)], [true, false], 'an offer promises what routing does');
+  // A second contract is never promised the room the first one took, and stays as it was: 40G on what was left over Chicago.
+  ev(circuit('d', 60) + "Object.assign(S.biz[2],{type:'lowlat',route:'fast',reqs:['lat'],latMax:4.5});S.biz[1].latMax=4.5;compute()");
+  assert.deepEqual([...now(), got(ev, 'd'), +ev('R.l2lat.d').toFixed(2)], [60, 4, 40, 30, 60, 40, 5.3]);
+  assert.deepEqual(errors, []);
+});
+
+test('standby links help on a path of the player\'s choice, and a circuit its path has no room for', t => {
+  const { ev, errors } = game(t, spare(4.5) + "S.biz[1].route='normal';S.biz[1].pin=['nyc','bos','ash'];");
+  assert.equal(+ev('R.l2lat.c').toFixed(2), 4, 'a pin chooses the cities, not the link between them');
+  assert.deepEqual([loadOn(ev, 'slow'), loadOn(ev, 'fast')], [30, 60]);
+  ev("delete S.biz[1].pin;S.biz[1].route='fast';S.biz[1].latMax=5.5;S.links[0].tier=0;");
+  for (const te of [false, true]) {
+    ev(`S.te.l2=${te};compute()`);
+    assert.deepEqual([got(ev), loadOn(ev, 'w1'), loadOn(ev, 'slow'), loadOn(ev, 'fast')], [60, 0, 30, 60]);
+    assert.equal(ev("'l2:c' in ((R.ef.w1||{eg:{}}).eg)"), false, 'nothing is left of it on the path it gave up');
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('the Move window promises the latency a circuit gets on another path, over a standby link too', t => {
+  const { ev, errors } = game(t, spare(5.5));
+  const offered = () => +ev("circuitTargets(S.biz[1]).alts.find(x=>x.p.includes('bos')).lat").toFixed(2);
+  const moved = () => +ev("(()=>{S.biz[1].pin=['nyc','bos','ash'];compute();const ms=R.l2lat.c;delete S.biz[1].pin;compute();return ms;})()").toFixed(2);
+  assert.deepEqual([offered(), moved()], [4, 4], 'the slow link is over the limit, the one on standby is not');
+  ev('S.biz[1].latMax=7;compute()');
+  assert.deepEqual([offered(), moved()], [5.95, 5.95], 'the slow link is fast enough: standby stays idle');
+  // A circuit with a tighter limit holds the standby link: no room for 60G more.
+  ev(circuit('d', 60) + "Object.assign(S.biz[2],{type:'lowlat',route:'fast',reqs:['lat'],latMax:4.5});S.biz[1].latMax=5.5;compute()");
+  assert.equal(loadOn(ev, 'fast'), 60);
+  assert.deepEqual([offered(), moved()], [5.95, 5.95]);
+  assert.deepEqual(errors, []);
+});
+
+test('a circuit takes standby links only with room no other circuit holds, whoever signed first', t => {
+  // The other circuit fills the slow link (100G) and overflows onto the standby one (100G): 130G leaves room for 60G, 150G does not.
+  const { ev, errors } = game(t, spare(4.5) + 'S.links[3].tier=1;S.biz.reverse();');
+  const other = () => ev("JSON.stringify([R.l2.plain,R.l2lat.plain])");
+  for (const [bw, onFast] of [[130, 90], [150, 50]]) for (const te of [false, true]) {
+    ev(`S.te.l2=${te};S.biz[1].bw=${bw};S.biz[0].latMax=0.1;compute()`);
+    const was = other();
+    ev('S.biz[0].latMax=4.5;compute()');
+    assert.equal(other(), was);
+    assert.deepEqual([got(ev, 'plain'), got(ev), +ev('R.l2lat.c').toFixed(2), loadOn(ev, 'fast')], [bw, 60, onFast > 60 ? 4 : 5.3, onFast]);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('wholesale waves and subsea capacity stay on one path: L2 Auto-TE cannot deliver a capacity deal', t => {
   const { ev, errors } = game(t, circuit() + "S.te.l2=true;S.biz[0].type='capw';S.biz[0].due=S.day+100;");
   assert.equal(got(ev), 10, 'a wave is one lambda on one route, not an LSP that can be split');

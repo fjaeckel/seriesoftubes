@@ -29,11 +29,11 @@ function compute(){RW.gen++;fedNetsSync();
   const day=S.day, R2=emptyR(), pops=Object.keys(S.pops).filter(popUp), NC=CITIES.length;
   // The graph works on city indices: adj[i] lists [neighbour, edge] in S.links order.
   const remote=remoteCities(),adj=new Array(NC); pops.concat(remote).forEach(p=>adj[CIDX[p]]=[]);
-  const edges={},EA=[],TRX=teRules(),live=[];let NE=0,OWN=null;R2.bizDem={};R2.bizSrv={};
+  const edges={},EA=[],TRX=teRules(),live=[];let NE=0,OWN=null,SBY=false;R2.bizDem={};R2.bizSrv={};
   for(const l of lpAll()){const ai=CIDX[l.a],bi=CIDX[l.b];if(linkDown(l)||!adj[ai]||!adj[bi])continue;live.push(l);const key=l.a<l.b?l.a+'|'+l.b:l.b+'|'+l.a;let e=edges[key];
     // Links on standby add capacity that fills only after the others (#122).
     if(!e){e=edges[key]={id:key,a:l.a,b:l.b,ai,bi,i:NE++,km:l.km,cap:0,scap:0,w:Infinity,lat:Infinity,slat:Infinity,links:[],res:0,ld:0,tr:null,pl:0,jk:0,f:TRX&&TRX.avoid.has(key)?60:1};EA.push(e);adj[ai].push([bi,e]);adj[bi].push([ai,e]);}
-    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
+    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){SBY=true;e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
   for(const k in edges){const e=edges[k];if(e.lat===Infinity)e.lat=e.slat;}
   // Links with a metric of their own (#437): the edge costs, and is as fast as, the links that fill first.
   if(OWN)for(const e of OWN){const q=pairLead(e.links,e.id);e.w=q.w*e.f;e.lat=Infinity;for(const l of q.first)e.lat=Math.min(e.lat,linkLat(l));}
@@ -176,20 +176,20 @@ function compute(){RW.gen++;fedNetsSync();
     if(old&&old.every(r=>r.keys.every(k=>edges[k]))){const prev=old.map(r=>{const path=r.keys.map(k=>edges[k]);return {path,ni:r.ns.map(c=>CIDX[c]),share:r.share};});
       if(prev.reduce((x,r)=>x+cost(r),0)<=pick2.reduce((x,r)=>x+cost(r),0)*1.1)out=prev;}
     R2.l2route[key]=out.map(r=>({keys:r.path.map(e=>e.id),ns:cityIds(r.ni),share:r.share}));return out;};
-  // What each circuit carried and where ([path, Gbps]), for l2Place() below: R2.l2lat comes from there.
+  // What each circuit carried and where ([path, Gbps, te, cities]), for l2Place() below: R2.l2lat comes from there.
   const L2C=[];
   (()=>{for(const b of S.biz){if(!BIZ_T[b.type].l2)continue;
     // An SD-WAN is hub-and-spoke: one circuit from the first site to each of the others.
-    const pairs=b.sites?b.sites.slice(1).map(x=>[b.sites[0],x]):[[b.city,b.city2]];let minF=1,maxLat=0,tot=0,noPath=false;const C={b,parts:[],lat0:0};L2C.push(C);
+    const pairs=b.sites?b.sites.slice(1).map(x=>[b.sites[0],x]):[[b.city,b.city2]];let minF=1,maxLat=0,tot=0,noPath=false;const C={b,parts:[],lat0:0,noPath:false,A:'',B:'',T:null};L2C.push(C);
     for(let [A,B] of pairs){let amt=0;
     // A circuit to a POP that reaches the backbone only by its own backhaul starts there (only its paths cross that edge).
     if(PX&&PX.bh.length&&SPD[B]&&!(SPD[A]&&SPD[A][CIDX[B]]<Infinity))[A,B]=[B,A];
     // Lifeline: a circuit with an end cut off from home is not carried (both ends share an island, so one end tells).
     if(popUp(A)&&popUp(B)&&SPD[A]&&SPD[A][CIDX[B]]<Infinity&&!(UT!==null&&UT[CIDX[A]])){
-      const ek='l2:'+b.id;R2.egDesc[ek]={lab:labOf(b.sites?N_('compute.sd_wan_for_name'):N_('compute.l2vpn_for_name'),'name',b.name),city:A,k:'l2'};
+      const ek='l2:'+b.id;C.A=A;C.B=B;R2.egDesc[ek]={lab:labOf(b.sites?N_('compute.sd_wan_for_name'):N_('compute.l2vpn_for_name'),'name',b.name),city:A,k:'l2'};
       const routes=l2Routes(A,B,b);
       if(l2TE&&!BIZ_T[b.type].cap&&!(b.pin&&pinRoute(b.pin,edges))&&routes.every(r=>r.path.every(e=>e.w!==Infinity))){const r=l2TE(A,B,b,routes);amt=r.amt;maxLat=Math.max(maxLat,r.lat);if(r.parts.length)C.parts.push(...r.parts);else C.lat0=Math.max(C.lat0,r.lat);}
-      else{if(routes.length>1)R2.l2split[b.id]=routes.length;for(const {path,ni,share} of routes){let a=b.bw*share;for(const l of path)a=Math.min(a,l.res);for(const i of ni)if(HAS[i])a=Math.min(a,NRES[i]);a=Math.max(0,a);amt+=a;maxLat=Math.max(maxLat,path.reduce((x,e)=>x+e.lat,0)+path.length*0.05);C.parts.push([path,a]);
+      else{if(routes.length>1)R2.l2split[b.id]=routes.length;for(const {path,ni,share} of routes){let a=b.bw*share;for(const l of path)a=Math.min(a,l.res);for(const i of ni)if(HAS[i])a=Math.min(a,NRES[i]);a=Math.max(0,a);amt+=a;maxLat=Math.max(maxLat,path.reduce((x,e)=>x+e.lat,0)+path.length*0.05);C.parts.push([path,a,0,ni]);
         for(const i of ni)if(HAS[i])nodeTake(i,a);
         for(const l of path){l.res-=a;l.ld+=a;carry(l,ek,NN+1,CIDX[B],a);}}}}
     else noPath=true;
@@ -197,7 +197,7 @@ function compute(){RW.gen++;fedNetsSync();
     C.noPath=noPath;R2.l2[b.id]=b.bw*minF;R2.egT.l2=(R2.egT.l2||0)+tot;
     // Same answer as diversePaths(), which would rebuild today's live links for every customer.
     if((b.reqs||[]).includes('diverse')){const k=b.city+'>'+b.city2;R2.div[b.id]=divMemo[k]??(divMemo[k]=disjointI(b.city,b.city2));}}})();
-  const L2K=l2Place(L2C,R2);
+  const L2K=l2Place(L2C,R2,SBY);if(SBY)l2Standby(L2C,L2K,{R2,adj,edges,HAS,NRES,NN,nodeTake,carry,drop:ROUTE.drop});
   /* Floods ride the backbone ahead of everyone's traffic (25-ddos-flood.js). haul: up to g from city A to POP B over the
      shortest path, as far as links and routers have room. What a scrubbing center sends back is the target's own clean
      traffic, counted apart from the junk (#289). */

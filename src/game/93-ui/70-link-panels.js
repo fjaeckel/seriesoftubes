@@ -107,7 +107,7 @@ function metricSection(l){const m=linkMet(l),cm=typeof m==='object'?m:null,cur=c
     h+=`<p class="note">${tr('link_panels.this_metric_is_for_this_link')}</p>${same?'':`<div class="btns">${btn(tr('link_panels.use_it_for_every_link_between'),'metricAll',{id:l.id},'ghost sm')}</div>`}`;}
   // Standby only means something next to another link; a link left on standby alone can still be taken off it.
   if(pl.length>1||sb){const busy=(R.load[l.id]||0)>1e-3,alone=!pl.some(x=>x!==l&&!x.standby&&!linkDown(x));
-    const st=!sb?tr('link_panels.a_link_on_standby_carries_traffic'):!busy?tr('link_panels.on_standby_idle_while_the_other'):alone?tr('link_panels.on_standby_but_carrying_the_traffic'):tr('link_panels.on_standby_taking_the_overflow');
+    const st=!sb?tr('link_panels.standby_carries_traffic_only_when'):!busy?tr('link_panels.on_standby_idle_while_the_other'):alone?tr('link_panels.on_standby_but_carrying_the_traffic'):tr('link_panels.on_standby_taking_what_others');
     h+=`<h4 class="sub4">${tr('common.standby')}</h4><p class="note">${st}</p><div class="btns">${sb?btn(tr('link_panels.take_it_off_standby'),'setStandby',{id:l.id,on:0},'pink sm'):btn(tr('link_panels.put_this_link_on_standby'),'setStandby',{id:l.id,on:1},'ghost sm')}</div>`;}
   return h;}});}
 function chinaSection(c){const st=S.cnLic?S.cnLic.state:'none',loss=gfwLoss(false,S.ev.gfw>S.day);
