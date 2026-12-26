@@ -78,7 +78,7 @@ function bestLat(a,b,f,bw){return latRun(latGraph(f,bw),a,b);}
 // circuit): one hop per city pair, at the latency of the slowest link it needs, in the order the pairs first appear.
 function latBundles(L,bw){const by=new Map();for(const l of L){const k=edgeKey(l);let g=by.get(k);if(!g)by.set(k,g=[]);g.push(l);}
   const out=[];for(const [k,g] of by){const r=fillRanks(g,k),P=g.map((l,i)=>({ord:r[i],lat:linkLat(l),c:capOf(l)})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
-    let left=bw,ms=P[0].lat;for(const x of P){if(left<=1e-9)break;if(!(x.c>1e-9))continue;left-=x.c;ms=x.lat;}out.push([g[0].a,g[0].b,left>1e-6?P[P.length-1].lat:ms]);}
+    let left=bw,ms=0;for(const x of P){if(left<=1e-9)break;if(!(x.c>1e-9))continue;left-=x.c;ms=Math.max(ms,x.lat);}out.push([g[0].a,g[0].b,left>1e-6?Math.max(...P.map(x=>x.lat)):ms||P[0].lat]);}
   return out;}
 // From each of these cities to the ones after it in the list: [[a,b,ms]…], one search per city.
 function latPairs(f,g){const G=latGraph(g),o=[];for(let i=0;i<f.length-1;i++){const d=latRun(G,f[i]);for(let j=i+1;j<f.length;j++)o.push([f[i],f[j],latAt(G,d,f[i],f[j])]);}return o;}

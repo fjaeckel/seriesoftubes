@@ -10,12 +10,13 @@
 const l2Budget=b=>b.latMax>0&&(b.reqs||[]).includes('lat')?b.latMax:Infinity;
 // An edge's links in the order they fill: the lowest metric first, standby last (fillRanks()), the fastest first among equals.
 const l2Links=e=>{const r=fillRanks(e.links,e.id);return e.links.map((l,i)=>({l,ord:r[i],lat:linkLat(l),c:capOf(l),put:0})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);};
-// Up to a of a circuit on edge e, in that order: the latency of the slowest link used.
+// Up to a of a circuit on edge e, in that order: the latency of the slowest link used, which need not be the last one
+// (metrics and standby go before speed).
 // One link, or none (orbit and backhaul edges): the edge's own latency.
 function l2Take(LK,e,a){if(!e.links||e.links.length<2)return e.lat;
   let P=LK.get(e);if(!P){P=l2Links(e);LK.set(e,P);}
-  let left=a,lat=P[0].lat;for(const x of P){if(left<=1e-9)break;const t=Math.min(left,x.c-x.put);if(!(t>1e-9))continue;x.put+=t;left-=t;lat=x.lat;}
-  return left>1e-6?P[P.length-1].lat:lat;}
+  let left=a,lat=0;for(const x of P){if(left<=1e-9)break;const t=Math.min(left,x.c-x.put);if(!(t>1e-9))continue;x.put+=t;left-=t;lat=Math.max(lat,x.lat);}
+  return left>1e-6?Math.max(...P.map(x=>x.lat)):lat||P[0].lat;}
 // C: [{b, parts: [[path, Gbps, te]…], lat0: the latency of a circuit TE found no room for, noPath}] in customer order.
 // The sums go in the order each router always added them up, so a circuit on single links gets the very same number.
 // Returns edge → its links with what circuits put on each.

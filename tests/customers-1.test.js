@@ -644,6 +644,11 @@ test('#539 a latency contract is as fast as the links that can carry it, and two
   assert.ok(Math.abs(ev('R.l2lat.tight') - hibx) < 1e-9);
   assert.ok(Math.abs(ev('R.l2lat.loose') - grace) < 1e-9);
   assert.equal(ev('R.l2.loose') + ev('R.l2.tight'), 3200, 'both are carried in full');
+  // Hibernia on standby fills last, and a circuit that needs both is still as slow as Grace, in the offer and once signed
+  ev(`S.links[0].tier=S.links[1].tier=4;S.links[2].tier=5;S.links[2].standby=true;S.biz=[];${lc('both', 4800, budget)}compute()`);
+  assert.ok(ev('R.load.g1>0&&R.load.hx>0'), 'it runs on both');
+  assert.ok(Math.abs(ev('R.l2lat.both') - grace) < 1e-9);
+  assert.equal(ev(`REQS.lat.ok({id:'offer',city:'nyc',city2:'lon',bw:4800,latMax:${budget}})`), false);
   assert.deepEqual(errors, []);
 });
 
