@@ -1067,6 +1067,28 @@ test('F15: levels 14 to 16 ask for quality, not size, with limits a leased netwo
   assert.deepEqual(errors, []);
 });
 
+test('F16: levels 17 to 32 ask one test each, every target is one the map can meet, and none is met on arrival', () => {
+  const { ev, errors } = load();
+  assert.equal(ev('LV_REQ.slice(16).map(q=>q.ql).join()'), ev('QX_KINDS.join()'), 'F16: one test a level, in order');
+  assert.equal(ev('LEVELS.length===LV_REQ.length&&LEVELS.slice(16).every(L=>L.n&&L.q&&L.req&&L.unlock)'), true);
+  for (const mods of [[], ['geopolitics'], ['autarky']]) {
+    ev(`beginGame('Ref','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal()`);
+    assert.ok(ev('new Set(qxOpen().filter(c=>CITY_LL[c.id]).map(c=>qxZone(c.id))).size') >= ev('QX_TZ'), `F16: every time zone has a city you may open a POP in (${mods})`);
+    assert.equal(ev('qxBig().length'), ev('QX_BIG'), `F16: the biggest cities (${mods})`);
+  }
+  // compute() sends 85% of a cache network's traffic toward its caches; the rest is live and personal.
+  assert.ok(ev('QX_CACHE') < 0.85, 'F16: caches can serve the share asked for');
+  // Right-sized routers: each POP of the big fixture on the model and count that draws least for its load, at 80%.
+  ev(`S=migrate(JSON.parse(${lit(fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8'))}));UI.started=true;closeModal();compute()`);
+  const ideal = ev(`(()=>{let kw=0;for(const c in S.pops){const L=R.nodeLoad[c]||0,p=S.pops[c],f=R.nodeCap[c]/(RG[p.rgen||0].cap*(p.routers||1));let b=Infinity;
+    for(const m of RG){if(m.lvl>13)continue;const n=Math.max(1,Math.ceil(L/(m.cap*f*0.8))),u=L/(m.cap*f*n);b=Math.min(b,qxKw(m)*n*(QX_IDLE_P+(1-QX_IDLE_P)*u));}kw+=b;}return kw*1000/R.served;})()`);
+  assert.ok(ideal < ev('QX_W') * 0.75, `F16: right-sized routers draw ${ideal.toFixed(2)} W per Gbps`);
+  // A network grown for size passes none of them as it arrives (quality-climb.slow.test.js climbs them all).
+  ev("S.rules.chaos='none';qxMorning(S.day)");
+  for (let i = 16; i < 32; i++) assert.equal(ev(`S.lvl=${i};qxMorning(S.day);qlOk(${i})`), false, `F16: level ${i + 1} met on arrival`);
+  assert.deepEqual(errors, []);
+});
+
 test('D1: attack sizes come from the world, never from your network', () => {
   const g = load();
   ddFra(g.ev);
@@ -1120,7 +1142,7 @@ const pieT1 = (g) => {
   g.ev("S.cash=1e11;S.lvl=6;for(const x of GOALS)S.done[x.id]=0;delete S.done.t1;ACT.launchBB({city:'fra'});S.pops.fra.bb.d=500;S.transit=[];S.ixp={};S.peers={};S.pni=[];S.grace=null;S.nextFail=1e9;S.nextEvent=1e9");
   g.ev("for(const n of t1Need())S.pni.push({id:'p'+n.id,net:n.id,city:'fra',tier:2});compute();for(const n of NETS)if(!R.reachable[n.id]){if(!S.pops[n.pops[0]])S.pops[n.pops[0]]={day:0,bb:null,boost:0,down:0,routers:1,gen:false};S.pni.push({id:'i'+n.id,net:n.id,city:n.pops[0],tier:0});}compute()");
 };
-test('O1: the rocket company unlocks only on a Tier 1 win of its version, or in sandbox', () => {
+test('O1: the rocket company unlocks on a Tier 1 win of its version, in sandbox, or at customer level 28', () => {
   const g = load();
   g.ev("beginGame('Pie','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip()");
   assert.equal(g.ev('S.pieV'), 1, 'O1: newGame() sets pieV');
@@ -1140,7 +1162,15 @@ test('O1: the rocket company unlocks only on a Tier 1 win of its version, or in 
   pieT1(won);
   won.ev("checkGoals();ACT.buildPop({city:'sin'});S.transit.push({id:'tt',city:'fra',net:'cog',tier:1,n:1,down:0});compute()");
   assert.equal(won.ev('pieCanBuild()'), false, 'O1: no longer Tier 1, nothing new');
-  assert.deepEqual([...g.errors, ...sb.errors, ...won.errors], []);
+  won.ev('S.lvl=28;S.ql=S.ql||qlNew();qxMorning(S.day)');
+  assert.equal(won.ev('pieCanBuild()'), true, 'O1: from level 28 on, Tier 1 or not');
+  // An old save, never Tier 1, gets the company at level 28 and not before.
+  const old = load();
+  old.ev("beginGame('Pie','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();const o=JSON.parse(JSON.stringify(S));delete o.pieV;delete o.pie;o.lvl=27;S=migrate(o);compute();qxMorning(S.day)");
+  assert.equal(old.ev('!!S.pie||pieCanBuild()'), false, 'O1: an old save at 27 stays locked');
+  old.ev('S.lvl=28;qxMorning(S.day)');
+  assert.equal(old.ev('S.pieV===1&&!!S.pie&&pieOn()&&pieCanBuild()&&!isTier1()'), true, 'O1: an old save at 28');
+  assert.deepEqual([...g.errors, ...sb.errors, ...won.errors, ...old.errors], []);
 });
 
 // A sandbox with London and New York (a transatlantic wave), Frankfurt, transit, a full dish at each, and a full Shortcrust.

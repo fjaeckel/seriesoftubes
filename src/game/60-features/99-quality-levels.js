@@ -14,7 +14,7 @@ const QL_LV=13,QL_G0=50000,QL_TOP=10,QL_KEEP=0.95,QL_OLD=30,QL_AGAIN=20,QL_LAT=1
 const qlNew=()=>({m:{},h:[],y:null,last:null,yd:0});
 // A classic ladder only: the Hyperscaler has its own (LV_X), puzzles have no days.
 const qlOn=()=>!!S&&!!S.ql&&(S.lvl||1)>=QL_LV&&!lvX()&&!pzOn()&&!!rule('clock');
-const qlKind=()=>{const q=qlOn()&&LV_REQ[S.lvl];return q&&q.ql||null;};// the test the next level asks for
+const qlKind=()=>{const q=qlOn()&&LV_REQ[S.lvl];return q&&q.ql&&!(S.scn&&QX_KINDS.includes(q.ql))?q.ql:null;};// scenarios end at 16// the test the next level asks for
 const qlBig=()=>R.served+LV_EPS>=QL_G0;
 const qlTop=()=>Object.keys(S.pops).filter(c=>(R.cityDem[c]||0)>1).sort((a,b)=>R.cityDem[b]-R.cityDem[a]||(a<b?-1:1)).slice(0,QL_TOP);
 // --- losing a metro
@@ -31,10 +31,12 @@ const qlCanTest=()=>qlOn()&&(qlKind()==='metro'||qlWanted());
    S and R are put back after, as in opsDarkTrial(), and so are the tables routing keeps (29-route-cache.js): a dark metro
    moves their keys, and tomorrow would build them all again. */
 const qlShare=x=>R.cityDem[x]>1?(R.citySrv[x]||0)/R.cityDem[x]:0;
-function qlMetroTrial({metro:c,f0}){const p=S.pops[c];if(!p)return [];const R0=R,hot=UI.hotMap,d0=p.down,K={...RC};
-  try{p.down=S.day+1;compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<QL_KEEP)out.push([x,f]);}
+// The key may also name a cut, alone or with the metro (levels 17 to 32: qxSplit() in 99-quality-trials.js).
+function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p)return [];const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},
+    L=u?S.links.filter(l=>cutHits(l,u)):[],e0=L.map(l=>l.cut);
+  try{if(p)p.down=S.day+1;for(const l of L)l.cut=Math.max(l.cut||0,S.day+1);compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<keep)out.push([x,f]);}
     return out.sort((a,b)=>a[1]-b[1]).map(x=>x[0]);}
-  finally{if(d0===undefined)delete p.down;else p.down=d0;R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
+  finally{if(p){if(d0===undefined)delete p.down;else p.down=d0;}L.forEach((l,i)=>{if(e0[i]===undefined)delete l.cut;else l.cut=e0[i];});R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
 const qlAsk=c=>({metro:c,f0:Object.fromEntries(Object.keys(S.pops).map(x=>[x,qlShare(x)]))});
 const qlPut=(c,b)=>{S.ql.m[c]={d:S.day,b:b.slice(0,12)};};
 // Which metro is due: never tested first, then the oldest; one that passed keeps for QL_AGAIN days. Past level 14 only an
@@ -98,6 +100,7 @@ function qlBadDay(y,d){const x=y.cd===d-1?y.c:null,o=x&&R.cityDem[x]||0,s=R.serv
 function* qlDayRun(d){if(!qlOn())return;const Q=S.ql;
   if(S.lvl>QL_LV&&(Q.h.length<6||Q.h.some(c=>!S.pops[c])))qlHubs();
   const c=qlDue(d);if(c){const b=yield qlAsk(c);if(S.pops[c]&&Array.isArray(b))qlPut(c,b);}
+  yield* qxDayRun(d);// levels 17 to 32
   const y=Q.y;if(!y)return;
   if(y.q<QL_Q&&d>=qlDarkDay(y,y.q)){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qlc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:CITY[m].name});
     y.q++;y.c=m;y.cd=d;S.pops[m].down=Math.max(S.pops[m].down||0,d+1);const was=S.pops[m].down;addInc({type:'power',ref:m,until:d+1,msg,cost:0});
@@ -105,13 +108,13 @@ function* qlDayRun(d){if(!qlOn())return;const Q=S.ql;
     S.inc[S.inc.length-1].until=d+1;S.pops[m].down=was;
     toast(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});sfx('alert');yield;}}}
 // Counted the morning after, once the day's repairs are in: a bad day more, the budget gone, or the year done.
-function qlMorning(d){const Q=S&&S.ql,y=Q&&Q.y;if(!y||!qlOn()||d<=y.s)return;
+function qlMorning(d){qxMorning(d);const Q=S&&S.ql,y=Q&&Q.y;if(!y||!qlOn()||d<=y.s)return;
   if(qlBadDay(y,d)){y.b++;
     if(y.b>qlBad()){Q.last={d,b:y.b,n:d-y.s};Q.y=null;ntc('goal',tr('quality.year_lost',{n:Q.last.n,max:qlBad()}),'bad',[{l:tr('quality.see_test'),act:'qlOpen',args:{}}]);return;}}
   if(d-y.s>=QL_YEAR){Q.last={d,b:y.b,n:QL_YEAR};Q.y=null;Q.yd=d;}}
 // Does the network pass level i's test (LV_REQ[i].ql)? A level already reached is never asked again.
 function qlOk(i){const k=LV_REQ[i].ql;if(!k||i<(S.lvl||1))return true;if(i>(S.lvl||1)||!qlOn())return false;
-  return k==='year'?S.ql.yd>0:qlBig()&&(k==='metro'?qlMetros():qlFast());}
+  return k==='year'?S.ql.yd>0:QX_KINDS.includes(k)?qxOk(k):qlBig()&&(k==='metro'?qlMetros():qlFast());}
 // Saves: all of it checked here (50-sanitize.js).
 function qlSane(s){const q=s.ql&&typeof s.ql==='object'&&!Array.isArray(s.ql)?s.ql:{},o=qlNew(),D=s.day;
   if(q.m&&typeof q.m==='object')for(const c of Object.keys(q.m)){const t=q.m[c];if(isCity(c)&&s.pops[c]&&t&&Array.isArray(t.b))o.m[c]={d:int(t.d,0,D,0),b:t.b.filter(x=>typeof x==='string'&&isCity(x)).slice(0,12)};}
@@ -121,14 +124,14 @@ function qlSane(s){const q=s.ql&&typeof s.ql==='object'&&!Array.isArray(s.ql)?s.
   o.yd=int(q.yd,0,D,0);s.ql=o;}
 // --- the level card (94-dashboard/10-progress.js) and its window
 const qlRow=(l,v,max)=>({l,v,max,txt:`${v} / ${max}`});
-function qlItems(k){const Q=S.ql,out=[];
+function qlItems(k){if(QX_KINDS.includes(k))return qxItems(k);const Q=S.ql,out=[];
   if(k==='metro'){const T=qlTop();out.push(qlRow(tr('quality.metros_safe'),T.filter(qlHeld).length,QL_TOP));}
   else if(k==='lat')out.push(qlRow(tr('quality.routes_fast'),qlRoutes().filter(x=>x.ok).length,15));
   else if(Q.y){const y=Q.y;out.push(qlRow(tr('quality.days'),Math.min(QL_YEAR,S.day-y.s),QL_YEAR),{l:tr('quality.bad_days'),v:0,max:0,txt:`${y.b} / ${qlBad()}`},{l:tr('quality.blackouts'),v:0,max:0,txt:`${y.q} / ${QL_Q}`});}
   return out;}
-const qlBtn=()=>{const k=qlKind(),b=(k?btn(k==='year'&&!S.ql.y?tr('quality.start_year'):tr('quality.see_test'),'qlOpen',{},'sm'):'')+(k!=='metro'&&qlCanTest()?btn(tr('quality.metro_title'),'qlOpen',{k:'metro'},'ghost sm'):'');return b?`<div class="btns">${b}</div>`:'';};
+const qlBtn=()=>{const k=qlKind(),b=(k?btn(k==='year'&&!S.ql.y||k==='last'&&!S.qx.y&&!S.qx.yd?tr('quality.start_year'):tr('quality.see_test'),'qlOpen',{},'sm'):'')+(k!=='metro'&&qlCanTest()?btn(tr('quality.metro_title'),'qlOpen',{k:'metro'},'ghost sm'):'');return b?`<div class="btns">${b}</div>`:'';};
 const qlNames=(L,n)=>L.slice(0,n).map(c=>esc(CITY[c].name)).join(', ')+(L.length>n?' +'+(L.length-n):'');
-function qlModal(k=qlKind()){if(!k)return;const Q=S.ql;let t,lead,body='';
+function qlModal(k=qlKind()){if(!k)return;if(QX_KINDS.includes(k))return qxModal(k);const Q=S.ql;let t,lead,body='';
   if(k==='metro'){t=tr('quality.metro_title');lead=tr('quality.metro_lead',{n:QL_TOP,p:pct(QL_KEEP)});
     body=qlTop().map(c=>{const m=qlFresh(c)?Q.m[c]:null;return `<div class="row"><div class="grow"><div class="nm">${m?m.b.length?'❌':'✅':'⏳'} ${esc(CITY[c].name)}</div><div class="meta">${!m?tr('quality.not_tested'):m.b.length?tr('quality.would_hurt',{cities:qlNames(m.b,4)}):tr('quality.nobody_hurt')}${m?' · '+dateStr(m.d):''}</div></div>${popUp(c)?btn(tr('quality.test'),'qlTest',{city:c},'ghost sm'):''}</div>`;}).join('')+`<p class="note">${tr('quality.metro_note')}</p>`;}
   else if(k==='lat'){t=tr('quality.lat_title');lead=tr('quality.lat_lead',{p:pct(qlLat()-1),g:fmtG(QL_G)});

@@ -80,9 +80,10 @@ const lvAi=()=>{const x=lvX();return x&&x.ai?x.ai():0;};
 const lvPlacesLabel=()=>{const x=lvX();return x?x.label():tr('common.pops');};
 // Level i (0-based) as this charter tells it: {n, q, unlock}.
 // Real optics: PAIRS_LV brings the bulk optics contract instead of more pairs (50-dark-fiber.js).
-const lvInfo=i=>{const x=lvX(),L=((x&&x.levels)||LEVELS)[i];return L&&!(x&&x.levels)&&i===PAIRS_LV-1&&optRw()?{...L,unlock:tr('businesses.the_ai_agent_era_bulk_optics')}:L;};
+// A scenario's ladder ends at level 16 (60-features/99-quality-trials.js).
+const lvInfo=i=>{const x=lvX(),L=!x&&S&&S.scn&&i>=QL_LV+3?undefined:((x&&x.levels)||LEVELS)[i];return L&&!(x&&x.levels)&&i===PAIRS_LV-1&&optRw()?{...L,unlock:tr('businesses.the_ai_agent_era_bulk_optics')}:L;};
 const lvTitle=lv=>{const x=lvX();return x&&x.title?x.title(lv):tr('hud_and_panels.customer_level_lv_name',{lv,name:lvInfo(lv-1).n});};
-const lvEyebrow=lv=>{const x=lvX();return x&&x.eyebrow?x.eyebrow(lv):tr('progress.customer_level_lv_of_max',{lv,max:LEVELS.length});};
+const lvEyebrow=lv=>{const x=lvX();return x&&x.eyebrow?x.eyebrow(lv):tr('progress.customer_level_lv_of_max',{lv,max:S&&S.scn?QL_LV+3:LEVELS.length});};
 const lvToast=lv=>{const x=lvX();if(x&&x.toast)return x.toast(lv);const L=lvInfo(lv-1);return tr('day_tick.customer_level_lv_name_new_customers',{lv,name:L.n,unlock:L.unlock})+`<br><i>${esc(L.q)}</i>`;};
 // What the next level brings (nx: lvInfo(lv), or nothing at the top); req: the Deals tab, which also says what it asks.
 const lvNext=(nx,req)=>{const x=lvX();if(x&&x.next)return x.next(nx);if(!nx)return tr('common.every_customer_type_is_unlocked_go');

@@ -77,7 +77,8 @@ const pieLicPrice=cc=>Math.round(clamp(PIE_LIC_MIN+CITIES.reduce((a,c)=>a+(c.cc=
 function pieOn(){return !!S&&!S.scn&&S.mode!=='puzzle'&&(!!S.pie||gatesOpen());}
 const pieT1=()=>!!S.won&&isTier1();
 // New things (company, factory, pads, R&D, launches, dishes) need you to be Tier 1 now, or a sandbox.
-function pieCanBuild(){return pieOn()&&(gatesOpen()||pieT1());}
+// From customer level 28 on, building needs no Tier 1: the launch licence that level brings (99-quality-trials.js).
+function pieCanBuild(){return pieOn()&&(gatesOpen()||pieT1()||!lvX()&&(S.lvl||1)>=28);}
 // Pies wear out over the last PIE_WEAR of their life, a few every day, so a launch month never falls out of the sky at once:
 // a cohort counts in full until then, then less every day, and nothing at its life's end (no dice, nothing saved).
 function pieAlive(k,life){const left=life-(S.day-k.day),w=life*PIE_WEAR;return left>=w?k.n:left>0?k.n*left/w:0;}

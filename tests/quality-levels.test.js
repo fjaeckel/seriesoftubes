@@ -104,3 +104,162 @@ test('the quality tests survive a save, and a broken one is repaired', () => {
   ev('delete S.ql;S=migrate(JSON.parse(JSON.stringify(S)));S.lvl=14;after();ACT.qlOpen()');
   assert.deepEqual(errors, []);
 });
+
+// ─── levels 17 to 32 (60-features/99-quality-trials.js) ───
+const big = (lvl) => {
+  const g = load();
+  g.ev(`S=migrate(JSON.parse(${lit(BIG)}));UI.started=true;closeModal();S.lvl=${lvl};S.rules.chaos='none';compute();qxMorning(S.day)`);
+  return g;
+};
+
+test('levels 18 and 21: a cut on paper takes its links down, names who suffers and puts everything back', () => {
+  const { ev, errors } = big(17);
+  assert.equal(ev('qlKind()'), 'sea');
+  const keys = J(ev, "qxKeys('sea')");
+  assert.equal(keys.length, 10);
+  assert.ok(keys.every((k) => k.startsWith('sea:')));
+  ev('window.s0=JSON.stringify(S);window.r0=R');
+  const hurt = J(ev, `qxKeys('sea').map(k=>qlMetroTrial(qlAsk(k)).length)`);
+  assert.ok(hurt.some((n) => n > 0), 'a network built for size hangs on some ocean cable');
+  assert.equal(ev('JSON.stringify(S)===s0&&R===r0'), true, 'nothing went down');
+  // With a metro dark as well more cities suffer, and the cable never lands in that metro.
+  ev('S.lvl=20');
+  const two = J(ev, "qxKeys('two')").map((k) => J(ev, `(()=>{const x=qxSplit(${lit(k)});return [x.keep,!qxLanding(x.u,x.c)];})()`));
+  assert.deepEqual(two[0], [0.9, true]);
+  ev('S.lvl=17;dayTick();closeModal()');
+  assert.equal(ev('Object.keys(S.qx.m).length'), 1, 'one cut a day');
+  ev("for(const k of qxKeys('sea'))qxPut(k,[])");
+  assert.equal(ev('qlOk(17)'), true);
+  ev(`qxPut(qxKeys('sea')[2],['ber'])`);
+  assert.equal(ev('qlOk(17)'), false, 'one cable others hang on is enough');
+  ev(`qxPut(qxKeys('sea')[2],[]);S.day+=QL_OLD+1`);
+  assert.equal(ev('qlOk(17)'), false, 'an old answer does not count');
+  assert.deepEqual(errors, []);
+});
+
+test('level 17: floods count in a row from the day the level was reached', () => {
+  const { ev, errors } = big(16);
+  ev('S.rules.chaos="normal";S.ddosLog=[]');
+  const add = (o) => ev(`S.ddosLog.unshift({d:S.day,s:S.day,g:100,v:'udp',c:'fra',t:'',n:'',o:'${o}',w:1,x:0,bh:0,sc:0,hk:0})`);
+  for (let i = 0; i < 4; i++) add('h');
+  assert.equal(ev('ddosOff()||qxFloods()'), 4);
+  assert.equal(ev('qlOk(16)'), false);
+  add('s');
+  assert.equal(ev('qxFloods()'), 0, 'a blackholed flood starts the count again');
+  for (let i = 0; i < 5; i++) add('h');
+  assert.equal(ev('qlOk(16)'), true);
+  ev('S.qx.at=S.day+1');
+  assert.equal(ev('qxFloods()'), 0, 'floods before the level was reached do not count');
+  assert.deepEqual(errors, []);
+});
+
+test('levels 22 to 26: a run counts good days in a row, a bad day starts it again, and the season forgives slips', () => {
+  const { ev, errors } = big(21);
+  assert.equal(ev('qlKind()'), 'tidy');
+  ev('window.good=true;qxTidy=()=>({ok:good,hot:0,idle:0,n:1})');
+  const morning = (n) => ev(`for(let i=0;i<${n};i++){S.day++;qxMorning(S.day);}`);
+  morning(29);
+  assert.equal(ev('qlOk(21)'), false);
+  ev('good=false');
+  morning(1);
+  assert.equal(ev('qxRun("tidy")'), 0, 'a bad day starts again');
+  ev('good=true');
+  morning(31);
+  assert.equal(ev('qlOk(21)'), true);
+  // The season: six slips are forgiven, the seventh starts it again.
+  ev('S.lvl=25;window.lean=d=>true;qxLeanNow=()=>lean(S.day)');
+  morning(1);
+  assert.equal(ev('S.qx.lv'), 25, 'a new level starts its runs afresh');
+  ev('window.s=S.day;lean=d=>(d-s)%20!==7');
+  morning(118);
+  assert.equal(ev('S.qx.ln.b'), 6);
+  assert.equal(ev('qlOk(25)'), false);
+  morning(2);
+  assert.equal(ev('qlOk(25)'), true);
+  ev('S.lvl=26;qxMorning(++S.day);S.lvl=25;S.qx.lv=25;S.qx.lnd=0;S.qx.ln={s:S.day,b:6};lean=d=>false');
+  morning(1);
+  assert.deepEqual(J(ev, 'S.qx.ln'), { s: ev('S.day'), b: 0 }, 'the seventh slip starts the season again');
+  assert.deepEqual(errors, []);
+});
+
+test('the last year\'s cuts fall one a quarter, the card shows every new test on a phone, and saves are repaired', () => {
+  const { ev, errors } = big(31);
+  ev('S.qx.y={s:S.day,b:0,q:0,k:0}');
+  const q = J(ev, "[0,1,2,3].map(k=>qxDay(S.qx.y,k,'k')-S.qx.y.s)");
+  q.forEach((d, k) => assert.ok(d >= 91 * k + 15 && d < 91 * (k + 1), `cut ${k + 1} on day ${d}`));
+  ev(`S.day=qxDay(S.qx.y,0,'k');const n=S.inc.length;window.n0=n;for(const x of qxDayRun(S.day))if(x&&x!==DAY_REST)compute();`);
+  assert.equal(ev('S.qx.y.k'), 1);
+  assert.equal(ev("S.inc.slice(n0).some(i=>i.type==='cut')"), true, 'a real cut');
+  // Every test on the level card and in its window, at phone width.
+  ev('window.innerWidth=360;UI.left="goals";UI.leftOpen=true');
+  for (let lv = 16; lv < 32; lv++) {
+    ev(`S.lvl=${lv};renderAll();ACT.qlOpen();closeModal()`);
+    const k = ev('qlKind()');
+    assert.ok(ev(`qlItems('${k}').every(x=>document.getElementById('leftBody').textContent.includes(x.l))`), `level ${lv + 1} card (${k})`);
+  }
+  const ok = { lv: 31, at: 4, m: { 'sea:cab:x': { d: 3, b: ['ber'] } }, dr: { fra: 2 }, st: { tidy: 5 }, ln: { s: 4, b: 2 }, lnd: 0, y: { s: 4, b: 2, q: 1, k: 1, c: 'fra', cd: 5 }, yd: 0, last: null };
+  ev(`S.day=9;S.qx=${lit(ok)};S=migrate(JSON.parse(JSON.stringify(S)))`);
+  assert.deepEqual(J(ev, 'S.qx'), ok);
+  ev(`S.qx={lv:'x',m:{nope:{d:1,b:[]},'land:t':{d:'x',b:['zz','fra',4]},'sea:u':{d:8,b:['zz','fra',4]}},dr:{zz:1,fra:'x'},st:{tidy:1e9,bogus:3},ln:7,y:{s:1e9,b:-4,q:99,k:99,c:'<b>'},yd:NaN};S=migrate(JSON.parse(JSON.stringify(S)))`);
+  assert.deepEqual(J(ev, 'S.qx'), { lv: 0, at: 0, m: { 'sea:u': { d: 8, b: ['fra'] } }, dr: { fra: 0 }, st: { tidy: 9 }, ln: null, lnd: 0, y: { s: 9, b: 0, q: 4, k: 4 }, yd: 0, last: null });
+  ev('delete S.qx;S=migrate(JSON.parse(JSON.stringify(S)));S.lvl=31;after();ACT.qlOpen()');
+  assert.deepEqual(errors, []);
+});
+
+test('nothing from before a level counts for it: drills, paper answers, and a week for tests of how the network is', () => {
+  const { ev, errors } = big(19);
+  assert.equal(ev('qlKind()'), 'drill');
+  ev('for(const c of qlTop().slice(0,QX_DRILL))qxDrill(c,S.day-1)');
+  assert.equal(ev('qlOk(19)'), false, 'drills from before the level');
+  ev('S.day++;for(const c of qlTop().slice(0,QX_DRILL))qxDrill(c,S.day)');
+  assert.equal(ev('qlOk(19)'), true);
+  // The hook: a drill nobody noticed is written down for its city, one that hurt is not.
+  ev("S.monkey.dr={c:'fra',q:[],n:1,log:[{d:S.day,k:'cut',a:'fra',f:0,h:'room'}]};delete S.qx.dr.fra;for(const x of mkDrillRun(S.day));");
+  assert.equal(ev('S.qx.dr.fra'), ev('S.day'));
+  ev("S.monkey.dr={c:'ber',q:[],n:1,log:[{d:S.day,k:'cut',a:'ber',f:1,h:'room'}]};for(const x of mkDrillRun(S.day));");
+  assert.equal(ev('S.qx.dr.ber'), undefined);
+  // A paper answer from the level before does not count, and one key is tested at most once a day.
+  ev("S.lvl=17;qxMorning(++S.day);for(const k of qxKeys('sea'))S.qx.m[k]={d:S.day-1,b:[]}");
+  assert.equal(ev('qlOk(17)'), false);
+  ev("S.qx.m={};const k=qxKeys('sea')[0];S.qx.m[k]={d:S.day,b:['ber']}");
+  assert.notEqual(ev('qxDue(S.day,"sea")'), ev("qxKeys('sea')[0]"), 'not again today');
+  // Tests of how the network is: met today is not enough, it holds for a week of mornings after the level opened.
+  ev('qxNow=()=>true');
+  for (const lv of [22, 24, 26, 27, 28, 29, 30]) {
+    const k = ev(`S.lvl=${lv};qxMorning(++S.day);qlKind()`);
+    assert.equal(ev(`qlOk(${lv})`), false, `${k} on arrival`);
+    ev('for(let i=0;i<QX_HOLD-1;i++)qxMorning(++S.day)');
+    assert.equal(ev(`qlOk(${lv})`), false, `${k} after six days`);
+    ev('qxMorning(++S.day)');
+    assert.equal(ev(`qlOk(${lv})`), true, `${k} after a week`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('the measures of levels 22 to 31 on the big network: it passes none, and the actions of 18 and 32 work', () => {
+  const { ev, errors } = big(21);
+  const m = J(ev, '{tidy:qxTidy().ok,watts:qxWatts(),port:qxPortOk(),cache:qxCache(),mesh:qxMesh().filter(x=>x.ok).length,reach:qxBig().filter(qxGood).length,cable:qxCable(),dsn:qxDsn().filter(x=>x.ok).length,tz:qxZones().size,lean:qxLeanNow()}');
+  assert.equal(m.tidy, false);
+  assert.ok(m.watts > ev('QX_W'), `watts ${m.watts}`);
+  assert.equal(m.port, false);
+  assert.ok(m.cache > 0.5 && m.cache < ev('QX_CACHE'), `cache ${m.cache}`);
+  assert.ok(m.mesh < ev('QX_RING.length') && m.reach < ev('QX_BIG') && m.cable < ev('QL_G') && m.dsn < 3 && m.tz < ev('QX_TZ'), JSON.stringify(m));
+  assert.equal(m.lean, false);
+  // Level 18's button tests one cut now; any other key is refused.
+  ev("S.lvl=17;qxMorning(++S.day);ACT.qxTest({key:qxKeys('sea')[0]});ACT.qxTest({key:'sea:nope'});closeModal()");
+  assert.deepEqual(J(ev, 'Object.keys(S.qx.m)'), [ev("qxKeys('sea')[0]")]);
+  // The last year starts only while level 32 is next, once, and its four cuts are real and one a quarter.
+  ev('ACT.qxYear()');
+  assert.equal(ev('S.qx.y'), null);
+  ev('S.lvl=31;qxMorning(++S.day);ACT.qxYear();closeModal()');
+  assert.equal(ev('S.qx.y.s'), ev('S.day'));
+  const cuts = [];
+  for (let k = 0; k < 4; k++) {
+    ev(`S.day=qxDay(S.qx.y,${k},'k');window.n0=S.inc.length;for(const x of qxDayRun(S.day))if(x&&x!==DAY_REST)compute();`);
+    cuts.push(ev("S.qx.y.k+':'+S.inc.slice(n0).some(i=>i.type==='cut')"));
+  }
+  assert.deepEqual(cuts, ['1:true', '2:true', '3:true', '4:true']);
+  ev('S.qx.y=null;S.qx.yd=S.day;ACT.qxYear()');
+  assert.equal(ev('S.qx.y'), null, 'not again once passed');
+  assert.deepEqual(errors, []);
+});

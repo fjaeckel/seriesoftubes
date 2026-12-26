@@ -25,6 +25,7 @@ function sanitize(s){
    if(on){o.start=int(m.start,0,s.day,s.day);o.until=int(m.until,o.start,o.start+400,s.day+30);o.snip=int(m.snip,0,1e7,s.day+3);o.n=int(m.n,0,1e4,0);o.hurt=int(m.hurt,0,o.n,0);o.c=isCity(m.c)?m.c:isCity(s.home)?s.home:null;}
    mkSane(m,o,s);s.monkey=o;}
   qlSane(s);// levels 14 to 16 (60-features/99-quality-levels.js)
+  qxSane(s);// levels 17 to 32 (60-features/99-quality-trials.js)
   for(const c of Object.keys(s.pops)){const p=s.pops[c];if(!isCity(c)||!p||typeof p!=='object'){delete s.pops[c];continue;}if(p.sites!==undefined){p.sites=p.site2?int(p.sites,2,SITE_MAX,2):0;if(p.sites<3)delete p.sites;}p.routers=int(p.routers,1,RMAX*siteN(p),1);if(p.rupDay!==undefined)p.rupDay=num(p.rupDay,-1);if(p.rgen!==undefined)p.rgen=int(p.rgen,0,RG.length-1,0);p.down=num(p.down,0);if(p.bb&&typeof p.bb==='object')p.bb.d=num(p.bb.d,0);else p.bb=null;}
   if(!isCity(s.home))s.home=Object.keys(s.pops)[0]||'fra';
   opsSanitize(s);

@@ -71,9 +71,26 @@ const LEVELS=[
  {n:tr('quality.lv14'),q:tr('quality.lv14_q'),req:tr('quality.lv14_req'),unlock:tr('quality.lv14_unlock')},
  {n:tr('quality.lv15'),q:tr('quality.lv15_q'),req:tr('quality.lv15_req'),unlock:tr('quality.lv15_unlock')},
  {n:tr('quality.lv16'),q:tr('quality.lv16_q'),req:tr('quality.lv16_req'),unlock:tr('quality.lv16_unlock')},
+ // Under fire, lean and green, planet scale (60-features/99-quality-trials.js).
+ {n:tr('trials.lv17'),q:tr('trials.lv17_q'),req:tr('trials.lv17_req'),unlock:tr('trials.lv17_unlock')},
+ {n:tr('trials.lv18'),q:tr('trials.lv18_q'),req:tr('trials.lv18_req'),unlock:tr('trials.lv18_unlock')},
+ {n:tr('trials.lv19'),q:tr('trials.lv19_q'),req:tr('trials.lv19_req'),unlock:tr('trials.lv19_unlock')},
+ {n:tr('trials.lv20'),q:tr('trials.lv20_q'),req:tr('trials.lv20_req'),unlock:tr('trials.lv20_unlock')},
+ {n:tr('trials.lv21'),q:tr('trials.lv21_q'),req:tr('trials.lv21_req'),unlock:tr('trials.lv21_unlock')},
+ {n:tr('trials.lv22'),q:tr('trials.lv22_q'),req:tr('trials.lv22_req'),unlock:tr('trials.lv22_unlock')},
+ {n:tr('trials.lv23'),q:tr('trials.lv23_q'),req:tr('trials.lv23_req'),unlock:tr('trials.lv23_unlock')},
+ {n:tr('trials.lv24'),q:tr('trials.lv24_q'),req:tr('trials.lv24_req'),unlock:tr('trials.lv24_unlock')},
+ {n:tr('trials.lv25'),q:tr('trials.lv25_q'),req:tr('trials.lv25_req'),unlock:tr('trials.lv25_unlock')},
+ {n:tr('trials.lv26'),q:tr('trials.lv26_q'),req:tr('trials.lv26_req'),unlock:tr('trials.lv26_unlock')},
+ {n:tr('trials.lv27'),q:tr('trials.lv27_q'),req:tr('trials.lv27_req'),unlock:tr('trials.lv27_unlock')},
+ {n:tr('trials.lv28'),q:tr('trials.lv28_q'),req:tr('trials.lv28_req'),unlock:tr('trials.lv28_unlock')},
+ {n:tr('trials.lv29'),q:tr('trials.lv29_q'),req:tr('trials.lv29_req'),unlock:tr('trials.lv29_unlock')},
+ {n:tr('trials.lv30'),q:tr('trials.lv30_q'),req:tr('trials.lv30_req'),unlock:tr('trials.lv30_unlock')},
+ {n:tr('trials.lv31'),q:tr('trials.lv31_q'),req:tr('trials.lv31_req'),unlock:tr('trials.lv31_unlock')},
+ {n:tr('trials.lv32'),q:tr('trials.lv32_q'),req:tr('trials.lv32_req'),unlock:tr('trials.lv32_unlock')},
 ];
 // What each level asks for (peak Gbps, POPs, continents). Continents carry over to the levels above.
-const LV_REQ=[null,{pk:200,pops:3},{pk:1000,pops:6},{pk:3000,pops:10,reg:3},{pk:6000,pops:15,reg:4},{pk:9000,pops:20},{pk:12000,pops:25,reg:5},{pk:16000,pops:32},{pk:21000,pops:40,reg:6},{pk:26000,pops:50},{pk:33000,pops:60},{pk:40000,pops:70},{pk:50000,pops:80},{pk:50000,pops:80,ql:'metro'},{pk:50000,pops:80,ql:'lat'},{pk:50000,pops:80,ql:'year'}];
+const LV_REQ=[null,{pk:200,pops:3},{pk:1000,pops:6},{pk:3000,pops:10,reg:3},{pk:6000,pops:15,reg:4},{pk:9000,pops:20},{pk:12000,pops:25,reg:5},{pk:16000,pops:32},{pk:21000,pops:40,reg:6},{pk:26000,pops:50},{pk:33000,pops:60},{pk:40000,pops:70},{pk:50000,pops:80},{pk:50000,pops:80,ql:'metro'},{pk:50000,pops:80,ql:'lat'},{pk:50000,pops:80,ql:'year'},{pk:50000,pops:80,ql:'flood'},{pk:50000,pops:80,ql:'sea'},{pk:50000,pops:80,ql:'land'},{pk:50000,pops:80,ql:'drill'},{pk:50000,pops:80,ql:'two'},{pk:50000,pops:80,ql:'tidy'},{pk:50000,pops:80,ql:'watts'},{pk:50000,pops:80,ql:'port'},{pk:50000,pops:80,ql:'cache'},{pk:50000,pops:80,ql:'lean'},{pk:50000,pops:80,ql:'mesh'},{pk:50000,pops:80,ql:'reach'},{pk:50000,pops:80,ql:'cable'},{pk:50000,pops:80,ql:'dsn'},{pk:50000,pops:80,ql:'tz'},{pk:50000,pops:80,ql:'last'}];
 const lvReg=i=>Math.max(0,...LV_REQ.slice(1,i+1).map(q=>q.reg||0));
 // Open gates (sandbox, puzzles): every level's unlocks are there from the start.
 const lvl=()=>S&&S.rules&&S.rules.gates==='open'?LEVELS.length:(S&&S.lvl)||1;

@@ -358,7 +358,7 @@ test('sandbox: endless money, every unlock, nothing breaks, no badges', () => {
   ev("ACT.modeSet({m:'sandbox'});ACT.start({})");
   assert.equal(ev("S.mode"), 'sandbox');
   assert.equal(ev("S.lvl"), ev("LEVELS.length"));
-  assert.equal(ev("LEVELS.length"), 16);
+  assert.equal(ev("LEVELS.length"), 32);
   ev("S.cash=5;for(let i=0;i<120;i++)dayTick()");
   assert.ok(ev("S.cash") >= 1e8, 'money refills');
   assert.equal(ev("S.stats.incidents"), 0, 'no failures');
