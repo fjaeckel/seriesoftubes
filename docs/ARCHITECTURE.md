@@ -185,7 +185,8 @@ The day:
    handed back to links the active ones fill first and standby links take the rest. One exception:
    a circuit with a latency limit that is late or short may ride standby links (`l2Standby()` in
    `31-parallel-links.js`). It runs after every circuit has its place, the tightest limit first, and uses only
-   room no other circuit holds, so none is worse off. The circuit moves only if one path then carries all of
+   room no other circuit holds, so no other circuit is worse off. IP traffic is routed after all circuits, so on the
+   path it moves to there can be less room left for that. The circuit moves only if one path then carries all of
    it in time: any path on Lowest latency, only other links on its own path with metrics or a pin. Offers
    (`latOf()`) and the Move window (`hopLat()`) count on it too.
    An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass

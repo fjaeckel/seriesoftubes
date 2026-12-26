@@ -34,7 +34,7 @@ function l2Mix(path,at,lim){let ms=path.reduce((s,e)=>s+at(e).ms+0.05,0);if(ms>l
   return {ms,sb};}
 /* Links on standby fill after all others (#122), but a circuit with a latency limit that is late or short may ride them.
    Once every circuit has its place, the tightest limit first, and only with room nobody else holds, so no other circuit
-   is worse off. It moves only if one path then carries all of it in time; if not, all stays as it was. On Lowest latency any
+   is worse off (IP traffic, routed later, can be: it gets what circuits leave). It moves only if one path then carries all of it in time; if not, all stays as it was. On Lowest latency any
    path will do; metrics and pins choose the cities, so there only the links change.
    R2.l2sb: for each that moved, the Gbps it had by edge before (was) and has by link now (on). */
 function l2Standby(C,LK,{R2,adj,edges,HAS,NRES,NN,nodeTake,carry,drop}){const PS=new Map();
