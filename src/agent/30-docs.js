@@ -160,6 +160,7 @@ const API_RESULTS_DOC={
  l2:{type:'map',doc:'Layer-2 traffic per customer (L2VPN, SD-WAN, waves).'},
  l2lat:{type:'map',doc:'Latency per L2 customer.'},
  l2put:{type:'map',doc:'Gbps the L2 circuits placed on each parallel wave hold, by link id (only links that carry one).'},
+ l2sb:{type:'map',doc:'Circuits that moved to standby links to meet their latency limit: was = Gbps by city pair before, on = [link id, Gbps] on parallel links now. Missing when there are none.'},
  l2route:{type:'map',doc:'Which path an L2 customer\'s traffic takes.'},
  l2split:{type:'map',doc:'L2 traffic split per path.'},
  nodeLoad:{type:'map',doc:'Router forwarding load per city.'},

@@ -22,6 +22,9 @@ function routeCore(){
   // t.g gives each egress a slot in t.v, so adding to it allocates nothing (a Map of numbers boxes every new sum).
   const carry=(l,eg,nr,ci,a)=>{let t=l.tr;if(!t){t=l.tr={g:new Map(),v:[],n:[],d:[]};EL.push(l);}const s=t.g.get(eg);if(s===undefined){t.g.set(eg,t.v.length);t.v.push(0+a);}else t.v[s]+=a;
     let k=l.i*NKN+nr;if(!SEN[k]){SEN[k]=1;t.n.push(nr);}ACN[k]=(ACN[k]||0)+a;k=l.i*NC+ci;if(!SED[k]){SED[k]=1;t.d.push(ci);}ACD[k]=(ACD[k]||0)+a;};
+  // Takes egress eg off an edge again (l2Standby()), as if it had never been there.
+  const drop=(l,eg,nr,ci,a)=>{const t=l.tr;t.g.delete(eg);const off=(A,S,k,L,x)=>{A[k]-=a;if(S[k]&&!(A[k]>1e-9)){A[k]=0;S[k]=0;L.splice(L.indexOf(x),1);}};
+    off(ACN,SEN,l.i*NKN+nr,t.n,nr);off(ACD,SED,l.i*NC+ci,t.d,ci);if(!t.g.size){l.tr=null;EL.splice(EL.indexOf(l),1);}};
   // TEF[src*NC+dst]: 1 once no detour exists for that pair (capacity only shrinks, so there never will be one again).
   // Most calls are those: a byte read, not a Map lookup. The kept path is still valid while every edge and node on it has room.
   const altPath=(src,dst,base)=>{const key=src*NC+dst;if(TEF[key]===1)return null;const c0=teCache.get(key);
@@ -234,7 +237,7 @@ function routeCore(){
     if(A.cs)w={x:null,xat:null,hi:false,mx:false,gc:null,ord:null,cur:null,cs:A.cs.map(s=>s&&lx(s,W))};
     else{const xat=new Map();for(const [c,h] of A.at)xat.set(c,h.map(e=>e.xi));w={x:A.map(e=>e.xi),xat,hi:!!A.hi,mx:!!A.mx,gc:[],ord:A.ord||null,cur:[],cs:null};}
     W.set(A,w);return w;};
-  return {nodeTake,carry,
+  return {nodeTake,carry,drop,
     nodes(o){({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD}=o);},
     run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
         TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff}=o);

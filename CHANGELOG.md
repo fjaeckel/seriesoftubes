@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The project follows
 - In Real optics games, nothing is sold any more on a fiber that ends at an optical site. The capacity market used to rent out waves and pairs there, which then kept you from joining the fibers at that site.
 - "Move to another path" now shows the path a circuit really takes, with the same latency as its row in the customer list. It could name a faster path over a link on standby, or miss one over an express wave; the other paths on offer are worked out the same way now.
 - A circuit spread over parallel links now counts as slow as the slowest link it uses. When a slower link filled before a faster one, on standby or with a higher metric, it was given the faster link's latency, so a latency contract could look met when it was not.
+- A customer with a latency limit can now use a link on standby when your active links are too slow or too full for it. It only takes room that no other circuit uses, everything else still leaves the link idle, and offers and "Move to another path" count on it too. Before, a latency contract could go without service and cost you credits every day while a standby link fast enough for it sat unused.
 
 ## [5.20.0] — 2026-12-26
 

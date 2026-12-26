@@ -1,7 +1,7 @@
 /* Opt-in circuit TE: reserve each circuit before IP traffic as before, but let its overflow use live residual
    capacity. Pins and paths through orbit keep their own routing. Nothing is built while the option is off. */
-function l2TePath(adj,src,dst,skip,reach,lim,fast){
-  const weight=e=>e.w,latency=e=>e.lat+0.05;
+function l2TePath(adj,src,dst,skip,reach,lim,fast,latency=e=>e.lat+0.05){
+  const weight=e=>e.w;
   const d=dijkstraTo(adj,src,fast?latency:weight,skip,dst);if(d===Infinity||(fast?d>lim:d>reach))return null;
   const r=walkI(DJ.P,src,dst);
   if(r.path.reduce((s,e)=>s+e.w,0)<=reach&&r.path.reduce((s,e)=>s+latency(e),0)<=lim)return r;
@@ -45,7 +45,7 @@ function l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}){
     const key=b.id+'>'+A+'>'+B;
     R2.l2route[key]=[...placed.values()].map(({r,g})=>({keys:r.path.map(e=>e.id),ns:r.ni.map(i=>CITIES[i].id),share:g/b.bw,te:true}));
     if(placed.size>1)R2.l2split[b.id]=Math.max(R2.l2split[b.id]||0,placed.size);
-    // parts: each path it took and what it carried there, for l2Place() (the latency on parallel links).
-    return {amt:b.bw-left,lat:maxLat||baseMs,parts:[...placed.values()].map(({r,g})=>[r.path,g,1])};
+    // parts: each path it took, what it carried there and its cities, for l2Place() (the latency on parallel links).
+    return {amt:b.bw-left,lat:maxLat||baseMs,parts:[...placed.values()].map(({r,g})=>[r.path,g,1,r.ni])};
   };
 }

@@ -62,9 +62,9 @@ function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b),no=landNoWhy(a,b);i
    the search itself: the next city is the closest found so far, the first found among equals, and the sums are the same
    (d + latency + 0.05), so the same answers. Stopped at b, or run whole (no b): distances by city number, which is what
    asking from a for several cities takes (latAt(): solRoutes(), spots0(), opsDecomSafe()). */
-function latGraph(f,bw){const ix=new Map(),deg=[],E=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=deg.length);deg.push(0);}return i;};
+function latGraph(f,bw,sb){const ix=new Map(),deg=[],E=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=deg.length);deg.push(0);}return i;};
   const L=lpHops().filter(l=>!linkDown(l)&&!(f&&!f(l)));
-  for(const [a,b,ms] of bw>0?latBundles(L,bw):L.map(l=>[l.a,l.b,linkLat(l)])){const u=id(a),v=id(b);E.push(u,v,ms);deg[u]++;if(v!==u)deg[v]++;}
+  for(const [a,b,ms] of bw>0?latBundles(L,bw,sb):L.map(l=>[l.a,l.b,linkLat(l)])){const u=id(a),v=id(b);E.push(u,v,ms);deg[u]++;if(v!==u)deg[v]++;}
   const n=deg.length,off=new Int32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+deg[i];const at=off.slice(0,n),nb=new Int32Array(off[n]),w=new Float64Array(off[n]);
   for(let k=0;k<E.length;k+=3){const u=E[k],v=E[k+1];nb[at[u]]=v;w[at[u]++]=E[k+2];if(v!==u){nb[at[v]]=u;w[at[v]++]=E[k+2];}}return {ix,n,off,nb,w};}
 function latRun(g,a,b){const s=g.ix.get(a),all=b===undefined;if(s===undefined)return all?null:a===b?0:Infinity;const t=all?-1:g.ix.get(b);if(t===undefined)return Infinity;
@@ -73,11 +73,15 @@ function latRun(g,a,b){const s=g.ix.get(a),all=b===undefined;if(s===undefined)re
     for(let e=off[u];e<off[u+1];e++){const v=nb[e],nd=ud+w[e]+0.05;if(nd<d[v]){if(d[v]===Infinity)seen[m++]=v;d[v]=nd;}}}return all?d:Infinity;}
 // From a whole run d out of a: the latency to b.
 const latAt=(g,d,a,b)=>{if(a===b)return 0;const k=g.ix.get(b);return d&&k!==undefined?d[k]:Infinity;};
-function bestLat(a,b,f,bw){return latRun(latGraph(f,bw),a,b);}
+function bestLat(a,b,f,bw,sb){return latRun(latGraph(f,bw,sb),a,b);}
+// The latency of a customer's circuit, or what an offer's would be: over standby links only where that alone meets its limit, as routing does it (l2Standby()).
+function latOf(b){if(R.l2lat[b.id]!==undefined)return R.l2lat[b.id];const v=bestLat(b.city,b.city2,null,b.bw);if(latOk(v,b.latMax)||!S.links.some(l=>l.standby))return v;
+  const w=bestLat(b.city,b.city2,null,b.bw,true);return latOk(w,b.latMax)?w:v;}
 // bw Gbps between two cities over parallel links rides the fastest ones that hold it together (#539, as l2Place() puts a
 // circuit): one hop per city pair, at the latency of the slowest link it needs, in the order the pairs first appear.
-function latBundles(L,bw){const by=new Map();for(const l of L){const k=edgeKey(l);let g=by.get(k);if(!g)by.set(k,g=[]);g.push(l);}
-  const out=[];for(const [k,g] of by){const r=fillRanks(g,k),P=g.map((l,i)=>({ord:r[i],lat:linkLat(l),c:capOf(l)})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
+// sb: standby links count like the others.
+function latBundles(L,bw,sb){const by=new Map();for(const l of L){const k=edgeKey(l);let g=by.get(k);if(!g)by.set(k,g=[]);g.push(l);}
+  const out=[];for(const [k,g] of by){const r=sb?null:fillRanks(g,k),P=g.map((l,i)=>({ord:sb?0:r[i],lat:linkLat(l),c:capOf(l)})).sort((x,y)=>x.ord-y.ord||x.lat-y.lat);
     let left=bw,ms=0;for(const x of P){if(left<=1e-9)break;if(!(x.c>1e-9))continue;left-=x.c;ms=Math.max(ms,x.lat);}out.push([g[0].a,g[0].b,left>1e-6?Math.max(...P.map(x=>x.lat)):ms||P[0].lat]);}
   return out;}
 // From each of these cities to the ones after it in the list: [[a,b,ms]…], one search per city.
