@@ -15,5 +15,5 @@ function jnSection(l){if(!optRw()||l.kind!=='df'||!l.own||l.sub||l.cable||l.seat
 // Under it: some of the two fibers' spare pairs only, how many and what lighting the first of them costs.
 function jnPairRow(l,x,b){const mx=jnWhy(l,x,true)===''?jnPairMax(l,x):0;if(mx<1)return '';
   const k=l.id+':'+x.id,o=UI.jnP&&UI.jnP.k===k?UI.jnP.n:4,n=Math.max(1,Math.min(mx,o|0)),c=jnPairCost(l,x),ns=[...new Set([1,2,4,8,12,mx,n])].filter(v=>v<=mx).sort((p,q)=>p-q);
-  return `<div class="jnp"><div class="meta" style="margin-bottom:6px">${trn('joins.or_some_pairs',mx)}</div><div class="seg">${ns.map(v=>btn(String(v),'jnPairs',{id:l.id,to:x.id,n:v},v===n?'pink sm':'ghost sm',false,trn('joins.n_pairs',v))).join('')}</div>`+
+  return `<div class="jnp"><div class="note" style="margin:0 0 6px">${trn('joins.or_some_pairs',mx)}</div><div class="seg">${ns.map(v=>btn(String(v),'jnPairs',{id:l.id,to:x.id,n:v},v===n?'pink sm':'ghost sm',false,trn('joins.n_pairs',v))).join('')}</div>`+
     `<div class="btns">${btn(trn('joins.join_n_pairs',n,{city:CITY[b].name,price:fmt$(c)}),'joinPairs',{id:l.id,to:x.id,n},'sm',S.cash<c)}</div></div>`;}
