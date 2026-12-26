@@ -858,38 +858,46 @@ const press = (ev, where, act, args) => {
 };
 const click = (ev, act, args) => press(ev, '#modalCard', act, args);
 const live = (ev) => ev("S.day=Math.max(...S.links.map(l=>l.ready))+1;for(const l of S.links)l.ch=[Object.keys(OPT).find(k=>optG(k,l)>0)];compute()");
+// The planner is on the side panel, the windows it comes from and goes back to are modals.
+const pick = (ev, act, args) => press(ev, '#panelBody', act, args);
+const open = (ev) => ev("!$('panel').hidden&&UI.sel.type==='plan'&&!!$('panelBody').querySelector('[data-plan]')");
 // The planner, opened from the own-cable order between Perth and Sydney.
 function planner(ev) {
   ev(START + "for(const c of ['per','syd'])ACT.buildPop({city:c})");
   ev("UI.lmode='df';UI.dfSrc='cable';openLinkModal('per','syd')");
   assert.ok(click(ev, 'sysPlan', { a: 'per', b: 'syd' }), 'the order offers the planner');
-  assert.equal(ev("!!$('modalCard').querySelector('[data-sys-plan]')"), true);
+  assert.deepEqual([open(ev), ev("$('modal').hidden")], [true, true]);
 }
 
 test('the planner: landings in trunk order, branches, routes and a spare BU, quoted as sysQuote and laid as one system', () => {
   const { ev, errors } = load();
   planner(ev);
   assert.deepEqual(J(ev, 'UI.sp.routes'), [['per', 'syd']], 'the pair it came from is lit');
-  // the city list starts with the closest to a landing, each with its distance
-  const km = J(ev, "[...$('modalCard').querySelectorAll('select[data-chg=\"spAdd\"] option')].slice(1).map(o=>Math.min(kmBetween(o.value,'per'),kmBetween(o.value,'syd')))");
+  // the search box starts with the closest cities to a landing, each with its distance and the landing it counts from
+  assert.ok(pick(ev, 'cpOpen', { act: 'spAdd' }));
+  const km = J(ev, "[...$('findList').querySelectorAll('[data-act=cpPick]')].map(b=>JSON.parse(b.dataset.args).v).map(c=>Math.min(kmBetween(c,'per'),kmBetween(c,'syd')))");
+  assert.ok(km.length > 5);
   assert.deepEqual(km, km.slice().sort((a, b) => a - b), 'closest first');
-  assert.match(ev("$('modalCard').querySelector('select[data-chg=\"spAdd\"] option:nth-child(2)').textContent"), /, [\d,.\s]+ km away$/);
-  // a new landing goes where it lengthens the trunk least
-  for (const c of ['mel', 'bne']) ev(`$('modalCard').querySelector('select[data-chg="spAdd"]').value='${c}';$('modalCard').querySelector('select[data-chg="spAdd"]').dispatchEvent(new Event('change',{bubbles:true}))`);
+  assert.match(ev("$('findList').querySelector('.findrow').textContent"), /[\d,.\s]+ km from (Perth|Sydney)/);
+  // a new landing goes where it lengthens the trunk least, and the box stays open for the next one
+  for (const c of ['mel', 'bne']) {
+    ev(`$('findIn').value=CITY.${c}.name;$('findIn').dispatchEvent(new Event('input',{bubbles:true}))`);
+    assert.ok(pick(ev, 'cpPick', { act: 'spAdd', v: c }), c);
+  }
   assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd', 'bne']);
-  assert.ok(click(ev, 'spKind', { i: 1, k: 'br' }) && click(ev, 'spKind', { i: 2, k: 'br' }));
-  assert.ok(click(ev, 'spRoute', { a: 'per', b: 'mel' }) && click(ev, 'spRoute', { a: 'per', b: 'bne' }));
+  assert.ok(pick(ev, 'spKind', { i: 1, k: 'br' }) && pick(ev, 'spKind', { i: 2, k: 'br' }));
+  assert.ok(pick(ev, 'spRoute', { a: 'per', b: 'mel' }) && pick(ev, 'spRoute', { a: 'per', b: 'bne' }));
   ev("ACT.spStub({v:'adl'})");
   const plan = "{lands:UI.sp.lands,br:UI.sp.br,routes:UI.sp.routes,stubs:UI.sp.stubs,design:UI.sp.design}";
   const q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,cost:q.cost+q.pop,segs:q.segs.length,routes:q.routes.length};})()`);
   assert.equal(q.why, '');
   assert.deepEqual([q.segs, q.routes], [6, 3]);
-  assert.ok(ev("$('modalCard').textContent").includes(ev(`fmt$(${q.cost})`)), 'the price shows');
+  assert.ok(ev("$('panelBody').textContent").includes(ev(`fmt$(${q.cost})`)), 'the price shows');
   // pairs per segment: the Perth trunk carries all three routes
-  assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:3,cap:24})")));
+  assert.ok(ev("$('panelBody').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:3,cap:24})")));
   const cash = ev('S.cash');
-  assert.ok(click(ev, 'spBuild'));
-  assert.equal(ev("$('modal').hidden"), true);
+  assert.ok(pick(ev, 'spBuild'));
+  assert.deepEqual([ev('UI.sel.type'), ev('SPM')], ['link', null], 'on to the route it laid');
   assert.equal(ev('S.cash'), cash - q.cost);
   const s = J(ev, 'Object.values(S.cabsys)[0]');
   assert.deepEqual([s.lands, s.kinds, s.bus.filter((b) => !b.c).length], [['per', 'mel', 'syd', 'bne'], ['e', 'br', 'br', 'e'], 1]);
@@ -897,8 +905,8 @@ test('the planner: landings in trunk order, branches, routes and a spare BU, quo
   // without a landing the planner refuses, and the build button with it
   planner(ev);
   ev("ACT.spDel({i:1})");
-  assert.equal(ev("$('modalCard').querySelector('[data-act=spBuild]').disabled"), true);
-  assert.ok(click(ev, 'spBack'));
+  assert.equal(ev("$('panelBody').querySelector('[data-act=spBuild]').disabled"), true);
+  assert.ok(pick(ev, 'spBack'));
   assert.equal(ev("$('modalCard').querySelector('[data-act=orderCable]')!==null"), true, 'back to the simple order');
   assert.deepEqual(errors, []);
 });
@@ -964,17 +972,169 @@ test('the map strokes each segment of a system once, its routes keep their packe
   assert.deepEqual(errors, []);
 });
 
-test('the planner fits a 360 px phone: a bottom sheet with full-width pickers and the build button kept in reach', () => {
+test('days pass under the planner: the build button wakes up when the money is there, and the search box in use stays', () => {
   const { ev, errors } = load();
   planner(ev);
-  ev('window.innerWidth=360;sysPlanModal()');
+  const price = ev('(()=>{const q=sysQuote(UI.sp);return q.cost+q.pop;})()');
+  // money comes in by the day, as revenue would bring it
+  ev(`S.cash=${price}*0.9;window.__tick=dayTick;dayTick=function(){__tick();S.cash+=${price}*0.05;};renderPanel()`);
+  const play = (days) => ev(`(()=>{const n=Math.ceil(${days}*DAY_MS/200);for(let i=0;i<n;i++){window.__now=(window.__now||performance.now())+200;frame(__now);}return S.day;})()`);
+  const build = () => ev("$('panelBody').querySelector('[data-act=spBuild]').disabled");
+  ev("setSpeed(1);ACT.cpOpen({act:'spAdd'});window.__sel=$('findIn');__sel.value='auck'");
+  assert.equal(build(), true, 'too little cash');
+  const d0 = ev('S.day');
+  assert.ok(play(6) >= d0 + 4, 'days pass under the planner');
+  assert.ok(open(ev), 'which stays open');
+  assert.equal(build(), false, 'the cash is there');
+  assert.equal(ev("__sel.isConnected&&document.activeElement===__sel&&__sel.value"), 'auck', 'the search box in use was left alone');
+  assert.ok(pick(ev, 'spBuild'));
+  assert.equal(ev('Object.keys(S.cabsys).length'), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('the city search box: names before typos, the landing to measure from, keys only, and typing survives a redraw', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  const type = (q) => ev(`$('findIn').value='${q}';$('findIn').dispatchEvent(new Event('input',{bubbles:true}))`);
+  const key = (k) => ev(`$('findIn').dispatchEvent(new KeyboardEvent('keydown',{key:'${k}',bubbles:true}))`);
+  const rows = () => J(ev, "[...$('findList').querySelectorAll('[data-act=cpPick]')].map(b=>JSON.parse(b.dataset.args).v)");
+  assert.ok(pick(ev, 'cpOpen', { act: 'spAdd' }));
+  type('melborne');
+  assert.equal(rows()[0], 'mel', 'a missing letter');
+  type('new zeland');
+  assert.ok(rows().includes('akl'), 'and one in a country');
+  type('MEL');
+  assert.ok(rows().every((c) => ev(`cityScore(findIndex().find(e=>e.id==='${c}'),'mel')`) >= 0), 'no typo matches while a name fits');
+  type('frankfurt');
+  assert.deepEqual([rows(), ev("$('findList').textContent")], [[], ev('sysFar("fra")')], 'a city that cannot be picked says why');
+  // measured from Perth, although Sydney is nearer to most of these
+  type('');
+  assert.ok(pick(ev, 'cpFrom', { c: 'per' }));
+  const near = rows(), km = near.map((c) => ev(`kmBetween('per','${c}')`));
+  assert.deepEqual(km, km.slice().sort((a, b) => a - b));
+  assert.ok(ev("[...$('findList').querySelectorAll('[data-act=cpPick]')].every(b=>b.textContent.includes('from Perth'))"));
+  // a sea survey coming back redraws the planner around the box
+  type('auck');
+  ev("window.__in=$('findIn');$('findIn').setSelectionRange(2,2);__in.style.caretColor='red';UI.sp.lands.reverse();renderPanel()");
+  assert.deepEqual(J(ev, "[__in===$('findIn')&&__in.isConnected,document.activeElement===__in,__in.value,__in.selectionStart]"), [true, true, 'auck', 2]);
+  ev('UI.sp.lands.reverse();renderPanel()');
+  // a city taken with a finger or the mouse: a row more above the box, and still the same box with the focus in it
+  type('nouméa');
+  ev("byKeys=false");
+  assert.ok(pick(ev, 'cpPick', { act: 'spAdd', v: 'nou' }));
+  assert.deepEqual(J(ev, "[UI.sp.lands.includes('nou'),__in===$('findIn')&&__in.isConnected,document.activeElement===__in,__in.value]"), [true, true, true, '']);
+  ev("ACT.spDel({i:UI.sp.lands.indexOf('nou')})");
+  assert.equal(ev("__in===$('findIn')&&document.activeElement===__in"), true);
+  type('auck');
+  // arrows and Enter; Enter again on the empty box adds nothing
+  key('Enter'); key('Enter');
+  assert.deepEqual(J(ev, '[UI.sp.lands,$("findIn").value]'), [['per', 'syd', 'akl'], '']);
+  const first = rows()[0];
+  key('ArrowDown'); key('Enter');
+  assert.ok(ev(`UI.sp.lands.includes('${first}')`));
+  // Escape closes the box and leaves the planner; with no landing left it still offers cities
+  key('Escape');
+  assert.deepEqual([ev("!!$('findIn')"), open(ev)], [false, true]);
+  // the find box over the planner is another box
+  ev("ACT.cpOpen({act:'spAdd'});findOpen()");
+  assert.equal(ev("document.querySelectorAll('#findIn').length===1&&$('modalCard').contains($('findIn'))"), true);
+  ev('closeModal()');
+  ev("while(UI.sp.lands.length)ACT.spDel({i:0});ACT.cpOpen({act:'spAdd'})");
+  assert.ok(rows().length > 5 && !/ km from /.test(ev("$('findList').textContent")));
+  assert.deepEqual(rows().slice(0, 2).sort(), ['per', 'syd'], 'your own POPs first');
+  assert.deepEqual(errors, []);
+});
+
+test('the planner fits a 360 px phone: a bottom sheet with full-width search boxes and the build button kept in reach', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  ev('window.innerWidth=360;renderAll()');
   assert.ok(ev('isPhone()'));
   ev("ACT.spAdd({v:'mel'});ACT.spKind({i:1,k:'br'})");
-  assert.equal(ev("$('modalCard').querySelector('select.pick[data-chg=spAdd]').style.width"), '100%');
-  assert.ok(ev("!!$('modalCard').querySelector('.btns.cta [data-act=spBuild]')"), 'the build button sits in the sticky footer');
-  const wide = J(ev, "[...$('modalCard').querySelectorAll('[style]')].map(e=>e.getAttribute('style')).filter(s=>/(min-)?width:\\s*(\\d+)px/.test(s)&&+s.match(/width:\\s*(\\d+)px/)[1]>300)");
+  assert.deepEqual(J(ev, "[...$('panelBody').querySelectorAll('[data-act=cpOpen]')].map(b=>JSON.parse(b.dataset.args).act)"), ['spAdd', 'spStub'], 'no endless drop-down');
+  assert.ok(ev("!!$('panelBody').querySelector('.scroll~.spfoot [data-act=spBuild]')"), 'the build button sits below the list');
+  const wide = J(ev, "[...$('panelBody').querySelectorAll('[style]')].map(e=>e.getAttribute('style')).filter(s=>/(min-)?width:\\s*(\\d+)px/.test(s)&&+s.match(/width:\\s*(\\d+)px/)[1]>300)");
   assert.deepEqual(wide, [], 'nothing wider than the phone');
-  assert.ok(J(ev, "[...$('modalCard').querySelectorAll('[data-act=spMove],[data-act=spDel]')].every(b=>b.getAttribute('aria-label'))"), 'the sign buttons are named');
+  assert.ok(J(ev, "[...$('panelBody').querySelectorAll('[data-act=spMove],[data-act=spDel]')].every(b=>b.getAttribute('aria-label'))"), 'the sign buttons are named');
+  // a list from the tab bar takes the sheet's place, and the planner is back when it closes
+  ev("ACT.phoneTab({t:'deals'})");
+  assert.deepEqual([ev("$('panel').hidden"), ev('UI.leftOpen')], [true, true]);
+  ev("ACT.phoneTab({t:'deals'})");
+  assert.ok(open(ev));
+  assert.deepEqual(errors, []);
+});
+
+// A tap on the map at a city, as a finger or a mouse makes it.
+const tap = (ev, c) => ev(`(()=>{const C=CITY['${c}'],[x,y]=toS(C.x,C.y,0),o={bubbles:true,pointerId:1,clientX:x,clientY:y-4};cv.setPointerCapture=()=>{};
+  cv.dispatchEvent(new PointerEvent('pointerdown',o));cv.dispatchEvent(new PointerEvent('pointerup',o));})()`);
+
+test('the planner beside the map: a tap on a city adds a stop, never a panel or a link', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  ev('cam.x=CITY.syd.x;cam.y=CITY.syd.y;cam.z=6');
+  tap(ev, 'mel');
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd']);
+  tap(ev, 'mel');
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd'], 'a tap on a stop does not take it out');
+  // from a POP a drag pans, where it would pull out a link
+  ev("(()=>{const [x,y]=toS(CITY.syd.x,CITY.syd.y,0),o={bubbles:true,pointerId:1,clientX:x,clientY:y};cv.dispatchEvent(new PointerEvent('pointerdown',o));cv.dispatchEvent(new PointerEvent('pointermove',{...o,clientX:x+90}));})()");
+  assert.equal(ev('UI.drag.mode'), 'pan');
+  ev("cv.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}))");
+  // a city no system can land in says why
+  ev('cam.x=CITY.jnb.x;cam.y=CITY.jnb.y');
+  tap(ev, 'jnb');
+  assert.equal(ev('UI.sp.lands.length'), 3);
+  assert.ok(ev("$('toasts').textContent").includes(ev("sysFar('jnb')")));
+  assert.ok(open(ev));
+  // the map draws it, in 2D too, and shows a landing's number
+  assert.deepEqual(J(ev, "[...SPM.n].map(([c,o])=>c+o.i)"), ['per1', 'mel2', 'syd3']);
+  ev('draw(performance.now())');
+  assert.ok(ev('SPM.G.length') > 0 && ev("!SPM.G.some(g=>g.est)"), 'along the surveyed route');
+  // the search box beside the map: the highlighted result lights up on it, and a city picked out of view comes into it
+  ev("ACT.cpOpen({act:'spAdd',q:'auckland'})");
+  ev("$('findIn').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))");
+  assert.equal(ev('UI.hover'), 'akl');
+  ev("$('findIn').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+  assert.ok(ev("UI.sp.lands.includes('akl')&&Math.abs(cam.y-CITY.akl.y)<CH/cam.z"));
+  tap(ev, 'akl');
+  assert.deepEqual([ev("!!$('findIn')"), ev('UI.sp.lands.length')], [true, 4], 'a tap on the map leaves the box open');
+  assert.deepEqual(errors, []);
+});
+
+test('a cable plan is not lost: the planner is back after other windows and panels, and a closed plan opens where it was', () => {
+  const { ev, errors } = load();
+  planner(ev);
+  ev("ACT.spAdd({v:'mel'})");
+  // a window over it, then a city's panel in its place: the plan stays on the map, and the planner is back when that closes
+  ev("ACT.keys();ACT.helpClose()");
+  assert.ok(open(ev));
+  ev("ACT.focusCity({city:'bne'})");
+  assert.deepEqual([ev('UI.sel.type'), ev('spOn()'), ev('spPick()')], ['city', true, false]);
+  ev('ACT.closePanel()');
+  assert.ok(open(ev));
+  // the War Room covers it, and takes the map with it
+  ev("UI.wrOpen=true;S.wr={f:[{}]};renderPanel()");
+  assert.deepEqual([open(ev), ev('spOn()'), ev('spPick()')], [false, true, false]);
+  ev('S.wr.f=[];renderPanel()');
+  assert.ok(open(ev));
+  // more money and the price can be paid at once
+  ev('S.cash=0;after()');
+  assert.equal(ev("$('panelBody').querySelector('[data-act=spBuild]').disabled"), true);
+  ev('S.cash=1e10;after()');
+  assert.equal(ev("$('panelBody').querySelector('[data-act=spBuild]').disabled"), false);
+  // closed with Escape: off the map, and back from its toast or from the same pair's order
+  ev("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+  assert.deepEqual([ev("$('panel').hidden"), ev('SPM')], [true, null]);
+  assert.ok(press(ev, '#toasts', 'spOpen'));
+  assert.deepEqual([open(ev), J(ev, 'UI.sp.lands')], [true, ['per', 'mel', 'syd']]);
+  assert.ok(pick(ev, 'spBack') && click(ev, 'sysPlan', { a: 'per', b: 'syd' }));
+  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd']);
+  // a plan that lost one of the two cities is not gone on with: planning them starts with both, and their route
+  ev("ACT.spDel({i:UI.sp.lands.indexOf('syd')});ACT.closePanel();ACT.sysPlan({a:'per',b:'syd'})");
+  assert.deepEqual(J(ev, '[UI.sp.lands,UI.sp.routes]'), [['per', 'syd'], [['per', 'syd']]]);
+  // another game has no plan
+  ev('ACT.start({})');
+  assert.deepEqual([ev('spOn()'), ev('spDraft()'), open(ev)], [false, false, false]);
   assert.deepEqual(errors, []);
 });
 })();
@@ -1084,24 +1244,24 @@ test('the planner gives each route its pairs: the stepper changes the quote, and
   ev("ACT.spAdd({v:'mel'});ACT.spAdd({v:'bne'});ACT.spKind({i:1,k:'br'});ACT.spKind({i:2,k:'br'});ACT.spRoute({a:'per',b:'bne'})");
   assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd', 'bne']);
   // one pair each to start; the steppers are named for screen readers
-  assert.ok(J(ev, "[...$('modalCard').querySelectorAll('[data-act=spN]')].every(b=>b.getAttribute('aria-label'))"));
-  assert.equal(ev("$('modalCard').querySelectorAll('[data-act=spN]').length"), 4, 'a stepper on each ticked route only');
-  for (let k = 0; k < 3; k++) assert.ok(press(ev, '#modalCard', 'spN', { a: 'per', b: 'syd', d: 1 }));
+  assert.ok(J(ev, "[...$('panelBody').querySelectorAll('[data-act=spN]')].every(b=>b.getAttribute('aria-label'))"));
+  assert.equal(ev("$('panelBody').querySelectorAll('[data-act=spN]').length"), 4, 'a stepper on each ticked route only');
+  for (let k = 0; k < 3; k++) assert.ok(press(ev, '#panelBody', 'spN', { a: 'per', b: 'syd', d: 1 }));
   const plan = "{lands:UI.sp.lands,br:UI.sp.br,routes:UI.sp.routes,stubs:UI.sp.stubs,design:UI.sp.design}";
   let q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,n:q.routes.map(r=>r.n),used:q.segs.map(g=>g.used)};})()`);
   assert.equal(q.why, '');
   assert.deepEqual(q.n.slice().sort(), [1, 4]);
   assert.equal(Math.max(...q.used), 5, 'the trunk out of Perth carries both routes');
-  assert.ok(ev("$('modalCard').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:5,cap:24})")));
+  assert.ok(ev("$('panelBody').textContent").includes(ev("tr('own_sys.n_of_cap_pairs',{n:5,cap:24})")));
   // Perth to Brisbane up to 21: 25 on a segment of 24 is refused, and the build with it
-  for (let k = 0; k < 20; k++) press(ev, '#modalCard', 'spN', { a: 'per', b: 'bne', d: 1 });
+  for (let k = 0; k < 20; k++) press(ev, '#panelBody', 'spN', { a: 'per', b: 'bne', d: 1 });
   q = J(ev, `(()=>{const q=sysQuote(${plan});return {why:q.why,used:q.segs.map(g=>g.used)};})()`);
   assert.ok(q.why && Math.max(...q.used) === 25, q.why);
-  assert.ok(ev("$('modalCard').querySelector('p.why').textContent").length > 0);
-  assert.equal(ev("$('modalCard').querySelector('[data-act=spBuild]').disabled"), true);
+  assert.ok(ev("$('panelBody').querySelector('p.why').textContent").length > 0);
+  assert.equal(ev("$('panelBody').querySelector('[data-act=spBuild]').disabled"), true);
   // one fewer and it is laid, each route with its own pairs
-  assert.ok(press(ev, '#modalCard', 'spN', { a: 'per', b: 'bne', d: -1 }));
-  assert.ok(press(ev, '#modalCard', 'spBuild'));
+  assert.ok(press(ev, '#panelBody', 'spN', { a: 'per', b: 'bne', d: -1 }));
+  assert.ok(press(ev, '#panelBody', 'spBuild'));
   const id = ev('Object.keys(S.cabsys)[0]');
   assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>[l.a,l.b].sort().join('-')+':'+l.fp).sort()`), ['bne-per:20', 'per-syd:4']);
   assert.deepEqual(errors, []);
@@ -1326,7 +1486,8 @@ test('#552 a system lands in inland hubs near the sea (Paris), not far inland (F
   const { ev, errors } = load();
   ev(START + "for(const c of ['per','syd','mba','par','lon','fra','hel'])ACT.buildPop({city:c})");
   ev("ACT.sysPlan({a:'per',b:'syd'})");
-  const opts = J(ev, `[...$('modalCard').querySelectorAll('select[data-chg="spAdd"] option')].map(o=>o.value)`);
+  assert.ok(press(ev, '#panelBody', 'cpOpen', { act: 'spAdd' }) && press(ev, '#panelBody', 'cpMore'));
+  const opts = J(ev, "[...$('findList').querySelectorAll('[data-act=cpPick]')].map(b=>JSON.parse(b.dataset.args).v)");
   for (const c of ['mba', 'lon', 'par', 'mil', 'cai', 'scl']) assert.ok(opts.includes(c), c);
   for (const c of ['fra', 'jnb', 'nbo']) assert.ok(!opts.includes(c), c);
   ev("ACT.sysPlan({a:'par',b:'lon'})");

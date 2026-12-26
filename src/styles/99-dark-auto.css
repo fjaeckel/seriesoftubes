@@ -322,6 +322,7 @@
 :where(:root.dark) .findrow{color:var(--ink)}
 :where(:root.dark) .findrow.on{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .findrow:hover{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .cpopen{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .chopt{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .chopt:hover,:where(:root.dark) .chopt:focus-visible{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .cht span{color:var(--ink2)}
@@ -569,6 +570,7 @@
 :where(:root.dark) .wrstamp.gF{color:#FF4D5E}
 :where(:root.dark) #wrBox input.t::placeholder{color:var(--ink2)}
 :where(:root.dark) .wrno{color:var(--ink2)}
+:where(:root.dark) #panel .row.sp-at{background:var(--soft);color:var(--ink)}
 @media (min-width:761px) and (max-width:1200px){
 :where(:root.dark) #leftTuck{background:var(--paper);color:var(--ink)}
 }
@@ -607,6 +609,9 @@
 :where(:root.dark) .hgrp .meta{color:var(--ink2)}
 :where(:root.dark) .hpc.dlost{color:#D7848E}
 :where(:root.dark) .ppolx .meta{color:var(--ink2)}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+:where(:root.dark) .cpick.on{background:var(--paper);color:var(--ink)}
+}
 :where(:root.dark) .tmore{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .tag.fsc.on{background:var(--bad)}
 @media (max-width:760px),(max-height:500px) and (pointer:coarse){

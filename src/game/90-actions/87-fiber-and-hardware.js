@@ -35,17 +35,21 @@ Object.assign(ACT,{
    toast(tr('own_sys.a_b_now_owns_n_fiber_pairs',{a:CITY[l.a].name,b:CITY[l.b].name,n:l.fp,name:esc(sysOf(l).name)}),'good');sfx('build');after();},
  // The planner (83-sys-planner.js): picks only change UI.sp, buildSys lays it.
  sysPlan:({a,b})=>{if(pzOn()||!cabOpen())return;const L=[a,b].filter(c=>isCity(c)&&landing(c)&&!cnCity(c)&&cityOn(c));
-   UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};sysPlanModal();},
- spAdd:({v})=>{const P=UI.sp;if(!P||!isCity(v)||!spOk(v)||P.lands.includes(v)||P.lands.length>=OWNSYS_MAX)return;P.lands.splice(spInsertAt(P.lands,v),0,v);P.stubs=P.stubs.filter(c=>c!==v);sysPlanModal();},
- spMove:({i,d})=>{const P=UI.sp,j=i+d;if(!P||!Number.isInteger(i)||(d!==1&&d!==-1)||i<0||j<0||j>=P.lands.length)return;[P.lands[i],P.lands[j]]=[P.lands[j],P.lands[i]];sysPlanModal();},
- spDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i)||!P.lands[i])return;const c=P.lands[i];P.lands.splice(i,1);P.br=P.br.filter(x=>x!==c);P.routes=P.routes.filter(r=>!r.includes(c));sysPlanModal();},
- spKind:({i,k})=>{const P=UI.sp,c=P&&P.lands[i];if(!c)return;P.br=P.br.filter(x=>x!==c);if(k==='br')P.br.push(c);sysPlanModal();},
- spRoute:({a,b})=>{const P=UI.sp;if(!P||!P.lands.includes(a)||!P.lands.includes(b)||a===b)return;const n=P.routes.length;P.routes=P.routes.filter(r=>!(r[0]===a&&r[1]===b||r[0]===b&&r[1]===a));if(P.routes.length===n)P.routes.push([a,b]);sysPlanModal();},
- spStub:({v})=>{const P=UI.sp;if(!P||!isCity(v)||P.lands.includes(v)||P.stubs.includes(v)||P.stubs.length>=OWNSYS_MAX-P.lands.length)return;P.stubs.push(v);sysPlanModal();},
- spStubDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i))return;P.stubs.splice(i,1);sysPlanModal();},
- spDesign:({v})=>{const P=UI.sp;if(!P||!own(SEA_DESIGNS,v))return;P.design=v;sysPlanModal();},
- spBuild:()=>{const P=UI.sp;if(!P)return;const n=Object.keys(S.cabsys||{}).length;ACT.buildSys({lands:P.lands,br:P.br,routes:P.routes,stubs:P.stubs,design:P.design});if(Object.keys(S.cabsys||{}).length>n)UI.sp=null;},
- spBack:()=>{const P=UI.sp,f=P&&P.from;UI.sp=null;if(!f){closeModal();return;}UI.lmode='df';UI.dfSrc='cable';openLinkModal(f[0],f[1]);},
+   // the plan for this pair that was closed or left with Back goes on where it was, unless one of the two was taken out of it
+   if(L.length===2&&spDraft()&&UI.sp.from&&L.every(c=>UI.sp.from.includes(c)&&UI.sp.lands.includes(c))){if(own(SEA_DESIGNS,UI.seaDesign))UI.sp.design=UI.seaDesign;spShow();return;}
+   UI.spS=S;UI.sp={lands:L,br:[],routes:L.length===2?[[L[0],L[1]]]:[],stubs:[],design:own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',from:L.length===2?L.slice():null};spShow();},
+ spAdd:({v})=>{const P=UI.sp;if(!P||!isCity(v)||!spOk(v)||P.lands.includes(v)||P.lands.length>=OWNSYS_MAX)return;P.lands.splice(spInsertAt(P.lands,v),0,v);P.stubs=P.stubs.filter(c=>c!==v);renderPanel();},
+ spMove:({i,d})=>{const P=UI.sp,j=i+d;if(!P||!Number.isInteger(i)||(d!==1&&d!==-1)||i<0||j<0||j>=P.lands.length)return;[P.lands[i],P.lands[j]]=[P.lands[j],P.lands[i]];renderPanel();},
+ spDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i)||!P.lands[i])return;const c=P.lands[i];P.lands.splice(i,1);P.br=P.br.filter(x=>x!==c);P.routes=P.routes.filter(r=>!r.includes(c));renderPanel();},
+ spKind:({i,k})=>{const P=UI.sp,c=P&&P.lands[i];if(!c)return;P.br=P.br.filter(x=>x!==c);if(k==='br')P.br.push(c);renderPanel();},
+ spRoute:({a,b})=>{const P=UI.sp;if(!P||!P.lands.includes(a)||!P.lands.includes(b)||a===b)return;const n=P.routes.length;P.routes=P.routes.filter(r=>!(r[0]===a&&r[1]===b||r[0]===b&&r[1]===a));if(P.routes.length===n)P.routes.push([a,b]);renderPanel();},
+ spStub:({v})=>{const P=UI.sp;if(!P||!isCity(v)||P.lands.includes(v)||P.stubs.includes(v)||P.stubs.length>=OWNSYS_MAX-P.lands.length)return;P.stubs.push(v);renderPanel();},
+ spStubDel:({i})=>{const P=UI.sp;if(!P||!Number.isInteger(i))return;P.stubs.splice(i,1);renderPanel();},
+ spDesign:({v})=>{const P=UI.sp;if(!P||!own(SEA_DESIGNS,v))return;P.design=v;renderPanel();},
+ spBuild:()=>{const P=UI.sp;if(!P)return;const n=Object.keys(S.cabsys||{}).length;ACT.buildSys({lands:P.lands,br:P.br,routes:P.routes,stubs:P.stubs,design:P.design});if(Object.keys(S.cabsys||{}).length>n){UI.sp=null;spEnd();}},
+ // The plan put aside (its panel closed), from the toast.
+ spOpen:()=>{if(!pzOn()&&spDraft())spShow();},
+ spBack:()=>{const P=UI.sp,f=P&&P.from;if(!f)return;spEnd();UI.sel=null;renderPanel();renderLeft();UI.seaDesign=P.design;UI.lmode='df';UI.dfSrc='cable';openLinkModal(f[0],f[1]);},
  // Growing a system from a route's panel: another route lit, or a branch.
  sysLightOpen:({id})=>{if(pzOn()||!sysGet(id))return;sysLightModal(id);},
  sysBranchOpen:({id})=>{const s=sysGet(id);if(pzOn()||!s)return;const T=sysTrunk(s);UI.sb={id,c:'',bu:-1,to:[T[0],T[T.length-1]].filter(x=>typeof x==='string')};sysBranchModal();},

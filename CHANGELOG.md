@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The project follows
 - In Real optics games, nothing is sold any more on a fiber that ends at an optical site. The capacity market used to rent out waves and pairs there, which then kept you from joining the fibers at that site.
 - "Move to another path" now shows the path a circuit really takes, with the same latency as its row in the customer list. It could name a faster path over a link on standby, or miss one over an express wave; the other paths on offer are worked out the same way now.
 - A circuit spread over parallel links now counts as slow as the slowest link it uses. When a slower link filled before a faster one, on standby or with a higher metric, it was given the faster link's latency, so a latency contract could look met when it was not.
+- Planning a cable system no longer covers the map: the planner opens in the side panel, or in a sheet from the bottom on a phone. Its stops are numbered on the map with the route between them, and you add a stop by picking a city on the map. The game goes on while you plan, so you can wait for the money with your plan open. A plan you close is kept, and planning the same two cities again goes on with it.
+- Planning a cable system, you now search for a city instead of scrolling a huge list. Type part of a city, a country or an exchange, small typos included, or take one of the nearest. Each city says how far it is and from which landing, and you can pick the landing to measure from. The box stays open for the next city, and adding a branch or a spare branching unit works the same way.
 
 ## [5.20.0] — 2026-12-26
 
