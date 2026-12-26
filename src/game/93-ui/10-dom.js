@@ -13,9 +13,10 @@ const barCls=u=>u>=0.9?'bad':u>=0.65?'warn':'';
    any form field that changed, is swapped out whole, so a tap that started on the old one still cannot fire it (#44). */
 const SWAP={INPUT:1,SELECT:1,TEXTAREA:1,OPTION:1};
 // A canvas kept in place keeps the size and style its drawing code gave it (Pie Control's globe, #376).
-function morph(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;morphKids(el,t);}
+function morph(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;cpHold(el,t);morphKids(el,t);}
 function sameNode(x,y){if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName)return false;if(x.nodeType!==1)return true;
-  if(SWAP[x.nodeName])return x.outerHTML===y.outerHTML;
+  // The city picker's search box (81-city-pick.js) holds what is being typed: the same box stays, whatever else changed.
+  if(SWAP[x.nodeName])return x.outerHTML===y.outerHTML||x.hasAttribute('data-cp')&&x.getAttribute('data-cp')===y.getAttribute('data-cp');
   return x.getAttribute('data-act')===y.getAttribute('data-act')&&x.getAttribute('data-args')===y.getAttribute('data-args');}
 function morphKids(a,b){let x=a.firstChild,y=b.firstChild;
   while(y){const ny=y.nextSibling;

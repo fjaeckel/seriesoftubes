@@ -315,6 +315,15 @@ h2 .rn{font-size:18px;vertical-align:middle;padding:2px 4px}
 .findrow .nm,.findrow .meta{display:block}
 .findrow.on{background:var(--soft);border-radius:10px}
 .findrow:hover{background:var(--soft)}
+/* The city picker (81-city-pick.js): a button that looks like the search box it opens, and the box with its list in the flow of the window. */
+.cpick{margin:8px 0}
+.cpopen{width:100%;box-sizing:border-box;min-height:44px;border:3px solid var(--edge);border-radius:12px;padding:8px 12px;background:var(--soft);color:var(--ink);font:800 16px var(--display);text-align:left;cursor:text}
+.cpbar{display:flex;align-items:center;gap:8px}.cpbar input.t{flex:1 1 auto;width:auto;min-width:0;font-size:16px;min-height:44px}.cpbar .b{flex:none;min-height:36px}
+.cphead{display:none}
+.cpfrom{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.cpfrom>*{flex:none}.cpfrom>.meta{font-size:13px}
+.cplist{max-height:min(340px,45vh);overflow-y:auto;overscroll-behavior:contain;border:2px solid var(--line);border-radius:12px}
+.cplist .findrow:first-child{border-top:0}.cplist .findrow.on{border-radius:0}
+.cpnote{margin:10px}
 /* The charter picker (36-specialist.js): three big choices, one tap each, nothing else to close it with. */
 .chpick h2{margin:2px 0 4px}.chpick .tagline{margin:0 0 6px}
 .chopt{display:flex;align-items:flex-start;gap:12px;width:100%;margin-top:8px;border:3px solid var(--edge);border-radius:14px;padding:10px 12px;background:var(--paper);box-shadow:0 3px 0 var(--edge);font:inherit;color:var(--ink);text-align:left;cursor:pointer}

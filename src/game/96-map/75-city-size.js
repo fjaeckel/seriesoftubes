@@ -27,7 +27,7 @@ const ixQuiet=id=>!myIxAt(id)&&!hasIxAt(id),ixShown=(id,p)=>!!ixName(id)&&(p||!i
 const CROOM_Y=1.25;
 function cityRoom(vis,sc){
   const sel=UI.sel&&UI.sel.type==='city'?UI.sel.id:null,pz=pzOn();
-  const pr=v=>{const id=v.C.id;return id===sel||UI.hover===id?0:S.pops[id]?1:CM.off.has(id)||CM.inc.has(id)||(pz&&pzKind(id)&&pzKind(id)!=='off')?2:3;};
+  const pr=v=>{const id=v.C.id;return id===sel||UI.hover===id?0:S.pops[id]||spStop(id)?1:CM.off.has(id)||CM.inc.has(id)||(pz&&pzKind(id)&&pzKind(id)!=='off')?2:3;};
   for(const v of vis)v.pr=pr(v);
   const ord=vis.slice().sort((a,b)=>a.pr-b.pr||b.C.P-a.C.P),cell=64,grid=new Map(),at=(i,j)=>i*8192+j;
   for(const v of ord){const t=cTier(v.C.id),p=S.pops[v.C.id],r=(p?22:(SKY_W[t]/2+3+(ixShown(v.C.id,p)?7:0))*CSC[t])*sc;v.r=r;v.dem=false;

@@ -117,8 +117,9 @@ segments; each route is an ordinary dark fiber link with `cs` (its system) and `
 its segments (`'own:'+system+':'+i`). Each route owns `fp` fiber pairs on every segment it crosses (`pairsMax`), the
 routes' `fp` over a segment fit its cap (`sysAlloc`), and only pairs spare all the way (`sysSpare`) go to a new route, a
 branch or more pairs for a route (`sysPairs`). A system of one segment, as every own cable before systems, still hangs on its
-trench, and the trench ref hits every route of the system. The planner and a route's system panel are in
-`95-modals/83-sys-planner.js`; the map strokes each segment of a system once (`96-map/54-own-systems.js`).
+trench, and the trench ref hits every route of the system. The planner (`UI.sel.type` `plan`) and a route's system panel are in
+`95-modals/83-sys-planner.js`; the map draws the plan (`96-map/53-planned-system.js`), takes taps on cities for it
+(`96-map/85-plan-picks.js`), and strokes each segment of a system once (`96-map/54-own-systems.js`).
 
 ## The life of a day
 
