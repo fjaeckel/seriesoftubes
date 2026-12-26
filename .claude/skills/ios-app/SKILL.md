@@ -91,7 +91,8 @@ waits two days between versions unless `--force`.
   same number. Never let the app version run ahead of the web.
 - **A rejection** stops all runs until Frederic deals with it in App Store Connect.
 - **Logs:** the workflow run, or `build/app-release.log` on the Mac. `--dry-run` builds without uploading or changing
-  anything; `--force` skips the two-day wait.
+  anything; `--force` skips the two-day wait; `--replace` (or the workflow's `replace` input) also takes a version Apple
+  hasn't approved yet out of review, once the new build is ready to submit.
 - **Xcode's App Store Connect login expires** now and then: an upload then fails with "Failed to Use Accounts". Frederic
   signs in again (Xcode → Settings → Accounts) and only `xcodebuild -exportArchive` on `build/ios/SeriesOfTubes.xcarchive`
   needs to run again.

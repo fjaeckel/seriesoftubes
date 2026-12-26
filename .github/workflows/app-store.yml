@@ -19,6 +19,10 @@ on:
         description: Skip the two-day wait
         type: boolean
         default: false
+      replace:
+        description: Replace a version Apple hasn't approved yet (also skips the wait)
+        type: boolean
+        default: false
       dry_run:
         description: Build and sign only, no upload and no change in App Store Connect
         type: boolean
@@ -86,5 +90,6 @@ jobs:
           set -euo pipefail
           args=()
           [ "${{ inputs.force }}" = "true" ] && args+=(--force)
+          [ "${{ inputs.replace }}" = "true" ] && args+=(--replace)
           [ "${{ inputs.dry_run }}" = "true" ] && args+=(--dry-run)
           node ios/auto-release.js ${args[@]+"${args[@]}"}

@@ -59,7 +59,8 @@ steps are in `APPSTORE.md`.
 is in review, stops for a rejection, builds the tag plus the local app commits in a throwaway worktree
 (`build/app-release`), runs the tests, uploads, sets the version to release on approval, writes "What's new" from
 CHANGELOG.md and submits it. Its header explains every step; `--dry-run` builds without uploading or changing
-anything, `--force` skips the two-day wait. Each run ends with a macOS notification; the log is `build/app-release.log`.
+anything, `--force` skips the two-day wait, `--replace` also takes a version Apple hasn't approved yet out of review
+and submits the newest tag instead. Each run ends with a macOS notification; the log is `build/app-release.log`.
 
 Setup, once (the first version is submitted by hand first):
 
