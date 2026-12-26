@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- When a rival offers to buy some of your customers, the card now shows what they pay you, how much bandwidth they use and how many months of their bills the offer is worth. Each customer is listed with its city, happiness and contract end, and a tap on its name opens it. When one of them leaves before you answer, the card shows the lower price you would really get.
+
 ## [5.21.0] — 2026-12-26
 
 - Planning a cable system no longer covers the map: the planner opens in the side panel, or in a sheet from the bottom on a phone. Its stops are numbered on the map with the route between them, and you add a stop by picking a city on the map. The game goes on while you plan, so you can wait for the money with your plan open. A plan you close is kept, and planning the same two cities again goes on with it.
