@@ -13,7 +13,7 @@
 //     the iPhone/iPad app" are allowed, so game work that isn't released yet never reaches the app first. Nothing is
 //     pushed and the checkout you work in is not touched.
 //  3. npm ci, npm test in that worktree.
-//  4. xcodegen, archive, sign and upload. Version = the tag, build number = the time (YYYY.MMDD.HHMM), so no file
+//  4. xcodegen, archive (unsigned), sign for the store and upload. Version = the tag, build number = the time (YYYY.MMDD.HHMM), so no file
 //     has to be bumped or committed.
 //  5. Wait for Apple to process the build, create (or reuse) the App Store version set to release automatically on
 //     approval, attach the build, fill "What's new" from CHANGELOG.md, and submit it for review. With --replace the
@@ -222,9 +222,12 @@ function whatsNew(changelog, from, to) {
   const auth = KEY ? ['-authenticationKeyPath', KEY.p8, '-authenticationKeyID', KEY.id, '-authenticationKeyIssuerID', KEY.iss] : [];
   run('xcodegen', ['generate', '--quiet'], ios);
   log(`archiving ${version} (${build})`);
+  // The archive stays unsigned; the export signs it for the store. A signed archive needs a development certificate, and
+  // every fresh CI runner would create another one until Apple's limit per account is reached and nothing builds. If the
+  // app ever gets entitlements, they have to be signed in here.
   run('xcodebuild', ['-project', 'SeriesOfTubes.xcodeproj', '-scheme', 'SeriesOfTubes', '-configuration', 'Release',
     '-destination', 'generic/platform=iOS', '-archivePath', path.join(out, 'SeriesOfTubes.xcarchive'),
-    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`, '-allowProvisioningUpdates', ...auth, '-quiet', 'archive'], ios);
+    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`, 'CODE_SIGNING_ALLOWED=NO', '-quiet', 'archive'], ios);
   let opts = path.join(ios, 'ExportOptions.plist');
   if (DRY) { const o = path.join(out, 'ExportOptions.plist'); fs.writeFileSync(o, fs.readFileSync(opts, 'utf8').replace('<string>upload</string>', '<string>export</string>')); opts = o; }
   run('xcodebuild', ['-exportArchive', '-archivePath', path.join(out, 'SeriesOfTubes.xcarchive'), '-exportOptionsPlist', opts,
