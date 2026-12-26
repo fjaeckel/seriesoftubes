@@ -151,6 +151,33 @@ test('today\'s path lists its tight spans, with a button that opens the link', (
   assert.deepEqual(json(ev, 'UI.sel'), { type: 'link', id: 'e' }, 'and the link is selected');
   assert.deepEqual(errors, []);
 });
+
+test('the window names the path routing uses, at routing\'s latency: not a standby link\'s, and over an express wave', (t) => {
+  // Direct: s is the fastest but on standby, f is one 400G channel, w has the room. The way round is quicker than f: d to
+  // Boston, then an express wave x to Ashburn over Philadelphia, an optical site with no POP. Another circuit fills x.
+  const { ev, errors } = game(t, 'S.links=[];' + fib('s', 'nyc', 'ash', 300, 'ts') + fib('f', 'nyc', 'ash', 500, 'tf', 1) + fib('w', 'nyc', 'ash', 900, 'tw') +
+    fib('d', 'nyc', 'bos', 130, 'td') + fib('p', 'bos', 'phl', 110, 'tp', 0) + fib('q', 'phl', 'ash', 110, 'tq', 0) +
+    "S.links[0].standby=true;S.roadm={phl:{s:1}};S.lps=[{id:'x',a:'bos',b:'ash',path:['p','q'],o:'tp16',regen:[]}];S.te={on:true,l2:true,day:0,script:'',at:{}};" +
+    circuit(2000) + "Object.assign(S.biz[0],{route:'fast',reqs:['lat'],latMax:1});S.biz.unshift({...S.biz[0],id:'j',city:'bos',bw:1600,route:'normal',reqs:[],latMax:undefined});");
+  assert.equal(ev("isCity('phl')&&!S.pops.phl"), true);
+  const now = () => json(ev, 'circuitTargets(S.biz[1])'), lat = () => ev('R.l2lat.k');
+  assert.equal(ev('R.l2.j'), 1600);
+  assert.equal(ev('R.l2.k'), 0, 'no room on its path, and no other within the limit');
+  const T = now();
+  assert.deepEqual(T.now, ['nyc', 'bos', 'ash']);
+  assert.equal(T.lat, lat());
+  // The bottleneck on the express wave opens the wave.
+  assert.equal(T.bn[0].link, 'lp:x');
+  ev("ACT.pathOpen({id:'k'});document.querySelector('#modal [data-act=\"pathShow\"]').click()");
+  assert.deepEqual(json(ev, 'UI.sel'), { type: 'lp', id: 'x' });
+  // An alternative promises the latency the circuit gets there: 2 Tbps do not fit on f, so it is as slow as w.
+  const alt = T.alts.find((x) => x.p.length === 2);
+  ev("ACT.pathPin({id:'k',via:'nyc,ash'})");
+  assert.equal(ev('R.l2.k'), 2000);
+  assert.ok(Math.abs(alt.lat - lat()) < 1e-9, `${alt.lat} promised, ${lat()} routed`);
+  assert.equal(now().lat, lat());
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── endgame-scale ─────────────────────────────────────────────────────────────────────────────────────────────────

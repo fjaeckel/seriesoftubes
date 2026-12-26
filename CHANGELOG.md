@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The project follows
 - In Real optics games, a fiber joined from three or more now remembers every stretch it is made of: a cut on any of them takes it down, hollow core keeps its speed, and it comes apart again one join at a time. Fibers already joined this way in older saves stay as they are.
 - In Real optics games, two fibers with rentals on them can now be joined: the button shows how many contracts the join ends and what they pay, and asks once more before it goes ahead.
 - In Real optics games, nothing is sold any more on a fiber that ends at an optical site. The capacity market used to rent out waves and pairs there, which then kept you from joining the fibers at that site.
+- "Move to another path" now shows the path a circuit really takes, with the same latency as its row in the customer list. It could name a faster path over a link on standby, or miss one over an express wave; the other paths on offer are worked out the same way now.
 
 ## [5.20.0] — 2026-12-26
 

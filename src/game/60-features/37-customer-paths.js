@@ -22,13 +22,18 @@ function fiberNo(b,l){const n=b.slots||1,hold=cmHoldL(l);
 function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=new Set(cur?srlgsOf(cur):[]);
   return S.links.filter(l=>l.kind==='df'&&l.id!==b.link&&samePair(l,b.city,b.city2)&&l.ready<=S.day&&!(l.cut>S.day)&&!(l.eqDown>S.day))
     .map(l=>({l,diverse:!srlgsOf(l).some(r=>t.has(r)),no:fiberNo(b,l)})).sort((x,y)=>(y.diverse-x.diverse)||(!!x.no-!!y.no)||x.l.km-y.l.km);}
-// The live backbone by city pair, as compute() sees it: every link of a pair is one edge.
-function pathEdges(){const E={},N={};for(const l of S.links){if(linkDown(l)||!popUp(l.a)||!popUp(l.b))continue;const k=edgeKey(l);let e=E[k];
+// The live backbone by city pair, as compute() sees it: every link of a pair, express waves too, is one edge. It costs what
+// routing pays for it, and is as fast as the links that fill first: one on standby does not make it faster.
+function pathEdges(){const E={},N={},TRX=teRules(),rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c);for(const l of lpAll()){if(linkDown(l)||!ok(l.a)||!ok(l.b))continue;const k=edgeKey(l);let e=E[k];
     if(!e){e=E[k]={k,a:l.a,b:l.b,w:Infinity,km:Infinity,lat:Infinity,cap:0,load:0,ts:new Set(),link:null,lc:-1,ls:[],own:false};(N[l.a]=N[l.a]||[]).push(e);(N[l.b]=N[l.b]||[]).push(e);}
-    e.ls.push(l);if(l.met!==undefined)e.own=true;e.w=Math.min(e.w,linkW(l,k));e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;for(const r of srlgsOf(l))e.ts.add(r);
+    e.ls.push(l);if(l.met!==undefined)e.own=true;e.w=Math.min(e.w,linkW(l,k));e.cap+=capOf(l);e.load+=(R.load&&R.load[l.id])||0;for(const r of srlgsOf(l))e.ts.add(r);
     if(capOf(l)>e.lc){e.link=l.id;e.lc=capOf(l);}}   // e.link: the biggest of the pair's links, the one to show when the span is tight
-  for(const k in E)if(E[k].own)E[k].w=pairLead(E[k].ls,k).w;
+  for(const k in E){const e=E[k],q=pairLead(e.ls,k);if(e.own)e.w=q.w;if(TRX&&TRX.avoid.has(k))e.w*=60;for(const l of q.first){e.km=Math.min(e.km,l.km);e.lat=Math.min(e.lat,linkLat(l));}}
   return {E,N};}
+// The latency of a Gbps of circuit b over edge e: on parallel links, that of the slowest it needs after the circuits placed before it (l2Place(), #539).
+function hopLat(b,e,a){const t=e.ls.length>1&&R.efg&&R.efg[e.k],q=l2Budget(b),X={id:e.k,links:e.ls,lat:e.lat},LK=new Map();let g=0,past=false;
+  if(t)for(const x of S.biz){if(x===b){past=true;continue;}const p=l2Budget(x);if(p<q||(p===q&&!past))g+=t.get('l2:'+x.id)||0;}
+  l2Take(LK,X,g);return l2Take(LK,X,a);}
 const hopKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 // The cheapest path from a to b, as a list of cities.
 function pathWalk(G,a,b,cost){const dist={[a]:0},prev={},done=new Set();for(;;){let u=null,ud=Infinity;for(const k in dist)if(!done.has(k)&&dist[k]<ud){u=k;ud=dist[k];}if(u===null||u===b)break;done.add(u);
@@ -39,10 +44,12 @@ const pathHops=(G,p)=>{const o=[];for(let i=1;i<p.length;i++){const e=G.E[hopKey
 let PIN_G=null;
 const pinG=()=>{const c=PIN_G;if(!c||c.R!==R||c.S!==S||c.d!==S.day||c.n!==S.links.length)PIN_G={R,S,d:S.day,n:S.links.length,G:pathEdges()};return PIN_G.G;};
 const pinUp=b=>!!pathHops(pinG(),b.pin);
-// Where the circuit runs today. Scenic circuits remember it; the others take the shortest path of their kind.
+// Where the circuit runs today, as routing left it: the path it remembers (scenic, Auto-TE), or the edges the circuit is on.
+// One Auto-TE found no room for is on none: the path it would take, the shortest of its kind.
 function pathNow(b,G){if(b.pin&&pathHops(G,b.pin))return b.pin;
   const r=R.l2route&&R.l2route[b.id+'>'+b.city+'>'+b.city2];if(r&&r[0]){const p=r[0].ns.slice();if(p[0]!==b.city)p.reverse();if(pathHops(G,p))return p;}
-  return pathWalk(G,b.city,b.city2,b.route==='fast'?e=>e.lat+0.05:e=>e.w);}
+  const on=e=>R.efg&&R.efg[e.k]&&R.efg[e.k].get('l2:'+b.id)!==undefined;
+  return pathWalk(G,b.city,b.city2,e=>on(e)?1:Infinity)||pathWalk(G,b.city,b.city2,b.route==='fast'?e=>e.lat+0.05:e=>e.w);}
 // Paths that avoid what is in use: each one is priced as if every trench already used were nearly unusable, so the next
 // one is the most diverse there is, sharing a trench only if there is no way round it.
 // A circuit routing sent through orbit (R.pie.flows, kind 'c', #379): fiber paths between the same POPs only list the
@@ -66,13 +73,12 @@ function circuitTargets(b){const G=pathEdges(),sky=pathSky(b),now=pathNow(b,G);i
   for(let i=0;i<PATH_ALT+1&&alts.length<PATH_ALT;i++){const p=pathWalk(G,b.city,b.city2,e=>{for(const t of e.ts)if(used.has(t))return (e.w+1)*PATH_FAR;return e.w+1;});if(!p)break;
     const h=pathHops(G,p);for(const e of h)for(const t of e.ts)used.add(t);if(seen.has(p.join()))continue;seen.add(p.join());
     // Full routers stop a circuit as surely as a full span (compute() reserves both), so they count in its room too.
-    const bn=pathBottleneck(b,p,h,own,ownN,got);
-    alts.push({p,shared:h.filter(e=>[...e.ts].some(t=>nowT.has(t))).length,km:h.reduce((a,e)=>a+e.km,0),lat:h.reduce((a,e)=>a+e.lat+0.05,0),
-      room:Math.max(0,Math.min(bn.length?bn[0].room:Infinity,...h.map(e=>e.cap-e.load+(own.has(e.k)?got:0)))),bn});}
-  // Today's path, added up as the alternatives are so the two compare. Through orbit, or split over several paths (the
-  // circuit is as slow as its slowest one), only routing knows the latency, and it is the figure contracts are held to.
-  const split=!sky&&R.l2split&&R.l2split[b.id]>1?R.l2split[b.id]:0,mine=sky||split;
-  const km=mine?null:hops.reduce((a,e)=>a+e.km,0),lat=mine?R.l2lat&&R.l2lat[b.id]:hops.reduce((a,e)=>a+e.lat+0.05,0);
+    const bn=pathBottleneck(b,p,h,own,ownN,got),room=Math.max(0,Math.min(bn.length?bn[0].room:Infinity,...h.map(e=>e.cap-e.load+(own.has(e.k)?got:0))));
+    alts.push({p,shared:h.filter(e=>[...e.ts].some(t=>nowT.has(t))).length,km:h.reduce((a,e)=>a+e.km,0),lat:h.reduce((a,e)=>a+hopLat(b,e,Math.min(b.bw,room))+0.05,0),room,bn});}
+  // Today's latency is routing's own figure, the one contracts are held to and the panels show. Through orbit, or split
+  // over several paths (the circuit is as slow as its slowest one), there is no single path to give the km of.
+  const split=!sky&&R.l2split&&R.l2split[b.id]>1?R.l2split[b.id]:0,mine=sky||split,rl=R.l2lat&&R.l2lat[b.id];
+  const km=mine?null:hops.reduce((a,e)=>a+e.km,0),lat=mine||isFinite(rl)?rl:hops.reduce((a,e)=>a+e.lat+0.05,0);
   alts.sort((x,y)=>x.shared-y.shared||x.lat-y.lat);return {now,sky,alts,bn,km,lat,split};}
 // Why a circuit runs over several paths, as its Route line says it (routeCtl()): Auto-TE spreads it, a scenic one takes two.
 const splitWhy=(b,n)=>S.te&&S.te.on&&S.te.l2&&coreTE()?tr('routing.l2_split_paths',{n}):b.route==='scenic'?tr('sites_and_service.split_over_two_equally_quiet_paths'):'';
