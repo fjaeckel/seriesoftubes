@@ -170,11 +170,12 @@ function opsShift(){const r=new Map(),broke=new Set();
     // Run a click and book what it really cost; false when the action refused (no ports, no cash, a quote changed).
     pay(k,fn){const b=this.mb,c0=S.cash,m0=b&&b.g===RW.gap?b.m:opsMoNow(),x=fn(),m1=opsMoNow();this.book(k,c0-S.cash,m1-m0);this.mb={m:m1,g:RW.gap};return x===undefined?c0-S.cash>0:x;}};}
 // Never buy from a provider that breaks a promise: a customer's "no Cogentle" or "two upstreams", a bank's covenant,
-// or Cogentle while it is not speaking to Goggle (the Spat scenario, a de-peering). Only met → failed counts.
+// or Cogentle while it is not speaking to Goggle (the Spat scenario, a de-peering). Only met → failed counts. ks: the
+// customers' promises to look at.
 const OPS_TREQ=['nocog','twoup'];
-function opsTransitOk(n,c){if(n.id==='cog'&&(scnRule('spat')||S.ev.depeer>S.day))return false;
-  const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>OPS_TREQ.includes(k))),ls=(S.loans||[]).filter(l=>(l.covs||[]).includes('nocog'));if(!bz.length&&!ls.length)return true;
-  const chk=()=>bz.map(b=>b.reqs.every(k=>!OPS_TREQ.includes(k)||REQS[k].ok(b))).concat(ls.map(l=>COVS.nocog.ok(l)));
+function opsTransitOk(n,c,ks=OPS_TREQ){if(n.id==='cog'&&(scnRule('spat')||S.ev.depeer>S.day))return false;
+  const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>ks.includes(k))),ls=(S.loans||[]).filter(l=>(l.covs||[]).includes('nocog'));if(!bz.length&&!ls.length)return true;
+  const chk=()=>bz.map(b=>b.reqs.every(k=>!ks.includes(k)||REQS[k].ok(b))).concat(ls.map(l=>COVS.nocog.ok(l)));
   const was=chk(),all=S.transit;S.transit=all.concat({net:n.id,city:c});try{const now=chk();return was.every((v,i)=>!v||now[i]);}finally{S.transit=all;}}
 const cheapestTransit=c=>NETS.filter(n=>sellsAt(n,c)&&opsTransitOk(n,c)).sort((a,b)=>transitPerG(a,c,premOnlyAt(a,c))-transitPerG(b,c,premOnlyAt(b,c)))[0];
 // 'cheap' and 'have' (Already connected) name no network: quote the cheapest seller (#249).

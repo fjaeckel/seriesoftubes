@@ -845,6 +845,34 @@ test('the watch puts a step back and waits, twice as long the second time; a cit
   assert.deepEqual(errors, []);
 });
 
+test('transit-free, a Tier 1 about to go dark has backup transit bought first, and a city at 94% gets its transit back', () => {
+  const { ev, errors } = load();
+  net(ev); hire(ev);
+  ev("S.transit=[];for(const c in S.pops)S.tx.tw[c]={w:0,b:0,f:0,g:80};S.tx.pp.tr='free';S.biz.push({id:uid(),city:'fra',name:'Belt & Braces',type:'host',bw:1,rate:1,since:S.day,te:S.day+3650,mood:100,reqs:['twoup']});compute();S.day=101;S.tx.m.lvl={md:0,gu:S.day+200,gw:'ratio',ga:S.day+20}");
+  days(ev, 7);
+  assert.equal(ev('S.transit.length'), 0, 'three weeks ahead the notice may still be withdrawn');
+  days(ev, 8);
+  assert.deepEqual(ports(ev), { fra: 'b', ams: '-', par: '-', lon: '-', mad: '-', bru: '-' }, "a backup port, where Level Tree's PNI is");
+  assert.equal(ev("S.biz.every(b=>!(b.reqs||[]).includes('twoup')||REQS.twoup.ok(b))"), true, 'from two providers, as a customer was promised');
+  days(ev, 20);
+  assert.equal(ev("txDark('lvl')&&!R.nt.lvl"), true, 'it is dark, and nothing but transit reaches it');
+  assert.ok(ev('reachSolo()') > 0.99, 'the port reaches it');
+  assert.ok(ev('Math.min(...Object.keys(S.pops).map(c=>sfBiz(R,c)))') > 0.95, 'and no customer starts to leave');
+  assert.equal(ports(ev).fra, 'b', 'the weekly steps leave the port while it is needed');
+  ev("delete S.tx.m.lvl;compute()");
+  days(ev, 14);
+  assert.equal(ev('S.transit.length'), 0, 'Level Tree is back: the port goes');
+  // Between 90 and 95% customers leave too; with an incident next door the repair ends it.
+  ev("window.__sf={lon:0.94};const sf0=sfOf;sfOf=(r,c)=>__sf[c]??sf0(r,c)");
+  const at = d => ev(`S.day=${d};tpDay(opsShift())`);
+  ev("S.tx.tw.lon={w:0,b:0,f:0,g:80};S.inc.push({id:'cut1',type:'cut',ref:'l4',until:202})");
+  for (let d = 197; d < 202; d++) at(d);
+  assert.equal(ports(ev).lon, '-', 'not while a cut next door is repaired');
+  for (let d = 202; d < 205; d++) at(d);
+  assert.equal(ports(ev).lon, 'n', 'three days at 94% bring its transit back');
+  assert.deepEqual(errors, []);
+});
+
 test('nothing moves without an intern; Keep restores what the policy moved and leaves a port set to backup by hand', () => {
   const { ev, errors } = load();
   net(ev);

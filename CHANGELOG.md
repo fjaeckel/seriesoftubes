@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- In the Wholesale challenge, "Go transit-free" now brings transit back before customers leave. The NOC intern used to wait until a city was served under 90%, but customers already get unhappy under 95%. The intern also buys backup transit a week before a big network ends its peering with you, and cancels it again once everyone is reached without it.
+- The NOC intern can buy transit again for a network without any while a customer was promised two upstreams. One provider alone would break that promise, so the intern bought nothing at all; now it buys from two.
+
 ## [5.22.0] — 2026-12-29
 
 - When a rival offers to buy some of your customers, the card now shows what they pay you, how much bandwidth they use and how many months of their bills the offer is worth. Each customer is listed with its city, happiness and contract end, and a tap on its name opens it. When one of them leaves before you answer, the card shows the lower price you would really get.
