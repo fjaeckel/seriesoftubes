@@ -70,6 +70,8 @@ function sysLands(s){const t=sysTrunk(s),lands=[],kinds=[];
   s.lands=lands;s.kinds=kinds;return s;}
 // The fiber pairs a route owns, and the pairs given to routes on each segment (routes under construction too).
 const sysFp=l=>Math.max(1,l.fp|0);
+// Those it lights: none while it is being built.
+const sysLit=l=>l.ready>S.day?0:Math.max(1,l.pairs|0);
 function sysAlloc(s){const u=s.segs.map(()=>0);for(const l of S.links)if(l.cs===s.id&&Array.isArray(l.cg))for(const i of l.cg)if(u[i]!==undefined)u[i]+=sysFp(l);return u;}
 // Pairs spare on every segment of cg: what a new route, a branch or more pairs for a route may take.
 const sysSpare=(s,cg)=>{const u=sysAlloc(s);return cg.length?Math.min(...cg.map(i=>s.segs[i].cap-u[i])):0;};

@@ -54,14 +54,14 @@ function spInsertAt(L,c){if(L.length<2)return L.length;let bi=L.length,bd=kmBetw
   for(let i=1;i<L.length;i++){const d=kmBetween(L[i-1],c)+kmBetween(c,L[i])-kmBetween(L[i-1],L[i]);if(d<bd){bd=d;bi=i;}}return bi;}
 
 /* ---------- a route's link panel: its system ---------- */
-function sysPanel(l){const s=sysOf(l);if(!s||!l.own||!l.sub||pzOn())return '';const id=s.id,cg=Array.isArray(l.cg)?l.cg:[];
+function sysPanel(l){const s=sysOf(l);if(!s||!l.own||!l.sub||pzOn())return '';const id=s.id,q=sysPairsQuote(l.id,1);
   const list=s.lands.map((c,i)=>s.kinds[i]==='br'?tr('own_sys.city_on_a_branch',{city:CITY[c].name}):CITY[c].name),stubs=s.bus.filter(b=>!b.c).length;
   const lit=new Set(S.links.filter(x=>x.cs===id).map(x=>[x.a,x.b].sort().join('|'))),more=s.lands.length*(s.lands.length-1)/2>lit.size;
   return `<section><h3>${esc(s.name||tr('common.your_cable'))}</h3><div class="kv"><span>${tr('common.landing_stations')}</span><b>${esc(sysListFmt(list))}</b></div>${sysViaNote(l)}
-    <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${sysPairsLit(l)}</b></div><div class="kv"><span>${tr('own_sys.spare_pairs_along_this_route')}</span><b>${cg.length?Math.max(0,sysSpare(s,cg)):0}</b></div>${stubs?`<div class="kv"><span>${tr('own_sys.spare_branching_units')}</span><b>${stubs}</b></div>`:''}
-    <div class="btns">${btn(tr('own_sys.show_the_system'),'sysOpen',{id},'sm')}${more?btn(tr('own_sys.light_another_route'),'sysLightOpen',{id},'sm'):''}${btn(tr('own_sys.add_a_branch'),'sysBranchOpen',{id},'sm',s.lands.length>=OWNSYS_MAX)}</div></section>`;}
+    <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${sysPairsLit(l)}</b></div><div class="kv"><span>${tr('own_sys.spare_pairs_along_this_route')}</span><b>${q.spare}</b></div>${stubs?`<div class="kv"><span>${tr('own_sys.spare_branching_units')}</span><b>${stubs}</b></div>`:''}
+    <div class="btns">${btn(tr('own_sys.show_the_system'),'sysOpen',{id},'sm')}${q.why?'':btn(tr('own_sys.one_more_pair_price',{price:q.cost?fmt$(q.cost):tr('common.free')}),'sysPairs',{id:l.id,n:1},'sm',S.cash<q.cost)}${more?btn(tr('own_sys.light_another_route'),'sysLightOpen',{id},'sm'):''}${btn(tr('own_sys.add_a_branch'),'sysBranchOpen',{id},'sm',s.lands.length>=OWNSYS_MAX)}</div></section>`;}
 // "x pairs, n lit": what a route was given and how many it lights.
-const sysPairsLit=l=>trn('own_sys.n_pairs_m_lit',Math.max(1,l.fp|0),{m:Math.max(1,l.pairs|0)});
+const sysPairsLit=l=>trn('own_sys.n_pairs_m_lit',Math.max(1,l.fp|0),{m:sysLit(l)});
 // Every landing pair not lit yet, each with its price, or why it cannot be lit.
 function sysLightModal(id){const s=sysGet(id);if(!s){closeModal();return;}const L=s.lands,rows=[];if(!UI.sl||UI.sl.id!==id)UI.sl={id,n:1};const n=UI.sl.n;
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(sysRoute(id,a,b))continue;

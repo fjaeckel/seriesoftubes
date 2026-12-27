@@ -58,8 +58,10 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));
   return u;}
 function portsMax(c,g,rt){const p=S.pops[c];if(!p)return 0;return RG[g===undefined?(p.rgen||0):g].ports*(rt||p.routers||1);}
-function portGate(c,add){if(!S.pops[c]||add<=0)return true;const u=portsUsed(c),m=portsMax(c);if(u+add<=m+1e-9)return true;
-  toast(tr('ports.no_free_router_ports_in_city',{city:esc(CITY[c].name),u:fmtPorts(u),m}),'bad');sfx('err');return false;}
+// Whether add more ports fit at c, and what to say when they don't. u: the ports in use there, if known (portsAt).
+const portRoom=(c,add,u)=>!S.pops[c]||add<=0||(u===undefined?portsUsed(c):u)+add<=portsMax(c)+1e-9;
+const portFullTxt=c=>tr('ports.no_free_router_ports_in_city',{city:esc(CITY[c].name),u:fmtPorts(portsUsed(c)),m:portsMax(c)});
+function portGate(c,add){if(portRoom(c,add))return true;toast(portFullTxt(c),'bad');sfx('err');return false;}
 // Nothing depends on this POP yet: no broadband, nothing plugged in, no customer. Work here bothers nobody (#105).
 const popIdle=c=>{const p=S.pops[c];return !!p&&!p.bb&&portsUsed(c)===0&&!S.biz.some(b=>b.city===c||b.city2===c||(b.sites||[]).includes(c));};
 const fmtPorts=u=>Number.isInteger(u)?String(u):u.toFixed(2).replace(/0+$/,'');

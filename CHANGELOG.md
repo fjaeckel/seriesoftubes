@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The panel of your own cable system now draws the cable as a line, with its landings in order and the fiber pairs lit, unlit and spare between them. Tap a stretch and only the routes that share it are listed. The routes come fullest first, each with the one step that gives it more room or the reason there is none. Routes without your own traffic are folded away, and the ones customers rent say so. The button that gives a route one more pair ahead of time is now in the route's own panel.
+- Tapping your own cable system on the map now opens it with the stretch under your finger picked, at any zoom. Where only one route runs, it opens that route.
+
 ## [5.21.0] — 2026-12-26
 
 - Planning a cable system no longer covers the map: the planner opens in the side panel, or in a sheet from the bottom on a phone. Its stops are numbered on the map with the route between them, and you add a stop by picking a city on the map. The game goes on while you plan, so you can wait for the money with your plan open. A plan you close is kept, and planning the same two cities again goes on with it.
