@@ -637,7 +637,7 @@ function perth8(ev) {
 }
 const fp = (ev, id) => ev(`S.links.find(l=>l.id==='${id}').fp`);
 
-test('fiber pairs go POP to POP: each route owns its pairs, a full segment refuses one more, and lighting one route never touches another', () => {
+test('fiber pairs go POP to POP: each route owns its pairs, a full segment refuses one more, and a route lights its own pairs first', () => {
   const { ev, errors } = load();
   const { id, R, q } = perth8(ev);
   assert.equal(q.why, '');
@@ -660,11 +660,60 @@ test('fiber pairs go POP to POP: each route owns its pairs, a full segment refus
   ev(`ACT.addPair({id:'${R('per', 'syd')}'})`);
   assert.equal(ev(`${ps}.pairs`), 12);
   assert.ok(ev('S.cash') < cash);
-  ev(`ACT.addPair({id:'${R('per', 'syd')}'})`);
-  assert.equal(ev(`${ps}.pairs`), 12, 'all its pairs are lit');
-  assert.ok(ev(`pairBtn(${ps})`).includes(ev("trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',12)")));
   assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>pairsMax(l))`), [12, 6, 6]);
   assert.deepEqual(J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>l.pairs)`), [12, 1, 1]);
+  assert.deepEqual(errors, []);
+});
+
+test('a full route with no pair left takes a spare one, or else the unlit one of the route that misses it least, never a lit or rented one', () => {
+  const { ev, errors } = load();
+  const { id, R } = perth8(ev);
+  live(ev);
+  const ps = R('per', 'syd'), pb = R('per', 'bne'), mb = R('mel', 'bne'), L = (x) => `S.links.find(l=>l.id==='${x}')`;
+  const fill = () => ev(`(()=>{const l=${L(ps)};l.ch=Array(chMax(l)).fill(l.ch[0]);compute();})()`);
+  const quote = () => J(ev, `sysLitQuote(${L(ps)})`), sum = () => ev(`(()=>{const s=S.cabsys['${id}'],u=sysAlloc(s);return s.segs.every((g,i)=>u[i]<=g.cap);})()`);
+  ev(`${L(ps)}.pairs=12;compute()`);
+  assert.ok(quote().why && !quote().full, 'the lit ones first');
+  fill();
+  // none spare on the trunk between the BUs: both others own five unlit pairs, and Melbourne to Brisbane carries less
+  ev(`R.load['${pb}']=5;R.load['${mb}']=1`);
+  const q = quote(), cash = ev('S.cash');
+  assert.deepEqual([q.why, q.take, q.fee], ['', [{ lid: mb, n: 1 }], ev("Math.round(OWNSYS_PAIR_FEE*hwMul('build'))")]);
+  assert.ok(ev(`pairBtn(${L(ps)})`).includes(ev("sysAB('mel','bne')")), 'the button names who gives');
+  ev(`S.cash=${q.cost}-1;ACT.addPair({id:'${ps}'})`);
+  assert.deepEqual([fp(ev, ps), fp(ev, mb)], [12, 6], 'not enough money: nothing moves');
+  ev(`S.cash=${cash};ACT.addPair({id:'${ps}'})`);
+  assert.deepEqual([fp(ev, ps), fp(ev, pb), fp(ev, mb), ev(`${L(ps)}.pairs`)], [13, 6, 5, 13]);
+  assert.equal(ev('S.cash'), cash - q.cost);
+  assert.ok(sum());
+  // a save keeps it
+  assert.deepEqual(J(ev, `migrate(parseSave(JSON.stringify(S)).s).links.filter(l=>l.cs==='${id}').map(l=>[l.fp,l.pairs])`), J(ev, `S.links.filter(l=>l.cs==='${id}').map(l=>[l.fp,l.pairs])`));
+  // a route whose pairs a customer rents gives none, nor does one still being built; then the reason says so
+  fill();
+  ev(`S.biz.push({id:'r1',type:'dfpair',link:'${mb}'})`);
+  assert.deepEqual(quote().take, [{ lid: pb, n: 1 }]);
+  ev(`${L(pb)}.ready=S.day+9`);
+  const where = "{n:24,where:tr('cut_where.the_trunk_between_a_and_b',{a:'Melbourne',b:'Sydney'})}";
+  assert.equal(quote().why, ev(`tr('own_sys.unlit_pairs_on_where_are_rented',${where})`));
+  ev("S.biz=S.biz.filter(b=>b.id!=='r1')");
+  assert.deepEqual(quote().take, [{ lid: mb, n: 1 }]);
+  // every pair lit: no more to be had, but giving up a route nobody uses would free some
+  ev(`for(const x of [${L(pb)},${L(mb)}]){x.ready=0;x.pairs=x.fp;R.load[x.id]=0;}`);
+  assert.equal(quote().why, ev(`tr('own_sys.all_n_pairs_on_where_are_lit',${where})+' '+trn('own_sys.n_unused_routes_hold_pairs',2)`));
+  ev(`ACT.addPair({id:'${ps}'})`);
+  assert.equal(fp(ev, ps), 13);
+  assert.deepEqual(errors, []);
+});
+
+test('who gives a pair: one route for two gaps before two routes, a route at 80% last, then the one with the most unlit', () => {
+  const { ev, errors } = load();
+  perth8(ev);
+  live(ev);
+  // segments 0 and 1 one pair short; routes as [name, its segments, pairs owned, how full]
+  const take = (routes) => J(ev, `(()=>{const l0=S.links.find(l=>l.cs);return sysTake(${JSON.stringify(routes)}.map(([id,cg,fp,u])=>{const l={...l0,id,fp,pairs:1};R.load[id]=capOf(l)*u;return {l,cg};}),[{cap:4},{cap:4}],[5,5]).map(x=>x.lid+x.n).sort();})()`);
+  assert.deepEqual(take([['a', [0], 5, 0], ['b', [1], 5, 0], ['c', [0, 1], 2, 0.5]]), ['c1']);
+  assert.deepEqual(take([['a', [0], 5, 0], ['b', [1], 5, 0], ['c', [0, 1], 9, 0.95]]), ['a1', 'b1']);
+  assert.deepEqual(take([['a', [0, 1], 2, 0], ['b', [0, 1], 4, 0.3], ['c', [0, 1], 1, 0]]), ['b1']);
   assert.deepEqual(errors, []);
 });
 
@@ -723,10 +772,10 @@ test('a cable of your own from an older save becomes a system of one segment and
   ev(`S=migrate(parseSave(${JSON.stringify(old.replace(/,"fp":8/g, ''))}).s)`);
   const l = J(ev, 'S.links.find(l=>l.own&&l.sub)'), s = J(ev, `S.cabsys['${l0.id}']`);
   assert.deepEqual([l.cs, l.cg, l.trench, l.km, l.ready, l.paid, l.fp], [l0.id, [0], l0.trench, l0.km, l0.ready, l0.paid, 8]);
-  // all 8 pairs light as on any cable of your own, and the last says the trench is full
+  // all 8 pairs light as on any cable of your own, and then the button says so
   live(ev);
-  ev("(()=>{const l=S.links.find(l=>l.own&&l.sub);l.pairs=8;})()");
-  assert.ok(ev('pairBtn(S.links.find(l=>l.own&&l.sub))').includes(ev("tr('action_helpers.n_fiber_pairs_lit_the_trench',{n:8})")));
+  ev("(()=>{const l=S.links.find(l=>l.own&&l.sub);l.pairs=8;l.ch=Array(chMax(l)).fill(l.ch[0]);})()");
+  assert.ok(ev('pairBtn(S.links.find(l=>l.own&&l.sub))').includes(ev("tr('own_sys.all_n_pairs_on_where_are_lit',{n:8,where:tr('cut_where.the_trunk_between_a_and_b',{a:'Marseille',b:'Athens'})})")));
   assert.deepEqual([s.lands, s.segs.length, s.segs[0].km], [['mrs', 'ath'], 1, l0.km]);
   assert.deepEqual(J(ev, 'linkUnits(S.links.find(l=>l.own&&l.sub))'), [l0.trench], 'it hangs on its trench, as before');
   // a cut rolls no dice for where on a one-segment cable

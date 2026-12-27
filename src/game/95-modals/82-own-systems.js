@@ -9,7 +9,8 @@
    paid: what the glass cost (0 on a one-route cable, whose link keeps it in l.paid as always), design}.
    A route is an ordinary dark fiber link (own, sub) with cs: its system and cg: its segments in order from l.a to l.b;
    its seaPath is theirs joined, and l.fp: the fiber pairs it owns on every segment it runs over, wired POP to POP at the
-   BUs when the system is built (fibre-pair switching). It lights l.pairs of them; no other route can take them. The
+   BUs when the system is built (fibre-pair switching). It lights l.pairs of them; one it does not light can move to another
+   route that is full, or to a new branch, where none is spare (84-sys-pairs.js). The
    routes' fp over a segment fit its cap, and pairs no route was given are spare: a new route, a branch or a remote BU
    reconfiguration (OWNSYS_PAIR_FEE, no ship, no outage) can take them only where they are spare all the way. A cut
    names one segment ('own:'+id+':'+i) and downs only the routes over it; on a system of one segment it names the
@@ -72,10 +73,12 @@ function sysLands(s){const t=sysTrunk(s),lands=[],kinds=[];
 const sysFp=l=>Math.max(1,l.fp|0);
 // Those it lights: none while it is being built.
 const sysLit=l=>l.ready>S.day?0:Math.max(1,l.pairs|0);
+// How full a route is, 0 to 1.
+const sysUse=l=>{const c=capOf(l);return c?((R.load&&R.load[l.id])||0)/c:0;};
 function sysAlloc(s){const u=s.segs.map(()=>0);for(const l of S.links)if(l.cs===s.id&&Array.isArray(l.cg))for(const i of l.cg)if(u[i]!==undefined)u[i]+=sysFp(l);return u;}
 // Pairs spare on every segment of cg: what a new route, a branch or more pairs for a route may take.
 const sysSpare=(s,cg)=>{const u=sysAlloc(s);return cg.length?Math.min(...cg.map(i=>s.segs[i].cap-u[i])):0;};
-// The most pairs a route may light: its own (pairsMax, 10-catalog/50-dark-fiber.js).
+// The pairs a route owns, for pairsMax (10-catalog/50-dark-fiber.js); a full one can still get another (sysLitQuote).
 const sysPairsMax=sysFp;
 // A number of pairs asked for: 1 unless a whole number, at most a segment's.
 const sysN=n=>n==null?1:Number.isInteger(+n)&&+n>=1?Math.min(+n,OWNSYS_PAIRS):1;
@@ -248,7 +251,7 @@ function sysLightGo(id,a,b,q){const s=sysGet(id);[a,b]=sysOrd(s.lands,a,b);const
   l.cut=Math.max(0,...S.inc.filter(i=>LINKCUT_TR.includes(i.type)&&cutHits(l,i.ref)).map(i=>i.until));
   S.links.push(l);sysRecost(s);return l;}
 // More pairs for a route: n of those spare on every segment it crosses, switched over at the BUs from shore (no ship, no
-// outage), for a fee per pair. Pairs once given are never taken back. {cost, n, spare, why}.
+// outage), for a fee per pair. {cost, n, spare, why}.
 // A route's first SUB_PAIRS_MAX pairs are free whenever it gets them, as at build: only those beyond are paid for.
 function sysPairsQuote(lid,n=1){n=sysN(n);const l=S.links.find(x=>x.id===lid),s=sysOf(l),f=l&&s?sysFp(l):0,o={cost:sysPairFee(f+n)-sysPairFee(f),n,spare:0,why:''};
   if(!s||!Array.isArray(l.cg)){o.why=tr('own_sys.that_is_not_one_of_your');return o;}const u=sysAlloc(s),name=s.name||tr('common.your_cable');
@@ -277,7 +280,7 @@ function sysGraft(s,q){let bu=q.bu,n=-1,a0=null;
 // sysExtFrom offers it: new trunk, no BU, no outage) or, without either, spliced into the trunk where it passes
 // nearest c (the routes over that segment are down for OWNSYS_SPLICE days, and the ship visit costs more). New routes from
 // c to each landing in to (default: both trunk ends), each with n pairs: spare ones first, then where a segment is short,
-// pairs the routes over it own but do not light (the most unlit first; a lit pair is never taken). {cost, pop, bu$,
+// pairs the routes over it own but do not light (sysTake). {cost, pop, bu$,
 // days, ready, km: the leg (or new trunk), p, j, idx, bu, ext: the landing extended from, splice, leg, n, routes: [{a, b, n, cg, km, ms}], take: [{lid, n}] the pairs
 // taken from routes, up, down: ids of the routes the splice takes down, out: its days, why}.
 function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,pop:0,bu$:0,days:0,ready:S.day,km:0,p:null,j:-1,idx:-1,bu:-1,ext:'',splice:false,leg:null,n,routes:[],take:[],up:{},down:[],out:0,lands:[],near:[],why:''},no=w=>(o.why=w,o);
@@ -303,11 +306,9 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   for(const x of dst){const cg=sysPath(X,x,c),km=sysKm(X,cg),up=sysUps(km);if(!up)return no(sysTooFar(km));for(const i of cg){u[i]+=n;add[i]+=n;}for(const k in up)o.up[k]=true;
     o.routes.push({a:x,b:c,n,cg,km,ms:linkLat({a:x,b:c,kind:'df',own:true,sub:true,km,seaDesign:s.design||'standard'}),up});}
   // short somewhere: take unlit pairs from the routes over it (each route's segments on the copy: a spliced one runs over both halves)
-  const R=S.links.filter(l=>l.cs===id&&Array.isArray(l.cg)).map(l=>({l,cg:r.n>=0&&l.cg.includes(o.j)?[...l.cg,r.n]:l.cg,k:0})),free=x=>sysFp(x.l)-x.k-Math.max(1,x.l.pairs|0);
-  for(let i=0;i<X.segs.length;i++){let need=u[i]-X.segs[i].cap;if(need<=0)continue;
-    for(const x of R.filter(x=>x.cg.includes(i)&&free(x)>0).sort((a,b)=>free(b)-free(a)||(String(a.l.id)<String(b.l.id)?-1:1))){if(need<=0)break;const t=Math.min(need,free(x));x.k+=t;need-=t;for(const j of x.cg)u[j]-=t;}}
+  const take=sysTake(S.links.filter(l=>l.cs===id&&Array.isArray(l.cg)).map(l=>({l,cg:r.n>=0&&l.cg.includes(o.j)?[...l.cg,r.n]:l.cg})),X.segs,u);
   for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?o.ext?tr('cut_where.the_trunk_between_a_and_b',{a:CITY[o.ext].name,b:C.name}):tr('cut_where.the_city_branch',{city:C.name}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
-  o.take=R.filter(x=>x.k>0).map(x=>({lid:x.l.id,n:x.k}));
+  o.take=take;
   const hw=hwMul('build');o.bu$=o.splice?Math.round((OWNSYS_BU+SHIP_MOB+OWNSYS_SEA*LAY_DAY)*hw):0;
   o.cost=o.bu$+Math.round((OWNCAB_LAND+leg.km*OWNCAB_KM+dst.length*DF_SYS.roadm.cost)*hw)+o.routes.reduce((k,x)=>k+sysUpsCost(x.up,x.km)+sysPairFee(x.n),0);
   o.days=ownCabDays(leg.km)+(o.splice?leadDays(OWNSYS_SEA):0);o.ready=S.day+o.days;o.pop=S.pops[c]?0:popCost(c);
@@ -315,13 +316,12 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   return o;}
 // Lay it (checked and paid by the caller): the BU, the leg, the new routes; on a splice the routes over the cut segment
 // learn the new half and go down while the ship works. Returns the new routes.
-function sysBranchGo(id,q){const s=sysGet(id);sysOwnPaid(s);const c=q.c,bt=[];
-  for(const t of q.take||[]){const l=S.links.find(x=>x.id===t.lid);if(!l)continue;const f=sysFp(l);l.fp=Math.max(Math.max(1,l.pairs|0),f-t.n);if(f>l.fp)bt.push({lid:l.id,n:f-l.fp});}
+function sysBranchGo(id,q){const s=sysGet(id);sysOwnPaid(s);const c=q.c;sysTakeGo(q.take);
   if(!S.pops[c]){S.pops[c]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(c);}
   const r=sysGraft(s,q);
   if(r.n>=0)for(const l of S.links){if(l.cs!==id||!Array.isArray(l.cg))continue;const k=l.cg.indexOf(q.j);if(k<0)continue;
     let at=l.a;for(let j=0;j<k;j++){const g=s.segs[l.cg[j]];at=g.a===at?g.b:g.a;}const cg=l.cg.slice();cg.splice(at===r.a0?k+1:k,0,r.n);l.cg=cg;}
-  sysLands(s);SYS_V++;s.bk=q.km;s.bs=[r.m];s.paid+=q.cost;s.bc=q.cost;if(q.bu$>0)s.bb=q.bu$;else delete s.bb;if(bt.length)s.bt=bt;else delete s.bt;
+  sysLands(s);SYS_V++;s.bk=q.km;s.bs=[r.m];s.paid+=q.cost;s.bc=q.cost;if(q.bu$>0)s.bb=q.bu$;else delete s.bb;if(q.take.length)s.bt=q.take;else delete s.bt;
   const out=q.routes.map(x=>{const [a,b]=sysOrd(s.lands,x.a,c),cg=a===x.a?x.cg.slice():x.cg.slice().reverse(),l={id:uid(),a,b,kind:'df',own:true,sub:true,seaDesign:s.design||'standard',seaPath:sysPts(s,cg,a),sys:'roadm',ch:[],km:x.km,cable:null,cname:s.name,mo:0,trench:s.tr,cut:0,day:S.day,ready:q.ready,spares:false,pairs:1,fp:x.n||1,cs:id,cg};
     for(const k of Object.keys(SUB_UPGRADES))if(x.up[k])l['sub'+k]=q.ready;S.links.push(l);return l;});
   if(r.n>=0){const ref=sysKey(id,q.j),hit=S.links.filter(l=>l.ready<=S.day&&cutHits(l,ref));

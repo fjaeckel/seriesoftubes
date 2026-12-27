@@ -49,8 +49,10 @@ function chCost(l,o){const r=REGEN_CH*(l.regen|0);return Math.round(optCost(o)*(
 function optCost(o){return Math.round(OPT[o].cost*techMul(OPT[o].lvl)*hwMul('opt')*(S&&S.ev&&S.ev.tariff>S.day?1.4:1)*(optRw()&&glassLvl()>=PAIRS_LV?OPT_BULK:1));}
 // Line systems upgrade in place: Rainbow → ROADMaster → C+L. Every lit pair gets the new gear.
 const sysNext=l=>l.sys==='lite'?'roadm':l.sys==='roadm'?'cl':null,sysUpCost=l=>{const t=sysNext(l);return t?sysCost(t)*(t==='cl'&&l.own?Math.max(1,l.pairs|0):1):0;};
-function pairBtn(l,cls){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)return '';const n=Math.max(1,l.pairs|0);if(n>=pairTop(l)){const s=l.cs&&sysOf(l),mine=trPart(l)||s&&Array.isArray(l.cg)&&n<Math.min(...l.cg.map(i=>s.segs[i].cap));
-  return `<span class="meta" style="align-self:center">${mine?trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',n):tr('action_helpers.n_fiber_pairs_lit_the_trench',{n})}</span>`;}
+// Another pair is lit once the lit ones are full; until then, what to do first.
+const pairFillWhy=l=>optRw()?tr('fiber_and_hardware.fill_this_pair_first_ghz',{free:ghzFree(l).toLocaleString()}):tr('fiber_and_hardware.fill_this_pair_first_light_all',{max:chMax(l)});
+function pairBtn(l,cls){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)return '';if(sysOf(l))return sysLitBtn(l,cls);const n=Math.max(1,l.pairs|0);
+  if(n>=pairTop(l))return `<span class="meta" style="align-self:center">${trPart(l)?trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',n):tr('action_helpers.n_fiber_pairs_lit_the_trench',{n})}</span>`;
   // Real optics: the next pair's line system is chosen from the menu under it (pairRows()).
   if(optRw()&&!l.sub){const o=UI.pairSys&&UI.pairSys.id===l.id&&UI.pairSys.p===n;return btn(tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(pairCost(l,pSys(l,n-1)))}),'pairSysOpen',{id:l.id,p:n},o?'pink sm':'ghost sm',!dfFull(l));}
   const full=dfFull(l),c=pairCost(l);cls=cls||(full?'pink sm':'ghost sm');return btn(l.sub||optRw()?tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(c)}):tr('action_helpers.light_fiber_pair_n_price_mo',{n:n+1,price:fmt$(c),mo:fmt$(ampCount(l.km)*AMP_MO)}),'addPair',{id:l.id},cls,!full||S.cash<c);}

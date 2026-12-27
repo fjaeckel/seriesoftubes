@@ -8,8 +8,8 @@
 const trCap=l=>l.spans?Math.min(...l.spans.map(trCap)):l.pc||PAIRS_RW;
 const trLand=l=>l.kind==='df'&&!!l.own&&!l.sub&&!l.cable&&!l.cs&&!l.seat,trPart=l=>optRw()&&trLand(l)&&trCap(l)<PAIRS_RW;
 const trSold=l=>S.biz.reduce((n,b)=>n+(b.link===l.id&&b.type==='dfpair'?1:0),0);
-// How many pairs may be lit: on a fiber that holds only part of its trench, not the ones sold off it.
-const pairTop=l=>trPart(l)?trCap(l)-trSold(l):pairsMax(l);
+// How many pairs may be lit: on a fiber that holds only part of its trench, and on a Hyperscaler's cable, not the ones sold off it.
+const pairTop=l=>trPart(l)?trCap(l)-trSold(l):pairsMax(l)-(l.cs&&hyper()?trSold(l):0);
 // Pairs nobody lights or rents. A customer that took all the spare ones (pairs, capfib) leaves none.
 const jnSpare=l=>S.biz.some(b=>b.link===l.id&&(b.type==='pairs'||b.type==='capfib'))?0:Math.max(0,trCap(l)-pN(l)-trSold(l));
 const jnPairMax=(x,y)=>Math.min(jnSpare(x),jnSpare(y));

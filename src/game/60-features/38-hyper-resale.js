@@ -5,7 +5,8 @@
    resale desk, Glass Half Full Wholesale (S.hs.rs.o):
    - a spare fiber pair as an IRU: a pair in the trench you are not lighting, for a 10 to 20 year term, a sum up front
      (about two years of what leasing that pair would cost) and then a small monthly fee for operations and maintenance,
-     as real IRUs are priced. A pair sold is never lit by you (addPair refuses it).
+     as real IRUs are priced. A pair sold is never lit by you (addPair refuses it, or lights
+     another one on a route of a cable system).
    - a managed wave on your own line system, carved out of capacity you lit: it comes off what your own replication and
      training get on that fiber, as the fiber panel's "Sold as managed waves" (mwG()).
    Both become carrier customers (dfpair, mwave) that renew, and that pay well below what the same capacity earns

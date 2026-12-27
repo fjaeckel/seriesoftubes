@@ -17,3 +17,5 @@
 .syr h3 .b{margin-left:auto}
 /* On a line of its own: tapping "+ optic" quickly must not end on a fiber pair, which costs far more. */
 .syr .b[data-act=addPair]{flex-basis:100%}
+/* A button that names the routes a fiber pair comes from (84-sys-pairs.js). */
+.b.wrap{white-space:normal;text-align:left}

@@ -18,6 +18,6 @@ FREEZE_ACTS.push('hsrTake');
   const F=hsRvFit(o,x),r0=o.rate,n=S.biz.length;if(!F.win)o.rate=Math.min(o.rate,x.bid);f(a);
   if(S.biz.length>n){delete S.hs.rv.of[o.id];S.hs.rv.bt++;toast(F.win?tr('hyper_rivals.beat',{rival:esc(hsRvN(x.w)),name:esc(o.name)}):tr('hyper_rivals.matched',{rival:esc(hsRvN(x.w)),name:esc(o.name),price:fmt$(o.rate*o.bw)}),'good');}
   else o.rate=r0;};}
-// A pair sold as an IRU is the carrier's: you never light it.
-{const f=ACT.addPair;ACT.addPair=a=>{const l=hyper()&&a&&S.links.find(x=>x.id===a.id),n=l&&l.kind==='df'?hsrIru(l):0;
+// A pair sold as an IRU is the carrier's: you never light it. A route of a cable system lights another one instead (sysLitQuote()).
+{const f=ACT.addPair;ACT.addPair=a=>{const l=hyper()&&a&&S.links.find(x=>x.id===a.id),n=l&&l.kind==='df'&&!l.cs?hsrIru(l):0;
   if(n&&Math.max(1,l.pairs|0)+1+n>pairsMax(l)){toast(tr('hyper_resale.pair_sold'),'bad');sfx('err');return;}return f(a);};}

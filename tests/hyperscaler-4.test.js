@@ -703,6 +703,18 @@ test('the desk sells only fiber you built: a spare pair as an IRU, paid up front
   assert.deepEqual(errors, []);
 });
 
+test('a route of your own cable system with its unlit pair sold lights a spare one, at the price on its button', (t) => {
+  const { ev, errors } = net(t);
+  ev("for(const g of GOALS)S.done[g.id]=0;S.lvl=10;ACT.buildPop({city:'lis'});ACT.buildPop({city:'nyc'});ACT.buildSys({lands:['lis','nyc'],routes:'lis-nyc:2'});S.day=S.links.find(l=>l.cs).ready+1");
+  ev("after();window.L=S.links.find(l=>l.cs);L.ch=[Object.keys(OPT).find(k=>optG(k,L)>0)];L.ch=Array(chMax(L)).fill(L.ch[0]);S.biz.push({id:'i1',type:'dfpair',link:L.id})");
+  const q = J(ev, 'sysLitQuote(L)'), cash = ev('S.cash');
+  assert.deepEqual([q.why, q.own, q.take], ['', false, []]);
+  ev('ACT.addPair({id:L.id})');
+  assert.deepEqual(J(ev, '[L.fp,L.pairs]'), [3, 2]);
+  assert.equal(ev('S.cash'), cash - q.cost);
+  assert.deepEqual(errors, []);
+});
+
 test('never transit, never an L2VPN, never a tenant; priced well below tenants; never counts toward levels or goals', (t) => {
   const { ev, errors } = net(t);
   ev("S.offers=[];for(let d=0;d<60;d++){hsrSpawn(S.day+d);for(const o of S.hs.rs.o.slice())ACT.hsrTake({id:o.id});S.hs.rs.o=[];compute()}");

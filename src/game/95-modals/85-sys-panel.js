@@ -3,7 +3,6 @@
    first, each with the one step that gives it more room, and the buttons that grow the cable. Opened from a route's link
    panel (Show the system) or a tap on the map; renderPanel drops the selection once the system is gone. Prices and refusals
    come from 82-own-systems.js and the actions behind the buttons. */
-const sysUse=l=>{const c=capOf(l);return c?((R.load&&R.load[l.id])||0)/c:0;};
 // Why a route is out right now: 'build', 'cut', 'down' (its gear, a closed border) or ''. One with no optics, or with all it lights sold, is not.
 const sysOut=l=>l.ready>S.day?'build':l.cut>S.day?'cut':l.eqDown>S.day||borderShut(l)?'down':'';
 // None of your traffic on it: a load that rounds to 0%, or no optics.
@@ -14,6 +13,8 @@ const sysQuiet=l=>!sysOut(l)&&(!(l.ch||[]).length||Math.round(sysUse(l)*100)<1);
 function sysList(s,R0,at){const k=[s.id,at?at.segs[0]:'',...R0.map(l=>l.id)].join('|');if(UI.sysL&&UI.sysL.k===k)return UI.sysL;
   const rank=l=>sysOut(l)?Infinity:sysUse(l),on=(at?R0.filter(l=>l.cg.includes(at.segs[0])):R0).slice().sort((a,b)=>rank(b)===rank(a)?0:rank(b)-rank(a));
   return UI.sysL={k,top:on.filter(l=>!sysQuiet(l)).map(l=>l.id),rest:on.filter(sysQuiet).map(l=>l.id)};}
+// Not used by anyone: not by a customer or an express wave either. rent: how many customers rent on it (sysRenters).
+const sysIdle=(l,rent)=>sysQuiet(l)&&!rent&&!lpsOn(l).length;
 // How many customers rent on each of these routes (spectrum, waves, fiber pairs, express waves through it): Map of link id -> n.
 // A wave sold to another player is no contract in S.biz: only mwG() knows it.
 function sysRenters(R0){const m=new Map(R0.map(l=>[l.id,lpsOn(l).filter(k=>k.x.sold).length]));for(const b of S.biz)if(m.has(b.link))m.set(b.link,m.get(b.link)+1);for(const l of R0)if(!m.get(l.id)&&mwG(l)>0)m.set(l.id,1);return m;}
@@ -24,7 +25,7 @@ function sysStep(l,used){const cls=sysUse(l)>=0.8?'pink sm':'sm',o=quickOpt(l),w
   if(dfFull(l))return pairBtn(l,cls);
   const lit=(l.ch||[]).at(-1)||Object.keys(OPT).find(k=>optG(k,l)>0)||Object.keys(OPT)[0];return why(esc(chWhy(l,lit)));}
 function sysRouteRow(s,l,rent,used){const out=sysOut(l),step=out?'':sysStep(l,used),open=btn(tr('common.open'),'selLink',{id:l.id},'ghost sm');
-  const state=out==='cut'?tr('common.cut'):out==='down'?tr('common.down'):out?tr('common.building'):sysQuiet(l)&&!rent&&!lpsOn(l).length?tr('own_sys.unused'):'',tag=state?`<span class="tag ${out==='cut'||out==='down'?'restrictive':'st'}">${state}</span>`:'';
+  const state=out==='cut'?tr('common.cut'):out==='down'?tr('common.down'):out?tr('common.building'):sysIdle(l,rent)?tr('own_sys.unused'):'',tag=state?`<span class="tag ${out==='cut'||out==='down'?'restrictive':'st'}">${state}</span>`:'';
   return `<div class="row" data-route="${esc(l.id)}"><div class="grow"><div class="nm">${esc(sysAB(l.a,l.b,s.lands))} ${tag}</div>${out?'':sibUse(l)}
     <div class="meta">${sysPairsLit(l)} · ${tr('common.ms_ms_one_way',{ms:linkLat(l).toFixed(1)})}${out==='build'?' · '+tr('common.n_days_left',{n:l.ready-S.day}):''}${rent?' · '+trn('own_sys.n_customers_rent_on_it',rent):''}</div>
     ${step.startsWith('<button')?`<div class="btns">${open}${step}</div>`:`${step}<div class="btns">${open}</div>`}</div></div>`;}
