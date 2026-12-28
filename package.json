@@ -35,6 +35,6 @@
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.3.0",
     "playwright-core": "1.66.1",
-    "ws": "8.23.3"
+    "ws": "8.23.4"
   }
 }
