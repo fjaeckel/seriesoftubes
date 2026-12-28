@@ -3,7 +3,7 @@
    POP, reach you for nothing (no session of their own, no PNI), and your quote saves them more than their loyalty asks
    while your network reaches everything and serves that city in full. Each network weighs that itself once a
    month (txChoose(), 46-net-asks.js) and opens its offer here (txOffer()); at most TX_OPEN wait in Deals at once, one
-   opens every TX_PACE days at most, and none while you do not sell (49-transit-sales.js).
+   opens every txPace() days at most, and none while you do not sell (49-transit-sales.js).
    Nothing draws from the dice, so the classic offer stream draws exactly what it drew before. 42-transit-market.js
    holds the prices and the rule. */
 const TX_STEP=[10,20,40,100,200,400,800,1600],TX_CAPS=[400,800,1600],TX_BUY=[40,100,400,800,1600],TX_SF=0.95,TX_DAYS=40;

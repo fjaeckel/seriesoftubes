@@ -8855,7 +8855,7 @@
 "transit_sales.off":"No vender",
 "transit_sales.off_d":"Ninguna red pide comprar tránsito. Las que ya te compran se quedan y renuevan.",
 "transit_sales.on":"Vender",
-"transit_sales.on_d":"Las redes pueden pedir comprarte tránsito: como mucho una solicitud cada {n} días.",
+"transit_sales.on_d":"Las redes pueden pedir comprarte tránsito: como mucho una solicitud cada {n} días, y más a menudo cuanto más tráfico lleves.",
 "transit_sales.port_line":"Su puerto en tu router: {port}. Paga {mo}/mes por él y {setup} una sola vez.",
 "transit_sales.port_none":"Tu router en {city} no tiene un puerto de {port} libre para ella.",
 "transit_sales.port_small":"Tu router en {city} no admite el puerto de {port} que necesita.",

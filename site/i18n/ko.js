@@ -8857,7 +8857,7 @@
 "transit_sales.off":"판매 안 함",
 "transit_sales.off_d":"트랜짓 구매 요청이 오지 않아요. 이미 구매 중인 네트워크는 남아서 갱신해요.",
 "transit_sales.on":"판매",
-"transit_sales.on_d":"네트워크가 트랜짓 구매를 요청할 수 있어요: 요청은 많아야 {n}일에 한 건이에요.",
+"transit_sales.on_d":"네트워크가 트랜짓 구매를 요청할 수 있어요: 요청은 많아야 {n}일에 한 건이고, 나르는 트래픽이 많을수록 더 자주 들어와요.",
 "transit_sales.port_line":"내 라우터에 꽂히는 상대 포트: {port}. 상대가 월 {mo}와 설치비 {setup}를 내요.",
 "transit_sales.port_none":"{city} 라우터에 이 고객을 위한 빈 {port} 포트가 없어요.",
 "transit_sales.port_small":"{city} 라우터에 필요한 {port} 포트를 꽂을 수 없어요.",

@@ -8857,7 +8857,7 @@
 "transit_sales.off":"Nicht verkaufen",
 "transit_sales.off_d":"Kein Netz fragt nach Transit. Wer schon bei dir kauft, bleibt und verlängert.",
 "transit_sales.on":"Verkaufen",
-"transit_sales.on_d":"Netze dürfen anfragen, Transit bei dir zu kaufen: höchstens eine Anfrage alle {n} Tage.",
+"transit_sales.on_d":"Netze dürfen anfragen, Transit bei dir zu kaufen: höchstens eine Anfrage alle {n} Tage, öfter, je mehr Traffic du trägst.",
 "transit_sales.port_line":"Sein Port an deinem Router: {port}. Es zahlt dafür {mo}/Monat und einmalig {setup}.",
 "transit_sales.port_none":"Dein Router in {city} hat dafür keinen freien {port}-Port.",
 "transit_sales.port_small":"Dein Router in {city} kann den nötigen {port}-Port nicht aufnehmen.",

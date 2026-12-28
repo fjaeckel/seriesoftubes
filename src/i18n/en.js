@@ -8856,7 +8856,7 @@
 "transit_sales.off":"Not selling",
 "transit_sales.off_d":"No network asks to buy transit. The ones that already buy from you stay and renew.",
 "transit_sales.on":"Selling",
-"transit_sales.on_d":"Networks may ask to buy transit from you: one request every {n} days at most.",
+"transit_sales.on_d":"Networks may ask to buy transit from you: one request every {n} days at most, more often the more traffic you carry.",
 "transit_sales.port_line":"Its port on your router: {port}. It pays {mo}/mo for it, and {setup} once.",
 "transit_sales.port_none":"Your router in {city} has no free {port} port for it.",
 "transit_sales.port_small":"Your router in {city} can't take the {port} port it needs.",

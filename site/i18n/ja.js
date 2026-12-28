@@ -8858,7 +8858,7 @@
 "transit_sales.off":"販売しない",
 "transit_sales.off_d":"トランジットの購入申請は来ません。すでに購入しているネットワークは残り、更新します。",
 "transit_sales.on":"販売する",
-"transit_sales.on_d":"ネットワークがトランジットの購入を申請できます：申請は多くても{n}日に1件です。",
+"transit_sales.on_d":"ネットワークがトランジットの購入を申請できます：申請は多くても{n}日に1件で、運ぶトラフィックが増えるほど頻繁になります。",
 "transit_sales.port_line":"あなたのルーターに載る相手のポート：{port}。相手が月額{mo}と初期費用{setup}を支払います。",
 "transit_sales.port_none":"{city}のルーターには、そのための空き{port}ポートがありません。",
 "transit_sales.port_small":"{city}のルーターには、必要な{port}ポートを載せられません。",
