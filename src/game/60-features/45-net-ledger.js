@@ -41,7 +41,7 @@ const thrOut=id=>txLoyal(id)+txPers(id).loy+txMd(id)/400-(txGrudge(id)?TX_GRUDGE
 // is dropped.
 function txMSet(id,f){const M=S.tx.m,e=M[id]||{md:0},d=S.day;f(e);
   if(!(e.gu>d)){delete e.gu;delete e.gw;delete e.ga;}if(!(e.na>d))delete e.na;if(!(d-e.sg<TX_WAR_HOLD))delete e.sg;
-  if(e.md||e.gu||e.na||'sg' in e)M[id]=e;else delete M[id];return e;}
+  if(e.md||e.gu||e.na||'sg' in e||e.sr)M[id]=e;else delete M[id];return e;}
 // An event from TX_MOOD (times mul), clamped to ±100. Returns the new mood.
 function txMood(id,ev,mul=1){if(!txOn()||!NET[id]||!own(TX_MOOD,ev))return txMd(id);
   return txMSet(id,e=>{e.md=clamp(Math.round(e.md+TX_MOOD[ev]*mul),-100,100);}).md;}
@@ -108,7 +108,7 @@ function txLedgerDay(d){if(!txOn())return;if(!S.tx.sl)S.tx.sl=txSalt();
 // One network's month, in the design's order. Steps 2, 3 and 5 belong to later files: each is one hook below.
 function txDecide(n,d){const id=n.id;txFade(id);// 1: fade; grudges and quiet days that passed end
   const L=txLedger(n);if(!L)return;
-  if(txNotice(id))txWithdraw(n,L,d);else if(!txGrudge(id))txDrift(n,L,d);// 2 and 3 (48-peering-disputes.js)
+  if(txNotice(id))txWithdraw(n,L,d);else if(txGrudge(id))txMakeUp(n);else txDrift(n,L,d);// 2 and 3 (48-peering-disputes.js)
   const b=txCust(id);if(b){txSvcMonth(b);return;}// 4: a customer haggles and leaves at renewal, not here
   if(!txPpMonth(n,L,d))txChoose(n,L,d);}// its PNIs at your price (49-paid-peering.js), then 5 (46-net-asks.js): a grudge only raises what it needs (thrIn())
 // Step 4: a month as your customer moves its mood by how you served it.

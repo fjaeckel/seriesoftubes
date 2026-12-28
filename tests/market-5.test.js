@@ -116,6 +116,76 @@ test('when the notice runs out its sessions end and its PNI goes dark, and both 
 });
 })();
 
+// ─── size and money in a dispute over the ratio ────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const { lit } = require('../scripts/lib/js-literal');
+
+const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+// Frankfurt with a PNI with Level Tree and with Gin & Transit (a small Tier 1), sending nine times the content you pull.
+function setup(ev) {
+  ev(`beginGame('Settle','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;
+    ACT.launchBB({city:'fra'});S.pops.fra.rgen=3;ACT.buyTransit({city:'fra',net:'cog',tier:1});for(const id of ['lvl','gnt'])S.pni.push({id:'p'+id,city:'fra',net:id,tier:2,ready:0});compute();
+    {const e=Object.values(R.cityEye).reduce((a,b)=>a+b,0);S.biz.push({id:uid(),city:'fra',name:'Host',type:'host',bw:e*9,rate:1,since:S.day,te:S.day+3650,mood:100,reqs:[]});}compute()`);
+}
+// A decision while you carry t Tbps of internet traffic.
+const decide = (ev, id, t) => ev(`compute();R.demand=${t * 1000};R.demTo['${id}']=40;txDecide(NET['${id}'],S.day)`);
+
+test('a network smaller than you does not hold you to its ratio, and a dispute from before ends at its next decision', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  decide(ev, 'gnt', 1.5);
+  assert.equal(ev("!!txNotice('gnt')"), true, 'bigger than you, it gives notice');
+  ev('S.day+=TX_NOTICE;compute()');
+  assert.equal(ev("txDark('gnt')&&!(R.usePni.pgnt>0)"), true);
+  decide(ev, 'gnt', 20);
+  assert.equal(ev("!!S.tx.m.gnt"), false, 'ten times its size: over at once');
+  decide(ev, 'gnt', 20);
+  assert.equal(ev("!!S.tx.m.gnt"), false, 'and it does not start again');
+  decide(ev, 'lvl', 10);
+  assert.equal(ev("!!txNotice('lvl')"), true, 'about its size, Level Tree still minds');
+  // Its notice said "unless", so its last day counts too, whatever day of the month the network decides on.
+  ev("S.day=S.tx.m.lvl.ga-1;txDisputeDay(S.day)");
+  assert.equal(ev("!!txNotice('lvl')"), true, 'still off on the last day');
+  ev('R.demand=60000;txDisputeDay(S.day)');
+  assert.equal(ev("!!S.tx.m.lvl"), false, 'you outgrew it by then: it never goes dark');
+  assert.deepEqual(errors, []);
+});
+
+test('paying for the traffic over the ratio ends a notice or a dispute; it is billed, survives a reload and can be stopped', () => {
+  const { ev, errors } = load();
+  setup(ev);
+  decide(ev, 'lvl', 1);
+  assert.match(ev("txDepB(NET.lvl)"), /txSettle/, 'its panel offers it');
+  assert.match(ev("taDisputes()"), /txSettle/, 'and so does Transit Authority');
+  ev('S.day+=TX_NOTICE;compute()');
+  assert.equal(ev("txDark('lvl')"), true);
+  const q = J(ev, 'txSettleQ(NET.lvl)');
+  assert.ok(q.mo > 0 && q.r > 0);
+  ev("ACT.txSettle({net:'lvl'})");
+  assert.equal(ev("txDark('lvl')"), false, 'it peers again at once');
+  assert.ok(ev('R.usePni.plvl') > 0);
+  ev('compute()');
+  assert.ok(ev('R.cost.settle') > 0, 'on the bill');
+  assert.match(ev('moneyTab()'), new RegExp(ev("tr('peering_disputes.cost_row')")));
+  decide(ev, 'lvl', 1);
+  assert.equal(ev("!!txNotice('lvl')"), false, 'no new notice while you pay');
+  const r = ev('S.tx.m.lvl.sr');
+  ev(`S=migrate(JSON.parse(${lit(ev('JSON.stringify(packSave(S))'))}));compute()`);
+  assert.equal(ev('S.tx.m.lvl.sr'), r);
+  ev("ACT.txSettle({net:'lvl',stop:1})");
+  assert.equal(ev("!!txSettled('lvl')"), false);
+  assert.equal(ev("txNotice('lvl').ga-S.day"), ev('TX_NOTICE'), "a month's notice again");
+  // The bill ends by itself once the traffic fits.
+  ev("ACT.txSettle({net:'lvl'});S.biz=S.biz.filter(b=>b.name!=='Host')");
+  decide(ev, 'lvl', 1);
+  assert.equal(ev("!!S.tx.m.lvl"), false);
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── your depeer and your exceptions ───────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The project follows
 
 - In the Wholesale challenge, "Go transit-free" now brings transit back before customers leave. The NOC intern used to wait until a city was served under 90%, but customers already get unhappy under 95%. The intern also buys backup transit a week before a big network ends its peering with you, and cancels it again once everyone is reached without it.
 - The NOC intern can buy transit again for a network without any while a customer was promised two upstreams. One provider alone would break that promise, so the intern bought nothing at all; now it buys from two.
+- In the Wholesale challenge, the big networks no longer mind how much more you send than you take once you are bigger than they are. The limit on the traffic ratio grows with your size compared to theirs, so a large backbone full of content customers can stay a Tier 1; a small one still gets the notice.
+- In the Wholesale challenge, you can pay a big network to end a dispute over the traffic ratio. The notice and the Transit Authority window show the price per month: the street price of transit, only for the traffic above the limit. Stop paying and the notice starts again.
 
 ## [5.22.0] — 2026-12-29
 
