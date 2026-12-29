@@ -23,7 +23,7 @@ const rsHost=(a,b)=>hstr(edgeKey({a,b})+'|spec')%SPX_HOSTS.length,rsH=l=>SPX_HOS
 const rsKm=(a,b)=>{const sc=isSub(a,b)?subDfCable(a,b):null;return {km:sc?sc.km:landKm(a,b),sc};};
 const rsTrench=(a,b,h)=>'spec:'+h+':'+edgeKey({a,b});
 // Why nothing is for rent here: only in Real optics games, and only where dark fiber is for sale (5.11 geopolitics included).
-const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):modeOn('autarky')?tr('spectrum.autarky_no_renting'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';
+const rsWhy=(a,b)=>!optRw()?tr('spectrum.only_in_real_optics'):osOnly(a)?tr('optical_grid.no_router_at_site',{city:CITY[a].name}):modeOn('autarky')?tr('spectrum.autarky_no_renting'):!dfAllowed(a,b)?dfNoWhy(a,b):glassLvl()<2?tr('fiber_modals.dark_fiber_unlocks_at_customer_level'):'';
 // Whether any optic in the game could ever light n blocks rented here (#585): '' if one could, else why not. No regen
 // sites on rented spectrum, and nothing wider than the host allows or the blocks hold. Checked when you sign.
 const rsL=(a,b,n)=>{const h=rsHost(a,b),k=rsKm(a,b);return {kind:'spec',a,b,km:k.km,sub:!!k.sc,host:h,sys:rsSys(h,k.km),blocks:n,ch:[]};};
