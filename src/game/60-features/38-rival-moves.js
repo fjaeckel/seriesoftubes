@@ -306,5 +306,6 @@ function rvFixMoves(V,R,s,day){const obj=v=>!!v&&typeof v==='object'&&!Array.isA
   if(Number.isInteger(V.dw)&&V.dw>=0&&V.dw<3)R.dw=V.dw;
   // Round three: HashBrown's pivots so far, the next late-game beat, an offer for your customers, a customer coming back.
   R.pn=clamp(I(V.pn,0),0,1000);if(V.mgn)R.mgn=1;R.mx=I(V.mx,Math.max(day+60,RV_LATE));
-  const O=V.ob,ow=obj(O)?w(O.w):-1;R.ob=ow>=0&&Array.isArray(O.ids)?{w:ow,ids:O.ids.filter(id=>biz.has(id)).slice(0,3),price:Math.max(0,I(O.price,0)),until:I(O.until,day)}:null;if(R.ob&&!R.ob.ids.length)R.ob=null;
+  // The offer keeps the ids of customers who left: rvOb() lowers its price by them.
+  const O=V.ob,ow=obj(O)?w(O.w):-1;R.ob=ow>=0&&Array.isArray(O.ids)?{w:ow,ids:O.ids.filter(id=>typeof id==='string').slice(0,3),price:Math.max(0,I(O.price,0)),until:I(O.until,day)}:null;if(R.ob&&!R.ob.ids.some(id=>biz.has(id)))R.ob=null;
   const K=V.bk,kw=obj(K)?w(K.w):-1;R.bk=kw>=0&&typeof K.name==='string'&&K.name.length<80&&isCity(K.c)&&own(BIZ_T,K.t)&&rvKind(K.t)?{w:kw,name:K.name,t:K.t,bw:Math.max(0.1,num(K.bw,1)),c:K.c,rate:Math.max(1,I(K.rate,1)),d:I(K.d,day)}:null;}

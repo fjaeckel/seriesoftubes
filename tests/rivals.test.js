@@ -581,6 +581,8 @@ test('an offer for your customers says what they pay and who they are, and its p
   for (const x of ['$126k', '$9.0k', '15.0 Gbps', '14 months', 'Sold 0', 'Happiness 40%', '$3.0k/mo', ev("dateStr(S.day+300)")]) assert.ok(txt.includes(x), `${x} in: ${txt}`);
   ev("S.biz=S.biz.filter(b=>b.id!=='s2');renderAll()");
   assert.match(card().textContent, /\$84/, 'two of three left: two thirds of the price');
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));renderAll()');
+  assert.match(card().textContent, /\$84/, 'also after a save and a reload');
   card().querySelector('[data-act="custGo"]').click();
   assert.ok(ev("$('modal').hidden&&UI.tab==='cust'"), 'a name opens the customer, not behind the scoreboard');
   const c0 = ev('S.cash');

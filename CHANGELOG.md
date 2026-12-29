@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - When a rival offers to buy some of your customers, the card now shows what they pay you, how much bandwidth they use and how many months of their bills the offer is worth. Each customer is listed with its city, happiness and contract end, and a tap on its name opens it. When one of them leaves before you answer, the card shows the lower price you would really get.
+- A rival's offer for your customers no longer goes back up to its full price when you reload the game after one of them left.
 
 ## [5.21.0] — 2026-12-26
 
