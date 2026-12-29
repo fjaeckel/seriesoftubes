@@ -24,8 +24,8 @@ function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyA
   if(geoDfNo(a,b)){const g=GEO_GATE[CITY[a].cc]?CITY[a].cc:CITY[b].cc;return tr('geopolitics.df_gate',{country:ccName(g)});}
   return modeOn('autarky')?tr('lease_swaps.autarky_nobody_lets_you_dig'):tr('lease_swaps.nobody_lets_you_dig_on_this');}
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}
-// A link starts at one of your POPs. The map only drags one from a POP, but a typed order (the agent API) names both ends.
-// Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js).
+// A link starts at one of your POPs; a typed order (the agent API) names both ends, so it is checked here too.
+// Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js): the link window sells nothing else there.
 function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
 function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('err');}return !w;}
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
