@@ -130,6 +130,8 @@
 :where(:root.dark) .rv-al{background:#3D3521;color:var(--ink)}
 :where(:root.dark) .rv-al.good{background:#28342C;color:var(--ink)}
 :where(:root.dark) .rv-deal .bad{color:var(--bad)}
+:where(:root.dark) .rv-go{color:inherit}
+:where(:root.dark) .rv-al .bad{color:var(--bad)}
 :where(:root.dark) .rgpic{border:2px solid #1E2640;background:radial-gradient(circle at 50% 125%,#94D168 0 55%,#A8DE7C 56%);color:var(--on)}
 :where(:root.dark) .pft-row{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .pft-m small,:where(:root.dark) .pft-n small{color:var(--ink2)}

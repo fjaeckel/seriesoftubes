@@ -572,6 +572,23 @@ test('a Hyperscaler game keeps no rivals; the late game: a merger and an offer f
   assert.deepEqual([errors, g.errors], [[], []]);
 });
 
+test('an offer for your customers says what they pay and who they are, and its price follows the ones still with you', (t) => {
+  const { ev, errors, dom } = game(t);
+  ev("const w=S.rv.r.findIndex(x=>!x.out);S.rv.r[w].cities.push('fra');S.biz=[0,1,2].map(i=>({id:'s'+i,city:'fra',city2:null,type:'dia',bw:5,rate:600,name:'Sold '+i,reqs:[],mood:[40,70,90][i],since:0,te:S.day+300}));" +
+    "S.rv.ob={w,ids:['s0','s1','s2'],price:126000,until:S.day+14};rvOpenBoard()");
+  const card = () => dom.window.document.querySelector('#modalCard .rv-al:has([data-act="rvSell"])');
+  const txt = card().textContent;
+  for (const x of ['$126k', '$9.0k', '15.0 Gbps', '14 months', 'Sold 0', 'Happiness 40%', '$3.0k/mo', ev("dateStr(S.day+300)")]) assert.ok(txt.includes(x), `${x} in: ${txt}`);
+  ev("S.biz=S.biz.filter(b=>b.id!=='s2');renderAll()");
+  assert.match(card().textContent, /\$84/, 'two of three left: two thirds of the price');
+  card().querySelector('[data-act="custGo"]').click();
+  assert.ok(ev("$('modal').hidden&&UI.tab==='cust'"), 'a name opens the customer, not behind the scoreboard');
+  const c0 = ev('S.cash');
+  ev("ACT.rvSell({a:'yes'})");
+  assert.equal(ev('S.cash') - c0, 84000, 'and pays what the card said');
+  assert.deepEqual(errors, []);
+});
+
 test('the agent reads rivals worked out: shares, bids with who fits, cuts on your routes; city() lists them', (t) => {
   const h = load({ agent: true });
   t.after(() => h.dom.window.close());

@@ -1,5 +1,5 @@
 Object.assign(ACT,{
- custGo:({id})=>{const b=S.biz.find(x=>x.id===id);if(!b)return;$('dash').hidden=true;
+ custGo:({id})=>{const b=S.biz.find(x=>x.id===id);if(!b)return;$('dash').hidden=true;if($('modal').className==='rivals')closeModal();// from the rivals' scoreboard
   // An orbit terminal far from your POPs opens the POP whose dish lands it.
   {const L=!S.pops[b.city]&&pieLandOf(b);if(L){UI.tab='cust';ACT.focusCity({city:L});return;}}
   ACT.focusCity({city:b.city});UI.tab='cust';renderPanel();},
