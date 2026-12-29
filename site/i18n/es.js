@@ -6178,7 +6178,7 @@
 "own_sys.n_rented_out":"alquiladas: {n}",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} ruta sin tráfico tuyo","other":"{n} rutas sin tráfico tuyo"},
 "own_sys.n_spare_branching_units":{"one":"{n} unidad de derivación de reserva","other":"{n} unidades de derivación de reserva"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} ruta sin uso tiene ahí un par: si la dejas, queda libre.","other":"{n} rutas sin uso tienen pares ahí: si dejas una, los suyos quedan libres."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} ruta sin uso ocupa fibra ahí: si la dejas, sus pares quedan libres.","other":"{n} rutas sin uso tienen pares ahí: si dejas una, los suyos quedan libres."},
 "own_sys.near_city":"Cerca de {city}",
 "own_sys.nearest_landing":"Amarre más cercano",
 "own_sys.no_branch_of_name_is_being_laid":"No se está tendiendo ningún ramal de {name}.",

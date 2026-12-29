@@ -6179,7 +6179,7 @@
 "own_sys.n_rented_out":"{n} rented out",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} route without your own traffic","other":"{n} routes without your own traffic"},
 "own_sys.n_spare_branching_units":{"one":"{n} spare branching unit","other":"{n} spare branching units"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} unused route holds a pair there: giving it up frees it.","other":"{n} unused routes hold pairs there: giving one up frees its pairs."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} unused route has fiber there: giving it up frees its pairs.","other":"{n} unused routes hold pairs there: giving one up frees its pairs."},
 "own_sys.near_city":"Near {city}",
 "own_sys.nearest_landing":"Nearest landing",
 "own_sys.no_branch_of_name_is_being_laid":"No branch of {name} is being laid.",

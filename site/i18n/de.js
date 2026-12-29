@@ -6180,7 +6180,7 @@
 "own_sys.n_rented_out":"{n} vermietet",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} Route ohne deinen eigenen Traffic","other":"{n} Routen ohne deinen eigenen Traffic"},
 "own_sys.n_spare_branching_units":{"one":"{n} Reserve-Branching-Unit","other":"{n} Reserve-Branching-Units"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} ungenutzte Route hält dort ein Paar: Gibst du sie auf, wird es frei.","other":"{n} ungenutzte Routen halten dort Paare: Gibst du eine auf, werden ihre Paare frei."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} ungenutzte Route belegt dort Glasfaser: Gibst du sie auf, werden ihre Paare frei.","other":"{n} ungenutzte Routen halten dort Paare: Gibst du eine auf, werden ihre Paare frei."},
 "own_sys.near_city":"Bei {city}",
 "own_sys.nearest_landing":"Nächste Anlandung",
 "own_sys.no_branch_of_name_is_being_laid":"An {name} wird gerade kein Abzweig verlegt.",

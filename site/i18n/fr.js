@@ -6178,7 +6178,7 @@
 "own_sys.n_rented_out":"louées : {n}",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} route sans trafic à toi","other":"{n} routes sans trafic à toi"},
 "own_sys.n_spare_branching_units":{"one":"{n} unité de branchement de réserve","other":"{n} unités de branchement de réserve"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} route inutilisée y garde une paire : l’abandonner la libère.","other":"{n} routes inutilisées y gardent des paires : en abandonner une libère les siennes."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} route inutilisée y occupe de la fibre : l’abandonner libère ses paires.","other":"{n} routes inutilisées y gardent des paires : en abandonner une libère les siennes."},
 "own_sys.near_city":"Près de {city}",
 "own_sys.nearest_landing":"Atterrissement le plus proche",
 "own_sys.no_branch_of_name_is_being_laid":"Aucune branche de {name} n’est en cours de pose.",

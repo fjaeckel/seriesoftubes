@@ -1363,6 +1363,14 @@ test('the system panel: the line with the pairs of each stretch, the routes by l
   assert.equal(rows().length, 3);
   // a pick does not outlive a change of the cable's segments
   assert.equal(ev(`(()=>{ACT.sysOpen({id:'${id}',seg:${leg}});const s=S.cabsys['${id}'],on=!!sysPicked(s);s.segs.push({...s.segs[0]});const off=sysPicked(s);s.segs.pop();ACT.sysOpen({id:'${id}'});return on&&off===null;})()`), true);
+  // a little traffic on a huge route is still traffic: listed, and never called unused
+  const big = `S.links.find(l=>l.id==='${ps}')`;
+  ev(`window.__ch=${big}.ch;${big}.ch=Array(chMax(${big})).fill(${big}.ch[0])`);
+  load1({ [ps]: ev(`capOf(${big})`) * 0.004 });
+  assert.deepEqual([J(ev, 'UI.sysL.top').includes(ps), ev(`sysIdle(${big},0)`)], [true, false]);
+  ev(`${big}.ch=window.__ch`);
+  load1({ [ps]: 0 });
+  assert.equal(ev(`sysIdle(${big},0)`), true);
   // a customer's fiber makes a route with no traffic of yours a rented one, not an unused one
   const row = `querySelector('[data-route="${ps}"]').textContent`;
   assert.ok(P(row).includes(ev("tr('own_sys.unused')")));

@@ -6178,7 +6178,7 @@
 "own_sys.n_rented_out":"alugadas: {n}",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} rota sem tráfego teu","other":"{n} rotas sem tráfego teu"},
 "own_sys.n_spare_branching_units":{"one":"{n} unidade de derivação de reserva","other":"{n} unidades de derivação de reserva"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} rota sem uso tem lá um par: se a largares, fica livre.","other":"{n} rotas sem uso têm lá pares: se largares uma, os dela ficam livres."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} rota sem uso ocupa lá fibra: se a largares, os pares dela ficam livres.","other":"{n} rotas sem uso têm lá pares: se largares uma, os dela ficam livres."},
 "own_sys.near_city":"Perto de {city}",
 "own_sys.nearest_landing":"Ponto mais próximo",
 "own_sys.no_branch_of_name_is_being_laid":"Nenhum ramal de {name} está sendo lançado.",

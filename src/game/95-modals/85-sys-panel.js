@@ -5,8 +5,8 @@
    come from 82-own-systems.js and the actions behind the buttons. */
 // Why a route is out right now: 'build', 'cut', 'down' (its gear, a closed border) or ''. One with no optics, or with all it lights sold, is not.
 const sysOut=l=>l.ready>S.day?'build':l.cut>S.day?'cut':l.eqDown>S.day||borderShut(l)?'down':'';
-// None of your traffic on it: a load that rounds to 0%, or no optics.
-const sysQuiet=l=>!sysOut(l)&&(!(l.ch||[]).length||Math.round(sysUse(l)*100)<1);
+// None of your traffic on it: a load that shows as 0.0 Gbps, or no optics. Not a share: 0% of a big route is terabits.
+const sysQuiet=l=>!sysOut(l)&&(!(l.ch||[]).length||!(((R.load&&R.load[l.id])||0)>=0.05));
 /* The routes to list, all of them or those over the stretch picked: {top: ids, the ones that are cut or being built and then by load,
    rest: ids, those with none of your traffic, folded}. Set when the panel opens (ACT.sysOpen drops UI.sysL), when a stretch is
    picked or left, and when the system gains or loses a route, never by a redraw: no row moves away under a finger. */

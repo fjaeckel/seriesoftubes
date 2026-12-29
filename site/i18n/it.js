@@ -6178,7 +6178,7 @@
 "own_sys.n_rented_out":"affittate: {n}",
 "own_sys.n_routes_without_your_traffic":{"one":"{n} rotta senza traffico tuo","other":"{n} rotte senza traffico tuo"},
 "own_sys.n_spare_branching_units":{"one":"{n} unità di diramazione di riserva","other":"{n} unità di diramazione di riserva"},
-"own_sys.n_unused_routes_hold_pairs":{"one":"{n} rotta inutilizzata tiene lì una coppia: se la lasci, si libera.","other":"{n} rotte inutilizzate tengono coppie lì: se ne lasci una, le sue si liberano."},
+"own_sys.n_unused_routes_hold_pairs":{"one":"{n} rotta inutilizzata occupa fibra lì: se la lasci, le sue coppie si liberano.","other":"{n} rotte inutilizzate tengono coppie lì: se ne lasci una, le sue si liberano."},
 "own_sys.near_city":"Vicino a {city}",
 "own_sys.nearest_landing":"Approdo più vicino",
 "own_sys.no_branch_of_name_is_being_laid":"Nessuna diramazione di {name} è in posa.",
