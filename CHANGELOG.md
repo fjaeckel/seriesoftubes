@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The game now speaks Simplified Chinese (简体中文). It follows your browser's language, or pick it under Settings or on the title screen. Networking terms such as peering and transit stay in English, and cities and countries show their English name with the Chinese one in brackets.
+
 ## [5.22.0] — 2026-12-29
 
 - When a rival offers to buy some of your customers, the card now shows what they pay you, how much bandwidth they use and how many months of their bills the offer is worth. Each customer is listed with its city, happiness and contract end, and a tap on its name opens it. When one of them leaves before you answer, the card shows the lower price you would really get.

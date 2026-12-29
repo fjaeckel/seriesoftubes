@@ -18,7 +18,7 @@ const MYIX_FAB_RIV=MYIX_FAB.map(f=>Object.assign({},f,{max:Math.ceil(f.max*RIVIX
 const foundIxCost=c=>ixStatic(c).length?RIVIX_COST:MYIX_COST;
 // Default names for a rival: puns, never a real exchange's name. The player renames it like any exchange of theirs.
 const RIVIX_NAMES=['IX-Too','Plan-B-IX','Ex-Change','Splinter-IX','Also-Ran-IX','Upstart-IX'];
-const rivIxName=c=>RIVIX_NAMES[hstr(c)%RIVIX_NAMES.length]+' '+CITY[c].name;
+const rivIxName=c=>RIVIX_NAMES[hstr(c)%RIVIX_NAMES.length]+' '+CITY[c].en;
 // Days between joins: the founded exchange's, stretched for a rival.
 const rivIxSlow=x=>isDk(ixCity(x))?RIVIX_SLOW_DK:RIVIX_SLOW;
 // Who joins a rival next: networks on no exchange in the city first, then open before the rest, then small before big.

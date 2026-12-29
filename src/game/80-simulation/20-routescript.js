@@ -26,12 +26,12 @@ spill at 85%
 # blackhole ddos`;
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
 function teFind(word,list,label){const w=slug(word);if(!w)return {err:tr('routescript.missing_what',{what:label})};
-  for(const x of list)if(x.id===w||slug(x.name)===w)return {v:x.id};
-  let pre=list.filter(x=>w.length>=3&&slug(x.name).startsWith(w));
+  for(const x of list)if(x.id===w||slug(x.en||x.name)===w)return {v:x.id};
+  let pre=list.filter(x=>w.length>=3&&slug(x.en||x.name).startsWith(w));
   // Several cities start like that: the one where you have a POP is meant.
   if(pre.length>1&&list===CITIES&&S)pre=pre.filter(x=>S.pops[x.id]);if(pre.length===1)return {v:pre[0].id};
-  const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
-  return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.name}):'')};}
+  const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.en||x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
+  return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.en||best.x.name}):'')};}
 // City names in scripts deployed before the map grew to 521 cities (saves without te.at): what each of these meant then.
 const TE_WAS={bat:'btr',banj:'bjl',campi:'cpq',campin:'cpq',campina:'cpq',charlo:'yyg',charlot:'yyg',charlott:'yyg',charlotte:'yyg',chen:'maa',geor:'geo',georg:'geo',george:'geo',gui:'gya',jac:'jan',jack:'jan',jacks:'jan',jackso:'jan',kha:'krt',mac:'mcp',mar:'mrs',med:'mde',nan:'nte',pale:'pmo',pon:'pdl',pont:'pdl',ros:'dom','saint-p':'stp',santa:'saf',tai:'tpe',val:'mla'};
 // at: the city each name in a deployed script stands for (S.te.at), so a new POP or a new city never changes a running script.
@@ -89,7 +89,7 @@ const TE_RECIPES=[
  {id:'diet',n:N_('common.prepend_diet'),d:N_('routescript.ask_the_rest_of_the_internet'),fit:()=>teUps().length>1?1.5:0,
   src:()=>{const u=teUps();return [tr('routescript.prepend_diet_a_hint_to_the'),'spill at 85%',...(u.length>1?['prepend transit '+teNm(u[u.length-1].n)+' 2']:[tr('routescript.prepending_needs_two_upstreams_to')])];}},
  {id:'maint',n:N_('common.maintenance_window'),d:N_('routescript.drain_a_pop_and_steer_around'),fit:()=>0.2,
-  src:()=>{const l=S.links.find(x=>!linkDown(x)),c=l?CITY[l.a].name.toLowerCase():'paris';return [tr('routescript.maintenance_window_change_the_names'),'drain '+c,...(l?['avoid link '+c+'-'+CITY[l.b].name.toLowerCase()]:[]),'spill at 80%'];}},
+  src:()=>{const l=S.links.find(x=>!linkDown(x)),c=l?CITY[l.a].en.toLowerCase():'paris';return [tr('routescript.maintenance_window_change_the_names'),'drain '+c,...(l?['avoid link '+c+'-'+CITY[l.b].en.toLowerCase()]:[]),'spill at 80%'];}},
  {id:'calm',n:N_('common.keep_calm'),d:N_('routescript.one_rule_move_traffic_before_links'),fit:()=>1,
   src:()=>[tr('routescript.keep_calm_one_rule_hard_to'),'spill at 85%']}];
 // The AI button: the two recipes that fit best, merged, with an AI's confidence on top.
