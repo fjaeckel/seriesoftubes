@@ -1,7 +1,7 @@
 # The MCP server and the development server in one image (docs/MCP.md, "In a container"). docker.yml builds it and
 # publishes it to GHCR for releases only; nothing here is ever deployed to GitHub Pages (docs/adr/0001-github-pages-only.md).
 # The base is pinned by digest and kept current by Dependabot (.github/dependabot.yml); CI tests on the same Node major.
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 WORKDIR /series-of-tubes
 
