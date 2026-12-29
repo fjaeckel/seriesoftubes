@@ -572,6 +572,13 @@
 :where(:root.dark) .wrstamp.gF{color:#FF4D5E}
 :where(:root.dark) #wrBox input.t::placeholder{color:var(--ink2)}
 :where(:root.dark) .wrno{color:var(--ink2)}
+:where(:root.dark) .syl-at::before{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .syl-go{color:var(--ink2)}
+:where(:root.dark) .syl-go.str::before{background:var(--c)}
+:where(:root.dark) .syl-go.leg::before{background:var(--c)}
+:where(:root.dark) .syl-go b{color:var(--ink)}
+:where(:root.dark) .syl-go:hover,:where(:root.dark) .syl-go.on{color:var(--ink)}
+:where(:root.dark) .syl-go.on{background:var(--soft);color:var(--ink)}
 :where(:root.dark) #panel .row.sp-at{background:var(--soft);color:var(--ink)}
 @media (min-width:761px) and (max-width:1200px){
 :where(:root.dark) #leftTuck{background:var(--paper);color:var(--ink)}

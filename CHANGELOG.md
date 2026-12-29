@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The project follows
 - When a rival offers to buy some of your customers, the card now shows what they pay you, how much bandwidth they use and how many months of their bills the offer is worth. Each customer is listed with its city, happiness and contract end, and a tap on its name opens it. When one of them leaves before you answer, the card shows the lower price you would really get.
 - A rival's offer for your customers no longer goes back up to its full price when you reload the game after one of them left.
 - In Real optics games, you can now start dark fiber at an optical site, so two sites can be linked with no POP at either end. Drag from the site on the map, or use "Link to a city" in its panel; before, both asked for a POP (#559).
+- The panel of your own cable system now draws the cable as a line, with its landings in order and the fiber pairs lit, unlit and spare between them. Tap a stretch and only the routes that share it are listed. The routes come fullest first, each with the one step that gives it more room or the reason there is none. Routes without your own traffic are folded away, and the ones customers rent say so. The button that gives a route one more pair ahead of time is now in the route's own panel.
+- Tapping your own cable system on the map now opens it with the stretch under your finger picked, at any zoom. Where only one route runs, it opens that route.
+- A full route on your own cable system can now light a fiber pair that another route has but does not use. The game first lights the route's own pairs, then a spare one, and only then takes an unlit one from the route that misses it least; the button names that route and has the whole price on it. A lit pair never moves, and neither does one of a route that is still being built or that a customer rents pairs of. A new branch follows the same rules.
+- When a full route on your own cable system can get no more fiber, its panel now says where on the cable the pairs ran out and why, and how many unused routes hold pairs there.
 
 ## [5.21.0] — 2026-12-26
 
