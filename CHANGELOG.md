@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.22.1] — 2026-12-31
+
 - The redundancy check of a link is readable in dark mode again when the link's failure would cost traffic or cut a city off; the text was light on a bright card (#659).
 
 ## [5.22.0] — 2026-12-29
