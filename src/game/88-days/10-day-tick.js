@@ -121,7 +121,7 @@ function* dayPost(d){
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust').length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();mktPrice(n0);salesShape(n0);}});
+  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust').length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();pathReqs(n0);mktPrice(n0);salesShape(n0);}});
   cutOffersDrop(had);
   // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
   catDo('deals',()=>rvDay(d));

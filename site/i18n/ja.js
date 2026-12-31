@@ -7511,6 +7511,7 @@
 "req_fix.generator_in_city":"{city}の予備発電機",
 "req_fix.second_router_in_city":"{city}の2台目のルーター",
 "req_fix.second_site_in_city":"{city}の2つ目の拠点",
+"requirements.a_path_between":"{a}と{b}の間の経路",
 "requirements.a_spare_fiber_pair_in_your":"{a}–{b}管路の予備ファイバーペア",
 "requirements.afraid_of_sharks_needs_a_path":"サメが怖い：海底ケーブルを通らない経路が必要",
 "requirements.backup_generator_in_every_city_they":"関わるすべての都市に予備発電機",

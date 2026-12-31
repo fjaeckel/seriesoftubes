@@ -7508,6 +7508,7 @@
 "req_fix.generator_in_city":"um gerador de backup em {city}",
 "req_fix.second_router_in_city":"um segundo router em {city}",
 "req_fix.second_site_in_city":"um segundo site em {city}",
+"requirements.a_path_between":"Um caminho entre {a} e {b}",
 "requirements.a_spare_fiber_pair_in_your":"um par de fibra livre na sua vala {a}–{b}",
 "requirements.afraid_of_sharks_needs_a_path":"Tem medo de tubarão: quer um caminho sem cabo submarino",
 "requirements.backup_generator_in_every_city_they":"Gerador de backup em toda cidade que tocar",

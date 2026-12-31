@@ -7508,6 +7508,7 @@
 "req_fix.generator_in_city":"un groupe électrogène à {city}",
 "req_fix.second_router_in_city":"un second routeur à {city}",
 "req_fix.second_site_in_city":"un second site à {city}",
+"requirements.a_path_between":"Un chemin entre {a} et {b}",
 "requirements.a_spare_fiber_pair_in_your":"une paire de fibre libre dans ta tranchée {a}–{b}",
 "requirements.afraid_of_sharks_needs_a_path":"A peur des requins : veut un chemin sans câble sous-marin",
 "requirements.backup_generator_in_every_city_they":"Groupe électrogène dans chaque ville qu’il touche",
