@@ -5738,6 +5738,8 @@
 "networks.waves_goodbye_to_latency_across_the":"인도양 너머 지연 시간에 손 흔들어 작별해요.",
 "networks.western_canada_s_incumbent_tell_us":"캐나다 서부의 기존 강자. 필요한 걸 말씀해 주시면, 가격을 말씀드릴게요.",
 "networks.will_peer_with_anyone_anywhere":"누구와도, 어디서든 피어링해요. IPv6 케이크를 우편으로 보낸다는 소문이 있어요.",
+"new_year.happy_new_year":"{year}년 새해 복 많이 받으세요!",
+"new_year.may_your_paths_be_diverse":"올해도 경로는 여러 갈래로, 굴착기는 느긋하기를 바라요.",
 "noc.alarms":"알람",
 "noc.all_pops":"전체 POP",
 "noc.details":"상세",

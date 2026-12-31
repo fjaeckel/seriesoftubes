@@ -12,7 +12,7 @@ let byKeys=false;addEventListener('pointerdown',()=>{byKeys=false;},true);addEve
 // Focus left in a window that just closed sits on a hidden button, which Space would press.
 const focusOut=box=>{const a=document.activeElement;if(box&&a&&a!==document.body&&box.contains(a))a.blur();};
 // Keyboard focus goes back to what opened the modal (screen readers and keyboards keep their place).
-function closeModal(){const was=!$('modal').hidden;if(was)markLayer();pieGlobeClose();if($('modal').className==='pie')UI.piePlan=UI.piePlanAsk=UI.piePlanAll=null;$('modal').hidden=true;UI.pending=null;HOOKS.modal?.(false);
+function closeModal(){const was=!$('modal').hidden;if(was)markLayer();pieGlobeClose();if($('modal').className==='pie')UI.piePlan=UI.piePlanAsk=UI.piePlanAll=null;$('modal').hidden=true;UI.pending=null;HOOKS.modal?.(false);if(UI.nyWait)setTimeout(nyGreet,300);
   const f=UI.modalFrom;UI.modalFrom=null;if(!was)return;if(byKeys&&f&&f.isConnected&&!f.closest('#modal'))try{f.focus({preventScroll:true});}catch(e){}focusOut($('modal'));}
 // The NOC dashboard and the bank are windows of their own, not modals: a keyboard that opened one lands in it, and goes
 // back to what opened it when it closes (a click only takes focus out of the window, see byKeys).

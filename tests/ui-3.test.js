@@ -1270,3 +1270,39 @@ test('the day\'s own notices still wait their turn, even when a tap ran the day'
   } finally { dom.window.close(); }
 });
 })();
+
+// ─── new-year ──────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const clock = (iso) => `Date=class extends Date{constructor(...a){super(...(a.length?a:['${iso}']));}};`;
+
+test('the New Year greeting: from 00:01 on 1 January, only through January', () => {
+  const { ev } = load();
+  const at = (iso) => ev(`nyYear(new Date('${iso}'))`);
+  assert.equal(at('2026-12-31T23:59:59'), 0);
+  assert.equal(at('2027-01-01T00:00:59'), 0);
+  assert.equal(at('2027-01-01T00:01:00'), 2027);
+  assert.equal(at('2027-01-31T23:00:00'), 2027);
+  assert.equal(at('2027-02-01T00:01:00'), 0);
+});
+
+test('a returning player gets it once, after the open window is closed', () => {
+  const { ev, errors } = load();
+  const up = () => ev("!!document.getElementById('ny')");
+  ev(clock('2027-01-01T08:00:00'));
+  ev('nyGreet()');
+  assert.equal(up(), false, 'not on the title');
+  ev("ACT.start({});openModal('<p>notes</p>');nyGreet()");
+  assert.equal(up(), false, 'not over an open window');
+  ev('NOC.win=true;closeModal();nyGreet();NOC.win=false');
+  assert.equal(up(), false, 'not in the separate NOC window');
+  ev('S.rng=12345;nyGreet()');
+  assert.equal(up(), true);
+  assert.equal(ev('S.rng'), 12345, "a seeded game's dice stay where they were");
+  ev("nyDraw(ctx,360,640,3000,nyBursts());document.getElementById('ny').remove();nyGreet()");
+  assert.equal(up(), false, 'once a year');
+  assert.deepEqual(errors, []);
+});
+})();

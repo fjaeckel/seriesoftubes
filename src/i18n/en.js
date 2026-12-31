@@ -5737,6 +5737,8 @@
 "networks.waves_goodbye_to_latency_across_the":"Waves goodbye to latency across the Indian Ocean.",
 "networks.western_canada_s_incumbent_tell_us":"Western Canada’s incumbent. Tell us what you need, and we will tell you the price.",
 "networks.will_peer_with_anyone_anywhere":"Will peer with anyone, anywhere. Rumored to mail out IPv6 cakes.",
+"new_year.happy_new_year":"Happy New Year {year}!",
+"new_year.may_your_paths_be_diverse":"May your paths be diverse and your backhoes lazy.",
 "noc.alarms":"Alarms",
 "noc.all_pops":"All POPs",
 "noc.details":"Details",

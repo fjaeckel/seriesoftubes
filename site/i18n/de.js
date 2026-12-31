@@ -5738,6 +5738,8 @@
 "networks.waves_goodbye_to_latency_across_the":"Winkt der Latenz quer über den Indischen Ozean zum Abschied.",
 "networks.western_canada_s_incumbent_tell_us":"Der Platzhirsch Westkanadas. Sag uns, was du brauchst, und wir sagen dir den Preis.",
 "networks.will_peer_with_anyone_anywhere":"Peert mit jedem, überall. Angeblich verschickt er IPv6-Torten per Post.",
+"new_year.happy_new_year":"Frohes neues Jahr {year}!",
+"new_year.may_your_paths_be_diverse":"Mögen deine Wege redundant und die Bagger faul sein.",
 "noc.alarms":"Alarme",
 "noc.all_pops":"Alle POPs",
 "noc.details":"Details",

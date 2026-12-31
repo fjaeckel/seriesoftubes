@@ -5736,6 +5736,8 @@
 "networks.waves_goodbye_to_latency_across_the":"Fait un signe d’adieu à la latence à travers l’océan Indien.",
 "networks.western_canada_s_incumbent_tell_us":"L’opérateur historique de l’Ouest canadien. Dis-nous ce qu’il te faut, et on te dira le prix.",
 "networks.will_peer_with_anyone_anywhere":"Fait du peering avec tout le monde, partout. Il paraît qu’il envoie des gâteaux IPv6 par la poste.",
+"new_year.happy_new_year":"Bonne année {year} !",
+"new_year.may_your_paths_be_diverse":"Que tes chemins soient variés et les pelleteuses paresseuses.",
 "noc.alarms":"Alarmes",
 "noc.all_pops":"Tous les POP",
 "noc.details":"Détails",

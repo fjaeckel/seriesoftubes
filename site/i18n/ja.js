@@ -5739,6 +5739,8 @@
 "networks.waves_goodbye_to_latency_across_the":"インド洋を越えるレイテンシに手を振ってさようなら。",
 "networks.western_canada_s_incumbent_tell_us":"カナダ西部の老舗。ご要望をお聞かせください。お値段をお知らせします。",
 "networks.will_peer_with_anyone_anywhere":"いつでもどこでも誰とでもピアリング。IPv6ケーキを郵送しているという噂も。",
+"new_year.happy_new_year":"謹賀新年 {year}",
+"new_year.may_your_paths_be_diverse":"今年も経路は冗長に、バックホーはのんびりでありますように。",
 "noc.alarms":"アラーム",
 "noc.all_pops":"全POP",
 "noc.details":"詳細",

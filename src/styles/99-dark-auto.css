@@ -580,6 +580,9 @@
 :where(:root.dark) .syl-go:hover,:where(:root.dark) .syl-go.on{color:var(--ink)}
 :where(:root.dark) .syl-go.on{background:var(--soft);color:var(--ink)}
 :where(:root.dark) #panel .row.sp-at{background:var(--soft);color:var(--ink)}
+:where(:root.dark) #ny{background:rgba(18,24,52,.72)}
+:where(:root.dark) .ny-t{color:#FFFFFF}
+:where(:root.dark) .ny-t b{color:#FFD23F}
 @media (min-width:761px) and (max-width:1200px){
 :where(:root.dark) #leftTuck{background:var(--paper);color:var(--ink)}
 }
