@@ -57,6 +57,17 @@ test('light by default: no dark class, the light map, and Settings offers the ch
   assert.deepEqual(errors, []);
 });
 
+test('#659 every outcome of the redundancy check is a dark card in dark mode', t => {
+  const { ev, dom, errors } = load(t);
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();ACT.themeSet({v:'dark'})");
+  for (const o of ['{split:true,loss:5}', '{split:false,loss:5}', '{split:false,loss:0}']) {
+    ev(`linkTrial=()=>({losses:[],busy:[],day:S.day,...${o}});linkCheckModal({id:'x',a:'fra',b:'ams'})`);
+    const bg = dom.window.getComputedStyle(dom.window.document.querySelector('#modal .inc')).backgroundColor;
+    assert.ok(bg.match(/\d+/g).slice(0, 3).every(v => v < 96), `${o}: ${bg}`);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('picking Dark switches the panels and the map at once, and is kept on this device', t => {
   const { ev, errors } = load(t);
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();WL.key='x';ACT.themeSet({v:'dark'})");
