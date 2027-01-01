@@ -36,11 +36,12 @@ function wrStart(a){const m=ddosReport(a),sn=m&&m.wsnap;if(!m||m.offline===undef
   const tk=wrKind(a),sv=tk==='game'?WR_GAME_PORTS[wrHash(a.tgt)%WR_GAME_PORTS.length]:tk==='web'?443:0,cnt={};
   const ex=sn.ex.filter(e=>e.w>0).map(e=>{const fs=e.x==='t'&&wrFsNet(e.n)?1:0,ck=e.c+'-'+e.x;cnt[ck]=(cnt[ck]||0)+1;
     return {k:e.k,c:e.c,x:e.x,n:e.n,cap:wrR(e.cap,2),lg:wrR(e.lg,2),w:wrR(e.w,5),fs,t1:e.x==='t'&&!fs&&wrT1(e.n)?1:0,rl:e.x==='p'?(pniHonours(e.n)?0:1):RTBH_LEFT[e.x]??1,nm:ck+cnt[ck]};});
-  const bb={};for(const c in sn.bb)bb[c]=[wrR(Math.min(sn.bb[c][0],1e9),2),wrR(sn.bb[c][1],2)];
-  const xs=(S.scrubs||[]).filter(x=>popUp(x.city)).sort((p,q)=>kmBetween(a.city,p.city)-kmBetween(a.city,q.city))[0];
+  const bb={};for(const c in sn.bb)bb[c]=[wrR(Math.min(sn.bb[c][0],1e9),2),wrR(sn.bb[c][1],2),...(sn.bb[c][2]?[sn.bb[c][2]]:[])];
+  // Every scrubbing center with a way back to the target, nearest first.
+  const near=(S.scrubs||[]).filter(x=>popUp(x.city)).sort((p,q)=>kmBetween(a.city,p.city)-kmBetween(a.city,q.city)),back=near.filter(x=>x.city===a.city||bb[x.city]&&bb[x.city][0]>0),xs=back.length?back:near.slice(0,1);
   const sp=ddosSpicy(),T=a.wrT?90:Math.max(120,Math.min(300,120*Math.max(1,a.until-a.start-1)));
   const f={id:a.id,tgt:a.tgt,tc:a.city,tk,sv,vec:a.vec,g0:a.gbps,T,t:0,tut:a.wrT?1:0,cp:a.carpet&&!a.wrT?1:0,
-    x:{ex,bb,tb:wrR(ddosTb(a,R),2),srv:wrR(Math.max(1,R.served||0),2),sc:xs?{c:xs.city,g:SCRUB_TIERS[xs.tier||0].g}:null},
+    x:{ex,bb,tb:wrR(ddosTb(a,R),2),srv:wrR(Math.max(1,R.served||0),2),sc:xs.length?xs.map(x=>({c:x.city,g:SCRUB_TIERS[x.tier||0].g})):null},
     cs:[],q:1,rt:-1,dv:-1,kn:{},at:{b:Math.round(a.gbps*T*(1.8+0.6*Math.random())*(sp?1.5:1)),p:1,nx:sp?10+Math.round(Math.random()*10):15+Math.round(Math.random()*15),mu:[],sh:null,pu:0,es:0,gone:0,e:0},
     sc:{tf:0,col:0,n:0,sp:0},ck:{tf:0,n:0},h:[],log:[]};
   f.cs=wrVecComps(f,a.vec,a.gbps);
@@ -177,8 +178,9 @@ function wrSanitize(s){const on=s.mode==='normal'&&s.rules&&Array.isArray(s.rule
     const ex=(Array.isArray(x.ex)?x.ex:[]).filter(e=>e&&typeof e==='object'&&isCity(e.c)&&['t','ix','p'].includes(e.x)).slice(0,200).map(e=>({k:String(e.k).slice(0,60),c:e.c,x:e.x,n:typeof e.n==='string'?e.n.slice(0,20):'',
       cap:clamp(num(e.cap,0),0,1e9),lg:clamp(num(e.lg,0),0,1e9),w:clamp(num(e.w,0),0,1),fs:e.fs?1:0,t1:e.t1?1:0,rl:clamp(num(e.rl,1),0,1),nm:String(e.nm||'').slice(0,30)}));
     if(!ex.length){a.wrq=1;continue;}// no snapshot: the fight starts again from the next routing
-    const bb={};if(x.bb&&typeof x.bb==='object')for(const c of Object.keys(x.bb))if(isCity(c)&&Array.isArray(x.bb[c]))bb[c]=[clamp(num(x.bb[c][0],0),0,1e9),clamp(num(x.bb[c][1],0),0,1e9)];
-    const sc=x.sc&&isCity(x.sc.c)?{c:x.sc.c,g:clamp(num(x.sc.g,100),0,1e6)}:null,T=int(f.T,30,600,120);
+    const bb={};if(x.bb&&typeof x.bb==='object')for(const c of Object.keys(x.bb))if(isCity(c)&&Array.isArray(x.bb[c]))bb[c]=[clamp(num(x.bb[c][0],0),0,1e9),clamp(num(x.bb[c][1],0),0,1e9),...(typeof x.bb[c][2]==='string'&&x.bb[c][2]?[x.bb[c][2].slice(0,60)]:[])];
+    // A fight saved before every center counted has its one scrubber as an object.
+    const sq=new Set(),sl=(Array.isArray(x.sc)?x.sc:[x.sc]).filter(q=>q&&isCity(q.c)&&!sq.has(q.c)&&sq.add(q.c)).map(q=>({c:q.c,g:clamp(num(q.g,100),0,1e6)})),sc=sl.length?sl:null,T=int(f.T,30,600,120);
     const cs=(Array.isArray(f.cs)?f.cs:[]).slice(0,24).map(c=>{const s2=c&&wrSigOk(c.s);if(!s2)return null;const o={id:String(c.id).slice(0,12),g:clamp(num(c.g,0),0,1e7),s:s2};for(const k of ['l7','st','in','dn'])if(c[k])o[k]=1;return o;}).filter(Boolean);
     const A=f.at&&typeof f.at==='object'?f.at:{},kn={};if(f.kn&&typeof f.kn==='object')for(const k of WR_KNOBS)if(f.kn[k]!==undefined)kn[k]=num(f.kn[k],-1);
     const g=v=>Array.isArray(v)?v:[];

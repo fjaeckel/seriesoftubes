@@ -40,7 +40,7 @@ function wrRuleAdd(f,o){if(!f)return {err:tr('wr.con_no_fight')};o=o||{};let w=S
   // A deleted rule's number is not used again in the same War Room (S.wr.rid): the postmortem counts by number.
   const id=wrRules().reduce((n,r)=>Math.max(n,r.id),S.wr&&S.wr.rid||0)+1;if(S.wr)S.wr.rid=id;const r={id,w,a,v,c:P.c,on:(S.wr?S.wr.clk:0)+WR_LIVE[k]};if(wrScoped(r))r.t=f.tgt;wrRules().push(r);return {ok:1,id,s:WR_LIVE[k]};}
 function wrRuleDel(id){const L=wrRules(),i=L.findIndex(r=>r.id===+id);if(i<0)return false;if(S.wr)S.wr.rid=Math.max(S.wr.rid||0,+id);L.splice(i,1);return true;}
-// Upstream blackhole, diversion to the scrubbing center, and the knobs: on is the war-room time they were asked for.
+// Upstream blackhole, diversion to the scrubbing centers, and the knobs: on is the war-room time they were asked for.
 function wrSet(f,k,on){const clk=S.wr?S.wr.clk:0;if(k==='rtbh'){f.rt=on?clk:-1;return true;}if(k==='divert'){if(on&&!f.x.sc)return false;f.dv=on?(f.dv>=0?f.dv:clk):-1;return true;}
   if(!WR_KNOBS.includes(k))return false;if((k==='synauth'||k==='challenge')&&!f.x.sc)return false;if(k==='dnsonly'&&f.tk!=='bb'&&f.tk!=='isp')return false;
   if(on){if(!(f.kn[k]>=0))f.kn[k]=clk+WR_KNOB_S;}else delete f.kn[k];return true;}
@@ -50,7 +50,7 @@ const wrLastOf=f=>WR_LAST.get(f)||wrEval(f);
 function wrPoints(f){const r=wrLastOf(f),o=[{id:'net',k:'net',g:r.atkO}];
   for(const e of f.x.ex){const q=r.ex[e.k]||{};o.push({id:e.k,k:'exit',x:e.x,c:e.c,nm:e.nm,n:e.n,fs:e.fs,t1:e.t1,cap:e.cap,lg:e.lg,g:q.off||0,fac:q.fac??1});}
   for(const c of [...new Set(f.x.ex.map(e=>e.c))]){const q=r.city[c]||{};o.push({id:c,k:'edge',c,g:q.port||0,out:q.out||0,bb:f.x.bb[c]||null});}
-  o.push({id:'scrub',k:'scrub',c:f.x.sc?f.x.sc.c:null,g:r.sc?r.sc.in:0,cap:f.x.sc?f.x.sc.g:0,on:r.d});
+  o.push({id:'scrub',k:'scrub',c:f.x.sc?f.x.sc[0].c:null,g:r.sc?r.sc.in:0,cap:(f.x.sc||[]).reduce((n,q)=>n+q.g,0),on:r.d,fac:r.sc?r.sc.fac:1,l:r.sc?r.sc.l:(f.x.sc||[]).map(q=>({c:q.c,g:0,cap:q.g,busy:0}))});
   o.push({id:'target',k:'target',c:f.tc,g:r.tg?r.tg.in:0,cap:r.tg?r.tg.cap:0,tf:r.tf});return o;}
 const wrLenMean=v=>{if(typeof v==='number')return v;const r=wrRng(v);if(r)return (r[0]+r[1])/2;if(v&&typeof v==='object'){let t=0,n=0;for(const k in v){const m=wrLenMean(/^\d+$/.test(k)?+k:k);if(m){t+=m*v[k];n+=v[k];}}return n?t/n:500;}return 500;};
 // What to add as a match when the player taps a value.
@@ -89,7 +89,7 @@ function wrStatus(f){const r=wrLastOf(f),sc=wrScore(f);return {tf:r.tf,col:r.col
   mood:f.at.gone?'gone':f.at.e<0.35?'angry':f.at.e>0.75?'smug':'busy',p:f.at.p,rt:r.rt,d:r.d,kn:Object.keys(f.kn)};}
 /* The console: one line in, lines out ({k: 'in' | 'out' | 'err', t}). */
 const WR_HELP=[['acl','acl CITY drop|limit MBPS MATCH…',N_('wr.help_acl')],['fs','fs EXIT drop|limit MBPS MATCH…',N_('wr.help_fs')],['ticket','ticket EXIT drop MATCH…',N_('wr.help_ticket')],
-  ['scrub','scrub drop|limit MBPS MATCH…',N_('wr.help_scrub')],['host','host drop|limit MBPS MATCH…',N_('wr.help_host')],['rtbh','rtbh on|off',N_('wr.help_rtbh')],['divert','divert on|off',N_('wr.help_divert')],
+  ['scrub','scrub drop|limit MBPS MATCH…',N_('wr.help_scrub')],['host','host drop|limit MBPS MATCH…',N_('wr.help_host')],['rtbh','rtbh on|off',N_('wr.help_rtbh')],['divert','divert on|off',N_('wr.help_divert_all')],
   ['set','set syncookies|synauth|challenge|dnsonly on|off',N_('wr.help_set')],['top','top FIELD [at net|EXIT|CITY|scrub|target] [bps|pps]',N_('wr.help_top')],['dump','dump [N]',N_('wr.help_dump')],
   ['rules','rules · del ID',N_('wr.help_rules')],['points','points',N_('wr.help_points')],['status','status',N_('wr.help_status')],['fields','proto sport dport len flags frag dst · src geo fp · path ua rate',N_('wr.help_fields')]];
 function wrCmd(f,line){const out=[{k:'in',t:String(line||'').slice(0,200)}],say=(t,k='out')=>out.push({k,t}),T=String(line||'').trim().split(/\s+/).filter(Boolean),cmd=(T[0]||'').toLowerCase();

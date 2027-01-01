@@ -22,7 +22,9 @@ help (and not where they only feel good), not hurting real users, and not runnin
    (`ddosSpread()`), at many POPs, then rides your backbone to the target. Where a rule sits decides what it saves:
    - upstream (Flowspec at a transit that offers it, RTBH): before your port, saves the port;
    - your edge ACL at a POP: after the port (a full port is already lost), before your backbone;
-   - your scrubbing center: everything diverted there (BGP takes ~15 s to move it), cleaned up to its tier;
+   - your scrubbing centers: everything diverted there (BGP takes ~15 s to move it), cleaned up to their tiers together:
+     the nearest fills first, the rest spills to the next, and each returns its share over the backbone. Fights that are
+     open at once share the centers, the first one served first;
    - nothing near the target helps the links the flood already crossed.
    A rule at one POP does nothing for traffic entering at another.
 3. **Real traffic looks like the attack.** Every target carries a legitimate traffic mix that overlaps the
@@ -121,7 +123,7 @@ checks, bigger budget). First fight of a game is a gentle tutorial flood (one re
 | `edge CITY` | a POP | `RG[gen].fsN` TCAM entries, minimum 8 for gens without Flowspec (plain ACLs) | 3 s | after the port |
 | `fs EXIT` | a transit exit whose network offers Flowspec (deterministic by network id hash, about a third; content/IX/PNI never) | 16 per session, $500 a rule (in-game money) | 8 s | before the port |
 | ticket at a Tier 1 | transit without Flowspec | 2 per session | 75 s | "their NOC applies it by hand" |
-| `scrub` | a scrubbing center (existing `S.scrubs`) | 64 rules per center tier step | 2 s, divert 15 s | cleans up to tier capacity; over it drops blindly |
+| `scrub` | a scrubbing center (existing `S.scrubs`) | 64 rules per center tier step | 2 s, divert 15 s | one rule set for every center; they clean up to their tiers together; over that they drop blindly |
 | `host` | always | 32 | 2 s | the customer's own box: saves nothing upstream |
 | `rtbh` | transit/IX (existing semantics) | – | 10 s | kills the target, saves the rest; carpet defeats it |
 | knobs | `syncookies`, `synauth` (scrubber), `challenge` (scrubber), `dnsonly` (broadband resolvers refuse random names) | – | – | |
