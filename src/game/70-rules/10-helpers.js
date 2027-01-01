@@ -46,4 +46,4 @@ function ixIdsIn(c){const o=ixStatic(c);if(S&&S.myIx){if(S.myIx[c]&&!o.includes(
 const hasIxAt=c=>ixIdsIn(c).some(x=>S.ixp[x]!==undefined);
 function ixName(c){if(XIXM[c])return XIXM[c].name;return S.myIx[c]?S.myIx[c].name:CITY[c].ix;}
 // IX.brrr Campinas already says where it is, so messages skip "in Campinas" (#134)
-const ixNamesCity=c=>String(ixName(c)||'').toLowerCase().includes(CITY[ixCity(c)].name.toLowerCase());
+const ixNamesCity=c=>String(ixName(c)||'').toLowerCase().includes(CITY[ixCity(c)].en.toLowerCase());

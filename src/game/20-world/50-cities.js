@@ -604,4 +604,7 @@ const CITY_NUDGE={
  zrh:[-3,3],
 };
 for(const c of CITIES){const q=CITY_LL[c.id];if(q){c.lon=q[0];c.lat=q[1];const pt=proj(q[0],q[1]),n=CITY_NUDGE[c.id]||[0,0];c.x=pt[0]+n[0];c.y=pt[1]+n[1];}}
+// A dictionary may name places (optional place.<city id> entries, Chinese does): the player sees both names,
+// "Frankfurt (法兰克福)". c.en stays the English one, for RouteScript and other typed names.
+for(const c of CITIES){c.en=c.name;const t=DICT['place.'+c.id];if(t)c.name=c.en+' ('+t+')';}
 const CITY=Object.fromEntries(CITIES.map(c=>[c.id,c])),CIDX=Object.fromEntries(CITIES.map((c,i)=>[c.id,i]));

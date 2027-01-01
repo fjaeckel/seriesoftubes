@@ -7,7 +7,7 @@ const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 let FIND_IX=null;
 function findIndex(){if(FIND_IX)return FIND_IX;let dn=null,en=null;try{dn=new Intl.DisplayNames([LANG],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
   const cn=(d,cc)=>{try{return d?d.of(cc)||'':'';}catch(e){return '';}};
-  FIND_IX=Object.values(CITY).map(C=>{const land=cn(dn,C.cc)||C.cc||'';return {id:C.id,name:fold(C.name),land,ctry:fold(land+' '+cn(en,C.cc)+' '+(C.cc||'')),xtra:fold((C.ix||'')+' '+(C.dc||''))};});return FIND_IX;}
+  FIND_IX=Object.values(CITY).map(C=>{const land=LANG==='zh'?ccName(C.cc):cn(dn,C.cc)||C.cc||'';return {id:C.id,name:fold(C.name),land,ctry:fold(land+' '+cn(en,C.cc)+' '+(C.cc||'')),xtra:fold((C.ix||'')+' '+(C.dc||''))};});return FIND_IX;}
 // How a findIndex entry matches: 0 the name starts with it, 1 a word of the name does, 2 the name has it, 3 country, 4 exchange or DC, -1 not.
 const cityScore=(e,q)=>e.name.startsWith(q)?0:e.name.split(/[\s\-.'()]+/).some(w=>w.startsWith(q))?1:e.name.includes(q)?2:e.ctry.includes(q)?3:e.xtra.includes(q)?4:-1;
 // Best matches first.

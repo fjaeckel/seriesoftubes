@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- The game now speaks Simplified Chinese (简体中文). It follows your browser's language, or pick it under Settings or on the title screen. Networking terms such as peering and transit stay in English, and cities and countries show their English name with the Chinese one in brackets.
 - With Geopolitics on, subsea cables across the Pacific, such as Honolulu to Guam, no longer count as running through the Red Sea or the Strait of Hormuz (#661). They had got the Red Sea warning, extra survey days and longer repairs, and trouble in Hormuz could cut them.
 
 ## [5.22.1] — 2026-12-31

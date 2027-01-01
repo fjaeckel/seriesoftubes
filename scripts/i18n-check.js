@@ -83,10 +83,11 @@ function brokenEntries(dict, en = null) {
   }).map(([l]) => l);
 }
 
+const PLACE = /^place\.[a-z]{3}$/;   // a city's name in this language, by city id (src/game/20-world/50-cities.js)
 function check(en, dict) {
   return {
     missing: Object.keys(en).filter((k) => !(k in dict)),
-    unused: Object.keys(dict).filter((k) => !(k in en)),
+    unused: Object.keys(dict).filter((k) => !(k in en) && !PLACE.test(k)),   // place names are optional, English is in the city list
     broken: brokenEntries(dict, en),
   };
 }

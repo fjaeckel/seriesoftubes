@@ -1,6 +1,8 @@
 // Pie Control: a wide modal (a bottom sheet on phones) for the rocket company. Reached from the NOC tab (pieNocBtn()).
 let PIE_CCN=null;
-function pieLicCountry(cc){try{PIE_CCN=PIE_CCN&&PIE_CCN.l===LANG?PIE_CCN:{l:LANG,d:new Intl.DisplayNames([LANG],{type:'region'})};return PIE_CCN.d.of(cc)||cc;}catch(e){return cc;}}
+// Chinese shows both names, like its cities (the short forms: "Hong Kong (香港)").
+function pieLicCountry(cc){try{const zh=LANG==='zh',mk=l=>new Intl.DisplayNames([l],{type:'region',style:zh?'short':'long'});PIE_CCN=PIE_CCN||{d:mk(LANG),en:zh?mk('en'):null};
+  const n=PIE_CCN.d.of(cc)||cc;return PIE_CCN.en&&n!==cc?PIE_CCN.en.of(cc)+' ('+n+')':n;}catch(e){return cc;}}
 // Pie Control sits in the NOC tab's top row once the rocket company is unlocked; a spat waiting for an answer keeps its own card lower down.
 function pieNocBtn(){if(!pieOn())return '';return btn(`🥧 ${tr('pie.open_pie_control')}`,'pieOpen',{},'');}
 /* Tabs on the NOC dashboard's pattern, one per thing you own and two that cut across: the overview, the bottlenecks, the

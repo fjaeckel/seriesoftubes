@@ -69,6 +69,7 @@ test('the game starts in English unless the player or the browser asks for anoth
   assert.equal(load({ navigatorLanguage: 'de-CH' }).ev('SOT_LANG'), 'de', 'a Swiss German browser asks for German');
   assert.equal(load({ navigatorLanguage: 'ja-JP' }).ev('SOT_LANG'), 'ja', 'a Japanese browser asks for Japanese');
   assert.equal(load({ navigatorLanguage: 'ko-KR' }).ev('SOT_LANG'), 'ko', 'a Korean browser asks for Korean');
+  assert.equal(load({ navigatorLanguage: 'zh-CN' }).ev('SOT_LANG'), 'zh', 'a Chinese browser asks for Chinese');
   const it = load({ lang: 'it' });
   assert.equal(it.ev('LANG'), 'it');
   assert.equal(it.ev('document.documentElement.lang'), 'it');
@@ -98,7 +99,7 @@ test('text that old saves stored in English is still translated', () => {
 });
 
 test('a network\'s peering policy tag is shown in the player\'s language, not as its English id', () => {
-  for (const [lang, want] of [['en', 'Restrictive'], ['de', 'Restriktiv'], ['ja', 'リストリクティブ'], ['ko', '제한형']]) {
+  for (const [lang, want] of [['en', 'Restrictive'], ['de', 'Restriktiv'], ['ja', 'リストリクティブ'], ['ko', '제한형'], ['zh', 'Restrictive']]) {
     const { ev, errors } = load(lang === 'en' ? {} : { lang });
     assert.equal(ev("npolL('restrictive')"), want, lang);
     assert.equal(ev("npolL('paid')"), ev("tr('common.paid_policy')"), lang);
@@ -128,7 +129,7 @@ test('a scenario started in English shows its Italian name after switching', () 
 // The whole tour in English and Italian (plural forms): what it finds, a raw label, NaN, a throw, comes from the code, the
 // same in every language, and the dictionaries themselves are checked by tests/gameplay-rules.test.js (C3). The other
 // languages check their own few labels.
-for (const lang of ['en', 'it', 'pt', 'fr', 'es', 'de', 'ja', 'ko']) {
+for (const lang of ['en', 'it', 'pt', 'fr', 'es', 'de', 'ja', 'ko', 'zh']) {
   const full = lang === 'en' || lang === 'it';
   test(full ? `${lang}: every screen, failure and event renders without errors or unfilled placeholders` : `${lang}: How to play and the top bar in ${lang}`, () => {
     const { ev, errors } = load(lang === 'en' ? {} : { lang });
@@ -157,14 +158,19 @@ for (const lang of ['en', 'it', 'pt', 'fr', 'es', 'de', 'ja', 'ko']) {
       assert.equal(ev("tr('common.dark_fiber')"), 'Dark Fiber');
       assert.equal(ev("tr('common.terrestrial_fiber')"), 'Terrestrische Glasfaser');
     }
-    if (lang === 'ja' || lang === 'ko') {
-      // How to play is in kana / hangul, and Cash · Bank stays short enough for the phone's top bar
-      assert.match(ev("document.getElementById('modalCard').textContent"), lang === 'ja' ? /[\u3040-\u30ff]/ : /[\uac00-\ud7af]/);
-      assert.equal(ev("document.querySelector('#hud [data-act=bank] .lbl').textContent"), lang === 'ja' ? '現金 · 銀行' : '현금 · 은행');
+    if (lang === 'ja' || lang === 'ko' || lang === 'zh') {
+      const [script, bank, peering, dark] = {
+        ja: [/[\u3040-\u30ff]/, '現金 · 銀行', 'ピアリング', 'ダークファイバー'],
+        ko: [/[\uac00-\ud7af]/, '현금 · 은행', '피어링', '다크 파이버'],
+        zh: [/[\u4e00-\u9fff]/, '现金 · 银行', 'Peering', 'Dark fiber'],
+      }[lang];
+      // How to play is in kana / hangul / hanzi, and Cash · Bank stays short enough for the phone's top bar
+      assert.match(ev("document.getElementById('modalCard').textContent"), script);
+      assert.equal(ev("document.querySelector('#hud [data-act=bank] .lbl').textContent"), bank);
       assert.equal(ev('document.documentElement.lang'), lang);
-      // the glossary: peering in katakana / hangul, acronyms and pun names stay as they are
-      assert.equal(ev("tr('common.peering')"), lang === 'ja' ? 'ピアリング' : '피어링');
-      assert.equal(ev("tr('common.dark_fiber')"), lang === 'ja' ? 'ダークファイバー' : '다크 파이버');
+      // the glossary: peering in the language's own script (Chinese keeps the English terms), acronyms and pun names stay as they are
+      assert.equal(ev("tr('common.peering')"), peering);
+      assert.equal(ev("tr('common.dark_fiber')"), dark);
     }
     if (!full) { assert.deepEqual(errors, []); return; }
     const { thrown, leaks, panels, dashSvg, stale } = tour(ev);
@@ -184,4 +190,21 @@ test('the translation check catches labels the build could not see, and English-
   assert.ok(labels.has('pnis.ok_label') && labels.has('pnis.kept'));
   assert.ok(problems.some((p) => p.includes('pnis.foo_bar') && p.includes('N_()')), 'a bare label');
   assert.ok(problems.some((p) => p.includes('not a label')), 'English text where a label belongs');
+});
+
+test('zh: places show their English and Chinese names, and typed names still work in English', () => {
+  const { ev, errors } = load({ lang: 'zh' });
+  assert.equal(ev('CITY.fra.name'), 'Frankfurt (法兰克福)');
+  assert.equal(ev('CITY.fra.en'), 'Frankfurt');
+  assert.deepEqual([...ev("CITIES.filter(c=>!DICT['place.'+c.id]).map(c=>c.id)")], [], 'every city has a Chinese name');
+  assert.equal(ev("ccName('DE')"), 'Germany (德国)');
+  assert.deepEqual([...ev("['frankfurt','法兰克福'].map(q=>findCities(q)[0])")], ['fra', 'fra'], 'search takes either name');
+  assert.equal(ev("teFind('frankfurt',CITIES,'x').v"), 'fra', 'RouteScript is typed in English');
+  // a real space between Chinese and Latin text or digits: written in the dictionary, and put around placeholders when filled
+  assert.deepEqual([...ev("Object.keys(I18N.zh).filter(k=>/\\p{Script=Han}[A-Za-z0-9$]|[A-Za-z%]\\p{Script=Han}/u.test(JSON.stringify(I18N.zh[k])))")], []);
+  assert.equal(ev("fillIn('在<b>{c}</b>的第{n}个，{r}的',{c:CITY.fra.name,n:5,r:'欧洲'})"), '在 <b>Frankfurt (法兰克福) </b>的第 5 个，欧洲的');
+  assert.equal(ev("fillIn('{a}的{m}：{l}，{j}',{a:'Muxed Ltd.',m:'-$8M',l:'升级, 3 次, Paris (巴黎), Rome',j:'主干和Tokyo'})"), 'Muxed Ltd. 的 -$8M：升级、3 次、Paris (巴黎), Rome，主干和 Tokyo', 'joined lists');
+  assert.equal(ev('dateStr(0)'), '1年1月1日', 'dates stay tight');
+  assert.equal(load({ lang: 'de' }).ev('CITY.fra.name'), 'Frankfurt');
+  assert.deepEqual(errors, []);
 });

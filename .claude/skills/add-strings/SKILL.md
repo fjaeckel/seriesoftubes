@@ -94,9 +94,29 @@ engineers say them (피어링, 트랜짓, 다크 파이버, 백본, 라우터, �
 months are 1월…12월. Avoid 당신. Peering policies are 개방형 / 선별형 / 폐쇄형 / 제한형 / 유료형. A name before a particle
 can end in a vowel or not, so prefer forms that work for both (이(가), 씨:, 의).
 
-## Japanese and Korean: fitting and safety
+## Simplified Chinese style
 
-Kanji, kana and hangul are about twice as wide as Latin letters, so a short label has half the characters: check
+Friendly and direct, 你 (never 您, except in mock-formal letters such as DE-KICKS'); buttons and short labels are verbs or
+nouns (关闭, 设置). Write the way Chinese network engineers talk, and do not translate the terms they say in English: peering,
+peer, depeer, transit, transit-free, paid / remote peering, dark fiber, wave, backbone, IX, fabric, route server, session,
+line system, cross-connect, carrier hotel, customer cone, regen站, span, transponder, metric, uplink, hyperscaler, blackhole,
+clean pipe, 95th percentile. Peering policies too: Open / Selective / Restrictive / Closed (paid is 付费). Everyday words are
+Chinese: 路由器, 端口, 光纤, 纤对, 海缆, 管道 (trench), 光模块 (optics), 放大器, 信道, 带宽, 延迟, 清洗, 路由泄漏, 上游. As verbs:
+与X做peering, 把X depeer掉, 把X blackhole掉; never a bare "与X peering". Acronyms and pun names stay in Latin letters.
+"Eyeballs" are 家庭用户, "/mo" is "/月", "{n}d" is "{n}天", months are 1月…12月, a pie dish is a 派盘.
+
+Places show both names. `place.<city id>` entries (only in `zh.js`, optional, not in `en.js`) hold a city's Chinese name; the
+game puts it in plain () after the English one ("Frankfurt (法兰克福)"; full-width （） are too wide for phone headings), so `{city}` already has both. Add one for every new city. Countries
+get both from the browser (`ccName`). Prose that names a place in passing uses the Chinese name only.
+
+Full-width ，。：；！？（）, quotes “…”, titles 《…》, ellipsis ……. A space between Chinese and Latin letters or digits
+(`运行 SRv6 backbone`), except in dates (1月). None between Chinese and a `{placeholder}` (`在{city}的`): `fillIn()` adds it when the
+value is Latin or a number. Keep the space between two Latin words (`{net} transit`). Chinese has no plural,
+so `one` and `other` are usually the same. The language code is `zh`: every Chinese browser gets it, zh-TW and zh-HK too.
+
+## Japanese, Korean and Chinese: fitting and safety
+
+Hanzi, kanji, kana and hangul are about twice as wide as Latin letters, so a short label has half the characters: check
 the phone's top bar and tab bar at 360 px (each tab is about 56 px) after changing one. Watch for unintended
 readings: sexual or vulgar slang in katakana or sound-alikes in hangul (e.g. 씹, 새끼, チンチン, アッー), war imagery
 in jokes (電撃戦, 急降下爆撃, 핵), disasters (メルトダウン, 3.11), and Japan–Korea naming (ko 동해 never 일본해; 북한 / 北朝鮮).
