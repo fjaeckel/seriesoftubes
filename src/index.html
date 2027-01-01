@@ -159,8 +159,9 @@
 
 <script>
 // Language: the player's saved choice, else the browser's, else English. Non-English dictionaries load before the game.
+// A browser set to Traditional Chinese (Taiwan, Hong Kong, Macau) starts in English: ours is Simplified, one tap away.
 (function(){const langs=window.SOT_LANGS={en:'English',it:'Italiano',pt:'Português',fr:'Français',es:'Español',de:'Deutsch',ja:'日本語',ko:'한국어',zh:'简体中文'};let l=null;try{l=localStorage.getItem('sot-lang');}catch(e){}
-  const b=(navigator.language||'').slice(0,2).toLowerCase();if(!Object.hasOwn(langs,l))l=Object.hasOwn(langs,b)?b:'en';
+  const n=(navigator.language||'').toLowerCase(),b=/^zh-(hant|tw|hk|mo)/.test(n)?'en':n.slice(0,2);if(!Object.hasOwn(langs,l))l=Object.hasOwn(langs,b)?b:'en';
   window.SOT_LANG=l;document.documentElement.lang=l;if(l!=='en')document.write('<script src="i18n/'+l+'.js?v=__VERSION__"><\/script>');})();
 </script>
 <script>

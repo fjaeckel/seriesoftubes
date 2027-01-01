@@ -112,7 +112,8 @@ get both from the browser (`ccName`). Prose that names a place in passing uses t
 Full-width ，。：；！？（）, quotes “…”, titles 《…》, ellipsis ……. A space between Chinese and Latin letters or digits
 (`运行 SRv6 backbone`), except in dates (2026年7月). None between Chinese and a `{placeholder}` (`在{city}的`): `fillIn()` adds it when the
 value is Latin or a number. Keep the space between two Latin words (`{net} transit`). Chinese has no plural,
-so `one` and `other` are usually the same. The language code is `zh`: every Chinese browser gets it, zh-TW and zh-HK too.
+so `one` and `other` are usually the same. The language code is `zh`: browsers set to Simplified Chinese start in it, Traditional ones
+(zh-TW, zh-HK, zh-MO, zh-Hant) start in English and can pick it in Settings.
 
 ## Japanese, Korean and Chinese: fitting and safety
 

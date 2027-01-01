@@ -70,6 +70,8 @@ test('the game starts in English unless the player or the browser asks for anoth
   assert.equal(load({ navigatorLanguage: 'ja-JP' }).ev('SOT_LANG'), 'ja', 'a Japanese browser asks for Japanese');
   assert.equal(load({ navigatorLanguage: 'ko-KR' }).ev('SOT_LANG'), 'ko', 'a Korean browser asks for Korean');
   assert.equal(load({ navigatorLanguage: 'zh-CN' }).ev('SOT_LANG'), 'zh', 'a Chinese browser asks for Chinese');
+  assert.deepEqual(['zh-TW', 'zh-HK', 'zh-Hant-HK', 'zh-Hans-HK'].map((l) => load({ navigatorLanguage: l }).ev('SOT_LANG')), ['en', 'en', 'en', 'zh'], 'Traditional Chinese starts in English');
+  assert.equal(load({ navigatorLanguage: 'zh-TW', storage: { 'sot-lang': 'zh' } }).ev('SOT_LANG'), 'zh', 'and can still pick Chinese');
   const it = load({ lang: 'it' });
   assert.equal(it.ev('LANG'), 'it');
   assert.equal(it.ev('document.documentElement.lang'), 'it');
