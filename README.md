@@ -122,12 +122,8 @@ node scripts/fed-e2e.js --quick          # Multimode end to end: real relays, tw
 
 ## Community
 
-Come hang out in the **[Series of Tubes Signal group](https://signal.group/#CjQKIJwvEt5fYt1pvw7J2pV664CyUyGJXmAJLV8ia3nUdAD7EhA_FzdxflEzkNmcvDHdVgLQ)**. Share screenshots of your
-network, suggest cities, and argue about peering policy with other players.
-There are fewer backhoes there than in the real thing.
-
-Signal is for chatting. Bugs, feature requests and anything else that should not get
-lost go into a **[GitHub issue](https://github.com/fjaeckel/seriesoftubes/issues/new/choose)**.
+Bugs, feature requests and anything else that should not get lost go into a
+**[GitHub issue](https://github.com/fjaeckel/seriesoftubes/issues/new/choose)**.
 
 ## Star history
 

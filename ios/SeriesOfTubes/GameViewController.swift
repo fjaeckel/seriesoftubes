@@ -174,7 +174,7 @@ extension GameViewController: WKNavigationDelegate {
         case Self.scheme, "blob", "data", "about":
             decisionHandler(.allow)
         default:
-            // Links out of the game (GitHub, chat, the learning site, mailto:) open in Safari or their app.
+            // Links out of the game (GitHub, the learning site, mailto:) open in Safari or their app.
             if action.navigationType == .linkActivated || action.targetFrame?.isMainFrame == true { openOutside(url) }
             decisionHandler(.cancel)
         }

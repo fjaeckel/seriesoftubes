@@ -262,8 +262,8 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 .mplug.asplug img{width:26px;height:26px;border-radius:7px;display:block;margin:0 auto}
 /* Four words-long buttons do not fit side by side on a narrow phone in every language: two by two, each label whole. */
 @media (max-width:400px) and (orientation:portrait){.btns.tcta{grid-template-columns:repeat(2,minmax(0,1fr))}.btns.tcta .b{font-size:12px;min-height:32px}}
-/* How to play's three link cards stay one row on a phone. */
-@media (max-width:760px){.menu-plugs.three{gap:6px}.menu-plugs.three .mplug{font-size:11.5px;padding:7px 3px}}
+/* How to play's link cards stay one row on a phone. */
+@media (max-width:760px){.menu-plugs.tiles{gap:6px}.menu-plugs.tiles .mplug{font-size:11.5px;padding:7px 3px}}
 /* A phone on its side has no height for rows of tabs: the dashboard's tabs stay one line that scrolls sideways, and
    the open tab is brought into view (renderDash). */
 @media (max-height:500px){.dhead .dtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}

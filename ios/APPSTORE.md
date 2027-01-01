@@ -72,7 +72,7 @@ Nothing violent, sexual, medical, gambling or drug-related. Two questions need a
 
 - **User-generated content / interaction with other users**: yes, only with Multimode on: other players' network names,
   server names and descriptions, and in-game deals. There is no chat and no free-text messaging between players.
-- **Unrestricted web access**: no. Links to GitHub, the chat group and the learning site open in Safari.
+- **Unrestricted web access**: no. Links to GitHub and the learning site open in Safari.
 
 ## Notes for App Review
 

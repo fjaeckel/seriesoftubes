@@ -343,7 +343,7 @@ const { load } = require('./harness');
 
 const ISSUES = 'https://github.com/fjaeckel/seriesoftubes/issues/new/choose';
 
-test('bugs and ideas point to GitHub from the menu and How to play, and the chat no longer asks for bug reports', () => {
+test('bugs and ideas point to GitHub from the menu and How to play', () => {
   for (const lang of ['en', 'it']) {
     const { ev, errors } = load(lang === 'en' ? {} : { lang });
     ev('ACT.start({})');
@@ -352,19 +352,16 @@ test('bugs and ideas point to GitHub from the menu and How to play, and the chat
       assert.equal(cards.length, 1, `${lang}: one GitHub card in ${where}`);
       assert.deepEqual(cards[0].slice(0, 2), ['_blank', 'noopener'], `${lang}: opens in a new tab`);
       if (lang !== 'en') assert.doesNotMatch(cards[0][2], /Found a bug/, `${lang}: translated`);
-      const chat = ev(`[...document.querySelectorAll('#modal a.chat')].map(a=>a.textContent).join(' ')`);
-      assert.doesNotMatch(chat, /report bugs|segnala bug|reporte bugs|signale des bugs|informa de fallos/, `${lang}: the chat card is for chatting`);
     }
     assert.deepEqual(errors, []);
   }
 });
 
-test('the GitHub link fits a phone: a small link next to the chat link in the menu', () => {
+test('the GitHub link fits a phone: a small link in the menu', () => {
   const { ev, errors } = load();
   ev("ACT.start({});window.innerWidth=360;ACT.menu()");
   assert.ok(ev('isPhone()'));
   assert.ok(ev(`!!document.querySelector('#modal .menu-plugs a.mplug[href="${ISSUES}"]')`), 'bug link in the menu');
-  assert.ok(ev(`!!document.querySelector('#modal .menu-plugs a.mplug[href="'+SIGNAL+'"]')`), 'chat link beside it');
   assert.deepEqual(errors, []);
 });
 })();

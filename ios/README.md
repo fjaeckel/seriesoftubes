@@ -12,7 +12,7 @@ What the shell does:
   persist across launches and app updates.
 - Tells the page it is installed (`navigator.standalone`), so there is no "install the app" pitch and the
   full-screen iPhone layout applies.
-- Opens links out of the game (GitHub, chat, the learning site) in Safari; same-origin pages opened in a new
+- Opens links out of the game (GitHub, the learning site) in Safari; same-origin pages opened in a new
   window (the privacy page) go to their copy on seriesoftub.es.
 - Save exports and share cards (`<a download>`) go to the share sheet (Files, AirDrop, …); "Import a save"
   uses the system file picker.
