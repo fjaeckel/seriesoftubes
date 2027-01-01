@@ -39,6 +39,17 @@
 .trsel{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
 .trsel label{display:flex;flex-direction:column;font:800 12px Nunito,sans-serif;gap:2px}
 .trsel select{font:700 14px Nunito,sans-serif;padding:4px 6px;border:2px solid var(--edge);border-radius:8px;max-width:240px}
+/* The traceroute (50-traceroute.js): wide enough for a whole hop with its note on one line (#657). */
+#modal.trace .card{width:min(1000px,100%)}
+/* A drop-down with a search box (83-pick-box.js). It is fixed, so the window it is in does not cut it off. */
+.pb{display:flex;flex-direction:column;gap:2px;min-width:0;font:800 12px Nunito,sans-serif}
+.pbb{display:flex;align-items:center;gap:8px;min-width:150px;max-width:300px;padding:4px 8px;border:2px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink);font:700 14px Nunito,sans-serif;text-align:left;cursor:pointer}
+.pbb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbb i{font-style:normal}
+.pbd{position:fixed;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:2.5px solid var(--edge);border-radius:12px;box-shadow:0 4px 0 var(--edge);overflow:hidden}
+.pbq{flex:none;display:flex;align-items:center;gap:8px;padding:8px}.pbq input.t{flex:1;width:auto;min-width:0;font-size:16px;padding:5px 10px}.pbq b,.pbq .x{display:none}
+.pbq input.t::placeholder{opacity:.55}
+#pbList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:2px solid var(--line);padding:4px 0}#pbList .meta{margin:8px 12px}
+.pbo{padding:6px 12px;font:700 14px Nunito,sans-serif;cursor:pointer;overflow-wrap:anywhere}.pbo:hover,.pbo.on{background:var(--soft)}.pbo[aria-selected=true]::after{content:" ✓"}
 .fact.trb{cursor:pointer;font:inherit;border:2px solid var(--edge);background:#fff}
 #coach{box-sizing:border-box;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 74px);z-index:16;width:min(520px,calc(100% - 24px));background:#fff;border:3px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 var(--edge);padding:8px 10px;display:flex;gap:8px;align-items:center}
 #coach .ct{flex:1;font-weight:800;font-size:14px;line-height:1.35}

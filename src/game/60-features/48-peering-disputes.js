@@ -64,8 +64,9 @@ function txOff(n,strict){const p=txPair(n),c=txCond(n,txPniLit(n.id)),h=strict?1
 // ratio does not mind it; once the traffic fits without, that ends.
 function txDrift(n,L,d){const id=n.id;if(txSettled(id)&&txOff(n,true)!=='ratio')txMSet(id,e=>{delete e.sr;});
   if(!txBigSel(n)||txDark(id)||txCust(id)||!txFreeOf(id))return;const w=txOff(n,false);if(w&&!(w==='ratio'&&txSettled(id)))txNotify(n,w,d);}
-function txNotify(n,w,d){const id=n.id;if(!txGrudgeStart(id,w,d+TX_NOTICE))return;const q=txSettleQ(n);
-  toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[...(q?[{l:tr('peering_disputes.settle',{price:fmt$(q.mo)}),act:'txSettle',args:{net:id}}]:[]),{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
+// left: the days of the notice; with none it depeers you at once.
+function txNotify(n,w,d,left=TX_NOTICE){const id=n.id;if(!txGrudgeStart(id,w,d+left)||S.tx.m[id].gw!==w)return;const q=txSettleQ(n);
+  toast(left>0?tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+left),want:txWant(n,w)}):tr('peering_disputes.depeered_you',{net:esc(n.name),date:dateStr(S.tx.m[id].gu)}),'bad',[...(q?[{l:tr('peering_disputes.settle',{price:fmt$(q.mo)}),act:'txSettle',args:{net:id}}]:[]),{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
 // Step 2: a notice running and the traffic fits again: it is withdrawn.
 function txWithdraw(n,L,d){const e=S.tx.m[n.id];if(e&&(e.gw==='fee'||e.gw==='push'))return txPpBack(n,L,e,d);if(!e||!['ratio','vol'].includes(e.gw)||txOff(n,true))return;
   txGrudgeEnd(n.id);toast(tr('peering_disputes.withdrawn',{net:esc(n.name)}),'good');}
@@ -85,10 +86,12 @@ function txSettleQ(n){const e=txOn()&&S.tx.m[n.id],g=e&&e.gw==='ratio'&&e.gu>S.d
 const txSettleMo=(id,r=R)=>{const e=txSettled(id);return e&&!txCust(id)&&!merged(id)&&txFreeOf(id)?Math.round(e.sr*txOverG(NET[id],r)):0;};
 // Every such bill, for compute().
 function txSettleAll(r){if(!txOn())return 0;let v=0;for(const id in S.tx.m)if(S.tx.m[id].sr&&NET[id])v+=txSettleMo(id,r);return v;}
-function txSettle(n){const q=txSettleQ(n);if(!q)return;txMSet(n.id,e=>{e.sr=q.r;});txGrudgeEnd(n.id);
+function txSettle(n){const q=txSettleQ(n);if(!q)return;txMSet(n.id,e=>{e.sr=q.r;e.sl=Math.max(0,(e.ga||0)-S.day);});txGrudgeEnd(n.id);
   toast(tr('peering_disputes.settled',{net:esc(n.name),price:fmt$(q.mo)}),'good');}
-// You stop paying: it is a month's notice again, if the traffic is still off.
-function txSettleEnd(n){if(!txSettled(n.id))return;txMSet(n.id,e=>{delete e.sr;});if(txOff(n,true)==='ratio'&&txFreeOf(n.id))txNotify(n,'ratio',S.day);}
+// You stop paying: its notice runs on with the days it had left (sl), if the traffic is still off. A new month each time
+// would make paying one day a month enough. Of this and another notice it gave meanwhile, the one that ends first counts.
+function txSettleEnd(n){const s=txSettled(n.id),left=s?s.sl|0:0;if(!s)return;txMSet(n.id,e=>{delete e.sr;});if(txOff(n,true)!=='ratio'||!txFreeOf(n.id))return;
+  const o=txNotice(n.id);if(o){if(o.ga<=S.day+left)return;txGrudgeEnd(n.id);}txNotify(n,'ratio',S.day,left);}
 // Its line and its button, in the network's panel and in Transit Authority.
 const txSettleL=id=>tr('peering_disputes.settle_line',{price:fmt$(txSettleMo(id))});
 function txSettleB(n){if(txSettled(n.id))return btn(tr('peering_disputes.settle_stop'),'txSettle',{net:n.id,stop:1},'ghost sm');

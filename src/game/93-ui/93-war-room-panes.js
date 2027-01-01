@@ -6,7 +6,7 @@ function wrPlaces(f){const B=wrBudgets(f),o=[],seen=new Set(),full=b=>b&&b.used>
     if(e.fs){const b=B.fs[e.k];o.push({w:'fs:'+e.k,l:'Flowspec '+esc(e.nm),b,s:WR_LIVE.fs,cost:WR_FS_COST,dis:full(b)});}
     else if(e.t1){const b=B.tk[e.k];o.push({w:'tk:'+e.k,l:tr('wr.pl_ticket',{x:esc(e.nm)}),b,s:WR_LIVE.tk,dis:full(b)});}
     else o.push({w:'fs:'+e.k,l:'Flowspec '+esc(e.nm),dis:tr('wr.why_no_fs')});}
-  o.push(f.x.sc?{w:'scrub',l:tr('wr.pl_scrub',{city:esc(wrCityNm(f.x.sc.c))}),b:B.scrub,s:WR_LIVE.scrub,dis:full(B.scrub),note:f.dv<0?tr('wr.needs_divert'):''}:{w:'scrub',l:tr('wr.pl_scrub_none'),dis:tr('wr.why_no_scrub')});
+  o.push(f.x.sc?{w:'scrub',l:tr('wr.pl_scrub',{city:esc(ddCities(f.x.sc.map(q=>q.c)))}),b:B.scrub,s:WR_LIVE.scrub,dis:full(B.scrub),note:f.dv<0?tr('wr.needs_divert'):''}:{w:'scrub',l:tr('wr.pl_scrub_none'),dis:tr('wr.why_no_scrub')});
   o.push({w:'host',l:tr('wr.pl_host'),b:B.host,s:WR_LIVE.host,dis:full(B.host)});
   return o;}
 // A share for the preview: a sliver of real users still reads as one.
@@ -26,7 +26,7 @@ function wrRulesPane(f){const B=wrB(),pv=wrPreview(f,B),P=wrPlaces(f),clk=S.wr.c
   const kn=k=>f.kn[k]>=0?st(f.kn[k]):'off',knb=k=>({id:f.id,k,on:kn(k)==='off'}),stTxt=s=>s==='arm'?' · '+tr('wr.arming'):'';
   h+=`<div class="wrsec"><h4>🎚️ ${tr('wr.switches')}</h4>`
     +sw('rtbh','RTBH'+stTxt(st(f.rt>=0?f.rt+WR_RTBH_S:-1)),st(f.rt>=0?f.rt+WR_RTBH_S:-1),'wrRtbh',{id:f.id,on:f.rt<0},'',tr('wr.sw_rtbh'))
-    +sw('divert',tr('wr.sw_divert_n')+stTxt(st(f.dv>=0?f.dv+WR_DIV_S:-1)),st(f.dv>=0?f.dv+WR_DIV_S:-1),'wrDivert',{id:f.id,on:f.dv<0},f.x.sc?'':tr('wr.why_no_scrub'),f.x.sc?tr('wr.sw_divert',{city:esc(wrCityNm(f.x.sc.c))}):'')
+    +sw('divert',tr('wr.sw_divert_n')+stTxt(st(f.dv>=0?f.dv+WR_DIV_S:-1)),st(f.dv>=0?f.dv+WR_DIV_S:-1),'wrDivert',{id:f.id,on:f.dv<0},f.x.sc?'':tr('wr.why_no_scrub'),!f.x.sc?'':f.x.sc.length>1?tr('wr.sw_divert_all',{cities:esc(ddCities(f.x.sc.map(q=>q.c))),g:fmtG(f.x.sc.reduce((n,q)=>n+q.g,0))}):tr('wr.sw_divert',{city:esc(wrCityNm(f.x.sc[0].c))}))
     +sw('syncookies','syncookies'+stTxt(kn('syncookies')),kn('syncookies'),'wrKnob',knb('syncookies'),'',tr('wr.sw_syncookies'))
     +sw('synauth','synauth'+stTxt(kn('synauth')),kn('synauth'),'wrKnob',knb('synauth'),f.x.sc?'':tr('wr.why_no_scrub'),tr('wr.sw_synauth'))
     +sw('challenge','challenge'+stTxt(kn('challenge')),kn('challenge'),'wrKnob',knb('challenge'),f.x.sc?'':tr('wr.why_no_scrub'),tr('wr.sw_challenge'))

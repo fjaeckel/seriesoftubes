@@ -394,6 +394,7 @@ const CITIES=[
  {id:'kwi',name:'Kuwait City',x:0,y:0,land:'eu',reg:'AS',cc:'KW',capital:true,P:250,ix:'Dhow-IX',dc:'Towers Colo'},
  {id:'bey',name:'Beirut',x:0,y:0,land:'eu',reg:'AS',cc:'LB',capital:true,P:150,ix:'Hummus-IX',dc:'Cedar Colo',note:tr('cities.both_mobile_networks_buy_from_the')},
  {id:'dam',name:'Damascus',x:0,y:0,land:'eu',reg:'AS',cc:'SY',capital:true,P:80,ix:'',dc:'Straight Street DC'},
+ {id:'tts',name:'Tartus',x:0,y:0,land:'eu',reg:'AS',cc:'SY',P:25,ix:'',dc:'Templar Keep Colo',note:tr('cities.tartus_note')},
  {id:'sah',name:'Sanaa',x:0,y:0,land:'eu',reg:'AS',cc:'YE',capital:true,P:40,ix:'',dc:'Mud Tower Rack',note:tr('cities.six_networks_and_one_gateway_for')},
  {id:'bah',name:'Manama',x:0,y:0,land:'bhr',reg:'AS',cc:'BH',capital:true,P:70,ix:'Pearl-IX',dc:'Pearl Diver DC',note:tr('cities.a_cloud_region_on_an_island')},
  {id:'esb',name:'Ankara',x:0,y:0,land:'eu',reg:'AS',cc:'TR',capital:true,P:350,ix:'Simit-IX',dc:'Mausoleum Hill Colo'},

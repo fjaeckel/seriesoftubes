@@ -127,7 +127,11 @@ function wrTrafficPane(f){const P=wrPoints(f),pt=P.some(p=>p.id===UI.wrPt&&(p.k!
   const ex=P.filter(p=>p.k==='exit').sort((a,b)=>b.g-a.g);
   h+=`<div class="wrsec"><div class="wrlbl">${tr('wr.ports_in')}</div><div class="wrports">`+ex.map(p=>{const u2=p.cap>0?Math.min(1,(p.g+p.lg)/p.cap):0;
     return `<button class="wrport" data-act="wrPoint" data-args="${esc(JSON.stringify({p:p.id}))}"><span class="mono">${esc(p.nm)}</span><span class="wrpn">${esc(p.x==='t'?(NET[p.n]||{}).name||p.n:p.x==='ix'?'IX':'PNI')}${p.fs?' <span class="tag st">Flowspec</span>':''}${p.t1?` <span class="tag st">${tr('wr.ticket')}</span>`:''}</span>`
-      +`<span class="bar ${barCls(u2)}"><i style="width:${(u2*100).toFixed(1)}%"></i></span><span class="num">${wrG(p.g)} / ${fmtG(p.cap)}${p.fac<0.97?` <b class="wrbad">${tr('wr.full')}</b>`:''}</span></button>`;}).join('')+`</div></div>`;
+      +`<span class="bar ${barCls(u2)}"><i style="width:${(u2*100).toFixed(1)}%"></i></span><span class="num">${wrG(p.g)} / ${fmtG(p.cap)}${p.fac<0.97?` <b class="wrbad">${tr('wr.full')}</b>`:''}</span></button>`;}).join('');
+  // Diverted, it comes in at the scrubbing centers instead: how full each one is. A full one is fine while the next has room.
+  const sp=P.find(p=>p.k==='scrub');if(sp.on>0)h+=sp.l.map(q=>{const g=q.g+q.busy,u2=q.cap>0?Math.min(1,g/q.cap):0;
+    return `<button class="wrport" data-act="wrPoint" data-args='{"p":"scrub"}'><span class="mono" aria-hidden="true">🧽</span><span class="wrpn">${tr('wr.pl_scrub',{city:esc(wrCityNm(q.c))})}</span><span class="bar ${barCls(u2)}"><i style="width:${(u2*100).toFixed(1)}%"></i></span><span class="num">${wrG(g)} / ${fmtG(q.cap)}${u2>0.999&&sp.fac<0.97?` <b class="wrbad">${tr('wr.full')}</b>`:''}</span></button>`;}).join('');
+  h+=`</div></div>`;
   return h;}
 // The fight so far, from f.h: what the target got (green), collateral (red, ×20 so 5% reaches the top), the flood (grey).
 function wrChart(f){const H=f.h;if(H.length<2)return '';const T=Math.max(f.T,1),mg=Math.max(...H.map(p=>p[3]),1e-9),X=t=>(t/T*200).toFixed(1),Y=v=>(56-Math.min(1,Math.max(0,v))*52).toFixed(1);

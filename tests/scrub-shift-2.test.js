@@ -114,7 +114,7 @@ test('clues follow the fight: the flood of the moment, what is unusual, where a 
   ev("{const f=wrFight();S.wrRules=[];for(const e of f.x.ex)if(e.c==='ams')e.cap=e.lg+1;wrTick(1)}");
   assert.equal(clue().where, ev("tr('wr.clue_port_fs',{x:'ams-t1'})"));
   // Rules at the scrubber see nothing until the traffic is diverted there.
-  ev("S.scrubs=[{city:'fra',tier:0}];wrFight().x.sc={c:'fra',g:1e5}"); rule('scrub', 'proto=gre'); ev('wrTick(3)');
+  ev("S.scrubs=[{city:'fra',tier:0}];wrFight().x.sc=[{c:'fra',g:1e5}]"); rule('scrub', 'proto=gre'); ev('wrTick(3)');
   assert.equal(clue().where, ev("tr('wr.clue_divert')"));
   assert.deepEqual(errors, []);
 });

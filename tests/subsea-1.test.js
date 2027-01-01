@@ -238,6 +238,17 @@ test('#496 Namibia\'s cables land at Swakopmund, and old Windhoek waves keep the
   assert.equal(sea('wdh')[1], 'b');
   assert.deepEqual(errors, []);
 });
+
+test('the cable from Cyprus lands at Tartus, and an old Damascus wave keeps it (#441)', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  assert.deepEqual([...ev("['tts','dam'].map(c=>cablesFor('nic',c).map(p=>p.cid).join())")], ['ugar', '']);
+  assert.ok(ev("overland('tts','dam')"), 'Damascus is joined over land');
+  ev("const o=JSON.parse(JSON.stringify(S));o.pops.nic=JSON.parse(JSON.stringify(o.pops[o.home]));o.pops.dam=JSON.parse(JSON.stringify(o.pops[o.home]));o.links.push({id:'old',a:'nic',b:'dam',kind:'wave',tier:1,cable:'ugar',km:400,ready:0,day:0,cut:0,mo:100});window.__m=migrate(o)");
+  assert.equal(ev("__m.links.find(l=>l.id==='old').cable"), 'ugar', 'the old wave keeps its cable');
+  assert.ok(ev("cablePair('ugar','dam','nic').km") > ev("cablePair('ugar','nic','tts').km"), 'and runs on overland from Tartus');
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── own-cable-landing ─────────────────────────────────────────────────────────────────────────────────────────────
