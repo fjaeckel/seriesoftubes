@@ -110,7 +110,7 @@ game puts it in plain () after the English one ("Frankfurt (法兰克福)"; full
 get both from the browser (`ccName`). Prose that names a place in passing uses the Chinese name only.
 
 Full-width ，。：；！？（）, quotes “…”, titles 《…》, ellipsis ……. A space between Chinese and Latin letters or digits
-(`运行 SRv6 backbone`), except in dates (1月). None between Chinese and a `{placeholder}` (`在{city}的`): `fillIn()` adds it when the
+(`运行 SRv6 backbone`), except in dates (2026年7月). None between Chinese and a `{placeholder}` (`在{city}的`): `fillIn()` adds it when the
 value is Latin or a number. Keep the space between two Latin words (`{net} transit`). Chinese has no plural,
 so `one` and `other` are usually the same. The language code is `zh`: every Chinese browser gets it, zh-TW and zh-HK too.
 

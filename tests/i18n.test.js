@@ -200,11 +200,12 @@ test('zh: places show their English and Chinese names, and typed names still wor
   assert.equal(ev("ccName('DE')"), 'Germany (德国)');
   assert.deepEqual([...ev("['frankfurt','法兰克福'].map(q=>findCities(q)[0])")], ['fra', 'fra'], 'search takes either name');
   assert.equal(ev("teFind('frankfurt',CITIES,'x').v"), 'fra', 'RouteScript is typed in English');
-  // a real space between Chinese and Latin text or digits: written in the dictionary, and put around placeholders when filled
-  assert.deepEqual([...ev("Object.keys(I18N.zh).filter(k=>/\\p{Script=Han}[A-Za-z0-9$]|[A-Za-z%]\\p{Script=Han}/u.test(JSON.stringify(I18N.zh[k])))")], []);
+  // a real space between Chinese and Latin text or digits: written in the dictionary, and put around placeholders when filled; dates (2026年7月) are tight
+  assert.deepEqual([...ev("Object.keys(I18N.zh).filter(k=>/\\p{Script=Han}(?<!\\d年(?=\\d+月))[A-Za-z0-9$]|[A-Za-z%]\\p{Script=Han}/u.test(JSON.stringify(I18N.zh[k])))")], []);
   assert.equal(ev("fillIn('在<b>{c}</b>的第{n}个，{r}的',{c:CITY.fra.name,n:5,r:'欧洲'})"), '在 <b>Frankfurt (法兰克福) </b>的第 5 个，欧洲的');
   assert.equal(ev("fillIn('{a}的{m}：{l}，{j}',{a:'Muxed Ltd.',m:'-$8M',l:'升级, 3 次, Paris (巴黎), Rome',j:'主干和Tokyo'})"), 'Muxed Ltd. 的 -$8M：升级、3 次、Paris (巴黎), Rome，主干和 Tokyo', 'joined lists');
   assert.equal(ev('dateStr(0)'), '1年1月1日', 'dates stay tight');
+  assert.equal(ev("fillIn('{n}年，{y}年，{u}{d}答复，{a}{w}，{b}{w}',{n:3,y:2027,u:'Joule Co',d:dateStr(30),a:'Annie',b:'老王',w:'加入了'})"), '3 年，2027年，Joule Co 1年1月31日答复，Annie 加入了，老王加入了', 'durations, years and neighbours');
   assert.equal(load({ lang: 'de' }).ev('CITY.fra.name'), 'Frankfurt');
   assert.deepEqual(errors, []);
 });

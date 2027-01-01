@@ -286,6 +286,9 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .ph.lph h2{font-size:17px;white-space:nowrap;flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}
   .ph.lph .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .ph.lph .x{width:32px;height:32px}
+  /* Chinese names each city twice: the ends get the whole width and wrap, under what the link is. */
+  html:lang(zh) .ph.lph>div:first-child{display:block}
+  html:lang(zh) .ph.lph h2{font-size:15px;line-height:1.25;max-width:none;white-space:normal}
 }
 /* Networks tab: the peering policy is one row under the search box; Change unfolds the choices. */
 .row.ppolr{border-top:0;padding:0 0 4px}.ppolx{margin:0 0 6px;padding:6px 8px;border:2px solid var(--line);border-radius:10px}.ppolx .meta{margin:4px 0 0;font-size:12px;color:var(--ink2);line-height:1.35}
