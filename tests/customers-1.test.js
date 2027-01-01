@@ -332,6 +332,7 @@ test('a circuit offer asks for a path between its cities, which shows but never 
   assert.equal(h.ev('dlSt(S.offers[0])'), 2);
   h.ev("S.links=[];compute();ACT.accept({id:'p1'})");
   assert.equal(h.ev("S.biz.some(b=>b.name==='Pathless')"), true, 'signed with no path');
+  assert.equal(h.ev("bizWhy(S.biz.find(b=>b.name==='Pathless')).length"), 1, 'the missing path counts once, as no bandwidth');
   assert.deepEqual(h.errors, []);
 });
 })();

@@ -1,5 +1,5 @@
-// The ends of a circuit (an SD-WAN's spokes) that no live link path joins to its first city today. Like every requirement
-// it is only shown and held against the customer's mood: an offer can still be signed with it unmet.
+// The ends of a circuit (an SD-WAN's spokes) that no live link path joins to its first city today. Shown on the offer only:
+// it can be signed with this unmet, and the customer does not keep it (offerCustomer()).
 let PN_C=null;
 const pathEnds=b=>b.sites?b.sites.slice(1):b.city2?[b.city2]:[];
 function pathLost(b){if(!R)return [];const hub=b.sites?b.sites[0]:b.city,ends=pathEnds(b);if(!ends.length)return [];
