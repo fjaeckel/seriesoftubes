@@ -8753,6 +8753,7 @@
 "traceroute.crossing_the_great_firewall_here":"Beim Überqueren der Great Firewall gehen hier etwa {p} % der Pakete verloren.",
 "traceroute.embedded_cache_in_your_rack":"eingebetteter Cache in deinem Rack",
 "traceroute.exit_exit_in_city":"Ausgang: {exit} in {city}.",
+"traceroute.find_target":"Stadt, Netzwerk oder AS-Nummer",
 "traceroute.hand_off_to_net":"Übergabe an {net}",
 "traceroute.internal_path_over_n_link_chosen":{"one":"Interner Pfad über {n} Link, gewählt nach Entfernung und Link-Metriken. Auto-TE kann Überlauf woandershin verschieben, wenn er voll ist.","other":"Interner Pfad über {n} Links, gewählt nach Entfernung und Link-Metriken. Auto-TE kann Überlauf woandershin verschieben, wenn er voll ist."},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"Interner Pfad über {n} Link, gewählt nach Entfernung und Link-Metriken.","other":"Interner Pfad über {n} Links, gewählt nach Entfernung und Link-Metriken."},

@@ -77,13 +77,19 @@ function trSky(id){const f=trSkyList().find(x=>x.id===id),b=f&&S.biz.find(x=>x.i
     else hop(`dish.${h.city}.${me}`,ip(hstr(h.city),6),ms,tr('traceroute.sky_down',{city:CITY[h.city].name}));}
   const fm=pieFiberMs(f);
   return {text:lines.join('\n'),why:isFinite(fm)?tr('traceroute.sky_why',{o:pieMs(f.ms||0),f:pieMs(fm)}):tr('traceroute.sky_why_nofiber',{o:pieMs(f.ms||0)}),asPath:null};}
+// How well an end of the trace matches what was typed, as in the find box: a network by name or AS number, a city by its code too.
+function trScore(v,q,label){const i=v.indexOf(':'),k=v.slice(0,i),id=v.slice(i+1);
+  if(k==='net'){const n=NET[id],a=q.replace(/^as(?=\d)/,''),s=String(n.asn);return /^\d+$/.test(a)?(s===a?0:s.startsWith(a)?2:-1):findScore(fold(n.name),q);}
+  if(k==='city'){const e=findIndex().find(x=>x.id===id),s=e?cityScore(e,q):-1;return id===q?0:id.startsWith(q)&&(s<0||s>1)?1:s;}
+  return findScore(fold(label),q);}
 function traceModal(src,to,mode){const pops=Object.keys(S.pops).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));src=src&&S.pops[src]?src:UI.trFrom&&S.pops[UI.trFrom]?UI.trFrom:S.home&&S.pops[S.home]?S.home:pops[0];
-  const nets=NETS.slice().sort((a,b)=>b.share-a.share),t=to||UI.trTo||'net:ggl';UI.trFrom=src;UI.trTo=t;mode=TR_MODES.includes(mode)?mode:UI.trMode||'normal';UI.trMode=mode;
+  const nets=NETS.slice().sort((a,b)=>a.name.localeCompare(b.name)),t=to||UI.trTo||'net:ggl';UI.trFrom=src;UI.trTo=t;mode=TR_MODES.includes(mode)?mode:UI.trMode||'normal';UI.trMode=mode;
   const sky=trSkyList(),r=(t.startsWith('sky:')&&trSky(t.slice(4)))||(t.startsWith('net:')||t.startsWith('sky:')?traceroute(src,{net:t.startsWith('net:')?t.slice(4):'ggl'},mode):traceroute(src,{city:t.slice(5)},mode));
   openModal(`<div style="display:flex;align-items:center"><div><div class="eyebrow">${tr('common.looking_glass')}</div><h2 style="font-size:26px">${tr('common.traceroute')}</h2></div><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
-  <div class="trsel"><label>${tr('common.from')} <select id="trFrom">${pops.map(c=>`<option value="${c}"${c===src?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</select></label>
-  <label>${tr('common.to')} <select id="trTo"><optgroup label="${tr('common.networks')}">${nets.map(n=>`<option value="net:${n.id}"${t==='net:'+n.id?' selected':''}>${fedBot(n)}${esc(n.name)} (AS${n.asn})</option>`).join('')}</optgroup><optgroup label="${tr('common.your_pops')}">${pops.filter(c=>c!==src).map(c=>`<option value="city:${c}"${t==='city:'+c?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</optgroup>${sky.length?`<optgroup label="${tr('traceroute.circuits_through_orbit')}">${sky.map(f=>{const b=S.biz.find(x=>x.id===f.id);return `<option value="sky:${esc(f.id)}"${t==='sky:'+f.id?' selected':''}>🛰️ ${esc(b?b.name:f.id)}</option>`;}).join('')}</optgroup>`:''}</select></label>${btn(tr('common.run'),'traceRun',{},'pink sm')}</div>
+  <div class="trsel">${pickBox('trFrom',tr('common.from'),[['',pops.map(c=>[c,CITY[c].name])]],src,tr('find.city_country_or_exchange'),(v,q,l)=>trScore('city:'+v,q,l))}
+  ${pickBox('trTo',tr('common.to'),[[tr('common.networks'),nets.map(n=>['net:'+n.id,`${fedBot(n)}${n.name} (AS${n.asn})`])],[tr('common.your_pops'),pops.filter(c=>c!==src).map(c=>['city:'+c,CITY[c].name])],
+    ...(sky.length?[[tr('traceroute.circuits_through_orbit'),sky.map(f=>{const b=S.biz.find(x=>x.id===f.id);return ['sky:'+f.id,'🛰️ '+(b?b.name:f.id)];})]]:[])],t,tr('traceroute.find_target'),trScore)}${btn(tr('common.run'),'traceRun',{},'pink sm')}</div>
   <div class="btns"><span class="meta" style="align-self:center">${tr('common.route_4a2e')}</span>${TR_MODES.map(m=>segB(RT[m],'traceMode',{m},mode===m)).join('')}</div>
   ${mode!=='normal'?`<p class="note">${tr('traceroute.your_traffic_follows_the_metrics_this',{mode:RT[mode]})}</p>`:''}<pre class="term">${esc(r.text)}</pre>${r.asPath?`<p class="meta">${tr('traceroute.as_path_path',{path:r.asPath.map(a=>'AS'+a).join(' → ')})}</p>`:''}<p class="note">${esc(r.why)}</p>
-  <div class="btns">${btn(tr('common.copy'),'traceCopy',{},'ghost sm')}</div>`);UI.trText=r.text;}
+  <div class="btns">${btn(tr('common.copy'),'traceCopy',{},'ghost sm')}</div>`,'trace');UI.trText=r.text;}
 

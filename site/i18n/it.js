@@ -8751,6 +8751,7 @@
 "traceroute.crossing_the_great_firewall_here":"Attraversare il Great Firewall qui fa perdere circa il {p}% dei pacchetti.",
 "traceroute.embedded_cache_in_your_rack":"cache embedded nel tuo rack",
 "traceroute.exit_exit_in_city":"Uscita: {exit} a {city}.",
+"traceroute.find_target":"Città, rete o numero AS",
 "traceroute.hand_off_to_net":"passaggio a {net}",
 "traceroute.internal_path_over_n_link_chosen":{"one":"Percorso interno su {n} link, scelto in base a distanza e metriche dei link. L’Auto-TE può spostare l’eccesso altrove quando è pieno.","other":"Percorso interno su {n} link, scelto in base a distanza e metriche dei link. L’Auto-TE può spostare l’eccesso altrove quando è pieno."},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"Percorso interno su {n} link, scelto in base a distanza e metriche dei link.","other":"Percorso interno su {n} link, scelto in base a distanza e metriche dei link."},

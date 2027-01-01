@@ -552,6 +552,37 @@ test('Routing & DDoS opens the traceroute', () => {
   assert.deepEqual(errors, []);
 });
 
+test('the traceroute pickers are alphabetical and searchable: name, city code, country, AS number', () => {
+  const { dom, ev, errors } = load();
+  const doc = dom.window.document, $ = (id) => doc.getElementById(id);
+  ev(sandbox + ";S.cash=1e9;ACT.launchBB({city:'fra'});for(const city of ['ams','par'])ACT.buildPop({city});traceModal('fra','net:ggl')");
+  const nets = JSON.parse(ev("JSON.stringify([...document.querySelectorAll('#trTo option')].filter(o=>o.value.startsWith('net:')).map(o=>NET[o.value.slice(4)].name))"));
+  assert.deepEqual(nets, [...nets].sort((a, b) => a.localeCompare(b)));
+  const open = (id) => doc.querySelector(`[data-pb=${id}] .pbb`).click();
+  const rows = () => [...doc.querySelectorAll('#pbList .pbo')].map((r) => r.dataset.v);
+  const type = (q) => { $('pbIn').value = q; $('pbIn').dispatchEvent(new dom.window.Event('input', { bubbles: true })); return rows(); };
+  const key = (k) => (doc.activeElement || doc.body).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  open('trTo');
+  assert.equal(doc.querySelector('#pbList .pbo.on').dataset.v, 'net:ggl', 'opens on the current choice');
+  const asn = ev('NET.cog.asn');
+  assert.equal(type('AS' + asn)[0], 'net:cog');
+  assert.equal(type(String(asn))[0], 'net:cog');
+  assert.equal(type('ams')[0], 'city:ams', 'a city by its code');
+  key('Enter');
+  assert.equal($('pbIn'), null, 'picking closes the list');
+  assert.equal($('trTo').value, 'city:ams');
+  open('trFrom');
+  assert.deepEqual(type('france'), ['par']);
+  assert.deepEqual(type('<b>'), []);
+  key('Escape');
+  assert.equal($('pbIn'), null);
+  assert.equal($('modal').hidden, false, 'Escape closes the list, not the window');
+  assert.equal($('trFrom').value, 'fra', 'and keeps the choice');
+  doc.querySelector('#modalCard [data-act=traceRun]').click();
+  assert.match(doc.querySelector('#modalCard .term').textContent, /^traceroute to ams\./);
+  assert.deepEqual(errors, []);
+});
+
 test('the bank shows Government money only with a rocket company, and pieGovOpen opens it there', () => {
   const { dom, ev, errors } = load();
   const doc = dom.window.document;

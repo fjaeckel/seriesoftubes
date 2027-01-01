@@ -8753,6 +8753,7 @@
 "traceroute.crossing_the_great_firewall_here":"여기서 만리방화벽을 넘으면 패킷의 약 {p}%가 손실돼요.",
 "traceroute.embedded_cache_in_your_rack":"내 랙의 임베디드 캐시",
 "traceroute.exit_exit_in_city":"출구: {city}의 {exit}.",
+"traceroute.find_target":"도시, 네트워크, AS 번호",
 "traceroute.hand_off_to_net":"{net}(으)로 인계",
 "traceroute.internal_path_over_n_link_chosen":{"one":"링크 {n}개를 거치는 내부 경로로, 거리와 링크 메트릭으로 선택됐어요. 이 경로가 가득 차면 Auto-TE가 넘치는 트래픽을 다른 곳으로 옮길 수 있어요.","other":"링크 {n}개를 거치는 내부 경로로, 거리와 링크 메트릭으로 선택됐어요. 이 경로가 가득 차면 Auto-TE가 넘치는 트래픽을 다른 곳으로 옮길 수 있어요."},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"링크 {n}개를 거치는 내부 경로로, 거리와 링크 메트릭으로 선택됐어요.","other":"링크 {n}개를 거치는 내부 경로로, 거리와 링크 메트릭으로 선택됐어요."},

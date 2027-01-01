@@ -8752,6 +8752,7 @@
 "traceroute.crossing_the_great_firewall_here":"Crossing the Great Firewall here loses about {p}% of packets.",
 "traceroute.embedded_cache_in_your_rack":"embedded cache in your rack",
 "traceroute.exit_exit_in_city":"Exit: {exit} in {city}.",
+"traceroute.find_target":"City, network or AS number",
 "traceroute.hand_off_to_net":"hand-off to {net}",
 "traceroute.internal_path_over_n_link_chosen":{"one":"Internal path over {n} link, chosen by distance and link metrics. Auto-TE may move overflow elsewhere when this is full.","other":"Internal path over {n} links, chosen by distance and link metrics. Auto-TE may move overflow elsewhere when this is full."},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"Internal path over {n} link, chosen by distance and link metrics.","other":"Internal path over {n} links, chosen by distance and link metrics."},

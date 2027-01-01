@@ -8754,6 +8754,7 @@
 "traceroute.crossing_the_great_firewall_here":"ここでグレートファイアウォールを越えると、パケットの約{p}%が失われます。",
 "traceroute.embedded_cache_in_your_rack":"自分のラックの組み込みキャッシュ",
 "traceroute.exit_exit_in_city":"出口：{city}の{exit}。",
+"traceroute.find_target":"都市、ネットワーク、AS番号",
 "traceroute.hand_off_to_net":"{net}へ引き渡し",
 "traceroute.internal_path_over_n_link_chosen":{"one":"{n}本のリンクを通る内部経路。距離とリンクメトリックで選ばれます。満杯になると、Auto-TEがあふれた分を別の経路に回すことがあります。","other":"{n}本のリンクを通る内部経路。距離とリンクメトリックで選ばれます。満杯になると、Auto-TEがあふれた分を別の経路に回すことがあります。"},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"{n}本のリンクを通る内部経路。距離とリンクメトリックで選ばれます。","other":"{n}本のリンクを通る内部経路。距離とリンクメトリックで選ばれます。"},

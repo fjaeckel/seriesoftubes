@@ -308,6 +308,10 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .cpfrom{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0;padding:0 16px 5px}.cpfrom .b.sm{min-height:36px}
   .cpbar .b{min-height:44px}
   .cplist{flex:1 1 0;min-height:0;max-height:none;margin:6px -16px 0;padding:0 8px;border:0;border-top:2px solid var(--line);border-radius:0}
+  /* So does a drop-down with a search box (83-pick-box.js); its button is as wide as the sheet. */
+  #modal.trace .pb{flex:1 1 200px}.pbb{max-width:none;min-height:44px}
+  .pbd.full{left:0;right:0;top:0;height:min(var(--findh,100%),100%);border:0;border-radius:0;box-shadow:0 0 0 100vmax var(--paper);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+  .pbd.full .pbq{padding:6px 12px}.pbd.full .pbq b{display:block;font:800 16px var(--display)}.pbd.full .pbq .x{display:block;flex:none;width:36px;height:36px}.pbd.full .pbo{padding:12px 16px}
 }
 @media (max-width:560px){.findgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* On its side with the keyboard up there are about 150 px: the box and the landings to measure from share one line. */

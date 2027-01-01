@@ -9295,6 +9295,7 @@
 "traceroute.crossing_the_great_firewall_here":"在这里穿越防火长城会丢失约{p}% 的数据包。",
 "traceroute.embedded_cache_in_your_rack":"你机架里的嵌入式缓存",
 "traceroute.exit_exit_in_city":"出口：{city}的{exit}。",
+"traceroute.find_target":"城市、网络或 AS 号",
 "traceroute.hand_off_to_net":"交接给{net}",
 "traceroute.internal_path_over_n_link_chosen":{"one":"内部路径经{n}条链路，按距离和链路 metric 选择。已满时，自动 TE 可能会把溢出流量移到别处。","other":"内部路径经{n}条链路，按距离和链路 metric 选择。已满时，自动 TE 可能会把溢出流量移到别处。"},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"内部路径经{n}条链路，按距离和链路 metric 选择。","other":"内部路径经{n}条链路，按距离和链路 metric 选择。"},

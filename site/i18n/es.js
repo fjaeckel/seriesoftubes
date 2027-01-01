@@ -8751,6 +8751,7 @@
 "traceroute.crossing_the_great_firewall_here":"Cruzar aquí el Gran Cortafuegos pierde cerca del {p} % de los paquetes.",
 "traceroute.embedded_cache_in_your_rack":"caché integrada en tu rack",
 "traceroute.exit_exit_in_city":"Salida: {exit} en {city}.",
+"traceroute.find_target":"Ciudad, red o número de AS",
 "traceroute.hand_off_to_net":"entrega a {net}",
 "traceroute.internal_path_over_n_link_chosen":{"one":"Ruta interna por {n} enlace, elegida por distancia y métricas de enlace. Auto-TE puede mover el exceso a otro sitio cuando esté llena.","other":"Ruta interna por {n} enlaces, elegida por distancia y métricas de enlace. Auto-TE puede mover el exceso a otro sitio cuando esté llena."},
 "traceroute.internal_path_over_n_link_chosen_8620":{"one":"Ruta interna por {n} enlace, elegida por distancia y métricas de enlace.","other":"Ruta interna por {n} enlaces, elegida por distancia y métricas de enlace."},
