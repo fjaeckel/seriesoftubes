@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The project follows
 - In the Wholesale challenge, the big networks no longer mind how much more you send than you take once you are bigger than they are. The limit on the traffic ratio grows with your size compared to theirs, so a large backbone full of content customers can stay a Tier 1; a small one still gets the notice.
 - In the Wholesale challenge, you can pay a big network to end a dispute over the traffic ratio. The notice and the Transit Authority window show the price per month: the street price of transit, only for the traffic above the limit. Stop paying and the notice runs on with the days it had left; if the network had already ended its peering, it does so again at once.
 - In the Wholesale challenge, a big network now gets more requests to buy its transit. It was one request every two weeks for everybody, so a large backbone had dozens of networks that wanted to buy and could not ask. The more traffic you carry, the more often one asks, up to every second day; how many wait in Deals at once stays the same.
+- Tartus is on the map, and U-Got-It, the cable from Cyprus to Syria, now lands there instead of in Damascus, which has no coast (#441). Damascus is reached over land from Tartus or its neighbours. Waves that older saves hold on the cable to Damascus keep working, carried on overland from Tartus.
 
 ## [5.22.1] — 2026-12-31
 

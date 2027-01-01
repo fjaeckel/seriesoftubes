@@ -1114,6 +1114,7 @@
 "cities.tango_steak_and_a_very":"Tango, steak et une foule très fidèle de FAI locaux.",
 "cities.tanzania_s_biggest_city_and_the":"La plus grande ville de Tanzanie et la porte sur la mer d’une demi-douzaine de pays enclavés.",
 "cities.tarawa_s_first_cable_came_in":"Le premier câble de Tarawa est arrivé en 2026 : deux mille kilomètres jusqu’à Nauru et Pohnpei, payés par trois gouvernements amis.",
+"cities.tartus_note":"Le port câblier de la Syrie : la vieille ligne de Chypre atterrit ici, et tout continue par voie terrestre jusqu’à Damas.",
 "cities.tel_aviv_note":"L’internet israélien vit ici : le point d’échange, les centres de données dans les tours autour de Petah Tikva, et les câbles de Chypre, de Grèce et d’Italie qui atterrissent sur la plage.",
 "cities.the_aleutians_fishing_capital":"La capitale de la pêche des Aléoutiennes. La fibre est arrivée en 2023 ; avant, c’était satellites et patience.",
 "cities.the_azores_in_the_middle_of":"Les Açores, au milieu de l’Atlantique. Les câbles de la Floride vers Lisbonne et l’Espagne y font escale : un POP coupe la traversée en deux et chaque moitié transporte davantage. Les vaches sont plus nombreuses que les serveurs.",

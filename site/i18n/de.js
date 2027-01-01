@@ -1116,6 +1116,7 @@
 "cities.tango_steak_and_a_very":"Tango, Steak und eine sehr treue Schar lokaler ISPs.",
 "cities.tanzania_s_biggest_city_and_the":"Tansanias größte Stadt und das Tor zum Meer für ein halbes Dutzend Länder ohne eigene Küste.",
 "cities.tarawa_s_first_cable_came_in":"Tarawas erstes Kabel kam 2026: zweitausend Kilometer nach Nauru und Pohnpei, bezahlt von drei befreundeten Regierungen.",
+"cities.tartus_note":"Syriens Kabelhafen: Die alte Leitung aus Zypern landet hier an, und alles geht über Land weiter nach Damaskus.",
 "cities.tel_aviv_note":"Hier lebt Israels Internet: der Internetknoten, die Rechenzentren in den Türmen rund um Petach Tikwa und die Kabel aus Zypern, Griechenland und Italien, die am Strand anlanden.",
 "cities.the_aleutians_fishing_capital":"Die Fischereihauptstadt der Aleuten. Glasfaser kam 2023; davor gab es Satelliten und Geduld.",
 "cities.the_azores_in_the_middle_of":"Die Azoren, mitten im Atlantik. Kabel von Florida nach Lissabon und Spanien halten hier, also teilt ein POP die Überquerung, und jede Hälfte trägt mehr. Es gibt mehr Kühe als Server.",
