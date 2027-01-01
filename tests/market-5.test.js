@@ -186,7 +186,15 @@ test('paying for the traffic over the ratio ends a notice or a dispute; it is bi
   assert.equal(ev('S.tx.m.lvl.sr'), r);
   ev("ACT.txSettle({net:'lvl',stop:1})");
   assert.equal(ev("!!txSettled('lvl')"), false);
-  assert.equal(ev("txNotice('lvl').ga-S.day"), ev('TX_NOTICE'), "a month's notice again");
+  assert.equal(ev("txDark('lvl')&&!(R.usePni.plvl>0)"), true, 'it was dark when you agreed: dark again at once');
+  // Agreed during a notice, the notice runs on with the days it had left, so paying now and then buys no time.
+  ev("txGrudgeEnd('lvl')"); decide(ev, 'lvl', 1);
+  ev("S.day+=20;ACT.txSettle({net:'lvl'})");
+  ev(`S.day+=40;S=migrate(JSON.parse(${lit(ev('JSON.stringify(packSave(S))'))}));compute();ACT.txSettle({net:'lvl',stop:1})`);
+  assert.equal(ev("txNotice('lvl').ga-S.day"), ev('TX_NOTICE') - 20);
+  // A notice over something else that would end later does not hold this one up.
+  ev("ACT.txSettle({net:'lvl'});txGrudgeStart('lvl','push',S.day+TX_NOTICE);ACT.txSettle({net:'lvl',stop:1})");
+  assert.deepEqual(J(ev, "[txNotice('lvl').gw,txNotice('lvl').ga-S.day]"), ['ratio', ev('TX_NOTICE') - 20]);
   // The bill ends by itself once the traffic fits.
   ev("ACT.txSettle({net:'lvl'});S.biz=S.biz.filter(b=>b.name!=='Host')");
   decide(ev, 'lvl', 1);
