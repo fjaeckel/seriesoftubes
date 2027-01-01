@@ -1056,6 +1056,7 @@
 "cities.most_uae_cables_land_on_this":"La mayoría de los cables de los EAU llegan a tierra en esta costa, fuera del Estrecho de Ormuz. Ir de aquí a Dubái significa alquilar al duopolio.",
 "cities.mountains_mines_and_more_bars_per":"Montañas, minas y más bares por habitante que en cualquier otro lugar de Brasil. Los acuerdos de peering se firman con pan de queso.",
 "cities.mozambique_s_capital_an_hour_from":"La capital de Mozambique, a una hora de Sudáfrica. Sus cables son el respaldo de la costa este cuando se rompen los demás.",
+"cities.namibia_s_cables_come_ashore_here":"Aquí llegan a tierra los cables de Namibia, donde la niebla del Atlántico se encuentra con las dunas. Hasta Windhoek quedan 260 km de desierto.",
 "cities.new_caledonia_a_slice_of_france":"Nueva Caledonia, un trozo de Francia en el Mar del Coral, con un cable a Sídney y una mina de níquel en cada colina.",
 "cities.nine_networks_for_the_whole_country":"Nueve redes para todo el país en la tabla de rutas global, y un gateway estatal delante de todas ellas.",
 "cities.no_exchange_so_lao_traffic_detours":"No hay exchange, así que el tráfico entre dos redes locales de Laos a menudo da un rodeo por Tailandia o Vietnam para encontrarse.",

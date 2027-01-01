@@ -1058,6 +1058,7 @@
 "cities.most_uae_cables_land_on_this":"UAE 케이블 대부분은 호르무즈 해협 바깥의 이 해안에 상륙해요. 여기서 두바이로 가려면 복점 사업자에게 빌려야 해요.",
 "cities.mountains_mines_and_more_bars_per":"산, 광산, 그리고 브라질에서 인구 대비 술집이 가장 많은 곳. 피어링 계약은 치즈빵을 먹으며 서명해요.",
 "cities.mozambique_s_capital_an_hour_from":"남아프리카 공화국에서 1시간 거리인 모잠비크의 수도예요. 다른 케이블이 끊기면 이곳 케이블이 동해안의 백업이 돼요.",
+"cities.namibia_s_cables_come_ashore_here":"나미비아의 케이블이 상륙하는 곳이에요. 대서양의 안개가 모래언덕과 만나요. 빈트후크까지는 사막을 260 km 더 가야 해요.",
 "cities.new_caledonia_a_slice_of_france":"산호해 속 작은 프랑스 뉴칼레도니아예요. 시드니로 가는 케이블이 있고, 언덕마다 니켈 광산이 있어요.",
 "cities.nine_networks_for_the_whole_country":"글로벌 라우팅 테이블에 이 나라 전체를 통틀어 네트워크 아홉 개, 그리고 그 모두의 앞에 국영 게이트웨이 하나.",
 "cities.no_exchange_so_lao_traffic_detours":"익스체인지가 없어서, 라오스의 두 현지 네트워크 사이 트래픽이 만나려고 태국이나 베트남을 돌아오는 일이 많아요.",

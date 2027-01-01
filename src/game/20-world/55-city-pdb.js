@@ -419,6 +419,7 @@ const CITY_PDB={
  svd:[0,2,6], // est.
  svg:[2,14,448],
  svx:[3,51,6683], // est.
+ swk:[2,3,22], // est.: the WACS and Equiano landing stations (#496)
  sxb:[2,54,2249],
  syd:[40,979,3196],
  tas:[7,3,140],

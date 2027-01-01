@@ -221,6 +221,24 @@ test('Tel Aviv and Bandar Abbas are landing towns, and old Jerusalem waves keep 
   assert.deepEqual(errors, []);
 });
 
+test('#496 Namibia\'s cables land at Swakopmund, and old Windhoek waves keep theirs', () => {
+  const { ev, errors } = load();
+  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
+  assert.deepEqual(J("CABLE_PAIRS.filter(p=>p.a==='swk'||p.b==='swk').map(p=>p.cid+':'+(p.a==='swk'?p.b:p.a)).sort()"), ['equi:cpt', 'equi:jam', 'equi:lag', 'wacs:cpt', 'wacs:lad']);
+  assert.ok(ev("!landing('wdh')&&overland('swk','wdh')&&dfAllowed('swk','wdh')"), 'Windhoek is reached over land');
+  const old = [['equi', 'lag', 'wdh'], ['equi', 'wdh', 'cpt'], ['equi', 'jam', 'wdh'], ['wacs', 'lad', 'wdh'], ['wacs', 'wdh', 'cpt']];
+  ev(`window.__o=JSON.parse(JSON.stringify(S));for(const c of ['lag','wdh','cpt','jam','lad'])__o.pops[c]=__o.pops[c]||JSON.parse(JSON.stringify(__o.pops[__o.home]));${JSON.stringify(old)}.forEach(([cable,a,b],i)=>__o.links.push({id:'old'+i,a,b,kind:'wave',tier:1,cable,km:2000,ready:0,day:0,cut:0,mo:100}));window.__m=migrate(__o)`);
+  old.forEach(([cable, a, b], i) => {
+    assert.deepEqual(J(`(l=>[l.cable,l.a,l.b,linkUnits(l)])(__m.links.find(l=>l.id==='old${i}'))`), [cable, a, b, J(`cablePair('${cable}','${a === 'wdh' ? 'swk' : a}','${b === 'wdh' ? 'swk' : b}').units`)]);
+  });
+  // a repair ship comes in by Swakopmund, as it does for a wave that ends there, not round by the far end
+  const sea = (b) => J(`(()=>{const km=cablePair('equi','lag','${b}').km,l={a:'lag',b:'${b}',cable:'equi',km},i={st:1-(100+(${b === 'wdh'}?kmBetween('swk','wdh'):0))/km},D=shipFrom(i,l),s=SHIPS.find(x=>x.home==='cpt');return [Math.round(D.dist.get('cpt')/10),shipEnd(s,l,D)];})()`);
+  assert.deepEqual(sea('wdh'), sea('swk'));
+  assert.equal(sea('wdh')[1], 'b');
+  assert.deepEqual(errors, []);
+});
+
 test('the cable from Cyprus lands at Tartus, and an old Damascus wave keeps it (#441)', () => {
   const { ev, errors } = load();
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");

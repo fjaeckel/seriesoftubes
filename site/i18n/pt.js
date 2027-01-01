@@ -1056,6 +1056,7 @@
 "cities.most_uae_cables_land_on_this":"A maioria dos cabos dos Emirados chega nesta costa, fora do Estreito de Ormuz. Ir daqui até Dubai significa alugar do duopólio.",
 "cities.mountains_mines_and_more_bars_per":"Montanhas, minas e mais bares por habitante do que em qualquer outro lugar do Brasil. Acordo de peering se fecha com pão de queijo.",
 "cities.mozambique_s_capital_an_hour_from":"A capital de Moçambique, a uma hora da África do Sul. Seus cabos são o reserva da costa leste quando os outros quebram.",
+"cities.namibia_s_cables_come_ashore_here":"É aqui que os cabos da Namíbia chegam à terra, onde a neblina do Atlântico encontra as dunas. Até Windhoek são mais 260 km de deserto.",
 "cities.new_caledonia_a_slice_of_france":"A Nova Caledônia, um pedaço da França no Mar de Coral, com um cabo para Sydney e uma mina de níquel em cada morro.",
 "cities.nine_networks_for_the_whole_country":"Nove redes para o país inteiro na tabela de roteamento global, e um gateway estatal na frente de todas elas.",
 "cities.no_exchange_so_lao_traffic_detours":"Não há exchange, então o tráfego entre duas redes do Laos muitas vezes dá a volta pela Tailândia ou pelo Vietnã para se encontrar.",

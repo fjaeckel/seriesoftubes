@@ -1057,6 +1057,7 @@
 "cities.most_uae_cables_land_on_this":"Most UAE cables land on this coast, outside the Strait of Hormuz. Getting from here to Dubai means renting from the duopoly.",
 "cities.mountains_mines_and_more_bars_per":"Mountains, mines and more bars per head than anywhere else in Brazil. Peering deals get signed over cheese bread.",
 "cities.mozambique_s_capital_an_hour_from":"Mozambique’s capital, an hour from South Africa. Its cables are the east coast’s backup when the others break.",
+"cities.namibia_s_cables_come_ashore_here":"Namibia’s cables come ashore here, where the Atlantic fog meets the dunes. Windhoek is 260 km of desert further on.",
 "cities.new_caledonia_a_slice_of_france":"New Caledonia, a slice of France in the Coral Sea, with a cable to Sydney and a nickel mine on every hill.",
 "cities.nine_networks_for_the_whole_country":"Nine networks for the whole country in the global routing table, and one state gateway in front of all of them.",
 "cities.no_exchange_so_lao_traffic_detours":"No exchange, so Lao traffic between two local networks often detours through Thailand or Vietnam to meet.",

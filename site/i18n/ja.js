@@ -1059,6 +1059,7 @@
 "cities.most_uae_cables_land_on_this":"UAEのケーブルの大半は、ホルムズ海峡の外側にあるこの海岸に陸揚げされます。ここからドバイへ行くには複占事業者から回線を借りるしかありません。",
 "cities.mountains_mines_and_more_bars_per":"山と鉱山、そして人口あたりのバーの数はブラジル一。ピアリング契約はチーズパンを食べながら交わされます。",
 "cities.mozambique_s_capital_an_hour_from":"南アフリカから1時間のモザンビークの首都。ほかのケーブルが切れたとき、ここのケーブルが東海岸のバックアップになります。",
+"cities.namibia_s_cables_come_ashore_here":"ナミビアのケーブルが陸揚げされる町。大西洋の霧と砂丘が出会う場所です。ウィントフックまでは砂漠をあと260 km。",
 "cities.new_caledonia_a_slice_of_france":"ニューカレドニア、珊瑚海に浮かぶフランスのひとかけら。シドニーへのケーブルがあり、どの丘にもニッケル鉱山があります。",
 "cities.nine_networks_for_the_whole_country":"グローバルルーティングテーブルに載っているのは国全体で9つのネットワーク。そのすべての前に国営ゲートウェイがひとつ立ちはだかっています。",
 "cities.no_exchange_so_lao_traffic_detours":"IXがないので、ラオスの国内ネットワーク同士のトラフィックは、タイやベトナムまで遠回りして出会うことがよくあります。",

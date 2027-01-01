@@ -9,7 +9,7 @@ function shipHomePt(s){const k='h:'+s.id;let p=SHIP_PATH.get(k);if(p)return p;co
 // Out along the cable routes to the cable's end, then along the cable to the fault.
 function shipRoute(s,f){const key=s.id+'|'+f.dep+'|'+f.link+'|'+f.e+'|'+f.t;let r=SHIP_PATH.get(key);if(r)return r;if(SHIP_PATH.size>300)SHIP_PATH.clear();
   const pts=[shipHomePt(s).slice()],push=q=>{const b=pts[pts.length-1];pts.push([q[0]+W*Math.round((b[0]-q[0])/W),q[1]]);},l=S.links.find(x=>x.id===f.link);
-  if(l){const end=f.e==='b'?l.b:l.a,D=shipDij({[end]:0});let c=s.home;
+  if(l){const end=shipLand(l,f.e==='b'?l.b:l.a),D=shipDij({[end]:0});let c=s.home;
     for(let n=0;n<999&&c!==end;n++){const p=D.prev.get(c);if(!p)break;const cp=CABLE_PAIRS[p.e.i],q=cp.a===c?cp.pts:cp.pts.slice().reverse();for(let j=1;j<q.length-1;j++)push(q[j]);c=p.from;}
     const g=linkGeom(l);if(f.e==='a'){for(let j=1;j<g.pts.length-1&&g.cum[j]<f.t;j++)push(g.pts[j]);}else for(let j=g.pts.length-2;j>0&&g.cum[j]>f.t;j--)push(g.pts[j]);
     push(polyAt(g.pts,g.cum,f.t));}
