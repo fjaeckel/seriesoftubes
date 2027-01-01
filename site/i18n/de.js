@@ -1058,6 +1058,7 @@
 "cities.most_uae_cables_land_on_this":"Die meisten Kabel der VAE landen an dieser Küste an, außerhalb der Straße von Hormus. Von hier nach Dubai heißt: beim Duopol mieten.",
 "cities.mountains_mines_and_more_bars_per":"Berge, Minen und mehr Kneipen pro Kopf als irgendwo sonst in Brasilien. Peering-Deals werden bei Käsebrötchen unterschrieben.",
 "cities.mozambique_s_capital_an_hour_from":"Mosambiks Hauptstadt, eine Stunde von Südafrika. Ihre Kabel sind das Backup der Ostküste, wenn die anderen kaputtgehen.",
+"cities.namibia_s_cables_come_ashore_here":"Hier kommen Namibias Kabel an Land, wo der Atlantiknebel auf die Dünen trifft. Bis Windhoek sind es noch 260 km Wüste.",
 "cities.new_caledonia_a_slice_of_france":"Neukaledonien, ein Stück Frankreich im Korallenmeer, mit einem Kabel nach Sydney und einer Nickelmine auf jedem Hügel.",
 "cities.nine_networks_for_the_whole_country":"Neun Netze für das ganze Land in der globalen Routingtabelle, und vor allen steht ein staatliches Gateway.",
 "cities.no_exchange_so_lao_traffic_detours":"Kein Exchange, also nimmt Traffic zwischen zwei laotischen Netzen oft den Umweg über Thailand oder Vietnam, um sich zu treffen.",

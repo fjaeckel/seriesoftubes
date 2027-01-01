@@ -1056,6 +1056,7 @@
 "cities.most_uae_cables_land_on_this":"Quasi tutti i cavi degli Emirati approdano su questa costa, fuori dallo Stretto di Hormuz. Andare da qui a Dubai vuol dire affittare dal duopolio.",
 "cities.mountains_mines_and_more_bars_per":"Montagne, miniere e più bar per abitante che in qualsiasi altro posto del Brasile. Gli accordi di peering si firmano davanti al pane al formaggio.",
 "cities.mozambique_s_capital_an_hour_from":"La capitale del Mozambico, a un’ora dal Sudafrica. I suoi cavi sono il backup della costa orientale quando gli altri si rompono.",
+"cities.namibia_s_cables_come_ashore_here":"Qui approdano i cavi della Namibia, dove la nebbia dell’Atlantico incontra le dune. Per Windhoek mancano ancora 260 km di deserto.",
 "cities.new_caledonia_a_slice_of_france":"La Nuova Caledonia, un pezzo di Francia nel Mar dei Coralli, con un cavo per Sydney e una miniera di nichel su ogni collina.",
 "cities.nine_networks_for_the_whole_country":"Nove reti per tutto il paese nella tabella di routing globale, e un gateway di Stato davanti a tutte.",
 "cities.no_exchange_so_lao_traffic_detours":"Nessun exchange, così il traffico tra due reti laotiane spesso fa il giro dalla Thailandia o dal Vietnam per incontrarsi.",

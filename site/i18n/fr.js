@@ -1056,6 +1056,7 @@
 "cities.most_uae_cables_land_on_this":"La plupart des câbles des Émirats atterrissent sur cette côte, hors du détroit d’Ormuz. Aller d’ici à Dubai, c’est louer au duopole.",
 "cities.mountains_mines_and_more_bars_per":"Des montagnes, des mines et plus de bars par habitant que partout ailleurs au Brésil. Les accords de peering se signent autour d’un pão de queijo.",
 "cities.mozambique_s_capital_an_hour_from":"La capitale du Mozambique, à une heure de l’Afrique du Sud. Ses câbles sont le secours de la côte est quand les autres cassent.",
+"cities.namibia_s_cables_come_ashore_here":"C’est ici qu’atterrissent les câbles de la Namibie, là où le brouillard de l’Atlantique rencontre les dunes. Windhoek est encore à 260 km de désert.",
 "cities.new_caledonia_a_slice_of_france":"La Nouvelle-Calédonie, un bout de France dans la mer de Corail, avec un câble vers Sydney et une mine de nickel sur chaque colline.",
 "cities.nine_networks_for_the_whole_country":"Neuf réseaux pour tout le pays dans la table de routage mondiale, et une passerelle d’État devant eux tous.",
 "cities.no_exchange_so_lao_traffic_detours":"Pas d’exchange, donc le trafic entre deux réseaux laotiens fait souvent un détour par la Thaïlande ou le Vietnam pour se rencontrer.",
