@@ -22,8 +22,12 @@ const shipSea=i=>(i.type==='cut'||i.type==='bufault')&&(i.ship!=null||!!i.seaq);
 function shipFaultT(l){const near=Math.min(0.45,SHIP_SHALLOW/Math.max(1,l.km||1));
   if(Math.random()<0.75){const d=Math.random()*near;return Math.random()<0.5?0.03+d:0.97-d;}return 0.03+Math.random()*0.94;}
 const shipShallow=(l,t)=>Math.min(t,1-t)*(l.km||0)<=SHIP_SHALLOW;
+// Where a link's end meets the sea: the city, or for an older save's wave into an inland city no cable lands in any more
+// (CAB_MOVED: Windhoek, Bogotá, Jerusalem), the landing its cable really has. shipTail: the km from there on over land.
+const shipLand=(l,c)=>{const mv=!shipGraph().has(c)&&l.cable&&CAB_MOVED[l.cable];return mv&&own(mv,c)?[].concat(mv[c])[0]:c;};
+const shipTail=(l,c)=>{const t=shipLand(l,c);return t===c?0:kmBetween(t,c);};
 // A fault seen from the sea: sailing distances from it to every port.
-const shipFrom=(i,l)=>shipDij({[l.a]:i.st*l.km,[l.b]:(1-i.st)*l.km});
+const shipFrom=(i,l)=>shipDij({[shipLand(l,l.a)]:Math.max(0,i.st*l.km-shipTail(l,l.a)),[shipLand(l,l.b)]:Math.max(0,(1-i.st)*l.km-shipTail(l,l.b))});
 // The club whose zone the fault is in: the one with the nearest port.
 function shipZone(D){let best=null,bd=Infinity;for(const s of SHIPS){if(s.club==='prv')continue;const d=D.dist.get(s.home)??Infinity;if(d<bd){bd=d;best=s.club;}}return best;}
 // Sailing distance for a ship, and the timetable if it left today.
@@ -33,7 +37,7 @@ function shipPlan(s,i,l,D){let km=D.dist.get(s.home);
 // The way a ship sails to the fault: the cable endpoint it comes in by (following the shortest route back from its port).
 function shipEnd(s,l,D){let c=s.home;
   if(!D.dist.has(c)){const H=CITY[c],A=CITY[l.a],B=CITY[l.b];return hav(H.lon,H.lat,A.lon,A.lat)<=hav(H.lon,H.lat,B.lon,B.lat)?'a':'b';}
-  for(let n=0;n<999;n++){const p=D.prev.get(c);if(!p)break;c=p.from;}return c===l.b?'b':'a';}
+  for(let n=0;n<999;n++){const p=D.prev.get(c);if(!p)break;c=p.from;}return c===shipLand(l,l.b)?'b':'a';}
 // The cut ends with the splice: every link in the trench follows, as clearInc() works it out.
 function shipUntil(i,u){i.until=u;for(const l of S.links)if(cutHits(l,i.ref))l.cut=cutLeft(l);}
 function shipSend(i,l,P,D){const g=linkGeom(l),pt=polyAt(g.pts,g.cum,i.st);

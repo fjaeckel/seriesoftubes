@@ -232,6 +232,10 @@ test('#496 Namibia\'s cables land at Swakopmund, and old Windhoek waves keep the
   old.forEach(([cable, a, b], i) => {
     assert.deepEqual(J(`(l=>[l.cable,l.a,l.b,linkUnits(l)])(__m.links.find(l=>l.id==='old${i}'))`), [cable, a, b, J(`cablePair('${cable}','${a === 'wdh' ? 'swk' : a}','${b === 'wdh' ? 'swk' : b}').units`)]);
   });
+  // a repair ship comes in by Swakopmund, as it does for a wave that ends there, not round by the far end
+  const sea = (b) => J(`(()=>{const km=cablePair('equi','lag','${b}').km,l={a:'lag',b:'${b}',cable:'equi',km},i={st:1-(100+(${b === 'wdh'}?kmBetween('swk','wdh'):0))/km},D=shipFrom(i,l),s=SHIPS.find(x=>x.home==='cpt');return [Math.round(D.dist.get('cpt')/10),shipEnd(s,l,D)];})()`);
+  assert.deepEqual(sea('wdh'), sea('swk'));
+  assert.equal(sea('wdh')[1], 'b');
   assert.deepEqual(errors, []);
 });
 })();
