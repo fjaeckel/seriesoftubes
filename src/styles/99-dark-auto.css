@@ -211,6 +211,9 @@
 :where(:root.dark) .scn{border:2px solid #464953}
 :where(:root.dark) .scn.wk{background:#371E28;color:var(--ink)}
 :where(:root.dark) .term{background:#1E2640;color:#7CFFB2}
+:where(:root.dark) .pbb{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .pbd{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .pbo:hover,:where(:root.dark) .pbo.on{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .fact.trb{background:#262626;color:var(--ink)}
 :where(:root.dark) #coach{background:#262626;color:var(--ink)}
 :where(:root.dark) #coach .cs{color:var(--me)}

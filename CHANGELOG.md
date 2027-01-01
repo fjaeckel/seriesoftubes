@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The project follows
 - In the Wholesale challenge, you can pay a big network to end a dispute over the traffic ratio. The notice and the Transit Authority window show the price per month: the street price of transit, only for the traffic above the limit. Stop paying and the notice runs on with the days it had left; if the network had already ended its peering, it does so again at once.
 - In the Wholesale challenge, a big network now gets more requests to buy its transit. It was one request every two weeks for everybody, so a large backbone had dozens of networks that wanted to buy and could not ask. The more traffic you carry, the more often one asks, up to every second day; how many wait in Deals at once stays the same.
 - Tartus is on the map, and U-Got-It, the cable from Cyprus to Syria, now lands there instead of in Damascus, which has no coast (#441). Damascus is reached over land from Tartus or its neighbours. Waves that older saves hold on the cable to Damascus keep working, carried on overland from Tartus.
+- In Scrub Shift, Divert in the War Room now uses all your scrubbing centers together, not just the nearest one (#643). The nearest fills up first and what it has no room for goes to the next, so two 10T centers clean up to 20T. Under Traffic you see how full each one is. Clean traffic still rides your backbone back to the customer, and centers without a path there are left out.
+- The traceroute window is wider on computers, so almost every hop fits on one line with its note (#657).
+- You can now search the From and To lists of the traceroute, and both are in alphabetical order (#658). Type part of a city, its code, its country, a network's name or an AS number, then pick with a tap or with the arrow keys and Enter.
 
 ## [5.22.1] — 2026-12-31
 

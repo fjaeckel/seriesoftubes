@@ -7,8 +7,8 @@
    the port, at the edge of one POP, at the scrubbing center (only what is diverted), at the target's own box.
    S.wr: {f:[fights], spd 1|2|4, pz paused, clk war-room clock}; S.wrRules: the rules, kept after the fight.
    A fight: id (the attack's), tgt, tc (its city), tk (legit profile), sv (service port), vec, g0, T (length) and t
-   (elapsed, s), tut (the first, gentle one), x (snapshot: ex exits, bb {city:[cap, legit]}, tb, srv, sc scrubber), cs
-   (attack components), q (next component number), rt/dv (clock time RTBH / diversion went on, -1 off), kn (knobs, the
+   (elapsed, s), tut (the first, gentle one), x (snapshot: ex exits, bb {city:[cap, legit, link id]} of the tightest
+   link on the way, tb, srv, sc the scrubbing centers [{c, g}], nearest first, or null), cs (attack components), q (next component number), rt/dv (clock time RTBH / diversion went on, -1 off), kn (knobs, the
    same), at (the attacker: b budget, p patience, nx next check, mu mutations used, sh region, pu pulsing, es escalations,
    gone), sc (integrals: tf, col, n, sp spend), ck (since the last check), h (history [t, tf, col, g]), log. */
 const wrOn=()=>modeOn('scrubshift');
@@ -136,9 +136,16 @@ function wrGeoW(f){const B={};for(const e of f.x.ex){const r=wrReg(e.c);B[r]=(B[
 function wrGw(c,B,sh){const g=c.s.geo;if(!g||typeof g!=='object')return null;const o={};let d=0;
   for(const r of WR_GEO){if(!(B[r]>0))continue;const v=(g[r]||0)*(sh?0.2:1)+(sh===r?0.8:0);o[r]=v;d+=v;}
   if(d<=0)return null;for(const r in o)o[r]=o[r]/d/B[r];return o;}
+// What share of a fight's traffic is diverted now, and its flood's pulse.
+const wrDiv=f=>f.x.sc&&wrLive(f,f.dv)?wrCl((wrNow(f)-f.dv)/WR_DIV_S):0,wrPul=f=>f.at.pu?(Math.floor(f.t/10)%2?0:2):1;
+/* How a fight's diverted traffic fills the scrubbing centers: the nearest first, the rest spills to the next (#643).
+   Fights share them, the one opened first served first: busy is what those before it take. */
+function wrScFill(f,tin){const use={},fill=(g,v)=>g.x.sc.map(q=>{const busy=Math.min(q.g,use[q.c]||0),x=Math.min(v,q.g-busy);v-=x;use[q.c]=busy+x;return {c:q.c,g:x,cap:q.g,busy};});
+  for(const g of S.wr?S.wr.f:[]){if(g.id===f.id)break;const d=wrDiv(g);if(d>0)fill(g,d*(g.cs.reduce((n,c)=>n+(c.g>0&&!c.in?c.g:0),0)*wrPul(g)+wrLegit(g).t.reduce((n,c)=>n+c.g,0)));}
+  return fill(f,tin);}
 // pt: a point to record what is there (net, an exit key, a city, scrub, target): the traffic breakdown reads it.
 function wrEval(f,pt){const x=f.x,by=wrRulesBy(f),st={},clk=wrNow(f),tb=x.tb,L=wrLegit(f),B=wrGeoW(f);
-  const pul=f.at.pu?(Math.floor(f.t/10)%2?0:2):1,d=x.sc&&wrLive(f,f.dv)?wrCl((clk-f.dv)/WR_DIV_S):0,rtOn=f.rt>=0&&clk-f.rt>=WR_RTBH_S,kn=k=>wrLive(f,f.kn[k]);
+  const pul=wrPul(f),d=wrDiv(f),rtOn=f.rt>=0&&clk-f.rt>=WR_RTBH_S,kn=k=>wrLive(f,f.kn[k]);
   const A=f.cs.filter(c=>c.g>0&&!c.in),T=L.t,AG=A.map(c=>wrGw(c,B,f.at.sh)),TG=T.map(c=>wrGw(c,B,null)),rec=pt?[]:null,put=(L2)=>{for(const o of L2)rec.push({c:o.c,x:o.x});};
   const res={tf:1,col:0,colS:0,atkO:0,atkD:0,lgO:0,ex:{},city:{},sc:null,tg:null,rules:st,d,rt:rtOn,pts:rec};
   let col=0;const cityB={},netL=pt==='net'?[]:null;
@@ -158,24 +165,26 @@ function wrEval(f,pt){const x=f.x,by=wrRulesBy(f),st={},clk=wrNow(f),tb=x.tb,L=w
     res.ex[e.k]={off,up:upA,cap:e.cap,fac,lg:e.lg};
     const cb=cityB[e.c]||(cityB[e.c]={L:[],up:0,port:0});cb.up+=upA;cb.port+=upA*fac;for(const o of items)cb.L.push(o);}
   if(netL)put(netL);
-  // The scrubbing center: what is diverted skips your ports (a magnet) and is cleaned up to its tier (a sponge). It
-  // drops only what your scrub rules and knobs match; over its capacity it drops blindly.
-  let scOut=null;
+  // The scrubbing centers: what is diverted skips your ports (a magnet) and is cleaned up to their tiers (a sponge). They
+  // drop only what your scrub rules and knobs match; over the capacity of all of them they drop blindly. The mix
+  // is the same at each (wrScFill()), so they filter as one.
   if(d>0){const sL=[];for(const c of A)sL.push({c,x:c.g*pul*d});for(const c of T)sL.push({c,x:c.g*d});
-    const tin=wrSum(sL),cap=x.sc.g,fac=tin>cap?cap/tin:1;if(fac<1)for(const o of sL)o.x*=fac;
+    const tin=wrSum(sL),cap=x.sc.reduce((n,q)=>n+q.g,0),l=wrScFill(f,tin),got=l.reduce((n,q)=>n+q.g,0),fac=tin>got?got/tin:1;if(fac<1)for(const o of sL)o.x*=fac;
     if(pt==='scrub')put(sL);
     wrApply(f,sL,by.scrub,st);
     // TCP authentication: a spoofed SYN never answers the cookie, a spoofed ACK belongs to no connection.
     if(kn('synauth'))for(const o of sL){const sp=o.c.s.proto==='tcp'?wrFrac(o.c.s,{f:'flags',op:'=',v:'S'})+wrFrac(o.c.s,{f:'flags',op:'=',v:'A'}):0;if(sp<=0)continue;const k=o.c.lg?0.01:wrFrac(o.c.s,{f:'src',op:'=',v:'spoof'})*0.99;o.x-=o.x*sp*k;}
     if(kn('challenge'))for(const o of sL)if(o.c.l7)o.x*=o.c.lg?0.97:0.08;
-    res.sc={in:tin,cap,fac,out:wrSum(sL),atk:wrSum(sL,wrAtk)};scOut=sL;
-    const cb=cityB[x.sc.c]||(cityB[x.sc.c]={L:[],up:0,port:0});cb.scL=sL;}
+    res.sc={in:tin,cap,fac,out:wrSum(sL),atk:wrSum(sL,wrAtk),l};
+    for(const q of l){if(!(q.g>0))continue;const k=q.g/got,cb=cityB[q.c]||(cityB[q.c]={L:[],up:0,port:0});cb.scL=sL.map(o=>({c:o.c,x:o.x*k}));}}
   // Each POP: its edge ACL (after the port: a full port is already lost), then the backbone to the target.
+  // Centers whose way back shares its tightest link share that link's room too, and its loss counts once.
+  const back={},bbL={};for(const c in cityB){const b=x.bb[c];if(cityB[c].scL&&c!==f.tc&&b&&b[2])back[b[2]]=(back[b[2]]||0)+(cityB[c].scS=wrSum(cityB[c].scL));}
   const tgL=[];
   for(const c in cityB){const cb=cityB[c],L2=cb.L;if(pt===c)put(L2);wrApply(f,L2,by['edge:'+c],st);
     const tL=[];for(const o of L2)if(!o.c.oth&&o.x>0)tL.push(o);if(cb.scL)for(const o of cb.scL)if(o.x>0)tL.push(o);
     const scA=cb.scL?wrSum(cb.scL,wrAtk):0,out=wrSum(tL,wrAtk)-scA;let fac=1;
-    if(c!==f.tc){const bb=x.bb[c];if(bb){const all=wrSum(tL)+bb[1];fac=all>bb[0]?bb[0]/all:1;col+=bb[1]*(1-fac);}else fac=0;}
+    if(c!==f.tc){const bb=x.bb[c];if(bb){const all=wrSum(tL)+bb[1]+(cb.scS!==undefined?back[bb[2]]-cb.scS:0);fac=all>bb[0]?bb[0]/all:1;const y=bb[1]*(1-fac);if(cb.scS===undefined)col+=y;else{const y0=bbL[bb[2]]||0;if(y>y0){col+=y-y0;bbL[bb[2]]=y;}}}else fac=0;}
     for(const o of tL){o.x*=fac;tgL.push(o);}
     res.city[c]={up:cb.up,port:cb.port,out,fac};}
   // Floods from inside (your own subscribers) arrive at the target without crossing any edge.
@@ -206,6 +215,6 @@ function wrSpread(a,m,sp,X){const W=a.wrF;
 // After routing: each exit's legit traffic, and the backbone's room from each city to the target.
 function wrSnapAfter(m){const w=m.wx;if(!w||w.done)return;w.done=1;const ex=[];
   const byK={};for(const [e,sh] of w.ex){const k=e.k+':'+e.id,o=byK[k];if(o){o.cap+=e.cap;o.lg+=e.used;o.w+=sh;continue;}ex.push(byK[k]={k,c:e.city,x:e.k,n:e.net||'',cap:e.cap,lg:e.used,w:sh});}
-  const bb={};for(const c in w.paths){const p=w.paths[c];if(!p){bb[c]=[0,0];continue;}let cap=Infinity,lg=0,hr=Infinity;
-    for(const l of p){const L=Math.max(0,(l.ld||0)-(l.jk||0)),h=l.cap-L;if(h<hr){hr=h;cap=l.cap;lg=L;}}bb[c]=p.length?[cap,lg]:[1e9,0];}
+  const bb={};for(const c in w.paths){const p=w.paths[c];if(!p){bb[c]=[0,0];continue;}let cap=Infinity,lg=0,hr=Infinity,id='';
+    for(const l of p){const L=Math.max(0,(l.ld||0)-(l.jk||0)),h=l.cap-L;if(h<hr){hr=h;cap=l.cap;lg=L;id=String(l.id);}}bb[c]=p.length?[cap,lg,id]:[1e9,0];}
   m.wsnap={ex,bb};delete m.wx;}

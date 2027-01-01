@@ -230,6 +230,31 @@ test('the outcome feeds the day: handed over, the attack routes as the fight lef
   assert.deepEqual(p3.errors, []);
 });
 
+test('diverted, the flood fills every scrubbing center with a way back, nearest first, and old saves keep their one', () => {
+  const p = load(), { ev, errors } = p; ev(SETUP);
+  // Milan is a POP no backbone reaches: nothing could come back from there.
+  ev("ACT.buildPop({city:'mil'});S.scrubs=['mil','ams','lon'].map(city=>({city,tier:0}))"); attack(ev, 'ntp', 'a.gbps=150;');
+  ev("wrSet(wrFight(),'divert',true);wrRuleAdd(wrFight(),{where:'scrub',act:'drop',conds:'sport=123'});S.wr.clk+=20");
+  const sc = () => JSON.parse(ev('JSON.stringify(wrEval(wrFight()).sc)')), two = sc();
+  assert.deepEqual(two.l.map((q) => q.c), ['ams', 'lon']);
+  assert.equal(two.l[0].g, 100, 'the nearest is full');
+  assert.ok(two.l[1].g > 50 && two.l[1].g < 100, 'the rest spills to the next');
+  assert.ok(two.fac === 1 && tf(ev) > 0.95, 'together they hold');
+  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
+  assert.deepEqual(sc(), two, 'a save keeps both');
+  ev("const s1=JSON.parse(JSON.stringify(S));s1.wr.f[0].x.sc={c:'ams',g:100};S=migrate(s1);compute()");
+  assert.deepEqual(sc().l, [{ c: 'ams', g: 100, cap: 100, busy: 0 }]);
+  assert.ok(sc().fac < 0.7 && tf(ev) < 0.7, 'one alone is overrun');
+  // A second fight gets only the room the first one leaves.
+  ev("{const g=JSON.parse(JSON.stringify(wrFight()));g.id='x2';g.x.sc=[{c:'ams',g:100},{c:'lon',g:100}];S.wr.f.push(g)}");
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(wrEval(wrFight('x2')).sc.l)")).map((q) => [q.g, q.busy]), [[0, 100], [100, 0]]);
+  // Two centers whose ways back share one 10G link get 10G between them, not each.
+  ev("S.wr.f.pop();{const f=wrFight();S.wrRules=[];f.x.sc=[{c:'ams',g:100},{c:'lon',g:100}];f.x.bb={ams:[10,2,'l'],lon:[10,2,'l']};}");
+  const r = JSON.parse(ev("JSON.stringify((()=>{const r=wrEval(wrFight());return {in:r.tg.in,col:r.col};})())"));
+  assert.ok(r.in > 9 && r.in <= 10 && r.col < 2, JSON.stringify(r));
+  assert.deepEqual(errors, []);
+});
+
 test('a save in the middle of a fight resumes it; a broken one repairs or starts the fight again', () => {
   const { ev, errors } = setup('dns');
   ev("ACT.wrCmd({line:'acl fra drop proto=udp sport=53 dst=pfx'});wrTick(7)");
