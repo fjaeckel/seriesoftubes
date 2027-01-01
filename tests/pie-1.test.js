@@ -55,6 +55,12 @@ test('Pitcairn with a dish reaches the backbone through orbit: all its traffic l
   // Its users notice the round trip through orbit, like any far exit (#…): 50 ms is where broadband turns bad.
   assert.ok(Math.abs(ev('R.latFar.pcn.ms') - 2 * b.ms) < 0.5, 'the exit is one orbit hop away');
   assert.ok(ev('R.latF.pcn') < 1 && ev("sfOf(R,'pcn')") > 0.3);
+  // A circuit offer counts the dish as a path, whichever end is cut off, and routing then serves it.
+  for (const [x, y] of [['pcn', 'lon'], ['lon', 'pcn']]) {
+    ev(`S.offers=[{id:'o',city:'${x}',city2:'${y}',bw:1,rate:1,reqs:[],exp:S.day+30,type:'l2vpn',name:'Sky'}];pathReqs(0)`);
+    assert.equal(ev('reqOk(S.offers[0])'), true, `${x} to ${y} has a path through orbit`);
+    assert.equal(ev("S.biz.push(offerCustomer(S.offers[0]));compute();bizSf(S.biz.pop())"), 1);
+  }
   assert.deepEqual(errors, []);
 });
 

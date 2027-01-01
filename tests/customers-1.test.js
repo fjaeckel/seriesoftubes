@@ -327,6 +327,7 @@ test('a circuit offer asks for a path between its cities, which shows but never 
   assert.equal(h.ev('S.offers[0].reqs.join()'), 'path', 'the day\'s circuit offers ask for it');
   assert.match(h.ev('reqList(S.offers[0])'), /✗<\/b> A path between Frankfurt and Amsterdam/);
   assert.equal(h.ev('dlSt(S.offers[0])'), 1, 'a requirement not met, but still signable');
+  assert.equal(h.ev("rvYou(S.offers[0]).miss.includes(tr('rivals.miss_reqs'))"), false, 'a rival bidding on it gains nothing');
   h.ev("S.links.push({id:'l1',a:'fra',b:'ams',kind:'wave',tier:2,km:kmBetween('fra','ams'),sub:false,cable:null,mo:0,cut:0,day:0,ready:0});compute()");
   assert.match(h.ev('reqList(S.offers[0])'), /✓<\/b> A path between Frankfurt and Amsterdam/);
   assert.equal(h.ev('dlSt(S.offers[0])'), 2);

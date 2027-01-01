@@ -164,7 +164,8 @@ function rvNew(s){const d=s.day||0,sd=rvSd(s),t={...s,rv:{sd}},ks=rvPick(t);
 /* Bids. A rival with the offer's city (either end) in its footprint may bid, decided once per offer. You win at your own
    price when you fit better: a POP there, the requirements met, happy customers on that continent, against how much
    customers trust the rival (more for the kinds it likes, more in a price war you ignore). Otherwise, match its price. */
-function rvYou(o){const pop=bHas(o)?1:0,req=reqOk(o)?1:0,reg=CITY[o.city].reg,miss=[];let t=0,k=0,g=0;
+// offerCustomer(): a circuit's missing path is not held against you, as it is not once signed.
+function rvYou(o){const pop=bHas(o)?1:0,req=reqOk(offerCustomer(o))?1:0,reg=CITY[o.city].reg,miss=[];let t=0,k=0,g=0;
   for(const b of S.biz)if(b.mood!==undefined&&CITY[b.city]&&CITY[b.city].reg===reg){t+=b.mood;k++;}const m=k?t/k/100:0.75;
   for(const l of S.links)if((l.a===o.city||l.b===o.city)&&!(l.ready>S.day))g++;
   if(!pop)miss.push(tr('rivals.miss_pop'));if(!req)miss.push(tr('rivals.miss_reqs'));if(m<0.6)miss.push(tr('rivals.miss_happy'));
