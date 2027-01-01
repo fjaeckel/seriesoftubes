@@ -311,6 +311,31 @@ test('loading a save clamps a runaway DE-Kicks price and the quote it remembers,
 });
 })();
 
+// ─── offer-path-note ───────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// A point-to-point offer says whether its cities are joined today. It is information only: signing does not wait for it.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+test('a circuit offer asks for a path between its cities, which shows but never stops you signing', (t) => {
+  const h = load({ seed: 300 });
+  t.after(() => h.dom.window.close());
+  h.ev("ACT.start({});S.cash=1e9;S.nextFail=S.nextEvent=1e9;UI.speed=0;S.links=[];S.offers=[];" +
+    "for(const c of ['fra','ams'])S.pops[c]=S.pops[c]||{day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};" +
+    "S.offers.push({id:'p1',city:'fra',city2:'ams',bw:1,rate:100,reqs:[],exp:S.day+30,type:'l2vpn',name:'Pathless'});pathReqs(0);compute()");
+  assert.equal(h.ev('S.offers[0].reqs.join()'), 'path', 'the day\'s circuit offers ask for it');
+  assert.match(h.ev('reqList(S.offers[0])'), /✗<\/b> A path between Frankfurt and Amsterdam/);
+  assert.equal(h.ev('dlSt(S.offers[0])'), 1, 'a requirement not met, but still signable');
+  h.ev("S.links.push({id:'l1',a:'fra',b:'ams',kind:'wave',tier:2,km:kmBetween('fra','ams'),sub:false,cable:null,mo:0,cut:0,day:0,ready:0});compute()");
+  assert.match(h.ev('reqList(S.offers[0])'), /✓<\/b> A path between Frankfurt and Amsterdam/);
+  assert.equal(h.ev('dlSt(S.offers[0])'), 2);
+  h.ev("S.links=[];compute();ACT.accept({id:'p1'})");
+  assert.equal(h.ev("S.biz.some(b=>b.name==='Pathless')"), true, 'signed with no path');
+  assert.deepEqual(h.errors, []);
+});
+})();
+
 // ─── deals-offer-warnings ──────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // #513: an offer shows the same warnings in the Deals tab as in its city's panel: a cloud tenant's bundle, what it wants

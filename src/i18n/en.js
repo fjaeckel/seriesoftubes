@@ -7511,6 +7511,7 @@
 "req_fix.generator_in_city":"a backup generator in {city}",
 "req_fix.second_router_in_city":"a second router in {city}",
 "req_fix.second_site_in_city":"a second site in {city}",
+"requirements.a_path_between":"A path between {a} and {b}",
 "requirements.a_spare_fiber_pair_in_your":"a spare fiber pair in your {a}–{b} trench",
 "requirements.afraid_of_sharks_needs_a_path":"Afraid of sharks: needs a path with no subsea cable",
 "requirements.backup_generator_in_every_city_they":"Backup generator in every city they touch",

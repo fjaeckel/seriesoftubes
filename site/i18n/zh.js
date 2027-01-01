@@ -8054,6 +8054,7 @@
 "req_fix.generator_in_city":"{city}的备用发电机",
 "req_fix.second_router_in_city":"{city}的第二台路由器",
 "req_fix.second_site_in_city":"{city}的第二个站点",
+"requirements.a_path_between":"{a}和{b}之间的路径",
 "requirements.a_spare_fiber_pair_in_your":"你{a}–{b}管道里的一对空闲光纤",
 "requirements.afraid_of_sharks_needs_a_path":"怕鲨鱼：需要一条不走海缆的路径",
 "requirements.backup_generator_in_every_city_they":"所涉每座城市都要有备用发电机",

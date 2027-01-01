@@ -7512,6 +7512,7 @@
 "req_fix.generator_in_city":"ein Notstromaggregat in {city}",
 "req_fix.second_router_in_city":"ein zweiter Router in {city}",
 "req_fix.second_site_in_city":"ein zweiter Standort in {city}",
+"requirements.a_path_between":"Ein Pfad zwischen {a} und {b}",
 "requirements.a_spare_fiber_pair_in_your":"ein freies Faserpaar in deinem Graben {a}–{b}",
 "requirements.afraid_of_sharks_needs_a_path":"Angst vor Haien: braucht einen Pfad ohne Seekabel",
 "requirements.backup_generator_in_every_city_they":"Notstromgenerator in jeder Stadt, in der sie vertreten sind",

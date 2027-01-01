@@ -7512,6 +7512,7 @@
 "req_fix.generator_in_city":"{city}의 예비 발전기",
 "req_fix.second_router_in_city":"{city}의 두 번째 라우터",
 "req_fix.second_site_in_city":"{city}의 두 번째 사이트",
+"requirements.a_path_between":"{a}와(과) {b} 사이의 경로",
 "requirements.a_spare_fiber_pair_in_your":"{a}–{b} 관로의 여유 광섬유 페어",
 "requirements.afraid_of_sharks_needs_a_path":"상어 공포증: 해저 케이블 없는 경로 필요",
 "requirements.backup_generator_in_every_city_they":"고객이 닿는 모든 도시에 예비 발전기",
