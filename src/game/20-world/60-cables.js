@@ -185,7 +185,7 @@ const CABLES=[
  {"id":"carcip","name":"Grenadine Syrup","price":1.2,"age":"new","blurb":tr('cables.kingstown_down_the_grenadines_to_grenada'),"pairs":[["svd","gnd",[[-61.18,13],[-61.2,12.8],[-61.35,12.6],[-61.42,12.42],[-61.58,12.15]]]]},
  {"id":"mlsc","name":"Sicily Shuttle","price":1.1,"age":"mid","blurb":tr('cables.malta_s_three_operators_each_lay'),"pairs":[["mla","pmo",[[14.2,36.05],[12.3,37.2],[12.7,38.25]]]]},
  {"id":"cadm","name":"Cad-Moss","price":1.2,"age":"old","blurb":tr('cables.cyprus_to_beirut_a_short_hop'),"pairs":[["nic","bey",[[33.9,34.7],[35.2,34]]]]},
- {"id":"ugar","name":"U-Got-It","price":1.3,"age":"old","blurb":tr('cables.cyprus_to_syria_s_one_port'),"pairs":[["nic","dam",[[34,34.9],[35.7,34.9]]]]},
+ {"id":"ugar","name":"U-Got-It","price":1.3,"age":"old","blurb":tr('cables.cyprus_to_syria_s_one_port'),"pairs":[["nic","tts",[[34,34.9],[35.7,34.9]]]]},
  {"id":"emc","name":"East Micro-Nation Cable","price":1.3,"age":"new","blurb":tr('cables.tarawa_nauru_and_pohnpei_on_one'),"pairs":[["trw","inu",[[171,0.8],[168.5,-0.1]]],["inu","pni",[[164,2.5],[160.5,5.6]]]]},
  {"id":"vaka","name":"Vaka-tion Cable","price":1.3,"age":"new","blurb":tr('cables.a_branch_down_to_funafuti_off'),"pairs":[["fun","suv",[[179.6,-12],[179,-16.5]]]]},
  {"id":"icn1","name":"Inter-Change-Purse","price":1.2,"age":"mid","blurb":tr('cables.port_vila_to_suva_the_cable'),"pairs":[["vli","suv",[[170.5,-18.3],[176.5,-18.5]]]]},
@@ -246,11 +246,11 @@ function cablesFor(a,b){return CABLE_PAIRS.filter(c=>(c.a===a&&c.b===b)||(c.a===
 // Cables that once landed in the wrong city and now land where they really do (Bogotá's: Cartagena and Barranquilla;
 // SAFE at Kochi for Bangalore, not Mumbai; EASSy ends at Port Sudan, Equiano never reached Spain, ACE never Angola).
 // A wave or IRU an older save holds on the old pair keeps its cable: the new pair, then overland to the old city.
-// Israel's cables land at Tel Aviv, not Jerusalem (2026-12). Where the old city lies across water, [landing, waypoints]
+// Israel's cables land at Tel Aviv, not Jerusalem, and Syria's at Tartus, not Damascus (#441). Where the old city lies across water, [landing, waypoints]
 // draws the rest of the way at sea (EASSy's old Marseille end up the Red Sea and through Suez), not as a line over land.
 const CAB_MOVED={pccs:{bog:'ctg'},arcos:{bog:'ctg'},cfx:{bog:'ctg'},amx:{bog:'baq'},safe:{bom:'blr'},
   eassy:{mrs:['krt',[[37.3,19.7],[37.6,21.5],[36.4,23.5],[35.2,25.6],[33.9,27.3],[33.4,28.1],[32.7,29.3],[32.55,29.95],[32.35,30.6],[32.3,31.35],[28,33],[20,34.5],[15,35.8],[12,37.4],[9,38.4],[7.5,40],[6,42.5]]]},
-  equi:{mad:'lis'},ace:{lad:['lbv',[[8.6,-0.4],[9.5,-3],[10.8,-4.8],[11.8,-6.5],[12.6,-8.2]]]},medn:{jer:'tlv'},blue:{jer:'tlv'}};
+  equi:{mad:'lis'},ace:{lad:['lbv',[[8.6,-0.4],[9.5,-3],[10.8,-4.8],[11.8,-6.5],[12.6,-8.2]]]},medn:{jer:'tlv'},blue:{jer:'tlv'},ugar:{dam:'tts'}};
 function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a)));if(c)return c.a===a?c:{...c,pts:c.pts.slice().reverse(),ll:c.ll.slice().reverse(),...c.segs&&{segs:c.segs.slice().reverse()}};
   const mv=CAB_MOVED[cid];if(!mv)return null;
   for(const [from,mt] of Object.entries(mv)){if(a!==from&&b!==from)continue;const [to,via]=Array.isArray(mt)?mt:[mt,[]],o=a===from?b:a,p=cablePair(cid,o,to);if(!p)continue;

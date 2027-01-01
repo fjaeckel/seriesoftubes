@@ -1114,6 +1114,7 @@
 "cities.tango_steak_and_a_very":"Tango, carne e uma turma muito fiel de provedores locais.",
 "cities.tanzania_s_biggest_city_and_the":"A maior cidade da Tanzânia e a porta para o mar de meia dúzia de países sem litoral.",
 "cities.tarawa_s_first_cable_came_in":"O primeiro cabo de Tarawa chegou em 2026: dois mil quilômetros até Nauru e Pohnpei, pagos por três governos amigos.",
+"cities.tartus_note":"O porto de cabos da Síria: a velha linha de Chipre chega à costa aqui, e tudo segue por terra até Damasco.",
 "cities.tel_aviv_note":"Aqui vive a internet de Israel: o ponto de troca de tráfego, os data centers nas torres em volta de Petah Tikva e os cabos de Chipre, Grécia e Itália que chegam à praia.",
 "cities.the_aleutians_fishing_capital":"A capital da pesca das Aleutas. A fibra chegou em 2023; antes disso, satélites e paciência.",
 "cities.the_azores_in_the_middle_of":"Os Açores, no meio do Atlântico. Os cabos da Flórida para Lisboa e para a Espanha param aqui, então um POP divide a travessia e cada metade leva mais. Há mais vacas do que servidores.",

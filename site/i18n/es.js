@@ -1114,6 +1114,7 @@
 "cities.tango_steak_and_a_very":"Tango, asado y una multitud muy fiel de ISP locales.",
 "cities.tanzania_s_biggest_city_and_the":"La ciudad más grande de Tanzania y la puerta al mar de media docena de países sin costa propia.",
 "cities.tarawa_s_first_cable_came_in":"El primer cable de Tarawa llegó en 2026: dos mil kilómetros hasta Nauru y Pohnpei, pagados por tres gobiernos amigos.",
+"cities.tartus_note":"El puerto de cables de Siria: la vieja línea de Chipre llega a tierra aquí, y todo sigue por tierra hasta Damasco.",
 "cities.tel_aviv_note":"Aquí vive el internet de Israel: el punto de intercambio, los centros de datos en las torres de Petaj Tikva y los cables de Chipre, Grecia e Italia que llegan a la playa.",
 "cities.the_aleutians_fishing_capital":"La capital pesquera de las Aleutianas. La fibra llegó en 2023; antes, satélites y paciencia.",
 "cities.the_azores_in_the_middle_of":"Las Azores, en medio del Atlántico. Los cables de Florida a Lisboa y España paran aquí, así que un POP parte la travesía y cada mitad lleva más. Las vacas superan a los servidores.",
