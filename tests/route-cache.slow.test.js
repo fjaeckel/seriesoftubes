@@ -159,7 +159,8 @@ test('a Wholesale game with a dispute running routes the same with the kept tabl
   ev(WS.BUILD); ev('compute()');
   assert.ok(ev('txOn()&&txCusts().length>5&&S.pni.length>5'), 'a Wholesale game with transit customers and PNIs');
   const ses = (k) => ev(`Object.keys(S.ixp).some(x=>ixSessions(x).has(__D.${k}))`);
-  let r = step(ev, WS.DISPUTE('S.day+2'));
+  // The notice ends tomorrow: any later and its last-day check would withdraw it, since the traffic here fits.
+  let r = step(ev, WS.DISPUTE('S.day+1'));
   assert.deepEqual([r.same, r.g, r.x], [true, false, true], 'the dispute starts: its PNIs go dark, the exception comes in');
   assert.ok(ev('txDark(__D.pni)&&!txDark(__D.ix)') && ses('ix') && ses('let'), 'one dark, one under notice, one let in');
   for (let d = 0; d < 4; d++) {

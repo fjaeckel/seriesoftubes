@@ -15,6 +15,8 @@ Object.assign(ACT,{
  // Depeer one network: its preview first, then ok.
  txDepeer:({net,ok})=>{const n=NET[net];if(!txDepCan(n))return;if(!ok){openModal(txDepModal(n,txDepPreview(net)));return;}
    closeModal();txDepGo(n);after();taRefresh();},
+ // Pay a network for the traffic you send it over its ratio, or stop (stop).
+ txSettle:({net,stop})=>{const n=NET[net];if(!txOn()||!n||!(stop?txSettled(net):txSettleQ(n)))return;if(stop)txSettleEnd(n);else txSettle(n);after();taRefresh();},
  // clear: take an exception back (either kind); otherwise let in a network your policy turns away.
  txExcept:({net,clear})=>{const n=NET[net];if(!txOn()||!n)return;if(clear){if(!S.tx.ovr[net])return;txExceptOff(net);}
    else{if(!txLetCan(n))return;txLetGo(n);}

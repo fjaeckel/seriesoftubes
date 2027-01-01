@@ -182,7 +182,7 @@ const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 const decide = "for(const n of txCands().flat())txDecide(n,S.day)";
 const nOpen = ev => ev("S.offers.filter(o=>o.type==='tcust').length");
 
-test('transit sales: one request every two weeks at most and none bigger than the level allows; off, none opens and the waiting ones go', t => {
+test('transit sales: one request every two weeks at most, more often once you are big, and none bigger than the level allows; off, none opens and the waiting ones go', t => {
   const { ev, errors } = game(t);
   ev(`S.offers=[];S.tx.no={};S.tx.po=-1;${decide}`);
   assert.equal(nOpen(ev), 1, 'every network decided on one day: one request');
@@ -191,6 +191,10 @@ test('transit sales: one request every two weeks at most and none bigger than th
   assert.equal(nOpen(ev), 1, 'none the day before two weeks are over');
   ev(`S.day+=1;${decide}`);
   assert.equal(nOpen(ev), 2, 'the next one two weeks later');
+  ev(`S.day+=2;R.demand=5*TX_PACE_G;${decide}`);
+  assert.equal(nOpen(ev), 2, 'five times the traffic: not after two days');
+  ev(`S.day+=1;${decide}`);
+  assert.equal(nOpen(ev), 3, 'but after three');
   // Off: the waiting requests are withdrawn without a cool-down, nobody asks, and a customer stays.
   ev(`ACT.accept({id:${first}.id})`);
   const w = J(ev, "S.offers.filter(o=>o.type==='tcust').map(o=>o.net)");

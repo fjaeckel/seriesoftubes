@@ -2,21 +2,23 @@
    Three rules that keep transit sales in step with the network that sells them. Everything asks txOn() first.
    - The switch (S.tx.pp.sell, the policy card's row Transit sales): off, no network opens a request; the ones that
      buy stay and renew. Turning it off withdraws the requests that wait, with no cool-down and no hard feelings.
-   - The pace: one request every TX_PACE days at most (S.tx.po, the day the last one opened; -1: none yet).
+   - The pace: one request every TX_PACE days at most (S.tx.po, the day the last one opened; -1: none yet), and more
+     often the more traffic you carry past TX_PACE_G (txPace()): a customer is a small thing to a big network.
    - The port: a transit customer plugs into your router as you plug into your upstream's. Its port takes router
      ports (portsAt()), and it pays the port's monthly fee on top of its price per Gbps and the setup once on signing:
      PORT's own tmo and setup, what you pay yourself. On the customer: pt [tier, ports]. One signed before this rule
      has none and pays none; a port is fitted again at each renewal.
    How big a request may be is TX_BUY (43-transit-prospects.js): a network bigger than that buys a part. */
-const TX_SELL=['on','off'],TX_PACE=14;
+const TX_SELL=['on','off'],TX_PACE=14,TX_PACE_G=10e3,TX_PACE_MIN=2;
 const TX_SELL_L={on:[N_('transit_sales.on'),N_('transit_sales.on_d')],off:[N_('transit_sales.off'),N_('transit_sales.off_d')]};
 const txSells=()=>txOn()&&S.tx.pp.sell!=='off';
-// May a request open on day d: sales are on, and the last one opened TX_PACE days ago or more.
-const txPaceOk=d=>txSells()&&!(S.tx.po>=0&&d-S.tx.po<TX_PACE);
+// The days between two requests at your size, and may one open on day d: sales are on, and the last is that long ago.
+const txPace=()=>Math.max(TX_PACE_MIN,Math.round(TX_PACE/Math.max(1,((R&&R.demand)||0)/TX_PACE_G)));
+const txPaceOk=d=>txSells()&&!(S.tx.po>=0&&d-S.tx.po<txPace());
 // Off: the requests that wait are withdrawn, and those networks may ask again once it is on.
 function txSellFx(){if(S.tx.pp.sell!=='off')return;for(const o of S.offers)if(o.type==='tcust')delete S.tx.no[o.net];S.offers=S.offers.filter(o=>o.type!=='tcust');}
 TX_POL.sell={o:45,t:N_('transit_sales.row'),vals:TX_SELL,nm:v=>tr(TX_SELL_L[v][0]),
-  row:ta=>{if(!txOn())return null;const v=S.tx.pp.sell;return {s:tr(TX_SELL_L[v][0]),h:txSeg('sell',TX_SELL,x=>tr(TX_SELL_L[x][0]),ta)+`<p class="meta">${tr(TX_SELL_L[v][1],{n:TX_PACE})}</p>`};},fx:()=>txSellFx()};
+  row:ta=>{if(!txOn())return null;const v=S.tx.pp.sell;return {s:tr(TX_SELL_L[v][0]),h:txSeg('sell',TX_SELL,x=>tr(TX_SELL_L[x][0]),ta)+`<p class="meta">${tr(TX_SELL_L[v][1],{n:txPace()})}</p>`};},fx:()=>txSellFx()};
 
 /* ---------- the buyer's port ---------- */
 /* The port for bw Gbps at city c: the cheapest port, or LAG of up to LAG_MAX, of a size that POP's router takes.

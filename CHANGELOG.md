@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The project follows
 - The game now speaks Simplified Chinese (简体中文). It follows your browser's language, or pick it under Settings or on the title screen; browsers set to Traditional Chinese start in English. Networking terms such as peering and transit stay in English, and cities and countries show their English name with the Chinese one in brackets.
 - With Geopolitics on, subsea cables across the Pacific, such as Honolulu to Guam, no longer count as running through the Red Sea or the Strait of Hormuz (#661). They had got the Red Sea warning, extra survey days and longer repairs, and trouble in Hormuz could cut them.
 - Offers for circuits between two cities now list "A path between A and B" as a requirement, ticked when a working path exists.
+- In the Wholesale challenge, "Go transit-free" now brings transit back before customers leave. The NOC intern used to wait until a city was served under 90%, but customers already get unhappy under 95%. The intern also buys backup transit a week before a big network ends its peering with you, and cancels it again once everyone is reached without it.
+- The NOC intern can buy transit again for a network without any while a customer was promised two upstreams. One provider alone would break that promise, so the intern bought nothing at all; now it buys from two.
+- In the Wholesale challenge, the big networks no longer mind how much more you send than you take once you are bigger than they are. The limit on the traffic ratio grows with your size compared to theirs, so a large backbone full of content customers can stay a Tier 1; a small one still gets the notice.
+- In the Wholesale challenge, you can pay a big network to end a dispute over the traffic ratio. The notice and the Transit Authority window show the price per month: the street price of transit, only for the traffic above the limit. Stop paying and the notice starts again.
+- In the Wholesale challenge, a big network now gets more requests to buy its transit. It was one request every two weeks for everybody, so a large backbone had dozens of networks that wanted to buy and could not ask. The more traffic you carry, the more often one asks, up to every second day; how many wait in Deals at once stays the same.
 
 ## [5.22.1] — 2026-12-31
 

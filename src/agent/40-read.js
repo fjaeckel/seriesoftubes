@@ -133,7 +133,8 @@ function apiTxSees(n){const id=n.id,P=txPers(id),g=txGrudge(id),L=n.up&&n.up.len
   return {personality:tr(P.l),mood:txMd(id),grudge:g?{until:dateStr(g.gu),why:g.gw}:undefined,
     request:a?{id:a.id,kind:a.k,exchange:ixName(a.city),gbps:a.g,expires:dateStr(a.exp)}:undefined,// answer with txAsk
     yourTerms:(t=>t.length?t:undefined)(txPpSees(n,L).split('<br>').map(x=>apiText(x)).filter(Boolean)),canLetIn:txLetCan(n)||undefined,
-    notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
+    notice:nt?{depeersOn:dateStr(nt.ga),why:nt.gw,wants:txWant(n,nt.gw).replace(/<[^>]*>/g,'')}:undefined,settleFor:(q=>q?q.mo:undefined)(txSettleQ(n)),settling:txSettled(id)?txSettleMo(id):undefined,// txSettle
+    exception:o?{kind:o.k,since:dateStr(o.d)}:undefined,dark:txDark(id)||undefined,canDepeer:txDepCan(n)||undefined,
     ledger:L?{city:apiCityName(L.c),gbps:L.buy,seller:L.up&&NET[L.up]?NET[L.up].name:null,paysPerGbps:txC(L.payB),yourQuote:L.mine!=null?txC(L.mine):null,noRoom:L.fit?undefined:true,
       buysUnderPerGbps:txKind(n)?txC(L.payB*(1-Math.max(0,thrIn(id)))):null,peeringSavesPerMonth:apiR1(L.peer)}:undefined};}
 function apiNetwork(q){

@@ -6,8 +6,11 @@
    and exchanges offer tenders only a Tier 1 may sign (t1bDay()). Nothing here draws from the random stream. */
 // The intern's pace: at most TP_N cities a week, served at TP_SF with no incident near; a watch of TP_WATCH days in
 // which TP_BAD days in a row under TP_SF put the step back; waits of TP_WAIT days doubling to a year; transit back
-// where a city without working transit stays under TP_LOW for TP_LOW_D days.
-const TP_N=2,TP_SF=0.97,TP_WATCH=14,TP_BAD=2,TP_WAIT=60,TP_LOW=0.9,TP_LOW_D=3;
+// where a city without working transit stays under TP_CUST for TP_LOW_D days (under TP_LOW while an incident is near:
+// the repair ends that). TP_CUST and TP_REACH are where customers start to lose patience (dayPost()): the service and
+// the share of the internet reached. Backup transit is bought TP_PREP days before a network goes dark, for TP_ROOM
+// times what only transit will then reach.
+const TP_N=2,TP_SF=0.97,TP_WATCH=14,TP_BAD=2,TP_WAIT=60,TP_CUST=0.95,TP_LOW=0.9,TP_LOW_D=3,TP_REACH=0.99,TP_PREP=7,TP_ROOM=1.2;
 // Tier 1 held: at most T1_TX of the traffic leaving the network over transit, T1_SF of it served; a city is
 // transit-free at T1_CITY of what leaves there, or under 1 Gbps.
 const T1_TX=0.02,T1_SF=0.97,T1_CITY=0.05;
@@ -58,33 +61,59 @@ function tpCands(v,cs,adj,inc){const xh=opsP('transit','x'),L=[];
     // Under Go transit-free the last transit goes only while everyone is reached without it.
     if(!up&&(v!=='free'||!(R.reachNT>0.999)))continue;if(!tpWhy(c,ts,adj,inc,!up,xh))L.push([c,ts,up,tpUse(ts)]);}
   return L.sort((a,b)=>a[3]-b[3]||(a[0]<b[0]?-1:1));}
+// The smallest port the city's router takes that carries g Gbps, else its biggest.
+const tpTier=(c,g)=>{const ok=PORT.map((P,i)=>i).filter(i=>portShown(i)&&portOk(c,i));return ok.find(i=>PORT[i].g>=g)??ok.at(-1);};
+/* Buys a port in city c for g Gbps, from the order's provider. "Two upstreams" holds with no transit at all and with two,
+   never with one, so from none the order would refuse every seller while customers wait: the policy then buys a second,
+   small port from somebody else with the first. */
+const tpLone=()=>new Set(S.transit.map(t=>t.net)).size<2&&S.biz.some(b=>(b.reqs||[]).includes('twoup'));
+function tpProv(c){if(!tpLone())return opsProv(c);const has=S.transit.length?S.transit[0].net:null,per=n=>transitPerG(n,c,premOnlyAt(n,c)),pv=opsP('transit','prov'),
+  L=NETS.filter(n=>n.id!==has&&sellsAt(n,c)&&opsTransitOk(n,c,['nocog'])).sort((a,b)=>(b.id===pv)-(a.id===pv)||per(a)-per(b));return L.length>(has?0:1)?L[0]:null;}
+function tpBuy(X,c,g){const buy=(n,g)=>{const i=n?tpTier(c,g):undefined;if(i===undefined)return false;
+    if(!X.can('transit',PORT[i].setup)){X.did('tpcash',c);return false;}return X.pay('transit',()=>ACT.buyTransit({city:c,net:n.id,tier:i}));};
+  if(!buy(tpProv(c),g))return false;if(tpLone())buy(tpProv(c),0);return true;}
 // Put a step back (the watch caught it, or service fell): backup ports to normal, or a port bought again at the provider
 // setting, sized to the peak it carried, within the order's budget and over the cash floor. Then the city waits.
 function tpBack(X,c,ts){const W=S.tx.tw,x=W[c]||(W[c]={w:0,b:0,f:0}),d=S.day,tp=ts.filter(t=>t.tp);
   if(tp.length)for(const t of tp){t.pref='normal';delete t.tp;}
-  else if(!tpCarry(ts)){const n=opsProv(c);if(!n)return false;
-    const need=Math.max(x.g||0,(R.cityDem[c]||0)-(R.citySrv[c]||0)),ok=PORT.map((P,i)=>i).filter(i=>portShown(i)&&portOk(c,i)),i=ok.find(i=>PORT[i].g>=need)??ok.at(-1);
-    if(i===undefined)return false;
-    if(!X.can('transit',PORT[i].setup)){X.did('tpcash',c);return false;}
-    if(!X.pay('transit',()=>ACT.buyTransit({city:c,net:n.id,tier:i})))return false;delete x.g;}
+  else if(!tpCarry(ts)){if(!tpBuy(X,c,Math.max(x.g||0,(R.cityDem[c]||0)-(R.citySrv[c]||0))))return false;delete x.g;}
   x.f=Math.min(8,(x.f||0)+1);x.b=d+Math.min(365,TP_WAIT*2**(x.f-1));x.w=0;x.u=0;X.did('tpput',c);return true;}
+/* A big network that goes dark (48-peering-disputes.js) takes its customers' networks with it, and without transit nobody
+   reaches them: every internet customer minds, in every city. So while a notice is about to run out, or a network is
+   dark, the policy keeps enough transit for what nothing else reaches: backup ports (tp), first where the lost PNIs are,
+   which the weekly steps cancel again once all is reached without them. True while that is so. */
+function tpCover(X,cs,d){const M=S.tx.m,soon=[];let dark=false;
+  for(const id in M){const e=M[id];if(!NET[id]||!txDisW(e.gw))continue;if(txDark(id))dark=true;else if(e.ga>d&&e.ga-d<=TP_PREP)soon.push(id);}
+  if(!dark&&!soon.length)return false;
+  const lost=new Set(NETS.filter(n=>!n.fed&&!R.nt[n.id]).map(n=>n.id)),sum=()=>[...lost].reduce((a,id)=>a+(R.demTo[id]||0),0),now=sum();
+  if(soon.length){const ga=soon.map(id=>M[id].ga);for(const id of txPrev(()=>{for(const id of soon)M[id].ga=d;},()=>{soon.forEach((id,i)=>{M[id].ga=ga[i];});}).ids)lost.add(id);}
+  if([...lost].reduce((a,id)=>a+(NSH[id]||0),0)<1-TP_REACH)return false;
+  // What the ports there are can take of it: their room, less what they carry for networks reached another way too.
+  const cap=t=>t.down>d?0:liveCap(PORT[t.tier].g,t.city,t.site,t.n);
+  let need=sum()*TP_ROOM+Math.max(0,tpUse(S.transit)-now)-S.transit.reduce((a,t)=>a+cap(t),0);if(!(need>0))return true;
+  const w={};for(const p of S.pni)if(lost.has(p.net))w[p.city]=(w[p.city]||0)+pniG(p)*(p.n||1);
+  const L=cs.filter(c=>!S.transit.some(t=>t.city===c)).sort((a,b)=>(w[b]||0)-(w[a]||0)||(R.citySrv[b]||0)-(R.citySrv[a]||0));
+  for(const c of L){if(!(need>0)||X.broke.has('transit'))break;if(!tpBuy(X,c,need))continue;
+    for(const t of S.transit)if(t.city===c){t.pref='low';t.tp=1;need-=cap(t);}X.did('tpput',c);}
+  return true;}
 /* The intern's part of the transit order, every day it runs: watches and falls, then once a week the steps. Without a
    hired intern (or with the transit order off) this never runs: nothing moves. Keep puts back what the policy moved. */
 function tpDay(X){if(!txOn())return;const v=S.tx.pp.tr,d=S.day,W=S.tx.tw;
   if(v==='keep'){if(S.transit.some(t=>t.tp))tpKeep();return;}
-  if(!R||!R.useT)return;const adj=tpAdj(),inc=tpIncs(),cs=opsPops('transit');
+  if(!R||!R.useT)return;const adj=tpAdj(),inc=tpIncs(),cs=opsPops('transit'),cov=tpCover(X,cs,d);
   for(const c of cs){const x=W[c],ts=S.transit.filter(t=>t.city===c);
     if(x&&!(x.w>d)&&!(x.b>d)&&!x.f&&!x.u&&!x.g){delete W[c];continue;}// a watch passed, nothing to remember
     // The watch: the city or a neighbour under TP_SF two days in a row puts the step back.
     if(x&&x.w>d){x.u=[c,...(adj[c]||[])].some(y=>S.pops[y]&&sfBiz(R,y)<TP_SF)?(x.u||0)+1:0;if(x.u>=TP_BAD)tpBack(X,c,ts);continue;}
-    // A city the policy took transit from, with none that carries, under TP_LOW for TP_LOW_D days: transit back.
-    if(tpCarry(ts)||!(ts.some(t=>t.tp)||x&&x.g)||sfBiz(R,c)>=TP_LOW){if(x&&x.u)x.u=0;continue;}
+    // A city the policy took transit from, with none that carries, that customers start to leave: transit back.
+    const near=tpNear(c,adj,inc);if(tpCarry(ts)||!(ts.some(t=>t.tp)||x&&x.g)||sfBiz(R,c)>=(near?TP_LOW:TP_CUST)){if(x&&x.u)x.u=0;continue;}
     const y=x||(W[c]={w:0,b:0,f:0});y.u=Math.min(9,(y.u||0)+1);if(y.u<TP_LOW_D)continue;
     // A held Tier 1 rides out an incident while its grace lasts: the repair ends it, not transit.
-    if(isTier1()&&tpNear(c,adj,inc))continue;
+    if(isTier1()&&near)continue;
     tpBack(X,c,ts);}
   if(d%7)return;
-  for(const [c,ts,up] of tpCands(v,cs,adj,inc).slice(0,TP_N)){const x=W[c]||(W[c]={w:0,b:0,f:0});x.w=d+TP_WATCH;x.u=0;
+  // No port is cancelled while the policy keeps some for a network that is dark, or soon will be.
+  for(const [c,ts,up] of tpCands(v,cs,adj,inc).filter(x=>x[2]||!cov).slice(0,TP_N)){const x=W[c]||(W[c]={w:0,b:0,f:0});x.w=d+TP_WATCH;x.u=0;
     if(up){for(const t of ts)if(t.pref!=='low'){t.pref='low';t.tp=1;}X.did('tpb',c);}
     else{x.g=Math.round(tpPeak(ts));for(const t of ts)ACT.cancelTransit({id:t.id,ok:1});X.did('tpc',c);}}}
 // Back to Keep: every port the policy moved is normal again (a preference set by hand has no tp and stays); the
@@ -112,7 +141,7 @@ TX_POL.tr={o:50,t:N_('transit_policy.row'),vals:TX_TR,nm:v=>tr(TP_L[v][0]),
 // The city panel's line: what the policy does with this city's transit, and what it waits for.
 function tpCityLine(c){if(!txOn()||S.tx.pp.tr==='keep'||!S.pops[c]||!R||!R.useT)return '';const x=S.tx.tw[c],d=S.day,ts=S.transit.filter(t=>t.city===c);let t;
   if(x&&x.w>d)t=tr('transit_policy.city_watch',{date:dateStr(x.w)});else if(x&&x.b>d)t=tr('transit_policy.city_wait',{date:dateStr(x.b)});
-  else if(!ts.length)t=x&&x.g?tr('transit_policy.city_free',{p:pct(TP_LOW),n:TP_LOW_D}):'';
+  else if(!ts.length)t=x&&x.g?tr('transit_policy.city_free',{p:pct(TP_CUST),n:TP_LOW_D}):'';
   else{const up=ts.some(t=>t.pref!=='low');
     if(!up&&S.tx.pp.tr!=='free')t=ts.some(t=>t.tp)?tr('transit_policy.city_backup'):'';
     else if(!up&&!(R.reachNT>0.999))t=tr('transit_policy.city_reach');

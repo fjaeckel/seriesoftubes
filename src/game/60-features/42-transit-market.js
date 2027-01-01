@@ -11,7 +11,8 @@ const TX_VOL=133e3,TX_OPEN=3,TX_NO_DECLINE=180,TX_NO_EXPIRE=90;
 Object.assign(BIZ_T,{tcust:{l:tr('transit_market.transit_customer_a_network_on_the_map'),opts:[100,200,400,800],rate:15,lv:2,net:true}});
 /* The market's state (S.tx), all sparse: m a network's mood towards you (md −100..100)
    and grudge (gu until, gw why, ga the day it takes effect, a notice running until then), na (no peering or PNI ask
-   until) and sg (the day it last signed with you, kept a year: 47-price-cuts.js); war a seller's losses to you in a city ('seller|city': n in the last year, d the last, p its cut); ask the
+   until), sg (the day it last signed with you, kept a year: 47-price-cuts.js) and sr ($ per Gbps you pay it for the traffic
+   over its ratio: 48-peering-disputes.js); war a seller's losses to you in a city ('seller|city': n in the last year, d the last, p its cut); ask the
    open peering and PNI requests; ovr your exceptions (k 'peer' admitted despite the policy, 'cut' depeered); sl the
    game's salt, fixed on its first market day (45-net-ledger.js). */
 const TX_ASK=3,TX_WAR_STEP=0.1,TX_WAR_MAX=0.3,TX_GW=['dep','hike','ratio','vol','fee','push'],TX_ASK_K=['peer','pni'],TX_OVR_K=['peer','cut'];
@@ -43,7 +44,7 @@ function txFix(s){const o=txObj(s.tx),n=txNew(),day=s.day|0,ws=txSaveOn(s),ok=k=
   for(const [k,e] of Object.entries(txObj(o.m))){if(!ok(k)||!e||typeof e!=='object')continue;const x={md:int(e.md,-100,100,0)};
     if(e.gu>day&&TX_GW.includes(e.gw)){x.gu=int(e.gu,day+1,day+1e4,day+1);x.gw=e.gw;if(e.ga>day)x.ga=int(e.ga,day+1,x.gu,day+1);}
     if(e.na>day)x.na=int(e.na,day+1,day+1e4,day+1);if(day-e.sg<TX_WAR_HOLD)x.sg=int(e.sg,day-TX_WAR_HOLD+1,day,day);
-    if(x.md||x.gu||x.na||'sg' in x)n.m[k]=x;}
+    if(ws&&e.sr>0)x.sr=txC(clamp(num(e.sr),0.01,1e5));if(x.md||x.gu||x.na||'sg' in x||x.sr)n.m[k]=x;}
   // A cut stays only where its seller still sells.
   for(const [k,e] of Object.entries(txObj(o.war))){const [sl,c,z]=k.split('|');if(z!==undefined||!isNet(sl)||!isCity(c)||!sellsAt(NET[sl],c)||!e||typeof e!=='object')continue;
     const x={n:int(e.n,0,99,0),d:int(e.d,0,day,0),p:Math.round(clamp(num(e.p),0,TX_WAR_MAX)*100)/100};if(x.n||x.p)n.war[k]=x;}
