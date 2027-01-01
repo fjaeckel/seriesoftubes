@@ -311,7 +311,7 @@ function computeMoney(R2,PX=null){
   const ids=linkIds();for(const b of S.biz){if(capPend(b)||BIZ_T[b.type].orbit)continue;const sf=BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?hsTenQ(R2,b):sfBiz(R2,b.city)*(R2.tgtF[b.id]??1);V.business+=b.bw*b.rate*Math.min(1,sf/0.95)+(b.pt?txPortMo(b):0);}
   if(txOn())V.ix=myIxIncome();else for(const c in S.myIx)V.ix+=S.myIx[c].members.length*MYIX_FEE;
   // Wholesale: fees your PNIs earn, a PearingDB listing (49-paid-peering.js), what you pay for ratios (48-peering-disputes.js).
-  V.pf=txPfMo();C.pdb=txPdbMo();C.settle=txSettleAll(R2);
+  V.pf=txPfMo();C.pdb=txPdbMo();if(txOn())C.settle=txSettleAll(R2);
   // A charter's own users and sites (37-content-core.js).
   for(const f of CX_MONEY)f(R2,V,C);
   if(PX)pieMoney(PX,R2,V);

@@ -18,12 +18,12 @@ const txCont=n=>TX_CONT[n.type]??100;
 /* How many times its size you are, from 1: your internet traffic over what the network moves itself (its share of the
    traffic at TX_VOL). A network holds only a smaller one to its ratio: past its size it needs you as much as you need
    it, and its limit grows with you. */
-const txBigger=n=>Math.max(1,((R&&R.demand)||0)/Math.max(1,(n.share||0)*TX_VOL));
+const txBigger=(n,r=R)=>Math.max(1,((r&&r.demand)||0)/Math.max(1,(n.share||0)*TX_VOL));
 /* Its conditions in Multimode's shape: minMbps (minIx at exchanges, minPni over a PNI), maxRatio ×100 (restrictive
    Tier 1s 2:1, as their published policies ask, selective transit networks 4:1, both times txBigger(), the rest no
    limit) and minShared exchanges. No state: the NET entry and your size say it. */
-function txCond(n,pni){const t=n.type==='t1'||n.type==='t2',r=n.pol==='restrictive'&&n.type==='t1'?200:n.pol==='selective'&&t?400:0;
-  return {minMbps:Math.round(((pni?n.minPni:n.minIx)||0)*1000),maxRatio:r?Math.min(1e5,Math.round(r*txBigger(n))):1e5,minShared:pni?0:1};}
+function txCond(n,pni,rt=R){const t=n.type==='t1'||n.type==='t2',r=n.pol==='restrictive'&&n.type==='t1'?200:n.pol==='selective'&&t?400:0;
+  return {minMbps:Math.round(((pni?n.minPni:n.minIx)||0)*1000),maxRatio:r?Math.min(1e5,Math.round(r*txBigger(n,rt))):1e5,minShared:pni?0:1};}
 // What conditions still miss: fedCondMiss without RPKI, Tier 1 and AI. o: {mbps, ratio, shared}.
 function txMiss(cond,o){const m=[];if(!cond)return m;
   if(o.mbps<cond.minMbps)m.push({l:'mbps',n:cond.minMbps-o.mbps});
@@ -78,7 +78,7 @@ function txMakeUp(n){const e=txGrudge(n.id);if(!e||!['ratio','vol'].includes(e.g
    the traffic, and is nothing while the two of you do not peer. */
 const txSettled=id=>{const e=txOn()&&S.tx.m[id];return e&&e.sr>0?e:null;};
 // The Gbps you send it over its limit (r: the routing, compute()'s own while it runs).
-const txOverG=(n,r=R)=>{const p=txPair(n,r);return Math.max(0,p.out-txCond(n).maxRatio/100*p.in)/1000;};
+const txOverG=(n,r=R)=>{const p=txPair(n,r);return Math.max(0,p.out-txCond(n,false,r).maxRatio/100*p.in)/1000;};
 // What ending its notice or dispute over the ratio costs today: {r: $ per Gbps, mo}, or null.
 function txSettleQ(n){const e=txOn()&&S.tx.m[n.id],g=e&&e.gw==='ratio'&&e.gu>S.day?txOverG(n):0;if(!(g>0))return null;
   const c=txCity(n)||n.pops[0],r=c?txC(txStreet(c,g,n.id)):0;return r>0?{r,mo:Math.round(r*g)}:null;}
@@ -137,8 +137,8 @@ function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];c
 const txLetCan=n=>{if(!txOn()||!n||n.fed||txCust(n.id)||txDark(n.id)||S.tx.ovr[n.id]||!txLetNeed(n))return false;const a=txAskOf(n.id);return !(a&&a.k==='peer');};
 
 /* ---------- what the panels show ---------- */
-// The notice line in its panel (txSees()).
-function txNoticeL(n){const e=txNotice(n.id);return txSettled(n.id)?`<br><b>${txSettleL(n.id)}</b>`:e?`<br><b>${tr('peering_disputes.notice_line',{date:dateStr(e.ga),want:txWant(n,e.gw)})}</b>`:'';}
+// What you pay it and its notice, in its panel (txSees()): one you pay for the ratio may still give notice over something else.
+function txNoticeL(n){const e=txNotice(n.id);return (txSettled(n.id)?`<br><b>${txSettleL(n.id)}</b>`:'')+(e?`<br><b>${tr('peering_disputes.notice_line',{date:dateStr(e.ga),want:txWant(n,e.gw)})}</b>`:'');}
 // Your exception, with its day.
 const txOvrL=o=>{const v={date:dateStr(o.d)};return o.k==='cut'?tr('peering_disputes.ovr_cut',v):tr('peering_disputes.ovr_peer',v);};
 // Under its panel's "how they see you": your exception with its undo, or the depeer / let-in buttons. Room below, so

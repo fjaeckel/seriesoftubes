@@ -169,6 +169,15 @@ test('paying for the traffic over the ratio ends a notice or a dispute; it is bi
   assert.ok(ev('R.usePni.plvl') > 0);
   ev('compute()');
   assert.ok(ev('R.cost.settle') > 0, 'on the bill');
+  ev("{const b=S.biz.find(b=>b.name==='Host');window.__bw=b.bw;b.bw*=30;S.pops.fra.bb.d*=30;S.biz.push({...b,id:uid(),name:'H2',bw:12000});}compute();compute()");
+  assert.ok(ev('txBigger(NET.lvl)') > 1);
+  const bill = ev('R.cost.settle');
+  ev('R=emptyR();compute()');
+  assert.equal(ev('R.cost.settle'), bill, 'the first routing after a load bills the same');
+  ev("S.biz=S.biz.filter(b=>b.name!=='H2');S.biz.find(b=>b.name==='Host').bw=__bw;S.pops.fra.bb.d/=30;compute()");
+  ev("Object.assign(S.tx.m.lvl,{gu:S.day+200,gw:'push',ga:S.day+20})");
+  assert.ok(ev("txNoticeL(NET.lvl).includes(txSettleL('lvl'))&&txNoticeL(NET.lvl).includes(txWant(NET.lvl,'push'))"), 'a notice over something else still shows');
+  ev("txGrudgeEnd('lvl')");
   assert.match(ev('moneyTab()'), new RegExp(ev("tr('peering_disputes.cost_row')")));
   decide(ev, 'lvl', 1);
   assert.equal(ev("!!txNotice('lvl')"), false, 'no new notice while you pay');

@@ -851,6 +851,8 @@ test('transit-free, a Tier 1 about to go dark has backup transit bought first, a
   ev("S.transit=[];for(const c in S.pops)S.tx.tw[c]={w:0,b:0,f:0,g:80};S.tx.pp.tr='free';S.biz.push({id:uid(),city:'fra',name:'Belt & Braces',type:'host',bw:1,rate:1,since:S.day,te:S.day+3650,mood:100,reqs:['twoup']});compute();S.day=101;S.tx.m.lvl={md:0,gu:S.day+200,gw:'ratio',ga:S.day+20}");
   days(ev, 7);
   assert.equal(ev('S.transit.length'), 0, 'three weeks ahead the notice may still be withdrawn');
+  ev("window.__ga=S.tx.m.lvl.ga;S.tx.m.lvl.ga=S.day+5;S.ops.floor=S.cash-PORT[1].setup-10;tpDay(opsShift());S.ops.floor=0;S.tx.m.lvl.ga=__ga");
+  assert.equal(ev('S.transit.length'), 0, 'money for one provider only would break the promise of two: nothing is bought');
   days(ev, 8);
   assert.deepEqual(ports(ev), { fra: 'b', ams: '-', par: '-', lon: '-', mad: '-', bru: '-' }, "a backup port, where Level Tree's PNI is");
   assert.equal(ev("S.biz.every(b=>!(b.reqs||[]).includes('twoup')||REQS.twoup.ok(b))"), true, 'from two providers, as a customer was promised');

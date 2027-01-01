@@ -65,13 +65,14 @@ function tpCands(v,cs,adj,inc){const xh=opsP('transit','x'),L=[];
 const tpTier=(c,g)=>{const ok=PORT.map((P,i)=>i).filter(i=>portShown(i)&&portOk(c,i));return ok.find(i=>PORT[i].g>=g)??ok.at(-1);};
 /* Buys a port in city c for g Gbps, from the order's provider. "Two upstreams" holds with no transit at all and with two,
    never with one, so from none the order would refuse every seller while customers wait: the policy then buys a second,
-   small port from somebody else with the first. */
+   small port from somebody else with the first, or nothing while the money or the router's ports are not enough for both. */
 const tpLone=()=>new Set(S.transit.map(t=>t.net)).size<2&&S.biz.some(b=>(b.reqs||[]).includes('twoup'));
 function tpProv(c){if(!tpLone())return opsProv(c);const has=S.transit.length?S.transit[0].net:null,per=n=>transitPerG(n,c,premOnlyAt(n,c)),pv=opsP('transit','prov'),
   L=NETS.filter(n=>n.id!==has&&sellsAt(n,c)&&opsTransitOk(n,c,['nocog'])).sort((a,b)=>(b.id===pv)-(a.id===pv)||per(a)-per(b));return L.length>(has?0:1)?L[0]:null;}
-function tpBuy(X,c,g){const buy=(n,g)=>{const i=n?tpTier(c,g):undefined;if(i===undefined)return false;
-    if(!X.can('transit',PORT[i].setup)){X.did('tpcash',c);return false;}return X.pay('transit',()=>ACT.buyTransit({city:c,net:n.id,tier:i}));};
-  if(!buy(tpProv(c),g))return false;if(tpLone())buy(tpProv(c),0);return true;}
+function tpBuy(X,c,g){const j=tpLone()&&!S.transit.length?tpTier(c,0):undefined;
+  const buy=(n,g,j)=>{const i=n?tpTier(c,g):undefined;if(i===undefined||j!==undefined&&!portRoom(c,PORT_SLOT(i)+PORT_SLOT(j)))return false;
+    if(!X.can('transit',PORT[i].setup+(j===undefined?0:PORT[j].setup))){X.did('tpcash',c);return false;}return X.pay('transit',()=>ACT.buyTransit({city:c,net:n.id,tier:i}));};
+  if(!buy(tpProv(c),g,j))return false;if(tpLone())buy(tpProv(c),0);return true;}
 // Put a step back (the watch caught it, or service fell): backup ports to normal, or a port bought again at the provider
 // setting, sized to the peak it carried, within the order's budget and over the cash floor. Then the city waits.
 function tpBack(X,c,ts){const W=S.tx.tw,x=W[c]||(W[c]={w:0,b:0,f:0}),d=S.day,tp=ts.filter(t=>t.tp);
