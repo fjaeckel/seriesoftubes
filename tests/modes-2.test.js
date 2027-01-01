@@ -222,6 +222,10 @@ test('Geopolitics freezes hostile borders and makes gatekeepers charge, only in 
   assert.ok(ev("geoPermitDays({a:'sin',b:'mnl',sub:true})") >= 8, 'a cut there waits days for permits');
   assert.ok(ev("geoPermitDays({a:'jed',b:'jib',sub:true,cable:'smw5'})") >= 20 && ev("geoSurveyDays('jed','jib')") > 0, 'the Red Sea waits for Yemen');
   assert.equal(ev("geoSea('jib','mct','aae')"), '', 'the Gulf of Aden is not the Red Sea');
+  // #661: a route over the date line stays in the Pacific.
+  assert.equal(ev("geoSurveyDays('hnl','gum')+geoSea('hnl','gum','aag')"), '0', 'Honolulu–Guam does not pass the Red Sea');
+  assert.equal(ev("geoThrough(geoPath('hnl','tok'),GEO_HORMUZ_BOX)"), false, 'nor Honolulu–Tokyo the Strait of Hormuz');
+  assert.ok(ev("shipPlan({home:'hnl'},{st:0.5},{a:'cts',b:'jax'},{dist:new Map()}).km") < 8000, 'a fault halfway from Sapporo to Jacksonville is near Hawaii');
   assert.ok(!!ev("noTalk('nim','pto')"), 'Niger keeps its border with Benin shut');
   assert.match(ev("geoCityNote('pnh')"), /🗺️/, 'the city panel says who guards the border');
   // Hormuz: what runs through the Strait goes down at once, for weeks; what goes round does not.

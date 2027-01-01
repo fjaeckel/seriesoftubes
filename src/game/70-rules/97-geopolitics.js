@@ -90,9 +90,9 @@ function geoPath(a,b,cid){if(cid){const p=cablePair(cid,a,b);if(p)return p.ll;}
 // Where a link you have runs: your own cable (or a route on your system) by the glass it was laid as, not a fresh sea route.
 const geoLinkPath=l=>l.own&&l.sub&&Array.isArray(l.seaPath)?l.seaPath:geoPath(l.a,l.b,l.cable);
 // Does a path pass through a box [lon0,lat0,lon1,lat1]? Segments are sampled, so a cable passing between two
-// waypoints counts.
-function geoThrough(pts,[x0,y0,x1,y1]){if(!pts)return false;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/0.25));
-  for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true;}}return false;}
+// waypoints counts, and go the short way round, so one across the Pacific stays there (#661).
+function geoThrough(pts,[x0,y0,x1,y1]){if(!pts)return false;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=seaLon(bx-ax),dy=by-ay,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/0.25));
+  for(let k=0;k<=n;k++){const x=seaLon(ax+dx*k/n),y=ay+dy*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true;}}return false;}
 // Which contested waters a subsea link (or a planned cable) lies in, the Red Sea first: it waits longest.
 function geoSea(a,b,cid,p=geoPath(a,b,cid)){return geoThrough(p,GEO_RED_BOX)?'red':geoWaters(a,b);}
 // Extra days a repair ship waits for permits on a cut subsea link (added to the usual shallow-water permit). ref: the

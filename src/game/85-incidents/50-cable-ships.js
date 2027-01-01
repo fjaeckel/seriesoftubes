@@ -28,7 +28,7 @@ const shipFrom=(i,l)=>shipDij({[l.a]:i.st*l.km,[l.b]:(1-i.st)*l.km});
 function shipZone(D){let best=null,bd=Infinity;for(const s of SHIPS){if(s.club==='prv')continue;const d=D.dist.get(s.home)??Infinity;if(d<bd){bd=d;best=s.club;}}return best;}
 // Sailing distance for a ship, and the timetable if it left today.
 function shipPlan(s,i,l,D){let km=D.dist.get(s.home);
-  if(!(km<Infinity)){const A=CITY[l.a],B=CITY[l.b],H=CITY[s.home];km=Math.round(hav(H.lon,H.lat,A.lon+(B.lon-A.lon)*i.st,A.lat+(B.lat-A.lat)*i.st)*1.4);}
+  if(!(km<Infinity)){const A=CITY[l.a],B=CITY[l.b],H=CITY[s.home];km=Math.round(hav(H.lon,H.lat,A.lon+seaLon(B.lon-A.lon)*i.st,A.lat+(B.lat-A.lat)*i.st)*1.4);}
   const sail=Math.max(1,Math.ceil(km/SHIP_KMD)),dep=S.day,arr=dep+SHIP_MOB_D+sail,done=arr+(i.sp||0)+(i.sw||4);return {s,km:Math.round(km),dep,arr,done,back:done+sail};}
 // The way a ship sails to the fault: the cable endpoint it comes in by (following the shortest route back from its port).
 function shipEnd(s,l,D){let c=s.home;

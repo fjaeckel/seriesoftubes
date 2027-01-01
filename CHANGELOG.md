@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- With Geopolitics on, subsea cables across the Pacific, such as Honolulu to Guam, no longer count as running through the Red Sea or the Strait of Hormuz (#661). They had got the Red Sea warning, extra survey days and longer repairs, and trouble in Hormuz could cut them.
+
 ## [5.22.1] — 2026-12-31
 
 - The redundancy check of a link is readable in dark mode again when the link's failure would cost traffic or cut a city off; the text was light on a bright card (#659).
