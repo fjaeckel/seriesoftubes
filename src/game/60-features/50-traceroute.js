@@ -77,10 +77,10 @@ function trSky(id){const f=trSkyList().find(x=>x.id===id),b=f&&S.biz.find(x=>x.i
     else hop(`dish.${h.city}.${me}`,ip(hstr(h.city),6),ms,tr('traceroute.sky_down',{city:CITY[h.city].name}));}
   const fm=pieFiberMs(f);
   return {text:lines.join('\n'),why:isFinite(fm)?tr('traceroute.sky_why',{o:pieMs(f.ms||0),f:pieMs(fm)}):tr('traceroute.sky_why_nofiber',{o:pieMs(f.ms||0)}),asPath:null};}
-// How well an end of the trace matches what was typed, as in the find box: a network by name or AS number, a city by its code too.
+// How well an end of the trace matches what was typed, as in the find box: a network by name or AS number, a city by its code too. 0 is exact.
 function trScore(v,q,label){const i=v.indexOf(':'),k=v.slice(0,i),id=v.slice(i+1);
   if(k==='net'){const n=NET[id],a=q.replace(/^as(?=\d)/,''),s=String(n.asn);return /^\d+$/.test(a)?(s===a?0:s.startsWith(a)?2:-1):findScore(fold(n.name),q);}
-  if(k==='city'){const e=findIndex().find(x=>x.id===id),s=e?cityScore(e,q):-1;return id===q?0:id.startsWith(q)&&(s<0||s>1)?1:s;}
+  if(k==='city'){const e=findIndex().find(x=>x.id===id),s=e?cityScore(e,q):-1;return id===q||e&&e.name===q?0:id.startsWith(q)&&(s<0||s>1)?2:s<0?s:s+1;}
   return findScore(fold(label),q);}
 function traceModal(src,to,mode){const pops=Object.keys(S.pops).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));src=src&&S.pops[src]?src:UI.trFrom&&S.pops[UI.trFrom]?UI.trFrom:S.home&&S.pops[S.home]?S.home:pops[0];
   const nets=NETS.slice().sort((a,b)=>a.name.localeCompare(b.name)),t=to||UI.trTo||'net:ggl';UI.trFrom=src;UI.trTo=t;mode=TR_MODES.includes(mode)?mode:UI.trMode||'normal';UI.trMode=mode;

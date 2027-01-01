@@ -23,10 +23,10 @@ function pbDraw(){const box=pbOn().parentNode,sel=box.querySelector('select'),ra
     .map(([h,os])=>[h,q?os.map(o=>[find(o.value,q,o.text),o]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]):os.map(o=>[0,o])]).filter(g=>g[1].length);
   if(q)gs.sort((a,b)=>a[1][0][0]-b[1][0][0]);
   $('pbList').innerHTML=gs.map(([h,rows])=>`<div role="group"${h?` aria-label="${esc(h)}"`:''}>${h?`<div class="findh" aria-hidden="true">${esc(h)}</div>`:''}${rows.map(([,o])=>`<div class="pbo" role="option" id="pbo${n++}" data-v="${esc(o.value)}" aria-selected="${o.selected}">${esc(o.text)}</div>`).join('')}</div>`).join('')||`<p class="meta">${tr('find.nothing_matches_q',{q:esc(raw)})}</p>`;
-  $('pbList').scrollTop=0;const rows=pbRows();pbAt(q?0:Math.max(0,rows.findIndex(r=>r.dataset.v===sel.value)));}
+  const rows=pbRows();pbAt(q?0:Math.max(0,rows.findIndex(r=>r.dataset.v===sel.value)));}
 const pbRows=()=>[...$('pbList').querySelectorAll('.pbo')];
 function pbAt(i){const rows=pbRows(),r=rows[Math.max(0,Math.min(rows.length-1,i))],was=$('pbList').querySelector('.on');if(was)was.classList.remove('on');
-  if(!r){$('pbIn').removeAttribute('aria-activedescendant');return;}r.classList.add('on');$('pbIn').setAttribute('aria-activedescendant',r.id);if(i&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});}
+  if(!r){$('pbIn').removeAttribute('aria-activedescendant');return;}r.classList.add('on');$('pbIn').setAttribute('aria-activedescendant',r.id);if(r===rows[0])$('pbList').scrollTop=0;else if(r.scrollIntoView)r.scrollIntoView({block:'nearest'});}
 function pbPick(r){const box=pbOn().parentNode,sel=box.querySelector('select');sel.value=r.dataset.v;box.querySelector('.pbb span').textContent=r.textContent;pbShut(byKeys);}
 document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.closest(s),b=c('.pbb'),d=pbOn();
   if(b){if(d&&d.parentNode===b.parentNode)pbShut();else pbOpen(b.parentNode);return;}
@@ -36,7 +36,8 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 document.addEventListener('input',e=>{if(e.target.id==='pbIn')pbDraw();});
 document.addEventListener('keydown',e=>{const up=e.key==='ArrowUp',ar=up||e.key==='ArrowDown';
   if(!pbOn()){const b=ar&&e.target.closest&&e.target.closest('.pbb');if(b){e.preventDefault();pbOpen(b.parentNode);}return;}
-  if(e.isComposing)return;
+  // Keys of a half-typed Japanese, Chinese or Korean word are the keyboard's: Escape there must not reach the window either.
+  if(e.isComposing){e.stopPropagation();return;}
   // Escape closes the list, not the window it is in.
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pbShut(true);return;}
   if(e.target.id!=='pbIn')return;const rows=pbRows(),at=rows.findIndex(r=>r.classList.contains('on'));

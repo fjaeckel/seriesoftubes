@@ -555,7 +555,7 @@ test('Routing & DDoS opens the traceroute', () => {
 test('the traceroute pickers are alphabetical and searchable: name, city code, country, AS number', () => {
   const { dom, ev, errors } = load();
   const doc = dom.window.document, $ = (id) => doc.getElementById(id);
-  ev(sandbox + ";S.cash=1e9;ACT.launchBB({city:'fra'});for(const city of ['ams','par'])ACT.buildPop({city});traceModal('fra','net:ggl')");
+  ev(sandbox + ";S.cash=1e9;ACT.launchBB({city:'fra'});for(const city of ['ams','par','mao','man'])ACT.buildPop({city});traceModal('fra','net:ggl')");
   const nets = JSON.parse(ev("JSON.stringify([...document.querySelectorAll('#trTo option')].filter(o=>o.value.startsWith('net:')).map(o=>NET[o.value.slice(4)].name))"));
   assert.deepEqual(nets, [...nets].sort((a, b) => a.localeCompare(b)));
   const open = (id) => doc.querySelector(`[data-pb=${id}] .pbb`).click();
@@ -568,6 +568,8 @@ test('the traceroute pickers are alphabetical and searchable: name, city code, c
   assert.equal(type('AS' + asn)[0], 'net:cog');
   assert.equal(type(String(asn))[0], 'net:cog');
   assert.equal(type('ams')[0], 'city:ams', 'a city by its code');
+  assert.equal(type('man')[0], 'city:man', 'an exact code goes before Manaus');
+  type('ams');
   key('Enter');
   assert.equal($('pbIn'), null, 'picking closes the list');
   assert.equal($('trTo').value, 'city:ams');
