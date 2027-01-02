@@ -118,6 +118,12 @@ test('security clearance: a POP in a rival bloc refuses it, a granted one opens 
   assert.deepEqual(errors, []);
 });
 
+test('a Western security clearance never rules out Tier 1: every network is in reach without a POP in a rival bloc (#665)', () => {
+  const { ev } = load();
+  const lost = js(ev, `(()=>{const ok=n=>n.pops.some(c=>!CITY[c].off&&!govRivals('w',GOV_BLOC[CITY[c].cc])),in_=new Set(NETS.filter(ok).flatMap(n=>[...CONE_S[n.id]]));return NETS.filter(n=>!in_.has(n.id)).map(n=>n.id);})()`);
+  assert.deepEqual(lost, [], 'give these a PoP outside China, Hong Kong, Russia and Belarus, or an upstream that has one');
+});
+
 test('sovereign orbit capacity lands only at home; state carriers take what you do not sign; TETRA replacements slip; disasters call', () => {
   const { ev, errors } = load();
   ev("beginGame('Sky','fra',{mode:'normal',preset:'oncall',rules:{gates:'open',mods:['gov']}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;S.monkey&&(S.monkey.next=1e9)");

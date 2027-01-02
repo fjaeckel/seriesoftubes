@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-- China Moble and Bye-du are now available for PNIs in Singapore.
+- China Moble and Bye-du now offer PNIs in Singapore (#665). Before, they only peered in Hong Kong and mainland China, so a network with a Western security clearance, which cannot have a POP in either, could not reach Tier 1.
 - The game now speaks Simplified Chinese (简体中文). It follows your browser's language, or pick it under Settings or on the title screen; browsers set to Traditional Chinese start in English. Networking terms such as peering and transit stay in English, and cities and countries show their English name with the Chinese one in brackets.
 - With Geopolitics on, subsea cables across the Pacific, such as Honolulu to Guam, no longer count as running through the Red Sea or the Strait of Hormuz (#661). They had got the Red Sea warning, extra survey days and longer repairs, and trouble in Hormuz could cut them.
 - Swakopmund is on the map, and Namibia's subsea cables Equi-yes and WACS-a-Mole now land there instead of in Windhoek (#496). You can build a POP in Swakopmund; Windhoek is 260 km inland, by wave or dark fiber. Waves you already have to Windhoek keep their cable and run on over land.
