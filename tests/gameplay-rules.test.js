@@ -340,6 +340,7 @@ test('N7: presence is real: PoPs are cities, exchange ports only where the netwo
   fail('N7', J("NETS.filter(n=>!n.pops.length||n.pops.some(c=>!CITY[c])||new Set(n.pops).size!==n.pops.length).map(n=>n.id)"), 'PoPs are real, distinct city ids');
   const bad = J(`NETS.filter(n=>Array.isArray(n.ix)).flatMap(n=>n.ix.filter(c=>!XIXM[c]&&(!CITY[c]||!CITY[c].ix||!n.pops.includes(c))).map(c=>n.id+':'+c))`).filter((k) => !ex('N7', k));
   fail('N7', bad, 'an exchange port needs an exchange in that city and a PoP there');
+  assert.deepEqual(J("['cmb','byd'].filter(id=>!NET[id].pops.includes('sin'))"), [], 'China Moble and Bye-du offer PNIs in Singapore');
 });
 
 test('N8: a POP\'s traffic to the networks that sell to homes goes mostly to those whose users live near it (#48)', () => {
