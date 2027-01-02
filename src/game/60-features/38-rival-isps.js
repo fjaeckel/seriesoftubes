@@ -270,7 +270,7 @@ function rvDay(d){if(!rvMode())return;if(!S.rv)S.rv=rvNew(S);const V=S.rv;
   rvRaceDay(d);rvStuntDay(d);rvMovesDay(d);
   // A rival's customers get fed up: one calls you, in a city where you both are.
   if(d>=V.fu){V.fu=d+45+Math.floor(rvU('fu|'+d)*40);const ws=[0,1,2].filter(w=>rvLive(w)&&rvD(w).fed&&rvMine(w).length);
-    if(ws.length&&S.offers.length<8){const w=ws[Math.floor(rvU('fw|'+d)*ws.length)],cs=rvMine(w),c=cs[Math.floor(rvU('fc|'+d)*cs.length)],o=rvOffer(c,'fu|'+d,d+20);
+    if(ws.length&&S.offers.length-boomN()<8){const w=ws[Math.floor(rvU('fw|'+d)*ws.length)],cs=rvMine(w),c=cs[Math.floor(rvU('fc|'+d)*cs.length)],o=rvOffer(c,'fu|'+d,d+20);
       if(o){o.rvW=w;o.rvK='fu';S.offers.push(o);toast(`${rvIcon(w)} ${rvHead(rvD(w).fu,'fh|'+d,{name:esc(o.name),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}}}
   // A takeover offer lapses: its customers scatter. Those you passed on call you now and then; a new rival moves in.
   if(V.bust&&V.bust.until<=d)rvBustEnd(false);
@@ -336,7 +336,7 @@ function rvBustEnd(bought,quiet){const V=S.rv,B=V.bust,x=V.r[B.w];V.bust=null;
   x.n=0;x.cities=[];x.l=[];x.bd=[];x.ad={};rvGone(B.w);}
 // An orphan of a bust rival calls: an offer at today's price, in one of your POPs (where the rival was, if any).
 function rvOrphan(d){const V=S.rv,C=V.sc;if(!C||d<C.nx)return;if(!(C.n>0)||!V.r[C.w]||!V.r[C.w].out){V.sc=null;return;}C.nx=d+6+Math.floor(rvU('scn|'+d)*8);
-  const x=V.r[C.w],pops=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)).sort(),both=pops.filter(c=>rvRoots(x).includes(c)),at=both.length?both:pops;if(!at.length||S.offers.length>=10)return;
+  const x=V.r[C.w],pops=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)).sort(),both=pops.filter(c=>rvRoots(x).includes(c)),at=both.length?both:pops;if(!at.length||S.offers.length-boomN()>=10)return;
   const c=at[Math.floor(rvU('scc|'+d)*at.length)],o=rvOffer(c,'sc|'+d,d+20);C.n--;if(!C.n)V.sc=null;if(!o)return;o.rvW=C.w;o.rvK='ex';S.offers.push(o);
   toast(`${RV_ROSTER[x.k].i} ${rvHead(RV_ORPHAN,'sch|'+d,{name:esc(o.name),rival:esc(RV_ROSTER[x.k].n),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}
 // Where a bust rival was: its footprint is gone (x.cities empty), so its seed city stands in.
@@ -365,7 +365,7 @@ function rvStuntDay(d){const V=S.rv,P=V.st;
         [{l:tr('rivals.dp_pay',{fee:fmt$(fee)}),act:'rvDepeer',args:{a:'pay'}},{l:tr('rivals.dp_route',{cost:fmt$(C.route)}),act:'rvDepeer',args:{a:'route'}},{l:tr('rivals.dp_bluff'),act:'rvDepeer',args:{a:'bluff'}}]);return;}}
   else{const w=pickW('dn','ow');if(w>=0){const mine=rvMine(w),reg=CITY[mine[Math.floor(rvU('or|'+d)*mine.length)]].reg,until=d+2+Math.floor(rvU('ou|'+d)*3);
     V.st={k:'dn',w,reg,from:d,until};const cs=mine.filter(c=>CITY[c].reg===reg),n=2+(rvU('on|'+d)<0.5?1:0);let k=0;
-    for(let i=0;i<n&&S.offers.length<10;i++){const o=rvOffer(cs[Math.floor(rvU('oc|'+d+'|'+i)*cs.length)],'dn|'+d+'|'+i,d+10);if(!o)break;o.rvW=w;o.rvK='dn';S.offers.push(o);k++;}
+    for(let i=0;i<n&&S.offers.length-boomN()<10;i++){const o=rvOffer(cs[Math.floor(rvU('oc|'+d+'|'+i)*cs.length)],'dn|'+d+'|'+i,d+10);if(!o)break;o.rvW=w;o.rvK='dn';S.offers.push(o);k++;}
     toast(`${rvIcon(w)} ${rvHead(rvD(w).dn,'dnh|'+d,{reg:REG[reg]})}${k?'<br>'+trn('rivals.refugees',k,{date:dateStr(d+10)}):''}`,k?'goal':'',k?[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]:[]);if(k)sfx('coin');return;}}
   V.nx=d+7;}// nothing fit today: try again in a week
 // A price war by w on the continent where most of your customers in its footprint are (false: nowhere to wage it).

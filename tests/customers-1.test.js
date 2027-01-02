@@ -953,3 +953,50 @@ test('#187 old saves load as Global backbone; scenarios ignore charters', () => 
   assert.deepEqual(errors, []);
 });
 })();
+
+// ─── ai-boom ───────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+// The AI boom (38-ai-boom.js): more and bigger AI circuits each year, beside the ordinary offers and never in their place.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+
+const start = (cs) => `ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e10;S.lvl=4;S.nextFail=1e9;S.nextEvent=1e9;for(const c of ${JSON.stringify(cs)})ACT.buildPop({city:c});compute()`;
+const spawn = (ev, day, n, boom = false) => JSON.parse(ev(`(()=>{S.day=${day};const out=[];for(let i=0;i<${n};i++){S.offers=[];spawnOffer(${boom});out.push(...S.offers);}S.offers=[];return JSON.stringify(out);})()`));
+const US = ['nyc', 'ash', 'chi', 'dal', 'sea', 'atn'];
+
+test('AI boom: the day draws its offers beside the ordinary ones, bigger and cheaper per Gbps, and a scenario has none', () => {
+  const { ev, errors } = load({ seed: 5 });
+  ev(start(US));
+  // Days of calls in year 5, every offer turned down at once: what came from the boom, and what came anyway.
+  const days = (scn) => JSON.parse(ev(`(()=>{const day=dayOf(5,1,1);S.scn=${scn ? '{id:SCN[0].id,rules:{}}' : 'null'};const o={boom:0,ai:0,rest:0};
+    for(let i=0;i<300;i++){S.day=day;S.offers=[];S.cash=1e10;for(const _ of dayPost(day));for(const x of S.offers)o[x.boom?'boom':AI_X[x.type]?'ai':'rest']++;}S.scn=null;S.offers=[];return JSON.stringify(o);})()`));
+  const now = days(false), scn = days(true);
+  assert.ok(now.boom > now.ai, `more AI calls: ${now.ai} ordinary, ${now.boom} from the boom`);
+  assert.equal(scn.boom, 0);
+  // A desk full of the boom's offers still takes ordinary ones.
+  assert.equal(ev("S.offers=[1,2,3].map(i=>({id:'b'+i,type:'gpu',city:'nyc',boom:1}));const _n=ofN();S.offers=[];_n"), 0);
+  const y5 = ev('dayOf(5,0,10)'), plain = spawn(ev, y5, 500), boom = spawn(ev, y5, 1500, true);
+  assert.ok(boom.length && boom.every((o) => o.boom && ev(`!!AI_X['${o.type}']`)), 'only AI kinds');
+  assert.ok(plain.every((o) => !o.boom && !(ev(`!!AI_X['${o.type}']`) && o.bw > ev(`Math.max(...BIZ_T['${o.type}'].opts)`))), 'ordinary sizes as ever');
+  assert.ok(boom.some((o) => o.bw === 25600), 'DCIs in the tens of terabits');
+  assert.equal(ev("aiVol('hyper',6400)"), 1);
+  // Growing into a big size gets the same volume price.
+  assert.ok(ev("(()=>{const b={type:'hyper',bw:12800,rate:1000};clGrow(b);const big=b.rate;b.bw=12800;aiResize(b,25600);return big<850&&big>700&&Math.abs(b.rate-1000)<3;})()"), 'and the old one back when it shrinks');
+  assert.deepEqual(errors, []);
+});
+
+test('AI boom: a campus that opens in year 3 calls for nothing before it, and never in a scenario', () => {
+  const { ev, errors } = load({ seed: 5 });
+  // A campus of year 3 alone in its city, next to an open campus so AI WANs have somewhere to go.
+  const c = ev("MEGA.find(m=>m.on===3&&MEGA.filter(x=>x.c===m.c).length===1).c");
+  ev(start([c, 'nyc', 'ash', 'chi']));
+  const mega = JSON.parse(ev('JSON.stringify(Object.keys(BIZ_T).filter(t=>BIZ_T[t].mega))'));
+  const at = (os) => os.filter((o) => mega.includes(o.type) && (o.sites || [o.city, o.city2]).includes(c));
+  assert.equal(at(spawn(ev, ev('dayOf(2,11,20)'), 800)).length, 0, 'not in year 2');
+  assert.ok(at(spawn(ev, ev('dayOf(3,0,5)'), 800)).length > 0, 'it calls from year 3');
+  assert.match(ev(`S.day=dayOf(2,0,1);megaList('${c}')`), /3/);
+  assert.equal(ev(`S.scn={id:SCN[0].id,rules:{}};S.day=dayOf(3,0,5);megaList('${c}')+megaOn().some(m=>m.on)`), 'false');
+  assert.deepEqual(errors, []);
+});
+})();

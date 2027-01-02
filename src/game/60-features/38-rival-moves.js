@@ -197,7 +197,7 @@ function rvCfEnd(a){const V=S.rv,C=rvCf();V.cf=null;if(!C)return;const {b,w}=C,x
   const fee=Math.round(bizMo(b)*2);S.cash+=fee;if(x.k==='cs'&&!RV_FIB.includes(b.type)&&rvKind(b.type))V.bk={w,name:b.name,t:b.type,bw:b.bw,c:b.city,rate:Math.round(b.rate/(b.rvc||1)),d:S.day+90+Math.floor(rvU('bk|'+b.id)*60)};
   rvTake(w,b,'cheap');toast(`${rvIcon(w)} ${rvHead(RV_CF_GONE,'cg|'+b.name,{...v,fee:fmt$(fee)})}`,'bad');}
 // A customer that left for Cheapskate's prices comes back, fed up, at what it paid you.
-function rvBack(d){const V=S.rv,K=V.bk;if(!K||d<K.d)return;V.bk=null;if(!rvLive(K.w)||!S.pops[K.c]||!BIZ_T[K.t]||S.offers.length>=10||S.biz.some(b=>b.name===K.name))return;
+function rvBack(d){const V=S.rv,K=V.bk;if(!K||d<K.d)return;V.bk=null;if(!rvLive(K.w)||!S.pops[K.c]||!BIZ_T[K.t]||S.offers.length-boomN()>=10||S.biz.some(b=>b.name===K.name))return;
   const o={id:uid(),city:K.c,city2:null,name:K.name,type:K.t,bw:K.bw,rate:K.rate,mk:mkt(),reqs:[],exp:d+25,rvW:K.w,rvK:'fu'};S.offers.push(o);
   toast(`${rvIcon(K.w)} ${tr('rivals.back_fed_up',{name:esc(K.name),rival:esc(rvName(K.w))})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}
 /* The supply chain: a rival corners a kind of hardware (your price goes up, a new dig waits longer), then often dumps
