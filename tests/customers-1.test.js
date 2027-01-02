@@ -982,7 +982,7 @@ test('AI boom: the day draws its offers beside the ordinary ones, bigger and che
   assert.ok(boom.some((o) => o.bw === 25600), 'DCIs in the tens of terabits');
   assert.equal(ev("aiVol('hyper',6400)"), 1);
   // Growing into a big size gets the same volume price.
-  assert.ok(ev("(()=>{const b={type:'hyper',bw:12800,rate:1000};clGrow(b);return b.bw===25600&&b.rate<850&&b.rate>700;})()"));
+  assert.ok(ev("(()=>{const b={type:'hyper',bw:12800,rate:1000};clGrow(b);const big=b.rate;b.bw=12800;aiResize(b,25600);return big<850&&big>700&&Math.abs(b.rate-1000)<3;})()"), 'and the old one back when it shrinks');
   assert.deepEqual(errors, []);
 });
 

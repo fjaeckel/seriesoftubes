@@ -69,7 +69,7 @@ const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 // A transit customer grows a port step at a time, up to what your customer level sells.
 function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;
   if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txBuyCap()||!txPortGrow(b,up))return false;b.bw=up;return true;}
-  const was=b.bw,up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;aiGrew(b,was);return true;}
+  const was=b.bw,up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;aiResize(b,was);return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
   if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v)+rvGot(b));return;}
@@ -79,7 +79,7 @@ function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clW
   if(k==='moved'){const reg=CITY[b.city].reg,to=Object.keys(S.pops).filter(c=>c!==b.city&&CITY[c].reg===reg&&bizCity(c)).sort();
     const c2=to.length&&clR(b,'stay')<0.5?clPick(to,b,'to'):null;
     if(c2){const from=CITY[b.city].name;b.city=c2;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.moved_stays',{name:v.name,from:esc(from),to:esc(CITY[c2].name)}));return;}}
-  if(k==='multi'&&b.bw>=2){const keep=(T.net?TX_STEP:T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2;b.bw=keep;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
+  if(k==='multi'&&b.bw>=2){const keep=(T.net?TX_STEP:T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2,was=b.bw;b.bw=keep;aiResize(b,was);clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
   clGone(b,k);out.lost.push(tr(CL_WHY[k].left,v)+rvGot(b));}
 
 /* Wholesale. A transit customer keeps its signed price, or pays

@@ -984,6 +984,7 @@ test('F17: the AI boom only adds, and scenarios have none (#626)', () => {
   const kinds = (os) => os.filter(([t]) => !g.ev(`!!AI_X['${t}']`)).length, y1 = kinds(run('10', 'null')), y5 = kinds(run('dayOf(5,0,10)', 'null'));
   assert.ok(y5 > y1 * 0.85, `F17: ordinary offers keep their share: ${y1} of 400 in year 1, ${y5} in year 5`);
   assert.equal(g.ev('S.day=dayOf(5,0,10);S.scn={id:SCN[0].id,rules:{}};const _b=aiBoom()+"|"+megaOn().length;S.scn=null;_b'), `1|${g.ev('MEGA.filter(m=>!m.on).length')}`, 'F17: no boom in a scenario');
+  assert.equal(g.ev("S.charter='hyper';const _h=aiBoom();S.charter='global';_h"), 1, 'F17: no boom for a Hyperscaler');
   assert.ok(g.ev('aiBoom()') > 1 && g.ev('aiBoom()') <= 3, 'F17: three times year 1 at most');
   assert.deepEqual(g.errors, []);
 });
