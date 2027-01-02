@@ -1,20 +1,27 @@
-/* ---------- The AI boom: giant AI circuits grow with the calendar ----------
-   Real AI data center capex roughly doubled in 2024 and kept climbing through 2027, so demand for giant AI circuits is a
-   multiplier of the in-game year: about today's level in year 1, steeply more through years 2 to 5, then flat. It is a
-   pure function of the day (no state, nothing saved): old saves simply land in their year's boom. Scenarios and the
-   weekly challenge keep year-1 demand, so their scores stay comparable (M4). */
-const AI_BOOM=[1,2,3.5,5,6];
-const aiBoom=()=>S&&!S.scn?AI_BOOM[Math.min(AI_BOOM.length,cal(S.day).y)-1]:1;
-/* Per AI customer type: w its weight in the offer pool before the boom, n0 how many of its sizes (smallest first) call in
-   year 1. The boom adds bigger sizes and more offers; the smallest sizes never go away. */
-const AI_T={gpu:{w:2,n0:2},ai:{w:2,n0:2},hyper:{w:2,n0:3},aiwan:{w:2,n0:2},mtrain:{w:1,n0:3},ingest:{w:1,n0:3}};
-const aiOpts=t=>{const T=BIZ_T[t],A=AI_T[t];return A?T.opts.slice(0,Math.min(T.opts.length,A.n0+Math.round((aiBoom()-1)/1.5))):T.opts;};
-// Bigger circuits pay less per Gbps (as waves do, F8): anything up to 1.6T pays as ever, 25.6T a bit over half.
-const aiVol=bw=>Math.min(1,Math.pow(1600/Math.max(1,bw),0.2));
-// Campuses open over the calendar (MEGA[].on, a year; none means from the start). Only open ones call.
-const megaOn=()=>{const y=cal(S.day).y;return MEGA.filter(m=>(m.on||1)<=y);};
-const megaAt=(c,on=megaOn())=>on.some(m=>m.c===c);
-// New Year's Day: the boom's new level, and the campuses opening this year (classic games from level 3, where AI calls).
+/* ---------- The AI boom: more and bigger AI circuits each year ----------
+   Real spending on AI data centers roughly doubled in 2024 and kept climbing, so demand for giant AI circuits follows the
+   in-game year. The boom only adds: its offers are drawn beside the ordinary ones (dayPost(), 10-day-tick.js) and wait in
+   room of their own, so a small network sees as many ordinary customers as ever. aiBoom() is how many AI circuits call,
+   against year 1. It is a pure function of the day, so old saves land in their year. Scenarios and the weekly challenge
+   have no boom and only the first campuses, so their scores stay comparable (M4); a Hyperscaler's runs are its own. */
+const AI_BOOM=[1,1.5,2,2.5,3],AI_OPEN=4;
+const boomYear=()=>S&&!S.scn?cal(S.day).y:1;
+const aiBoom=()=>AI_BOOM[Math.min(AI_BOOM.length,boomYear())-1];
+// The boom's kinds, and the sizes past their ordinary ones (BIZ_T[].opts) its offers reach, one more each year from year 2.
+const AI_X={gpu:[1600,3200],ai:[3200,6400,12800],hyper:[12800,25600],aiwan:[25600],mtrain:[12800],ingest:[]};
+const aiOpts=t=>BIZ_T[t].opts.concat(AI_X[t].slice(0,boomYear()-1));
+// Past the ordinary sizes a circuit pays less per Gbps, as waves do (F8): four times the biggest pays about 2.6 times as much.
+const aiVol=(t,bw)=>{const o=BIZ_T[t].opts;return Math.min(1,Math.pow(o[o.length-1]/bw,0.3));};
+// An AI customer that grows past those sizes gets the same volume price, or growing would be the way round it.
+const aiGrew=(b,was)=>{if(AI_X[b.type]&&aiBoom()>1)b.rate=Math.round(b.rate*aiVol(b.type,b.bw)/aiVol(b.type,was));};
+// The boom's offers waiting: lists with a limit of their own leave them out.
+const boomN=()=>S.offers.reduce((a,o)=>a+(o.boom?1:0),0);
+// Campuses open over the calendar (MEGA[].on). Only open ones call.
+const megaOn=()=>{const y=boomYear();return MEGA.filter(m=>(m.on||1)<=y);};
+// The campuses a city's panel names: the open ones, and those to come with their year (a scenario has none to come).
+const megaList=c=>MEGA.filter(m=>m.c===c&&(!S.scn||!m.on)).map(m=>`<b>${esc(m.n)}</b>`+((m.on||1)>boomYear()?' '+tr('ai_boom.opens_in_year',{y:m.on}):'')).join(', ');
+// New Year's Day, from level 3, where AI calls: the boom's new level, and the campuses opening (yours first, three by name).
 function aiBoomDay(d){const c=cal(d);if(c.m!==0||c.d!==1||c.y<2||hyper()||S.scn||lvl()<3)return;
-  if(c.y<=AI_BOOM.length)ntc('world',tr('ai_boom.year_grows',{x:AI_BOOM[c.y-1]}),'');
-  const op=MEGA.filter(m=>m.on===c.y);if(op.length)ntc('world',tr('ai_boom.campuses_open',{list:op.map(m=>`<b>${esc(m.n)}</b> (${CITY[m.c].name})`).join(', ')}),'');}
+  if(c.y<=AI_BOOM.length)ntc('world',tr('ai_boom.year_grows',{x:AI_BOOM[c.y-1].toLocaleString(LANG)}),'');
+  const op=MEGA.filter(m=>m.on===c.y).sort((a,b)=>!!S.pops[b.c]-!!S.pops[a.c]),n=op.length-3,list=op.slice(0,3).map(m=>`<b>${esc(m.n)}</b> (${CITY[m.c].name})`).join(', ');
+  if(op.length)ntc('world',n>0?trn('ai_boom.campuses_open_more',n,{list}):tr('ai_boom.campuses_open',{list}),'');}

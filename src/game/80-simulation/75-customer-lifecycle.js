@@ -69,7 +69,7 @@ const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 // A transit customer grows a port step at a time, up to what your customer level sells.
 function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;
   if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txBuyCap()||!txPortGrow(b,up))return false;b.bw=up;return true;}
-  const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
+  const was=b.bw,up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;aiGrew(b,was);return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
   if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v)+rvGot(b));return;}

@@ -977,6 +977,17 @@ test('F10: growth goes sideways, plus one paid way up (#61, #323)', () => {
   fail('F10', J("MEGA.filter(m=>!CITY[m.c]).map(m=>m.c)"), 'campuses sit in real cities');
 });
 
+test('F17: the AI boom only adds, and scenarios have none (#626)', () => {
+  const g = load({ seed: 17 }), run = (day, scn) => JSON.parse(g.ev(`(()=>{let s=99;const R0=Math.random;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;S.day=${day};S.scn=${scn};
+    const out=[];for(let i=0;i<400;i++){S.offers=[];spawnOffer();out.push(...S.offers.map(o=>[o.type,o.bw]));}Math.random=R0;S.scn=null;S.offers=[];return JSON.stringify(out);})()`));
+  g.ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e10;S.lvl=4;for(const c of ['nyc','ash','chi','dal'])ACT.buildPop({city:c});compute()");
+  const kinds = (os) => os.filter(([t]) => !g.ev(`!!AI_X['${t}']`)).length, y1 = kinds(run('10', 'null')), y5 = kinds(run('dayOf(5,0,10)', 'null'));
+  assert.ok(y5 > y1 * 0.85, `F17: ordinary offers keep their share: ${y1} of 400 in year 1, ${y5} in year 5`);
+  assert.equal(g.ev('S.day=dayOf(5,0,10);S.scn={id:SCN[0].id,rules:{}};const _b=aiBoom()+"|"+megaOn().length;S.scn=null;_b'), `1|${g.ev('MEGA.filter(m=>!m.on).length')}`, 'F17: no boom in a scenario');
+  assert.ok(g.ev('aiBoom()') > 1 && g.ev('aiBoom()') <= 3, 'F17: three times year 1 at most');
+  assert.deepEqual(g.errors, []);
+});
+
 test('F11: in Real economics peering beats transit alone in the long run, outages and all, and without the challenge nothing of it applies (#564)', () => {
   // Two years of Berlin as On-call plays it, ports that grow with it and a POP built to last (generator, second router,
   // second carrier): transit alone, or both exchanges with everyone who will peer.

@@ -121,7 +121,11 @@ function* dayPost(d){
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);islePrune();
   catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust').length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();islePrune();pathReqs(n0);mktPrice(n0);salesShape(n0);}});
+  // The AI boom's offers are drawn beside the ordinary ones, with room of their own (38-ai-boom.js): none takes an ordinary one's place.
+  catDo('deals',()=>{const p=(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn(),x=aiBoom()-1,
+    call=boom=>{const n0=S.offers.length;spawnOffer(boom);islePrune();pathReqs(n0);mktPrice(n0);salesShape(n0);};
+    if(S.offers.filter(o=>!govOffer(o)&&o.type!=='tcust'&&!o.boom).length<5&&Math.random()<p)call(false);
+    if(x>0&&boomN()<AI_OPEN&&Math.random()<p*x)call(true);});
   cutOffersDrop(had);
   // Rival ISPs: bids on the day's offers, deals lost to them, their stunts (38-rival-isps.js)
   catDo('deals',()=>rvDay(d));
@@ -165,20 +169,16 @@ function* dayPost(d){
   aiBoomDay(d);// New Year: the AI boom grows, new campuses open (38-ai-boom.js)
   if(d%10===0)save();
 }
-function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells cloud bundles, nothing else (37-hyper.js)
+// boom: a call of the AI boom (38-ai-boom.js), drawn from the same bag but kept only when it is an AI kind.
+function spawnOffer(boom){if(hyper()){hsSpawn();return;} // a Hyperscaler sells cloud bundles, nothing else (37-hyper.js)
   const mine=spMine(Object.keys(S.pops).filter(bizCity)),lv=lvl();
   const types=['dia','dia','game','host'];if(mine.length>=2)types.push('l2vpn','l2vpn');if(S.day>60)types.push('scrub');
   if(lv>=2)types.push('isp','stream','edu','host','hft','bulk','event','event');if(mine.length>=3&&lv>=2)types.push('sdwan','sdwan');
   // A broker's callers are mostly carriers who want capacity on its glass (#300).
-  const bk=broker(),dfR=S.links.some(l=>l.kind==='df'&&l.ready<=S.day),dfO=S.links.some(l=>l.kind==='df'&&l.own&&l.ready<=S.day);
-  if(dfR)types.push('wwave','wwave');if(dfO)types.push('dfpair');if(bk){if(dfR)types.push('wwave','wwave','wwave','wwave');if(dfO)types.push('dfpair','dfpair','dfpair');}
-  // The AI boom (38-ai-boom.js): AI kinds call more often each year, and only campuses open this year count.
-  const ab=aiBoom(),aiP=t=>{for(let i=Math.round(AI_T[t].w*ab);i>0;i--)types.push(t);},mOn=megaOn(),mMine=mOn.some(m=>mine.includes(m.c));
-  if(lv>=3){aiP('gpu');types.push('onramp','onramp');}if(lv>=4){aiP('ai');aiP('hyper');}
-  if(lv>=3&&mMine)aiP('ingest');if(lv>=4&&mMine){aiP('aiwan');aiP('mtrain');}if((lv>=4||bk)&&dfO)types.push('pairs');
-  // An open campus wants dark fiber pairs of its own when you have glass to it.
-  if(lv>=3&&dfO&&S.links.some(l=>l.kind==='df'&&l.ready<=S.day&&(megaAt(l.a,mOn)||megaAt(l.b,mOn))))for(let i=Math.round(ab);i>0;i--)types.push('dfpair');
-  if(lv>=5)types.push('esport');if(lv>=6&&mine.length>=2)types.push('sov','sov');if(lv>=LC_LV&&mine.length>=2)types.push('lowlat','lowlat');if(lv>=8)types.push('cgame','cgame');if(lv>=9)types.push('metav','metav');if(lv>=11&&mMine)types.push('agi');if(lv>=13&&mine.length>=2)types.push('mars');if(lv>=14)types.push('emerg','emerg');if(lv>=15&&S.ql.h.length>1)types.push('orch','orch');
+  const mOn=megaOn(),bk=broker(),dfR=S.links.some(l=>l.kind==='df'&&l.ready<=S.day),dfO=S.links.some(l=>l.kind==='df'&&l.own&&l.ready<=S.day);
+  if(dfR)types.push('wwave','wwave');if(dfO)types.push('dfpair');if(bk){if(dfR)types.push('wwave','wwave','wwave','wwave');if(dfO)types.push('dfpair','dfpair','dfpair');}if(lv>=3)types.push('gpu','gpu','onramp','onramp');if(lv>=4)types.push('ai','ai','hyper','hyper');
+  if(lv>=3&&mOn.some(m=>mine.includes(m.c)))types.push('ingest');if(lv>=4&&mOn.some(m=>mine.includes(m.c)))types.push('aiwan','aiwan','mtrain');if((lv>=4||bk)&&dfO)types.push('pairs');
+  if(lv>=5)types.push('esport');if(lv>=6&&mine.length>=2)types.push('sov','sov');if(lv>=LC_LV&&mine.length>=2)types.push('lowlat','lowlat');if(lv>=8)types.push('cgame','cgame');if(lv>=9)types.push('metav','metav');if(lv>=11&&mOn.some(m=>mine.includes(m.c)))types.push('agi');if(lv>=13&&mine.length>=2)types.push('mars');if(lv>=14)types.push('emerg','emerg');if(lv>=15&&S.ql.h.length>1)types.push('orch','orch');
   const br=mine.filter(c=>CITY[c].br);if(br.length)types.push('provedor','provedor','provedor');
   // Countries with thousands of ASNs (Brazil's provedores, US regionals) are full of small ISPs shopping for transit.
   const dense=mine.filter(c=>(CITY_PDB[c]||[])[2]>=2000);if(lv>=2&&dense.length)types.push('isp');
@@ -189,16 +189,16 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   // Scrub Shift: the customers floods love call more often (gamers three times, hosting and scrubbing twice), always at your level.
   if(wrOn())for(const x of types.slice())if(DD_W[x])types.push(...Array(DD_W[x]>=5?2:1).fill(x));
   txDrop(types);
-  const t=pick(types),T=BIZ_T[t];
+  const t=pick(types),T=BIZ_T[t];if(boom&&(!AI_X[t]||T.lv>lv))return;
   if(T.lv>lv&&spT.includes(t)){spawnSpot(t,pick(sp.filter(s=>s.t===t)));return;}
-  if(T.event||T.sdwan||T.fiber||T.mega){spawnSpecial(t);return;}
+  if(T.event||T.sdwan||T.fiber||T.mega){spawnSpecial(t,boom);return;}
   if(T.nni){const city=pick(fabC),prov=pick(FABS.filter(f=>f.cities.includes(city))).id,bw=pick(T.opts),others=mine.filter(c=>c!==city),city2=T.l2&&others.length?pick(others):null;if(T.l2&&!city2)return;
     const base=pick(BIZ_N.filter(n=>!S.usedNames.includes(n)).concat(BIZ_N)).replace(/ (Inc\.|Co\.|Ltd)$/,'');const name=tr('day_tick.name_via_fab',{name:base,fab:FAB[prov].name});useName(base);
     const rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km):T.rate;
     S.offers.push({id:uid(),city,city2,prov,name,type:t,bw,rate,reqs:['nni'],exp:S.day+40});return;}
   let city=(Math.random()<0.65&&mine.length)?pick(mine):pick(cnOk()?OFFC.concat(cnOpen):OFFC),city2=null;
   if(T.l2){city=pick(mine);const pool=(Math.random()<(T.lv>=3?0.8:0.6)?mine:OFFC).filter(c=>c!==city);city2=pick(pool.length?pool:OFFC.filter(c=>c!==city));}
-  let bw=AI_T[t]?pick(aiOpts(t)):T.lv>=2?pick(T.opts):pick(T.opts.slice(0,mine.length>=4?4:3));
+  let bw=boom?pick(aiOpts(t)):T.lv>=2?pick(T.opts):pick(T.opts.slice(0,mine.length>=4?4:3));
   const list=(T.names||BIZ_N).filter(n=>!S.usedNames.includes(n));
   let name=list.length?pick(list):(T.names?pick(T.names):'Startup #'+Math.floor(Math.random()*999));
   useName(name);
@@ -208,7 +208,7 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   if(T.strict){const h=S.ql.h.filter(c=>mine.includes(c));if(h.length<2)return;city=pick(h);city2=pick(h.filter(c=>c!==city));if(!isFinite(qlFloor(city,city2)))return;}
   let rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km*(T.lat?latPay():1)):T.rate;
   if(CITY[city].au&&!T.l2&&!T.fiber&&!T.event){rate=Math.round(rate*AU_ARPU);bw=Math.min(bw,pick(T.opts.slice(0,2)));}
-  if(AI_T[t])rate=Math.round(rate*aiVol(bw));// the biggest AI circuits pay less per Gbps (38-ai-boom.js)
+  if(boom)rate=Math.round(rate*aiVol(t,bw));
   if(T.div&&!reqCan('diverse',{city,city2}))return;
   const reqs=T.div?['diverse']:T.lat?['lat']:T.must?[T.must]:[];if((t==='hyper'||t==='ai'||t==='gpu')&&Math.random()<0.4)reqs.push('metro');const pool=Object.keys(REQS).filter(k=>!reqs.includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,{city,city2}));
   if(Math.random()<(T.lv>=3?0.65:0.3))reqs.push(pick(pool));
@@ -216,5 +216,5 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   const r2=Math.round(rate*(1+reqs.reduce((a,k)=>a+REQS[k].bonus,0)));
   // A latency ceiling must be one something you can build meets (#273), as diverse paths must be possible.
   const latMax=T.lat?T.strict?+(qlFloor(city,city2)*qlLat()).toFixed(1):latMaxOf(city,city2):null;if(T.lat&&!(Math.min(latFloor(city,city2),bestLat(city,city2))<=latMax))return;
-  S.offers.push({id:uid(),city,city2,name,type:t,bw,rate:r2,reqs,latMax,exp:S.day+40});
+  S.offers.push({id:uid(),city,city2,name,type:t,bw,rate:r2,reqs,latMax,exp:S.day+40,...(boom?{boom:1}:{})});
 }

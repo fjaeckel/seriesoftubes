@@ -12,8 +12,8 @@ const TX_GONE=['isp','provedor'];
 const txDrop=a=>{if(txOn())for(let i=a.length;i--;)if(TX_GONE.includes(a[i]))a.splice(i,1);};
 // A kind this game can have: transit customers (flag net) and Tier 1 tenders (flag t1) only in a Wholesale game.
 const bizKindOn=t=>!(BIZ_T[t].net||BIZ_T[t].t1)||txOn();
-// The open offers the classic cap counts: transit prospects are a list of their own beside them.
-const ofN=()=>S.offers.reduce((a,o)=>a+(o.type!=='tcust'),0);
+// The open offers the classic cap counts: transit prospects and the AI boom's are lists of their own beside them.
+const ofN=()=>S.offers.reduce((a,o)=>a+(o.type!=='tcust'&&!o.boom),0);
 // Behind a border that hands traffic over only at gateways.
 const txWall=n=>!!(n.cn||n.kr)||[].concat(n.cc||[]).some(c=>c==='CN'||c==='KR'||c==='KP');
 // Who reaches you for free: in a session on one of your exchanges, or with a PNI (ordered or lit, not dark, in use). Being in a peer's
@@ -50,7 +50,7 @@ function txQual(){if(!txOn()||!R)return [];const free=txFree(),out=[];
 function txRound(d){if(!txOn()||d%7)return;for(const k in S.tx.no)if(!(S.tx.no[k]>d))delete S.tx.no[k];}
 // A network opens its offer, if fewer than TX_OPEN wait: quoted your price at its size today. mk is set so mktPrice()
 // never moves a price that follows the transit market. An unanswered one cools down from the day it expires.
-function txOffer(n,L,d){if(!txPaceOk(d)||S.offers.length-ofN()>=TX_OPEN)return false;const exp=d+TX_DAYS;S.tx.po=d;
+function txOffer(n,L,d){if(!txPaceOk(d)||S.offers.length-ofN()-boomN()>=TX_OPEN)return false;const exp=d+TX_DAYS;S.tx.po=d;
   S.offers.push({id:uid(),city:L.c,city2:null,name:n.name,type:'tcust',net:n.id,bw:L.buy,rate:txC(L.mine),mk:mkt(),reqs:[],exp});S.tx.no[n.id]=exp+TX_NO_EXPIRE;return true;}
 // A declined prospect does not ask again for a while; a signed one needs no cool-down.
 function txAnswer(o,yes){if(!o||o.type!=='tcust'||!o.net||!S.tx)return;if(yes){delete S.tx.no[o.net];txMood(o.net,'sign');txSigned(o.net,o.city);}else S.tx.no[o.net]=S.day+TX_NO_DECLINE;}
