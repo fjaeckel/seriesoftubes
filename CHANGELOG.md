@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [5.23.0] — 2027-01-02
+
 - The AI boom is here: from the second year, more giant AI circuits call every year, on top of your usual offers, and they grow up to 25.6 Tbps (#626). By year five about three times as many AI circuits ask as in the first year. Circuits past the usual sizes pay less per Gbps, also when a customer grows into them. Scenarios, the weekly challenge and the Hyperscaler stay as they were.
 - New AI campuses open as the years go by, 26 of them from the second to the fifth year, across the US and abroad (#626). Their giant circuits call once you have a POP in the city, and a city's panel says when a campus there opens.
 - China Moble and Bye-du now offer PNIs in Singapore (#665). Before, they only peered in Hong Kong and mainland China, so a network with a Western security clearance, which cannot have a POP in either, could not reach Tier 1.
